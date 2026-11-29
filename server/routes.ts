@@ -750,6 +750,8 @@ export async function registerRoutes(_server: Server, app: Express) {
   };
   sweep();
   setInterval(sweep, 6 * 60 * 60_000).unref();
+  // Memory every 15 minutes in the logs, so a climb toward DigitalOcean's 80% alert shows what's holding it.
+  setInterval(() => console.log(services.memoryLine()), 15 * 60_000).unref();
   // Database data transfer, saved every 5 minutes (owners see it on Admin → Database).
   setInterval(() => { insights.flushDbBytes().catch((e) => console.error("usage flush failed", e?.message)); }, 5 * 60_000).unref();
   app.post("/api/cron/tick", async (req, res) => {
