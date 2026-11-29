@@ -1,22 +1,19 @@
-# Daily summary: Friday, Nov 27, 2026
+# Daily summary: Saturday, Nov 28, 2026
 
 Written by the lead AI at the 11 PM Central watch run.
 
-## Shipped today (34 PRs)
+## Shipped today (5 PRs, plus 2 that landed after last night's summary)
 
-- **Interview coach:** #597, #598, #601, #602 honest scoring, questions backed by published sources, strong answers can reach Strong. #603, #604, #606 the step-by-step coach with pitch builder and 3-day plan (owners first, website and app). #609 Remy's voice owners only for now.
-- **Jobs and matching:** #591 company logos from employers' own boards. #595 a tab and tag for each kind of opening (owners first). #600 skip posting boilerplate. #614, #615 (Demetre) events and competitions rank by fit, and the resume shows the field. #618 Fort Worth means the city, the place toggle hides other cities. #620 pay on website cards for everyone, live event ranking, offline note. #627 more job sites (UKG, Workday).
-- **Sign-up and setup (Dilan's walkthrough):** #616 delete every account under an email, keep the last answer. #617 a transcript reader of its own. #619 sign-in and setup look like the front page, Back on every step. #621 My Path coaches without picking a career. #623 Remy reads the tour out loud (owners first). #624 Remy asks before leaving out an employer, overnight drafts for everyone.
-- **Resume:** #605 profile imports that failed to read. #622 tell the whole story and Remy writes one or two lines (from Julio's user testing).
-- **Ad visitors:** #625 count signed-out visitors in PostHog, email-first sign-in inside Instagram and Facebook. #628 the homepage fits short phone screens.
-- **Team Slack:** #596, #599, #607, #608 the right files reach answers. #610, #612, #613 Remy keeps channel topics without repeat notices.
-- **Docs:** #611 README for Remy today and a full code map.
+- **Late Nov 27:** #626 Explore for now: start without a resume and see rough matches. #630 released to students: Explore for now, Remy reading the tour and setup aloud, My Path's try-each-field cards.
+- **Phones and foldables:** #632 phones held sideways and foldable screens keep the phone layout, short-screen Jobs, app side insets. #633 open foldables and small tablets show the Jobs list beside the opening and the Resume coach beside the page. #634 tabletop interview practice and a cover-screen glance on Home (owners first).
+- **Sign-up and My Path:** #631 walkthrough follow-ups: side-by-side quick checks with a why, chat during the My Path walk-through, a personal timeline, certificates beyond finance.
+- **Transcripts:** #635 transcript study: 12,000 generated transcripts, the AI reader finds 99.5% of courses, scanned transcripts are read (`npm run check:transcript`).
 
 ## Open
 
-- #626 Explore for now: start without a resume and see rough matches (owners first). Auto-merge is on.
+- Nothing. No open PRs.
 
 ## Touched native/ or the database
 
-- **Database:** #616 (`server/platform/db.ts`: deleting every account under one email). No new migrations.
-- **native/:** #595, #598, #604, #606, #609, #616, #618, #619, #620, #622, #624.
+- **Database:** none. No new migrations.
+- **native/:** #631, #632, #633, #634 (#634 also changed `native/package.json`).
