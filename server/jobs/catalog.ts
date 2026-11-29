@@ -550,6 +550,9 @@ export async function catalogPostings(store = r2Store(), wait = false): Promise<
   return [...parts.values()].flatMap((x) => x.raws);
 }
 
+/** Catalog postings this server holds in memory (for the memory log). */
+export const catalogHeld = () => [...parts.values()].reduce((n, x) => n + x.raws.length, 0);
+
 /** For the owners' Openings page: how far the catalog reaches. */
 export async function catalogStats(store = r2Store()) {
   if (!store) return null;

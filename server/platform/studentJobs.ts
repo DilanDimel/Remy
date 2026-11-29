@@ -22,6 +22,7 @@ import { q, q1 } from "./sql";
 import { backupNow, type Store } from "./backup";
 import crypto from "node:crypto";
 import { r2Delete, r2Get, r2Put, r2Store } from "./r2";
+import { SizedCache } from "./sizedCache";
 
 export type JobsMode = "off" | "copy" | "owners" | "everyone";
 export const JOBS_MODES: JobsMode[] = ["off", "copy", "owners", "everyone"];
@@ -134,17 +135,17 @@ async function ownerIds() {
   return owners.ids;
 }
 
-const tableCache = new Map<string, { v: number; jobs: Job[] }>();
-const TABLE_CACHE_MAX = 200;
+// Capped by bytes too, like the workspace cache (db.ts): 20 MB of JSON is about 100 MB in memory.
+const tableCache = new SizedCache<{ v: number; jobs: Job[] }>(200, 20_000_000);
 // Also kept, sealed, in the private R2 bucket like the workspace cache (db.ts), so a deploy (dozens a day) doesn't
 // download every student's openings again. Keyed by copied_at and jobs_v: jobs_v restarts at 1 when an account is
 // copied again, but copied_at changes then, so an old file never matches.
 const sharedName = (userId: string) => `jobs/${crypto.createHash("sha256").update(userId).digest("hex")}`;
+/** For the memory log: accounts' openings kept and their JSON size. */
+export const jobsCacheStats = () => ({ count: tableCache.size, mb: Math.round(tableCache.bytes / 1e6) });
 function remember(userId: string, v: number, jobs: Job[], at?: string) {
   if (at) r2Put(sharedName(userId), { k: `${at}|${v}`, jobs });
-  tableCache.delete(userId);
   tableCache.set(userId, { v, jobs });
-  if (tableCache.size > TABLE_CACHE_MAX) tableCache.delete(tableCache.keys().next().value!);
 }
 /** Called after a save's transaction committed, with what syncJobs/copyAll wrote: this server keeps those openings,
  *  so the next read doesn't download them again (only the tiny jobs_v number crosses the network). Never before the

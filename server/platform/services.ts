@@ -1,6 +1,9 @@
 // Owners' dashboard → Services: is the server healthy, which version is live, recent deploys (Render), and how much
 // AI money is left (OpenRouter). Read-only. Uses only keys Remy already has, plus an optional RENDER_API_KEY.
 import { q1 } from "./sql";
+import { workspaceCacheStats } from "./db";
+import { jobsCacheStats } from "./studentJobs";
+import { catalogHeld } from "../jobs/catalog";
 
 const started = Date.now();
 
@@ -12,6 +15,13 @@ export function serverNow() {
     instance: process.env.RENDER_INSTANCE_ID || "", startedAt: new Date(started).toISOString(),
     uptimeMin: Math.round((Date.now() - started) / 60_000), memoryMb: Math.round(m.rss / 1048576), memoryLimitMb: Number(process.env.MEMORY_LIMIT_MB) || 2048, node: process.version,
   };
+}
+
+/** One log line on where this server's memory is (DigitalOcean's alert fires at 80% of the 2 GB instance). */
+export function memoryLine() {
+  const m = process.memoryUsage(), mb = (n: number) => Math.round(n / 1048576);
+  const ws = workspaceCacheStats(), jobs = jobsCacheStats();
+  return `memory: rss ${mb(m.rss)} MB, heap ${mb(m.heapUsed)}/${mb(m.heapTotal)} MB, buffers ${mb(m.external)} MB; workspaces kept ${ws.count} (${ws.mb} MB JSON), openings kept ${jobs.count} (${jobs.mb} MB JSON), catalog ${catalogHeld()} postings`;
 }
 
 /** Errors in the last 24 hours, so a bad deploy shows up next to the deploy list. */

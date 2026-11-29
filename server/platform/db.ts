@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { Me, Workspace } from "@shared/types";
 import { q, q1, tx } from "./sql";
 import { r2Delete, r2Get, r2Put, r2Ready } from "./r2";
+import { SizedCache } from "./sizedCache";
 import { copyAll, deleteCopy, forgetCopy, jobsFromTable, jobsMode, primeJobs, syncJobs, type Written } from "./studentJobs";
 
 export const nowIso = () => new Date().toISOString();
@@ -174,16 +175,18 @@ function fromStored(data: any): Workspace {
 // as data transfer. So the server keeps the last copy it read or wrote and downloads it again only when the row's
 // updated_at changed (another server, or a write it didn't make). Copies older than a day are read fresh (not hourly:
 // the hourly background jobs read every workspace). A hand edit in the database must set updated_at = now().
-const cache = new Map<string, { v: string; data: any; at: number }>();
-const CACHE_MAX = 200, CACHE_MS = 24 * 60 * 60_000;
+// Capped by bytes too: 200 copies of workspaces up to 1.5 MB held over a GB of heap and set off DigitalOcean's memory
+// alert (Nov 28). 40 MB of JSON is about 200 MB in memory, still every recently active student.
+const cache = new SizedCache<{ v: string; data: any; at: number }>(200, 40_000_000);
+const CACHE_MS = 24 * 60 * 60_000;
 // On Render the copies are also kept, encrypted, in a private Cloudflare R2 bucket (./r2.ts), so a deploy (dozens a
 // day) doesn't re-download every workspace. They're still checked against updated_at before use, so a stale copy is never served.
 // shortcut: files are removed only when an account or workspace is deleted; add an R2 lifecycle rule if the bucket grows.
 const cacheName = (userId: string) => `ws/${sha(userId)}`;
-function remember(userId: string, v: string, data: any, at = Date.now(), share = true) {
-  cache.delete(userId);
-  cache.set(userId, { v, data, at });
-  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value!);
+/** For the memory log: workspaces kept and their JSON size. */
+export const workspaceCacheStats = () => ({ count: cache.size, mb: Math.round(cache.bytes / 1e6) });
+function remember(userId: string, v: string, data: any, at = Date.now(), share = true, bytes?: number) {
+  cache.set(userId, { v, data, at }, bytes);
   if (share) r2Put(cacheName(userId), { v, at, data });
 }
 async function fromShared(userId: string) {
@@ -249,7 +252,7 @@ export async function saveWorkspace(userId: string, ws: Workspace) {
      ON CONFLICT (user_id) DO UPDATE SET data = EXCLUDED.data, updated_at = now() RETURNING updated_at::text AS v`,
     [userId, data],
   );
-  remember(userId, r!.v, JSON.parse(data));
+  remember(userId, r!.v, JSON.parse(data), undefined, true, data.length);
   await forgetCopy(userId); // rare (sign-in merges): the hourly copy redoes this account's student_jobs
 }
 /** Writes only the given top-level sections, merged into what's stored in one statement,
@@ -282,8 +285,9 @@ export async function saveSections(userId: string, sections: Partial<Workspace>)
     : await q1(sql, args);
   primeJobs(userId, wrote); // after the commit
   const stored = r!.data == null ? { ...c.data, ...JSON.parse(json) } : parse(r!.data);
-  remember(userId, r!.v, stored);
-  if (JSON.stringify(stored).length > 4_000_000) throw Object.assign(new Error("Workspace is too large."), { status: 413 });
+  const bytes = JSON.stringify(stored).length;
+  remember(userId, r!.v, stored, undefined, true, bytes);
+  if (bytes > 4_000_000) throw Object.assign(new Error("Workspace is too large."), { status: 413 });
   return fromStored(structuredClone(stored));
 }
 export async function deleteWorkspace(userId: string) {
