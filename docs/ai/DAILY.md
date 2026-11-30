@@ -1,13 +1,10 @@
-# Daily summary: Saturday, Nov 28, 2026
+# Daily summary: Sunday, Nov 29, 2026
 
 Written by the lead AI at the 11 PM Central watch run.
 
-## Shipped today (5 PRs, plus 2 that landed after last night's summary)
+## Shipped today (2 PRs)
 
-- **Late Nov 27:** #626 Explore for now: start without a resume and see rough matches. #630 released to students: Explore for now, Remy reading the tour and setup aloud, My Path's try-each-field cards.
-- **Phones and foldables:** #632 phones held sideways and foldable screens keep the phone layout, short-screen Jobs, app side insets. #633 open foldables and small tablets show the Jobs list beside the opening and the Resume coach beside the page. #634 tabletop interview practice and a cover-screen glance on Home (owners first).
-- **Sign-up and My Path:** #631 walkthrough follow-ups: side-by-side quick checks with a why, chat during the My Path walk-through, a personal timeline, certificates beyond finance.
-- **Transcripts:** #635 transcript study: 12,000 generated transcripts, the AI reader finds 99.5% of courses, scanned transcripts are read (`npm run check:transcript`).
+- **Server memory (DigitalOcean alerts):** #637 caps the per-student caches by size and logs memory every 15 minutes. #638 samples the live heap from startup, and owners can read it at `/api/admin/heap`.
 
 ## Open
 
@@ -15,5 +12,5 @@ Written by the lead AI at the 11 PM Central watch run.
 
 ## Touched native/ or the database
 
-- **Database:** none. No new migrations.
-- **native/:** #631, #632, #633, #634 (#634 also changed `native/package.json`).
+- **Database:** #637 (`server/platform/db.ts`: cache size caps). No new migrations.
+- **native/:** none.
