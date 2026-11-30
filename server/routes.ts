@@ -85,6 +85,7 @@ import { backupIfDue, backupStatus } from "./platform/backup";
 import { jobsReport, setJobsMode } from "./platform/studentJobs";
 import * as insights from "./jobs/insights";
 import * as services from "./platform/services";
+import { heapReport, startHeapSampling } from "./platform/heapProfile";
 import { pruneOpenings, recordFound, recordCheck, listOpenings, openingsSummary } from "./jobs/openings";
 import { askedLength, keepAskedLength } from "./coach/outreachAsk";
 import { noUpgrade } from "./coach/noUpgrade";
@@ -752,6 +753,7 @@ export async function registerRoutes(_server: Server, app: Express) {
   setInterval(sweep, 6 * 60 * 60_000).unref();
   // Memory every 15 minutes in the logs, so a climb toward DigitalOcean's 80% alert shows what's holding it.
   setInterval(() => console.log(services.memoryLine()), 15 * 60_000).unref();
+  if (process.env.NODE_ENV === "production") startHeapSampling().catch((e) => console.error("heap sampling failed to start", e?.message));
   // Database data transfer, saved every 5 minutes (owners see it on Admin → Database).
   setInterval(() => { insights.flushDbBytes().catch((e) => console.error("usage flush failed", e?.message)); }, 5 * 60_000).unref();
   app.post("/api/cron/tick", async (req, res) => {
@@ -918,6 +920,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     const [errors, deploys, ai] = await Promise.all([services.recentErrors(), services.renderDeploys(), services.openRouter()]);
     res.json({ server: services.serverNow(), errors, deploys, ai, aiChain: aiStatus() });
   }));
+  // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
+  app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
   app.get("/api/admin/funnel", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.funnel()); }));
   app.get("/api/admin/outcomes", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.outcomes()); }));
   // Checked openings by company, industry, career path or status (owners only; public postings, no student data).
