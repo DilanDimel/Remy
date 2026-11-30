@@ -526,7 +526,8 @@ async function tick(store: NonNullable<ReturnType<typeof r2Store>>, read: typeof
   stats.rssMb = Math.round(process.memoryUsage().rss / 1e6);
   m.parts[p] = stats;
   await store.put("catalog/meta", m);
-  parts.set(p, { at: stats.at, raws: kept });
+  // A copy: fields matched out of a page's HTML are slices that keep the whole page alive (~130 MB in the Nov 30 heap profile).
+  parts.set(p, { at: stats.at, raws: JSON.parse(JSON.stringify(kept)) });
   console.log(`catalog: part ${p} kept ${stats.kept} (${stats.texas} in Texas) from ${stats.reached}/${stats.boards} boards; memory ${stats.rssMb} MB`);
   return stats;
 }

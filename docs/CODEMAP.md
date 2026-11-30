@@ -100,6 +100,7 @@ server/*.test.ts     tests of routes and shared/ logic; feature tests sit beside
 - `r2.ts`, `backup.ts`, `storage.ts`, `upload.ts`, `compress.ts`, `stream.ts`: R2 cache, nightly backups, database size, upload cap, gzip, streaming headers.
 - `studentJobs.ts`: saved openings in their own table (moving out of the workspace document).
 - `sizedCache.ts`: a Map capped by entry count and JSON bytes, for the per-student caches in `db.ts` and `studentJobs.ts`.
+- `fetchPool.ts`: swaps in a fresh fetch dispatcher every 30 minutes, so per-host connection pools don't pile up.
 - `heapProfile.ts`: V8 sampling heap profiler from startup; `GET /api/admin/heap` (owners) names the code holding live memory.
 - `services.ts`: health, live version and AI balance for the dashboard. `posthog.ts`: analytics config. `presence.ts`: owners' own usage.
 - `contrib.ts`: team hours and AI cost from merged PRs. `aiKey.ts`: the lead AI's own key (`REMY_AI_KEY`). `slack.ts`, `library.ts`: Remy in the team Slack and its private team library.
