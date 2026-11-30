@@ -86,6 +86,7 @@ import { jobsReport, setJobsMode } from "./platform/studentJobs";
 import * as insights from "./jobs/insights";
 import * as services from "./platform/services";
 import { heapReport, startHeapSampling } from "./platform/heapProfile";
+import { recycleFetchPools } from "./platform/fetchPool";
 import { pruneOpenings, recordFound, recordCheck, listOpenings, openingsSummary } from "./jobs/openings";
 import { askedLength, keepAskedLength } from "./coach/outreachAsk";
 import { noUpgrade } from "./coach/noUpgrade";
@@ -753,6 +754,8 @@ export async function registerRoutes(_server: Server, app: Express) {
   setInterval(sweep, 6 * 60 * 60_000).unref();
   // Memory every 15 minutes in the logs, so a climb toward DigitalOcean's 80% alert shows what's holding it.
   setInterval(() => console.log(services.memoryLine()), 15 * 60_000).unref();
+  // Drop fetch's per-host connection pools every 30 minutes (server/platform/fetchPool.ts): the catalog's thousands of hosts leaked them.
+  setInterval(recycleFetchPools, 30 * 60_000).unref();
   if (process.env.NODE_ENV === "production") startHeapSampling().catch((e) => console.error("heap sampling failed to start", e?.message));
   // Database data transfer, saved every 5 minutes (owners see it on Admin → Database).
   setInterval(() => { insights.flushDbBytes().catch((e) => console.error("usage flush failed", e?.message)); }, 5 * 60_000).unref();
