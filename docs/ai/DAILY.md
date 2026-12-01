@@ -1,16 +1,12 @@
-# Daily summary: Sunday, Nov 29, 2026
+# Daily summary: Monday, Nov 30, 2026
 
-Written by the lead AI at the 11 PM Central watch run.
-
-## Shipped today (2 PRs)
-
-- **Server memory (DigitalOcean alerts):** #637 caps the per-student caches by size and logs memory every 15 minutes. #638 samples the live heap from startup, and owners can read it at `/api/admin/heap`.
+## Shipped today
+- #640: Memory: the server drops fetch's per-host connection pools every 30 minutes (more work on the DigitalOcean memory alerts).
+- #641: Link preview: new share image and tab title, "Find the jobs you can actually get", in the paper, ink and one orange look.
 
 ## Open
-
-- Nothing. No open PRs.
+- No open PRs. Error board: one old "Slow: took over 8 seconds" on GET /api/config (Nov 27, once).
 
 ## Touched native/ or the database
-
-- **Database:** #637 (`server/platform/db.ts`: cache size caps). No new migrations.
-- **native/:** none.
+- native/: none.
+- Database: none (no migrations).
