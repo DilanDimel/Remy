@@ -1,4 +1,4 @@
-import { applyLook, getLook } from "@/lib/look";
+import { applyLook } from "@/lib/look";
 import { uiFlags } from "./lib/router";
 import { hideSplash } from "./lib/splash";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -303,8 +303,7 @@ function Shell() {
   const mid = useMedia(MID_QUERY);
   const [midOpen, setMidOpen] = useState(false);
   const access = useAccess();
-  // The Night look (owners, lib/look.ts) is an icon rail.
-  const collapsed = mid ? !midOpen : w.settings.navCollapsed || (access("simple") === "open" && getLook() === "night");
+  const collapsed = mid ? !midOpen : w.settings.navCollapsed;
   const locked = (n: { feature?: string }) => !!n.feature && access(n.feature) === "locked";
   const simple = access("simple") === "open";
   const extrasOn = simple && !!w.settings.extras;
