@@ -4524,38 +4524,55 @@ html.redesign-2 .remy-offer { padding-left: 16px; }
 .panel-resize:focus-visible { outline: none; }
 html.panel-resizing, html.panel-resizing * { cursor: col-resize !important; user-select: none !important; }
 html.panel-resizing .shell { transition: none; }
-/* Simpler Remy: My Path as one table by year (SimplePath). */
-.sp-field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
-.sp-progress { display: flex; align-items: center; gap: 12px; font-size: var(--text-sm); color: var(--muted-text); }
-.sp-progress b { color: var(--ink); }
-.sp-bar { flex: 0 1 240px; height: 6px; border-radius: 99px; background: var(--lav); overflow: hidden; }
-.sp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--fox); }
-.sp-table td:first-child { width: 34%; }
-.sp-table td:nth-child(2) { width: 120px; white-space: nowrap; }
-.sp-year td { background: var(--surface-2); padding: 0; }
-.sp-year-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
-.sp-year-btn .muted { margin-left: auto; font-size: 12px; }
-.sp-here { font-size: 11px; font-weight: 700; color: var(--fox-deep); background: color-mix(in srgb, var(--fox) 12%, transparent); padding: 2px 8px; border-radius: 99px; }
-.sp-done td:first-child { color: var(--muted-text); }
-.sp-ok { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--sage); }
-/* Phones: the card is one list; a year is a plain header, a step is title, then type and why, then the action. */
-@media (max-width: 760px) {
-  .sp-field { min-width: 0; width: 100%; }
-  .sp-progress .sp-bar { flex: 1 1 auto; }
-  .tt-card:has(.sp-table) { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
-  .sp-table tr { border: 0; border-radius: 0; margin: 0; padding: 12px 14px; border-top: 1px solid var(--line); background: transparent; }
-  .sp-table tbody:first-of-type tr:first-child { border-top: 0; }
-  .sp-table tr.sp-year { padding: 0; background: var(--surface-2); }
-  .sp-table td { padding: 0; display: block; }
-  .sp-table td[data-label]::before { content: none; }
-  .sp-table td:first-child, .sp-table td:nth-child(2) { width: auto; white-space: normal; }
-  .sp-table td:nth-child(2) { font-size: 12px; margin-top: 2px; }
-  .sp-table td:nth-child(3) { font-size: var(--text-sm); margin-top: 2px; }
-  .sp-table .tt-act { border-top: 0 !important; margin-top: 6px; padding-top: 0 !important; text-align: left; display: block; }
-  .sp-table .tt-act .btn { margin-left: -10px; }
-}
+/* Simpler Remy: My Path "You are here" tag. */
+.pp-here { font-size: 11px; font-weight: 700; color: var(--fox-deep); background: color-mix(in srgb, var(--fox) 12%, transparent); padding: 2px 8px; border-radius: 99px; }
 /* Owners (Dilan, Dec 3: switching pages "shows this and suddenly goes away"): a page arrives finished. No fade-in of
    the whole page, Remy's note doesn't bounce in, and the scrollbar keeps its room so nothing shifts sideways when a
    page grows past the window. */
 html.redesign-2 .page.fade-up, html.redesign-2 .remy-offer, html.redesign-2 .remy-offer-face { animation: none; }
 html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter: stable; }
+/* My Path, organized (PathPlan): this semester, jobs, skills, certifications, years. */
+.pp-field { display: flex; flex-direction: column; gap: 4px; min-width: 220px; }
+.pp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.pp-head h2 { margin: 0; font-size: var(--text-lg, 18px); }
+.pp-now, .pp-card { padding: 18px 20px; }
+.pp-moves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.pp-moves li { display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 10px 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.pp-moves li > div { display: flex; flex-direction: column; gap: 4px; }
+.pp-moves li > .btn, .pp-moves li > .muted { grid-column: 2; justify-self: start; }
+.pp-moves li.done b { color: var(--muted-text); text-decoration: line-through; }
+.pp-num { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+.pp-moves li.done .pp-num { background: var(--sage); border-color: var(--sage); color: var(--white); }
+.pp-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.pp-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.pp-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted-text); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pp-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.pp-table tr:last-child td { border-bottom: 0; }
+.pp-up { color: var(--sage); font-weight: 600; }
+.pp-list { list-style: none; margin: 0; padding: 0; }
+.pp-list li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.pp-list li:first-child { border-top: 0; }
+.pp-list li > .btn { margin-left: auto; align-self: center; }
+.pp-list li:has(> .pp-have, > .pp-need) { align-items: center; }
+.pp-list a { color: var(--ink); font-weight: 600; }
+.pp-sub { display: block; }
+.pp-have { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--sage); color: var(--white); flex: none; }
+.pp-need { width: 20px; height: 20px; border-radius: 50%; border: 1.5px dashed var(--faint); flex: none; }
+.pp-tag { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--lav); color: var(--muted-text); }
+.pp-tag.now { background: color-mix(in srgb, var(--fox) 14%, transparent); color: var(--fox-deep); }
+.pp-years { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.pp-year { padding: 12px; border-radius: 12px; border: 1px solid var(--line); }
+.pp-year.here { border-color: var(--fox); box-shadow: inset 0 0 0 1px var(--fox); }
+.pp-year.past { opacity: .6; }
+.pp-year-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.pp-year ul { margin: 0; padding-left: 16px; font-size: var(--text-sm); display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 1100px) { .pp-moves { grid-template-columns: 1fr; } .pp-grid { grid-template-columns: 1fr; } .pp-years { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .pp-field { min-width: 0; width: 100%; }
+  .pp-years { grid-template-columns: 1fr; }
+  .pp-table thead { display: none; }
+  .pp-table tr { display: grid; grid-template-columns: 1fr auto; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .pp-table td { border: 0; padding: 0 4px; }
+  .pp-table td:first-child { grid-column: 1 / -1; }
+  .pp-table td:nth-child(2), .pp-table td:nth-child(3), .pp-table td:nth-child(4) { display: inline; font-size: 12px; color: var(--muted-text); }
+}

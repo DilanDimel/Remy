@@ -12,13 +12,13 @@ import { DailyHeader, RoadMap, Round } from "../components/DailyPath";
 import { PathBoard } from "../components/PathBoard";
 import { MissionBoard, useGameRecord } from "../components/Game";
 import { useSimple } from "../components/ComingSoon";
-import { SimplePath } from "../components/SimplePath";
+import { PathPlan as PathPlanPage } from "../components/PathPlan";
 
 type Tab = "academic" | "career" | "skills" | "future" | "road";
 
 export default function PathPage({ query }: { query: URLSearchParams }) {
   const { simple, game } = useSimple();
-  return simple && !game ? <SimplePath /> : <GamePath query={query} />;
+  return simple && !game ? <PathPlanPage /> : <GamePath query={query} />;
 }
 
 function GamePath({ query }: { query: URLSearchParams }) {
