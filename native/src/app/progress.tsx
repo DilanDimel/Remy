@@ -121,7 +121,7 @@ export function Tracker({ ws }: { ws: Workspace }) {
 
 /** One application: its status (every change is a timeline event, "Manual correction" as on the website), the timeline
  *  with any quoted email evidence, notes, its materials, and stop tracking. */
-function TrackDetail({ t, ws, save, onClose }: { t: TrackItem; ws: Workspace; save: (v: TrackItem[]) => Promise<boolean>; onClose: () => void }) {
+export function TrackDetail({ t, ws, save, onClose }: { t: TrackItem; ws: Workspace; save: (v: TrackItem[]) => Promise<boolean>; onClose: () => void }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState(t.notes);
