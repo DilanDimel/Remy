@@ -8,9 +8,12 @@ export const PRESENT = /^(lead|build|grow|launch|manage|create|design|develop|an
 export const isAction = (b: string) => STRONG.test(b) || PAST_VERB.test(b) || PRESENT.test(b);
 export const WEAK = /^(responsible for|helped|assisted with|worked on|duties included|tasked with|was in charge of|handled|did)\b/i;
 export const QUANT = /\d|%|\$/;
+// An award, honor or scholarship named on its own line ("Dean's List, Fall 2025", "Neeley Scholar") is not an achievement
+// bullet, so it is never told it "starts weak" (Julio's tester, Dec 1: Remy flagged an awards list as weak).
+export const AWARD = /\b(awards?|awarded|scholarships?|scholar|dean'?s list|president'?s list|chancellor'?s list|honou?r roll|honou?rs|prize|finalist|semi-?finalist|winner|recipient|fellowship|fellow|\d+(?:st|nd|rd|th) place|cum laude|valedictorian|salutatorian)\b/i;
 /** Coursework, honors and skills lines aren't achievement bullets. */
 /** `owner` (owners first, Nov 23): "Activities and Leadership" holds real roles (Treasurer, President), so its lines are
  *  judged like experience; a plain "Activities" list still isn't. */
 // A summary is a sentence or two, not achievement bullets: no verb, number or dates checks (11,029-resume test).
 export const isListSection = (h: string, owner = true) =>
-  /educ|skill|course|honou?r|award|interest|certif|licen[cs]e|language|activit|summary|profile|objective/i.test(h) && !(owner && /leader|involvement|experience/i.test(h));
+  /educ|skill|course|honou?r|award|achievement|scholarship|recognition|distinction|interest|certif|licen[cs]e|language|activit|summary|profile|objective/i.test(h) && !(owner && /leader|involvement|experience/i.test(h));

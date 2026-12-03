@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Entry, ResumeDoc } from "@shared/types";
-import { gpaOf, graduationOf, highSchoolEducation, majorsOf, minorsOf, nameCase, preCollegeIds, primaryEducation, rulesParse, schoolName, verifyAiDoc } from "./resume";
+import { gpaOf, graduationOf, highSchoolEducation, majorsOf, majorInFile, minorsOf, nameCase, preCollegeIds, primaryEducation, rulesParse, schoolName, verifyAiDoc } from "./resume";
 import { normalizeResumeText } from "./resume";
 
 let n = 0;
@@ -228,4 +228,12 @@ test("a misspelled lone heading still starts its section, and an email line does
   assert.ok(heads.includes("References"), heads.join(" | "));
   const job = doc.sections.find((s) => s.heading === "employment")!.entries[0];
   assert.deepEqual(job.bullets.map((b) => b.text), ["Wrote weekly email newsletters for a local bakery", "Grew a campus club's Instagram from 300 to 2,100 followers"]);
+});
+
+test("majorInFile: a degree line the AI reworded still gives the major when its words are in the file (Julio's test, Dec 2)", () => {
+  const raw = "Jordan Lee\nTexas Christian University, Fort Worth, TX\nB.S. Mechanical Engineering, Expected May 2028\nExperience\nBuilt a CAD model of a drone frame";
+  const e = { id: "e", org: "Texas Christian University", role: "Bachelor of Science in Mechanical Engineering", dates: "May 2028", location: "", bullets: [], unverified: ["role"] } as any;
+  assert.equal(majorInFile(e, raw), "Mechanical Engineering");
+  // A major the file never names is still dropped.
+  assert.equal(majorInFile({ ...e, role: "Bachelor of Science in Finance" }, raw), "");
 });

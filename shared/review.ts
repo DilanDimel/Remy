@@ -1,7 +1,7 @@
 // Remy's review of the base resume: each problem with the exact line or field it's about, so the Review tab can help
 // fix it in place (ask → draft → approve) instead of listing generic advice. Same rules as server/resume/ats.ts.
 import type { ResumeDoc } from "./types";
-import { QUANT, WEAK, isAction, isListSection } from "./bullets";
+import { AWARD, QUANT, WEAK, isAction, isListSection } from "./bullets";
 
 export type BulletRef = { id: string; text: string; where: string };
 export type ReviewItem =
@@ -34,7 +34,7 @@ export function reviewResume(doc: ResumeDoc, { listLike = false } = {}): { todo:
   const noNumber = bullets.filter((b) => !QUANT.test(b.text));
   if (bullets.length && (bullets.length - noNumber.length) / n < 0.5) todo.push({ kind: "numbers", title: `${noNumber.length} of ${bullets.length} bullets have no number`, why: "A real number (people, events, dollars, hours) makes a line easy to believe. Only add one you actually know.", bullets: noNumber });
   else if (bullets.length) good.push("At least half your bullets have a number.");
-  const noVerb = bullets.filter((b) => !isAction(b.text) || WEAK.test(b.text));
+  const noVerb = bullets.filter((b) => WEAK.test(b.text) || (!isAction(b.text) && !AWARD.test(b.text)));
   if (bullets.length && (bullets.length - noVerb.length) / n < 0.7) todo.push({ kind: "verbs", title: `${noVerb.length} bullet${noVerb.length === 1 ? " doesn't" : "s don't"} start with what you did`, why: "Recruiters skim the first word. Starting with an action (Led, Built, Organized) shows your part.", bullets: noVerb });
   else if (bullets.length) good.push("Most bullets start with an action.");
 

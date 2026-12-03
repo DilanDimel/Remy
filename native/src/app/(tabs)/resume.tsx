@@ -258,7 +258,7 @@ export default function Resume() {
                   {(!!e.org || !!e.dates) && <View style={{ flexDirection: "row", gap: 8 }}><Text style={{ flex: 1, fontFamily: font.bold, fontSize: 15, color: c.ink }}>{e.org}</Text><Text style={{ fontFamily: font.body, fontSize: 13, color: c.mutedText }}>{e.dates}</Text></View>}
                   {(!!e.role || !!e.location) && <Text style={{ fontFamily: font.body, fontSize: 14, fontStyle: "italic", color: c.mutedText }}>{[e.role, e.location].filter(Boolean).join(" · ")}</Text>}
                   {e.bullets.filter((b) => b.text.trim()).map((b) => {
-                    const flags = list ? [] : issues(b.text);
+                    const flags = list ? [] : issues(b.text, doc ?? undefined);
                     const at = stepOf(b.id);
                     return <Line key={b.id} testID={at >= 0 ? "resume-line-flagged" : "resume-line"} text={b.text} tools={tools} flags={flags} c={c} onPress={() => { tap(); if (at >= 0) setFix(at); else setEdit({ id: b.id, text: b.text, where: [e.role, e.org].filter(Boolean).join(", ") || s.heading }); }} />;
                   })}

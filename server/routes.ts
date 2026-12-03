@@ -57,7 +57,7 @@ import { authorizeUrl, finishOAuth, isProvider, newState, newTicket, oauthReady,
 import { aiExtractPosting, CLOSED_SIGNALS, docxPreviewHtml, fetchPublic, fileToText, htmlToText, norm, pdfStyle, scanText } from "./resume/parse";
 import { docxLayout, formatCheck, pdfLayout, withoutPersonal } from "./resume/format";
 import {
-  aiParseResume, chooseReading, extractSkills, skillsPosition, graduationOf, gpaOf, majorsOf, minorsOf, preCollegeIds, normalizeResumeText, parseQuality, primaryEducation, highSchoolEducation, resumeToText, rulesParse, schoolName,
+  aiParseResume, chooseReading, extractSkills, skillsPosition, graduationOf, gpaOf, majorsOf, majorInFile, minorsOf, preCollegeIds, normalizeResumeText, parseQuality, primaryEducation, highSchoolEducation, resumeToText, rulesParse, schoolName,
   stillMissing, nameCase,
 } from "./resume/resume";
 import { atsChecks, claimCheck } from "./ai/claims";
@@ -338,7 +338,7 @@ function addFact(ws: Workspace, text: string, category: MemoryFact["category"], 
 }
 
 // What a resume puts into the profile.
-function fromResume(doc: ResumeDoc) {
+function fromResume(doc: ResumeDoc, raw = "") {
   const edu = primaryEducation(doc);
   const hs = highSchoolEducation(doc); // no college yet: the high school, its GPA and graduation
   const sure = (f: "org" | "role") => !!edu && !edu.unverified?.includes(f);
@@ -347,7 +347,7 @@ function fromResume(doc: ResumeDoc) {
     email: doc.contact.email && !/example\.com/.test(doc.contact.email) ? doc.contact.email : "",
     location: doc.contact.location || "",
     school: sure("org") ? schoolName(edu!.org) : "",
-    major: sure("role") ? majorsOf(edu!) : "",
+    major: sure("role") ? majorsOf(edu!) : majorInFile(edu, raw),
     minors: edu ? minorsOf(edu) : "",
     gpa: edu ? gpaOf(edu) : "",
     graduation: edu ? graduationOf(edu.dates) : "",
@@ -1429,7 +1429,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (raw.replace(/\s/g, "").length < 200) bad("Remy couldn't find text in that file. It may be a scan or a photo, which Remy can't read yet. Upload the Word or Google Docs version (or a PDF saved from it), paste the text instead, or build your resume with Remy.");
     // Profile fields the old resume filled in, so a replacement (maybe the old one was the wrong file) can update them.
     const prev = ctx.ws.resume && ctx.ws.resume.parsedBy !== "builder" ? ctx.ws.resume : undefined;
-    const was = prev ? fromResume(prev.doc) : null;
+    const was = prev ? fromResume(prev.doc, prev.rawText) : null;
     const yearWas = prev ? classYearOf({ ...ctx.ws, profile: { ...ctx.ws.profile, classYear: "" } }) : "";
     // The rules reading is always made: it's the fallback, and the yardstick for how much the AI reading kept.
     const rules = rulesParse(raw);
@@ -1451,7 +1451,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     ctx.ws.imports.unshift({ id: uid("i"), kind: from ? LINKEDIN : "Resume", fileName, at: nowIso(), label: "Student provided", factsAdded: 0 });
     // Fill empty profile fields, and fields still holding what the replaced resume said. What the student typed stays.
     const p = ctx.ws.profile;
-    const now = fromResume(doc);
+    const now = fromResume(doc, raw);
     // A field the student typed that the new resume disagrees with becomes one of Remy's questions.
     const checks = (ctx.ws.profileChecks || []).filter((c) => !(c.field in now));
     for (const k of Object.keys(now) as (keyof typeof now)[]) {

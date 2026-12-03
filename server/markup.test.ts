@@ -27,3 +27,16 @@ test("markup: 'No number' is judged per role, on the one line most likely to hav
   // Without the resume (the phone app today), every line is judged on its own as before.
   assert.ok(issues(doc.sections[0].entries[0].bullets[0].text).includes("No number"));
 });
+
+test("markup: awards and honors are read as a list, never told they start weak (Dec 1 tester)", () => {
+  const e = (bullets: string[]) => ({ id: "e", org: "", role: "", dates: "", location: "", bullets: bullets.map((text, i) => ({ id: `b${i}`, text })) });
+  const doc = { contact: { name: "", email: "", phone: "", location: "", links: "" }, skills: [], sections: [
+    { id: "a", heading: "Awards & Achievements", entries: [e(["Dean's List, Fall 2025 and Spring 2026", "Neeley Fellows Program, selected 1 of 60"])] },
+    { id: "x", heading: "Experience", entries: [e(["Helped customers at the front desk every weekend shift"])] },
+  ] } as any;
+  for (const b of doc.sections[0].entries[0].bullets) assert.deepEqual(issues(b.text, doc), []);
+  assert.ok(issues(doc.sections[1].entries[0].bullets[0].text, doc).includes("Starts weak"));
+  // An award line inside another section still isn't a weak start.
+  assert.ok(!issues("Dean's List, Fall 2025 and Spring 2026, Texas Christian University").includes("Starts weak"));
+  assert.ok(issues("Responsible for the scholarship fund's events and budget").includes("Starts weak"));
+});
