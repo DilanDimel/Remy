@@ -194,6 +194,12 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .chip-student { background: var(--lav); color: var(--plum); }
 .chip-bad { background: var(--error-bg); color: var(--error); }
 .chip-plain { background: var(--surface-2); color: var(--muted-text); border: 1px solid var(--line); }
+.chip-fox { background: var(--fox-soft); color: var(--fox-deep); }
+/* Simpler Remy (owners): what Jobs searches for, one row that wraps on phones. */
+.search-for { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; }
+.search-for-change { margin-left: auto; }
+.degree-check { border-color: color-mix(in srgb, var(--fox) 40%, var(--line)); }
+.degree-missing { background: var(--warn-bg); }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; font-size: var(--text-sm); background: var(--lav-2); border: 1px solid var(--line); }

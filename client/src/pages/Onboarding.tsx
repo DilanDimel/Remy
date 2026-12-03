@@ -28,6 +28,7 @@ import { LIMIT_OPTS } from "@shared/limits";
 import { regionHint, regionOptions } from "@shared/regions";
 import { Compass } from "lucide-react";
 import { useAccess } from "../components/ComingSoon";
+import { degreeLine } from "@shared/searchFor";
 
 // Step numbers are stored in the workspace: 0 and 1 are the goal question (no focus yet) or the resume step; 2-5 follow.
 const STEPS = ["Your goal", "Your resume", "Review", "Preferences", "Questions", "Your plan"];
@@ -764,6 +765,10 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
     api<{ workspace: Workspace }>("POST", "/api/jobs/discover", {}).then((d) => { setWs(d.workspace); return reloadJobs(); }).catch(() => {}).finally(() => setLooking(false));
   }, []);
   const first = (jobs || []).filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false).slice(0, 3);
+  // Simpler Remy (Dec 3, owners only): the degree decides which openings show (Julio's test: an engineer lost his degree
+  // here and got finance jobs), so it's checked on its own and can't be left empty on a four-year path.
+  const simple = useAccess()("simple") === "open";
+  const [noMajor, setNoMajor] = useState(false);
   if (checking) return <SetupChecks onBack={() => setChecking(false)} onNext={onNext} />;
   return (
     <div className="stack-lg">
@@ -777,6 +782,7 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
         <h2>Here's what I found</h2>
         <p className="small muted">Tap Edit on anything that's off, or fill in what's empty. Remy only uses what you confirm here.</p>
       </div>
+      {simple && <DegreeCheck missing={noMajor} />}
       <ProfileForm hidePrefs draft={profileDraft} compact />
       {atAlumniSchool(w) && !skipVerify && <SchoolVerify onSkip={() => setSkipVerify(true)} />}
       {w.resume && (
@@ -800,11 +806,27 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
         <button className="btn btn-primary" onClick={async () => {
           // Every line matched the file word for word and the student says it's right: that's a confirmed resume.
           // Edits typed above count as confirmed too; without this they were lost on "Looks right".
+          const p = profileDraft.current || w.profile;
+          if (simple && (!p.path || p.path === "four-year") && !p.major.trim()) { setNoMajor(true); return; }
           if (profileDraft.current && !(await run(() => save("profile", profileDraft.current!)))) return;
           if (w.resume && !w.resume.confirmedAt && !unverified.length) await run(() => api<Workspace>("PUT", "/api/resume/doc", { doc: w.resume!.doc, confirm: true }).then(setWs));
           if (checks.length) setChecking(true); else onNext();
         }} data-testid="button-ob-next-review">Looks right <ArrowRight size={16} /></button>
       </div>
+    </div>
+  );
+}
+
+/** "Is this you?": the major Remy will search with, beside the degree line as the file wrote it. */
+function DegreeCheck({ missing }: { missing: boolean }) {
+  const { ws } = useStore();
+  const major = ws!.profile.major.trim(), line = degreeLine(ws!.resume?.doc);
+  return (
+    <div className={"card card-pad stack-sm degree-check" + (missing ? " degree-missing" : "")} data-testid="degree-check">
+      <strong>{major ? <>Your degree: {major}</> : "Remy couldn't read your degree"}</strong>
+      <span className="small muted">{major ? "Your degree decides which openings you see. If it's wrong, fix Major(s) below." : "Add your major below. Without it, Remy can't tell which openings fit you."}</span>
+      {line && <span className="xs muted" data-testid="text-degree-line">Read from your file: “{line}”</span>}
+      {missing && <span className="small" style={{ color: "var(--warn)" }} role="alert">Add your major (or “Undecided”) to continue.</span>}
     </div>
   );
 }
