@@ -191,6 +191,13 @@ test("SuccessFactors: postings from the career site's sitemap, title, text and p
   assert.deepEqual(sfPosting(page), { title: "Consulting Analyst", text: "Do the work", location: "Dallas, TX, US" });
 });
 
+test("SuccessFactors: a site whose sitemap is now a job feed (John Deere) gives title, place and text without opening each page", () => {
+  const feed = '<?xml version="1.0" encoding="UTF-8" ?><rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Jobs</title>' +
+    '<item><title>Engineering Intern (WATERLOO, Iowa, US, 50701)</title><description><![CDATA[&lt;p&gt;Build &amp;amp; test parts.&lt;/p&gt;]]></description>' +
+    '<link>https://jobs.deere.com/eightfold/job/WATERLOO-Engineering-Intern/1452716600/</link><g:location>WATERLOO, Iowa, US, 50701</g:location></item></channel></rss>';
+  assert.deepEqual(sfJobs(feed), [{ url: "https://jobs.deere.com/eightfold/job/WATERLOO-Engineering-Intern/1452716600/", title: "Engineering Intern", location: "WATERLOO, Iowa, US, 50701", text: "Build & test parts." }]);
+});
+
 test("Amazon and Apple career sites: title, place, link and text, each Apple role once", async () => {
   const real = globalThis.fetch;
   const apple = { loaderData: { search: { totalRecords: 2, searchResults: [
