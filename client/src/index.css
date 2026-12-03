@@ -4501,3 +4501,17 @@ html.redesign-2 .remy-offer { padding-left: 16px; }
 .tpick-last { position: sticky; top: 64px; }
 .tpick-last .btn { align-self: flex-start; }
 @media (max-width: 1100px) { .tpick-wrap.has-last { grid-template-columns: 1fr; } .tpick-last { position: static; order: -1; } }
+/* Owners (Dec 3): drag handles on the menu's and Remy's inner edges (PanelResize). */
+.shell.sizable:not(.nav-collapsed) { --nav-w: var(--nav-user, 236px); }
+.shell.sizable.asst-open { --asst-w: var(--asst-user, 360px); }
+.shell.sizable .sidebar, .shell.sizable .assistant { position: relative; }
+.panel-resize { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 5; cursor: col-resize; touch-action: none; }
+.panel-resize-nav { right: 0; }
+.panel-resize-asst { left: 0; }
+.panel-resize::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .15s ease; }
+.panel-resize-nav::after { right: -1px; }
+.panel-resize-asst::after { left: -1px; }
+.panel-resize:hover::after, .panel-resize.on::after, .panel-resize:focus-visible::after { background: var(--fox); }
+.panel-resize:focus-visible { outline: none; }
+html.panel-resizing, html.panel-resizing * { cursor: col-resize !important; user-select: none !important; }
+html.panel-resizing .shell { transition: none; }

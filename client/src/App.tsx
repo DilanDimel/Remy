@@ -27,6 +27,7 @@ import { useRemyDoes, useRemyReachOut } from "./lib/remyDoes";
 import { RemyDid } from "./components/RemyDid";
 import { OfferSlot, RemyOffer } from "./components/RemyOffer";
 import { MID_QUERY, useIsMobile, useMedia } from "./hooks/use-mobile";
+import { PanelResize, usePanelWidths } from "./components/PanelResize";
 import { Insider } from "./components/Insider";
 import { RemyAway } from "./components/RemyAway";
 import { Beta2Welcome } from "./components/Beta2Welcome";
@@ -307,6 +308,8 @@ function Shell() {
   const locked = (n: { feature?: string }) => !!n.feature && access(n.feature) === "locked";
   const simple = access("simple") === "open";
   const extrasOn = simple && !!w.settings.extras;
+  const sizing = simple && ownerView && !mid && !isMobile; // owners on desktop can drag the menu and Remy's panel wider or narrower
+  const panels = usePanelWidths(sizing);
   const allNav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden").map((n) => (simple && SIMPLE_NAME[n.path] ? { ...n, label: SIMPLE_NAME[n.path] } : n));
   const nav = simple ? [...SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)), ...(extrasOn ? allNav.filter((n) => EXTRAS.includes(n.path)) : [])] : allNav;
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
@@ -337,9 +340,10 @@ function Shell() {
   const initials = (w.profile.preferredName || knownName(w) || "S").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 
   return (
-    <div className={`shell ${collapsed ? "nav-collapsed" : ""} ${asstOpen ? "asst-open" : ""}`}>
+    <div className={`shell ${collapsed ? "nav-collapsed" : ""} ${asstOpen ? "asst-open" : ""}${sizing ? " sizable" : ""}`} style={panels.style}>
       <OfflineNote />
       <aside className="sidebar" aria-label="Main navigation">
+        {sizing && !collapsed && <PanelResize side="nav" width={panels.widths.nav} onSize={(v) => panels.set("nav", v)} />}
         <div className="brand">
           <span className="logo"><Remy size={26} /><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
           <button className="icon-btn" onClick={() => mid ? setMidOpen(!midOpen) : save("settings", { navCollapsed: !collapsed })} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} data-testid="button-toggle-nav">
@@ -394,7 +398,7 @@ function Shell() {
         <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}{shownPage}</ErrorBoundary></div>
       </main>
 
-      {asstOpen && <aside className="assistant" aria-label="Remy assistant" data-testid="assistant-panel"><ErrorBoundary where="assistant" compact><Assistant page={current.label} onMinimize={() => setAsst(false)} flyIn={flyIn} /></ErrorBoundary></aside>}
+      {asstOpen && <aside className="assistant" aria-label="Remy assistant" data-testid="assistant-panel">{sizing && <PanelResize side="asst" width={panels.widths.asst} onSize={(v) => panels.set("asst", v)} />}<ErrorBoundary where="assistant" compact><Assistant page={current.label} onMinimize={() => setAsst(false)} flyIn={flyIn} /></ErrorBoundary></aside>}
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {tabs.flatMap((p) => nav.filter((n) => n.path === p)).map((n) => (
