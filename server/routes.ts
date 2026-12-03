@@ -873,7 +873,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (allowLocal("client-error:" + clientIp(req), 20, 10 * 60_000) && clientErrors++ < 500) {
       const b = req.body || {};
       console.error("client error", JSON.stringify({ where: String(b.where || "").slice(0, 80), message: String(b.message || "").slice(0, 500), url: String(b.url || "").slice(0, 200), stack: String(b.stack || "").slice(0, 1500) }));
-      if (!admin.fromExtension(String(b.stack || ""))) recordError("browser", String(b.url || b.where || ""), String(b.message || "Unknown error"), String(b.stack || ""));
+      // ResizeObserver loop notices are a harmless browser warning, not a crash (signals.ts skips them too).
+      if (!admin.fromExtension(String(b.stack || "")) && !/ResizeObserver loop/.test(String(b.message || ""))) recordError("browser", String(b.url || b.where || ""), String(b.message || "Unknown error"), String(b.stack || ""));
     }
     res.json({ ok: true });
   });
