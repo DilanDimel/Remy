@@ -1,3 +1,4 @@
+import { applyLook, getLook } from "@/lib/look";
 import { uiFlags } from "./lib/router";
 import { hideSplash } from "./lib/splash";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -119,6 +120,9 @@ function Root() {
   // keep the student look.
   const ownerView = useOwnerView();
   useEffect(() => { document.documentElement.classList.toggle("redesign-2", ownerView); }, [ownerView]);
+  // Owners comparing looks (lib/look.ts): only in Simpler Remy, so students never see one. Here, not in Shell, so setup gets it too.
+  const simpleOn = useAccess()("simple") === "open";
+  useEffect(() => { applyLook(ownerView && simpleOn); }, [ownerView, simpleOn]);
   // The loading screen in index.html stays up until there's a page to show.
   const publicDoc = path === "/about" || path === "/policies" || path === "/privacy" || path === "/terms";
   useEffect(() => { if (!loading || publicDoc) hideSplash(); }, [loading, publicDoc]);
@@ -298,8 +302,9 @@ function Shell() {
   // toggle still opens it for this visit without changing the saved desktop choice.
   const mid = useMedia(MID_QUERY);
   const [midOpen, setMidOpen] = useState(false);
-  const collapsed = mid ? !midOpen : w.settings.navCollapsed;
   const access = useAccess();
+  // The Night look (owners, lib/look.ts) is an icon rail.
+  const collapsed = mid ? !midOpen : w.settings.navCollapsed || (access("simple") === "open" && getLook() === "night");
   const locked = (n: { feature?: string }) => !!n.feature && access(n.feature) === "locked";
   const simple = access("simple") === "open";
   const extrasOn = simple && !!w.settings.extras;
