@@ -20,7 +20,7 @@ import { many, remyLine } from "@shared/homeLine";
 import { nextAction } from "@shared/nextAction";
 import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
 import { OrgLogo } from "../components/OrgLogo";
-import { useCanGo } from "../components/ComingSoon";
+import { useCanGo, useSimple } from "../components/ComingSoon";
 import { greetingFor } from "@shared/greeting";
 
 type Tab = "todos" | "events" | "opps";
@@ -37,6 +37,7 @@ export default function Home() {
   const t = useT();
   const { ws, save, run, setWs } = useStore();
   const ownerView = useOwnerView();
+  const { simple, game } = useSimple();
   const w = ws!;
   const { jobs, fits } = useJobs();
   const [tab, setTab] = useState<Tab>("todos");
@@ -122,7 +123,7 @@ export default function Home() {
   );
   // Owners (Nov 23 review): an empty "This week" card was dead space, so it offers today's My Path quests instead.
   const rated = Object.values(w.jobFeedback || {}).filter((f) => f.createdAt && dayKey(new Date(f.createdAt)) === dayKey()).length;
-  const noTodos = !ownerView ? <p className="muted small" style={{ padding: "14px 0" }}>No open to-dos. Your plan in My Path can suggest a few.</p> : (
+  const noTodos = !game ? <p className="muted small" style={{ padding: "14px 0" }} data-testid="home-no-todos">{t("No to-dos yet. Save an opening and Remy adds its deadline here, or add your own in Calendar.")}</p> : !ownerView ? <p className="muted small" style={{ padding: "14px 0" }}>No open to-dos. Your plan in My Path can suggest a few.</p> : (
     <div data-testid="home-quests">
       <p className="muted small" style={{ margin: "10px 0 2px" }}>{t("No to-dos yet. Today's quests from My Path:")}</p>
       {([[t("Keep or pass 3 openings"), `${Math.min(3, rated)}/3`, "/opportunities"], [t("Decode one job"), w.game?.days?.[dayKey()]?.includes("role") ? "1/1" : "0/1", "/path?play=1"]] as const).map(([q, n, link]) => (
@@ -145,9 +146,10 @@ export default function Home() {
           <span className="eyebrow">{t("Home")}</span>
           <h1 data-testid="text-greeting">{t(greeting())}{name ? `, ${name}` : ""}.</h1>
           {!ownerView && <p className="hide-phone">Here's the one thing worth doing next, and a few things that matter this week.</p>}
-          {ownerView && <p className="remy-line" data-testid="remy-line">{remyLine({ day: dayKey(), hour: new Date().getHours(), interviewSoon: !!interview, cheer, done: doneNow, total: starting.length, newJobs, deadlines: soon, pending: w.applications.filter((a) => a.changes.some((c) => c.status === "pending")).length })}</p>}
+          {/* Simpler Remy: one Remy note per page, and on Home that's "your one thing right now" below. */}
+          {ownerView && !simple && <p className="remy-line" data-testid="remy-line">{remyLine({ day: dayKey(), hour: new Date().getHours(), interviewSoon: !!interview, cheer, done: doneNow, total: starting.length, newJobs, deadlines: soon, pending: w.applications.filter((a) => a.changes.some((c) => c.status === "pending")).length })}</p>}
         </div>
-        {ownerView && (() => {
+        {ownerView && game && (() => {
           // Read-only peek at My Path's daily round (#161): the streak, this week's days and today's three cards.
           const g = streakDays(w); // same days as My Path: any real step counts, not only the round's cards
           const st = dailyStreak(g);
@@ -305,6 +307,7 @@ function JobRow({ j, why, open, onToggle, mono, matched, top }: { j: Job; why?: 
  * one glance at what's next and one tap, before the rest of Home. */
 function CoverGlance({ w, jobs }: { w: Workspace; jobs: Job[] }) {
   const t = useT();
+  const { game } = useSimple();
   const on = useMedia("(max-width: 760px) and (max-height: 560px)") && useOwnersOnly();
   if (!on) return null;
   const today = dayKey();
@@ -322,9 +325,9 @@ function CoverGlance({ w, jobs }: { w: Workspace; jobs: Job[] }) {
           <CalendarCheck size={20} /><span><small>{d === 0 ? t("Today") : d === 1 ? t("Tomorrow") : fmtDate(next.date)}</small><b>{next.title}</b></span>
         </button>
       ) : <p className="cg-row muted small">{t("Nothing due soon.")}</p>}
-      <button className="cg-row" onClick={() => go(roundDone ? "/path" : "/path?play=1")} data-testid="cover-round">
+      {game && <button className="cg-row" onClick={() => go(roundDone ? "/path" : "/path?play=1")} data-testid="cover-round">
         <Flame size={20} /><span><small>{t("Today's round")}</small><b>{roundDone ? t("Done for today") : t("Three quick cards")}</b></span>
-      </button>
+      </button>}
       <button className="btn btn-primary cg-ask" onClick={openRemy} data-testid="cover-ask"><Mic size={18} /> {t("Ask Remy")}</button>
     </section>
   );

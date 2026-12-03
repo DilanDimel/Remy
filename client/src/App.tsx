@@ -1,6 +1,6 @@
 import { uiFlags } from "./lib/router";
 import { hideSplash } from "./lib/splash";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   Award, BarChart3, Briefcase, CalendarDays, ChevronsLeft, ChevronsRight, Compass, FileText, Home as HomeIcon, Menu, Send,
   Check, Gauge, Info, Mic, Minus, ShieldCheck, UserCog, Users,
@@ -74,6 +74,11 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
 ];
 /** The phone tab bar, like the phone app (Dilan, Nov 25); every other page is a tile in More. */
 const TABS = ["/", "/path", "/resume", "/opportunities"];
+/** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
+ *  My Path, Rewards, Interview and Community are Extras, shown only when Account → Extras is on. */
+const SIMPLE_NAV = ["/", "/resume", "/opportunities", "/progress", "/calendar"];
+const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
+const EXTRAS = ["/path", "/rewards", "/interview", "/community"];
 /** The tab a page lives under on phones: Progress is Jobs → Applied. */
 const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path);
 const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunities: "Jobs", Progress: "Jobs" };
@@ -220,7 +225,9 @@ function isMobileNow() {
 function Shell() {
   const { ws, save, me, config } = useStore();
   const ownerView = useOwnerView();
-  useRemyReachOut(ownerView);
+  // Simpler Remy: Remy speaks when asked, so he doesn't open his panel to start a conversation himself.
+  const quietRemy = useAccess()("simple") === "open";
+  useRemyReachOut(ownerView && !quietRemy);
   useRemyDoes(ownerView); // owners: what Remy does from chat shows on screen right away (lib/remyDoes.ts)
   useGameRecord(ws, CAREER_QUEST_ON && ownerView); // Career quest (paused Nov 21; owners only when on): keeps the week on every page
   // Demetre's redesign (plain titles, phone layout, less "AI template" look): checked by owners on Nov 21 and released
@@ -278,7 +285,8 @@ function Shell() {
   // (a tailoring conversation) asks for it.
   // Interview (Dilan, Nov 27), for everyone: Remy is built into the page (RemyAskInline), so the panel closes there too.
   const inOffice = (ownerView && path.startsWith("/path")) || path.startsWith("/interview");
-  const asstOpen = inOffice ? asstPage === true : asstPage ?? (isMobile ? false : w.settings.assistantOpen);
+  // Simpler Remy: his panel waits closed until the student opens it.
+  const asstOpen = inOffice ? asstPage === true : asstPage ?? (isMobile || quietRemy ? false : w.settings.assistantOpen);
   const setAsst = (open: boolean) => {
     setAsstPage(open);
     if (!isMobile) save("settings", { assistantOpen: open });
@@ -293,10 +301,17 @@ function Shell() {
   const collapsed = mid ? !midOpen : w.settings.navCollapsed;
   const access = useAccess();
   const locked = (n: { feature?: string }) => !!n.feature && access(n.feature) === "locked";
-  const nav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden");
+  const simple = access("simple") === "open";
+  const extrasOn = simple && !!w.settings.extras;
+  const allNav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden").map((n) => (simple && SIMPLE_NAME[n.path] ? { ...n, label: SIMPLE_NAME[n.path] } : n));
+  const nav = simple ? [...SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)), ...(extrasOn ? allNav.filter((n) => EXTRAS.includes(n.path)) : [])] : allNav;
+  // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
+  const routable = simple ? allNav : nav;
+  const tabs = simple ? SIMPLE_NAV : TABS;
+  const tabFor = simple ? (p: string) => p : tabOf;
   const t = useT();
   useDeviceLanguage();
-  const current = path.startsWith("/accounts") ? ACCOUNTS : nav.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
+  const current = path.startsWith("/accounts") ? ACCOUNTS : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
   const pendingReview = w.applications.reduce((s, a) => s + a.changes.filter((c) => c.status === "pending").length, 0);
   const openSuggestions = w.suggestions.filter((s) => s.state === "open").length;
   const page = (() => {
@@ -327,17 +342,18 @@ function Shell() {
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
         </div>
-        {nav.map((n) => (
-          <a key={n.path} href={n.path} className="nav-item" aria-current={current.path === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
+        {nav.map((n, i) => (<Fragment key={n.path}>
+          {extrasOn && n.path === nav.find((x) => EXTRAS.includes(x.path))?.path && i > 0 && <div className="nav-group" data-testid="nav-extras-label">{t("Extras")}</div>}
+          <a href={n.path} className="nav-item" aria-current={current.path === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
             <n.icon size={19} />
             <span className="nav-label">{t(n.label)}</span>
             {n.path === "/resume" && pendingReview > 0 && <span className="count">{pendingReview}</span>}
             {n.path === "/progress" && openSuggestions > 0 && <span className="count">{openSuggestions}</span>}
             {locked(n) && <Lock size={14} className="nav-lock" aria-label="Coming soon" />}
           </a>
-        ))}
+        </Fragment>))}
         {/* Career quest: owners only while it's tested (Dilan, Nov 19); a big release later. */}
-        {CAREER_QUEST_ON && ownerView && ws && <GameSidebar w={ws} />}
+        {CAREER_QUEST_ON && ownerView && (!simple || extrasOn) && ws && <GameSidebar w={ws} />}
         {/* Open access (Nov 24): feedback one click away on every page, not only in the account menu (phones: More). */}
         <div className="side-news">{(ownerView || config?.beta?.open) && <button className="nav-item" onClick={() => setFeedback(true)} title="Tell the Remy team what's confusing or broken" data-testid="nav-feedback"><MessageSquare size={19} /><span className="nav-label">{t("Send feedback")}</span></button>}<WhatsNew /><a className="nav-item" href="/welcome" title="Remy's homepage" data-testid="nav-homepage"><Info size={19} /><span className="nav-label">{t("Remy homepage")}</span></a></div>
         <OwnerTools />
@@ -345,7 +361,7 @@ function Shell() {
       </aside>
 
       <Celebrate />
-      {ownerView && <PinMoment />}
+      {ownerView && (!simple || extrasOn) && <PinMoment />}
       <Beta2Welcome />
       <FirstLanguage />
       <RemyTour />
@@ -366,22 +382,25 @@ function Shell() {
                 <span className="remy-dock-name">Ask Remy</span>
               </button>
             )}
+            {simple && <button className="me-btn" onClick={() => setMore(true)} aria-label={t("Account and more")} data-testid="button-phone-account">{initials}</button>}
           </div>
         </div>
-        {ownerView && <RemyOffer />}
+        {/* Simpler Remy: one Remy note per page; Home already has "your one thing right now". */}
+        {ownerView && !(simple && current.path === "/") && <RemyOffer />}
         <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}{shownPage}</ErrorBoundary></div>
       </main>
 
       {asstOpen && <aside className="assistant" aria-label="Remy assistant" data-testid="assistant-panel"><ErrorBoundary where="assistant" compact><Assistant page={current.label} onMinimize={() => setAsst(false)} flyIn={flyIn} /></ErrorBoundary></aside>}
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {NAV.filter((n) => TABS.includes(n.path)).map((n) => (
-          <a key={n.path} href={n.path} aria-current={tabOf(current.path) === n.path ? "page" : undefined}>
+        {tabs.flatMap((p) => nav.filter((n) => n.path === p)).map((n) => (
+          <a key={n.path} href={n.path} aria-current={tabFor(current.path) === n.path ? "page" : undefined} data-testid={`tab-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
             <n.icon size={19} />
             {t(PHONE_NAME[n.label] || n.label)}
           </a>
         ))}
-        <a href="#" onClick={(e) => { e.preventDefault(); setMore(true); }} aria-current={!TABS.includes(tabOf(current.path)) ? "page" : undefined} data-testid="mobile-more"><Menu size={19} />{t("More")}</a>
+        {/* Simpler Remy: five tabs and no More; Account, feedback and Extras open from the initials in the top bar. */}
+        {!simple && <a href="#" onClick={(e) => { e.preventDefault(); setMore(true); }} aria-current={!TABS.includes(tabOf(current.path)) ? "page" : undefined} data-testid="mobile-more"><Menu size={19} />{t("More")}</a>}
       </nav>
       {!asstOpen && !inOffice && (
         <button className="asst-fab fade-up" onClick={() => setAsst(true)} data-testid="button-fab-assistant" aria-label="Open Remy">
@@ -393,7 +412,7 @@ function Shell() {
           {/* Phones (Dilan, Nov 25): a bottom sheet with the other pages as tiles, in side bar order, then help and about. */}
           <div className="more-sheet">
             <div className="more-tiles">
-              {[...nav.filter((n) => !TABS.includes(tabOf(n.path))), ACCOUNTS].map((n) => (
+              {[...nav.filter((n) => !tabs.includes(tabFor(n.path))), ACCOUNTS].map((n) => (
                 <button key={n.path} className="more-tile" aria-current={current.path === n.path ? "page" : undefined} onClick={() => { setMore(false); go(n.path); }} data-testid={`more-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}><n.icon size={21} /><span>{t(n.label)}</span>{locked(n) && <Lock size={13} className="nav-lock" aria-label="Coming soon" />}</button>
               ))}
             </div>

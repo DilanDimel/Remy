@@ -200,6 +200,11 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .search-for-change { margin-left: auto; }
 .degree-check { border-color: color-mix(in srgb, var(--fox) 40%, var(--line)); }
 .degree-missing { background: var(--warn-bg); }
+/* Simpler Remy: the Extras heading in the menu, and the initials button that opens Account & more on phones. */
+.nav-group { padding: 14px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.nav-collapsed .nav-group { display: none; }
+.me-btn { display: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 13px; align-items: center; justify-content: center; }
+@media (max-width: 760px) { .me-btn { display: inline-flex; } }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; font-size: var(--text-sm); background: var(--lav-2); border: 1px solid var(--line); }
