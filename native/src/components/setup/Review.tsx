@@ -5,7 +5,8 @@ import { nameConcern } from "@shared/junk";
 import { Button, Card, Chip, Icon, T } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
-import { useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
+import { degreeLine } from "@shared/searchFor";
 import { font, useTheme } from "@/lib/theme";
 import { Input, Nav, Preview, beforePrefs, useSave } from "./common";
 import { AskCard } from "@/components/OfficeGuide";
@@ -71,7 +72,12 @@ export function Review({ onBack, onNext }: { onBack: () => void; onNext: () => v
     api<{ workspace: Workspace }>("POST", "/api/jobs/discover", {}).then((d) => { setWs(d.workspace); return reload(); }).catch(() => {}).finally(() => setLooking(false));
   }, []);
   const first = jobs.filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && beforePrefs(w, j)).slice(0, 3);
+  // Simpler Remy (Dec 3, owners only): the degree is checked on its own and can't stay empty on a four-year path (website's DegreeCheck).
+  const simple = useAccess()("simple") === "open";
+  const [noMajor, setNoMajor] = useState(false);
+  const line = degreeLine(w.resume?.doc);
   const next = async () => {
+    if (simple && (!p.path || p.path === "four-year") && !p.major.trim()) { setNoMajor(true); setEditing("major"); return; }
     setBusy(true); setError("");
     try {
       // Edits typed above count as confirmed; a resume whose every line matched the file is confirmed too.
@@ -97,6 +103,14 @@ export function Review({ onBack, onNext }: { onBack: () => void; onNext: () => v
         <T kind="title">Here's what I found</T>
         <T kind="muted">Tap anything that's off, or fill in what's empty. Remy only uses what you confirm here.</T>
       </View>
+      {simple && (
+        <Card testID="degree-check" style={{ gap: 4, borderWidth: 1, borderColor: c.fox, backgroundColor: noMajor ? c.foxSoft : c.surface }}>
+          <T style={{ fontFamily: font.bold }}>{p.major.trim() ? `Your degree: ${p.major.trim()}` : "Remy couldn't read your degree"}</T>
+          <T kind="small">{p.major.trim() ? "Your degree decides which openings you see. Tap Major(s) below if it's wrong." : "Add your major below. Without it, Remy can't tell which openings fit you."}</T>
+          {!!line && <View testID="text-degree-line"><T kind="small" style={{ color: c.faint }}>Read from your file: “{line}”</T></View>}
+          {noMajor && <T kind="small" style={{ color: c.foxDeep }}>Add your major (or “Undecided”) to continue.</T>}
+        </Card>
+      )}
       {/* What Remy read, as rows: tap one to fix it, so the step isn't nine open boxes in a long scroll. */}
       <View style={{ backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.line, overflow: "hidden" }} testID="profile-rows">
         {FIELDS.filter(([k]) => !(k === "minors" && !p.minors && p.path === "high-school")).map(([k, label, ph], i) => {
