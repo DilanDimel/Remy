@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
-import { seasonFor } from "@shared/seasons";
+import { recruitingFor, seasonFor } from "@shared/seasons";
 import type { Task } from "@shared/types";
 import { rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
@@ -44,7 +44,10 @@ export function PathPlan() {
 
   // This semester: the season first (time-boxed), then this year's milestone, then a skill they don't show yet.
   const moves: { title: string; why: string; act: { label: string; run: () => void } | null; done?: boolean }[] = [];
-  if (season && year <= 4) moves.push({ title: season.open ? `${season.label} internship season is open` : `${season.label} internships open in ${season.opens}`, why: `${season.window}. ${season.note}`, act: { label: "See openings", run: () => go("/opportunities?kind=jobs") } });
+  // Newer windows from the recruiting study say what the season means for this year; the older table covers the rest.
+  const rec = recruitingFor(road?.label || about, year);
+  if (rec && year <= 4) moves.push({ title: rec.open ? `${rec.label} internships are recruiting now` : `${rec.label} internships open in ${rec.opens}`, why: `${rec.forYear ? `${rec.forYear} ` : ""}Usually ${rec.window}, ${rec.ahead}.`, act: { label: rec.open ? "See openings" : "Get ready", run: () => go(rec.open ? "/opportunities?kind=jobs" : "/resume?tab=base") } });
+  else if (season && year <= 4) moves.push({ title: season.open ? `${season.label} internship season is open` : `${season.label} internships open in ${season.opens}`, why: `${season.window}. ${season.note}`, act: { label: "See openings", run: () => go("/opportunities?kind=jobs") } });
   const step = road?.steps.find((s) => s.year === year) || road?.steps.find((s) => s.year > year);
   if (step) { const t = task(step.what); moves.push({ title: short(step.what), why: step.year === year ? `Usually ${YEARS[year].toLowerCase()} year` : `Coming up in ${YEARS[step.year].toLowerCase()} year`, done: !!t?.done, act: t ? null : { label: "Add to to-dos", run: () => add(step.what, "From My Path", "Prepare") } }); }
   const gap = skills.find((s) => !s.has);
