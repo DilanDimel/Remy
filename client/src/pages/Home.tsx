@@ -42,6 +42,8 @@ export default function Home() {
   const { jobs, fits } = useJobs();
   const [tab, setTab] = useState<Tab>("todos");
   const [open, setOpen] = useState<string>("");
+  // Night Home (one screen): an opened row can sit past its card's bottom, and the card then scrolls; bring the row into view.
+  useEffect(() => { if (open) requestAnimationFrame(() => document.querySelector(".home-lists .open")?.scrollIntoView({ block: "nearest" })); }, [open]);
   const name = firstName(w);
 
   // Since you were last here: the previous visit is kept for this page view; the new one is saved once.
