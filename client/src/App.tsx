@@ -78,9 +78,9 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
 const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
  *  My Path, Rewards, Interview and Community are Extras, shown only when Account → Extras is on. */
-const SIMPLE_NAV = ["/", "/resume", "/opportunities", "/progress", "/calendar"];
+const SIMPLE_NAV = ["/", "/resume", "/opportunities", "/progress", "/path", "/calendar"]; // My Path back, remade simple (Dilan, Dec 3)
 const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
-const EXTRAS = ["/path", "/rewards", "/interview", "/community"];
+const EXTRAS = ["/rewards", "/interview", "/community"];
 /** The tab a page lives under on phones: Progress is Jobs → Applied. */
 const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path);
 const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunities: "Jobs", Progress: "Jobs" };
@@ -314,7 +314,7 @@ function Shell() {
   const nav = simple ? [...SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)), ...(extrasOn ? allNav.filter((n) => EXTRAS.includes(n.path)) : [])] : allNav;
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
-  const tabs = simple ? SIMPLE_NAV : TABS;
+  const tabs = simple ? SIMPLE_NAV.filter((p) => p !== "/path") : TABS; // phones keep five tabs; My Path sits in More
   const tabFor = simple ? (p: string) => p : tabOf;
   const t = useT();
   useDeviceLanguage();
