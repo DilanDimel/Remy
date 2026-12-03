@@ -33,7 +33,7 @@ export type TailorSession = {
   /** "Fix my resume" (owners): the weak lines, the one being asked about, Remy's draft of it, and the resume it saves to. */
   fix?: { lines: (BulletRef & { kind: "numbers" | "verbs" })[]; at: number; draft: string; doc: ResumeDoc; base: string; saved: number; other: string[] };
 };
-type Deps = { setWs: (w: Workspace) => void; run: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined> };
+type Deps = { setWs: (w: Workspace) => void; run: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined>; simple?: boolean };
 
 let session: TailorSession | null = null; // mutable; compared by identity across awaits
 let snap: TailorSession | null = null; // immutable copy the UI reads
@@ -241,7 +241,10 @@ export function startResumeFix(ws: Workspace, deps: Deps) {
   const r = ws.resume;
   if (!r) return;
   const { todo } = reviewResume(r.doc, { listLike: true });
-  const lines = fixLines(r.doc); // the lines flagged on the resume page, so chat and page give one count
+  const seen = new Set<string>();
+  // Simpler Remy (owners, Dec 3): the lines flagged on the resume page, so chat and page give one count.
+  const lines = deps.simple ? fixLines(r.doc) : todo.flatMap((it) => (it.kind === "numbers" || it.kind === "verbs" ? it.bullets.map((b) => ({ ...b, kind: it.kind as "numbers" | "verbs" })) : []))
+    .filter((b) => b.id && !seen.has(b.id) && seen.add(b.id)).slice(0, 12);
   const other = todo.filter((it) => it.kind !== "numbers" && it.kind !== "verbs").map((it) => it.title);
   session = { kind: "fix", targetId: "", appId: "", title: "Fixing your resume with Remy", stage: "asking", idx: 0, answers: {}, log: [], qs: [], drafted: true,
     fix: { lines, at: 0, draft: "", doc: structuredClone(r.doc), base: r.editedAt || r.uploadedAt, saved: 0, other } };
