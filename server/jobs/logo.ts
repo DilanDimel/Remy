@@ -177,9 +177,22 @@ export async function logoDomainFor(company: string, url = ""): Promise<string> 
 // Logo bytes served from Remy's own address, so the card can look at the logo's edges and let a logo with its own
 // coloured background fill the tile instead of sitting inside it (Dilan, Dec 3). Only the logo hosts Remy itself
 // links to are fetched (no caller-chosen sites), redirects are checked hop by hop, and only small images pass.
-const LOGO_HOSTS = /^(www\.google\.com|t[0-9]\.gstatic\.com|[a-z0-9-]*recruiting\.cdn\.greenhouse\.io|lever-client-logos\.s3[a-z0-9.-]*\.amazonaws\.com|app\.ashbyhq\.com|[a-z0-9]+\.cloudfront\.net|s3\.amazonaws\.com)$/;
+// Host and path together, matching exactly what iconUrl and logoOnBoard produce: shared hosts (CloudFront, S3, Google)
+// only pass on their logo paths, so the proxy can't fetch anyone else's files from them.
+const LOGO_URLS: [RegExp, RegExp][] = [
+  [/^www\.google\.com$/, /^\/s2\/favicons$/],
+  [/^t[0-9]\.gstatic\.com$/, /^\/faviconV2$/],
+  [/^[a-z0-9-]*recruiting\.cdn\.greenhouse\.io$/, /^\/external_greenhouse_job_boards\/logos\//],
+  [/^lever-client-logos\.s3[a-z0-9.-]*\.amazonaws\.com$/, /^\//],
+  [/^app\.ashbyhq\.com$/, /^\/api\/images\//],
+  [/^[a-z0-9]+\.cloudfront\.net$/, /^\/accounts\/[0-9a-f-]+\/192x192\//i],
+  [/^s3\.amazonaws\.com$/, /^\/resumator\/customer_[^/]+\/logos\//],
+];
 export function logoHostAllowed(raw: string): boolean {
-  try { const u = new URL(raw); return u.protocol === "https:" && !u.port && LOGO_HOSTS.test(u.hostname); } catch { return false; }
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && !u.port && !u.username && LOGO_URLS.some(([h, p]) => h.test(u.hostname) && p.test(u.pathname));
+  } catch { return false; }
 }
 export async function fetchLogoImage(raw: string): Promise<{ type: string; body: Buffer } | null> {
   let url = raw;
