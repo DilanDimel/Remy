@@ -1505,7 +1505,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
   /* Tailor is the one main action; the rest share one compact row under it, all still visible */
   .redesign-2 .job-acts { gap: 6px; }
   .redesign-2 .job-acts > [data-testid="button-tailor-job"] { flex: 1 0 100%; justify-content: center; min-height: 42px; }
-  .redesign-2 .job-acts > .btn:not([data-testid="button-tailor-job"]) { padding-inline: 8px; }
+  .redesign-2 .job-acts > .btn:not([data-testid="button-tailor-job"]) { padding-inline: 8px; flex: 1 1 auto; }
   .redesign-2 .job-acts > [data-testid="button-job-details"] { margin-left: auto; }
 }
 
@@ -4403,7 +4403,7 @@ html.redesign-2[data-look="night"] body { font-family: var(--font-body); }
 html.redesign-2[data-look="night"] .sidebar { background: var(--surface) !important; border-right-color: var(--line); }
 html.redesign-2[data-look="night"][data-theme="dark"] .sidebar { background: var(--bg) !important; }
 html.redesign-2[data-look="night"] .sidebar .nav-item { color: var(--muted-text); }
-html.redesign-2[data-look="night"] .sidebar .nav-item:hover { color: var(--ink); background: var(--lav-2); }
+html.redesign-2[data-look="night"] .sidebar .nav-item:hover:not([aria-current="page"]) { color: var(--ink); background: transparent; } /* hover only darkens the text: one highlighted item, the page you are on (Dilan, Dec 3) */
 html.redesign-2[data-look="night"] .sidebar .nav-item[aria-current="page"] { background: var(--lav); color: var(--ink); }
 html.redesign-2[data-look="night"] .sidebar .nav-item[aria-current="page"] svg { color: var(--fox); }
 html.redesign-2[data-look="night"] .card, html.redesign-2[data-look="night"] .hero2 { background: var(--surface); box-shadow: 0 1px 2px rgba(15, 23, 41, .05); }
@@ -4511,7 +4511,7 @@ html.redesign-2 .remy-offer { padding-left: 16px; }
 .tpick-last .btn { align-self: flex-start; }
 @media (max-width: 1100px) { .tpick-wrap.has-last { grid-template-columns: 1fr; } .tpick-last { position: static; order: -1; } }
 /* Owners (Dec 3): drag handles on the menu's and Remy's inner edges (PanelResize). */
-.shell.sizable:not(.nav-collapsed) { --nav-w: var(--nav-user, 236px); }
+.shell.sizable:not(.nav-collapsed) { --nav-w: var(--nav-user, 248px); }
 .shell.sizable.asst-open { --asst-w: var(--asst-user, 360px); }
 .shell.sizable .sidebar, .shell.sizable .assistant { position: relative; }
 .panel-resize { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 5; cursor: col-resize; touch-action: none; }
@@ -4524,6 +4524,17 @@ html.redesign-2 .remy-offer { padding-left: 16px; }
 .panel-resize:focus-visible { outline: none; }
 html.panel-resizing, html.panel-resizing * { cursor: col-resize !important; user-select: none !important; }
 html.panel-resizing .shell { transition: none; }
+/* While dragging, the panels don't react to the pointer (no hover flashes on menu items under it). */
+html.panel-resizing .sidebar > :not(.panel-resize), html.panel-resizing .assistant > :not(.panel-resize), html.panel-resizing .main { pointer-events: none; }
+/* Dragged past its smallest size, Remy's panel fades to show it will close on release. */
+.shell.asst-folding .assistant > :not(.panel-resize) { opacity: .35; transition: opacity .12s; }
+/* Any menu width: icons, counts and the owner row's buttons never shrink away; long labels end in "…". */
+.nav-item { min-width: 0; }
+.nav-item > svg, .nav-item .count, .nav-item .nav-lock, .owner-tools > .icon-btn { flex-shrink: 0; }
+.nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.owner-seg { min-width: 0; }
+.owner-seg button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 8px; flex: 1 1 auto; }
+.sidebar .owner-tools { gap: 4px; }
 /* Simpler Remy: My Path "You are here" tag. */
 .pp-here { font-size: 11px; font-weight: 700; color: var(--fox-deep); background: color-mix(in srgb, var(--fox) 12%, transparent); padding: 2px 8px; border-radius: 99px; }
 /* Owners (Dilan, Dec 3: switching pages "shows this and suddenly goes away"): a page arrives finished. No fade-in of
