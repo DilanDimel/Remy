@@ -1,7 +1,7 @@
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { Switch, Text, View } from "react-native";
 import { Group, Icon, Row, Screen, Sect, Segmented, T, success, type IconName } from "@/components/ui";
 import { go } from "@/lib/nav";
 import { unseenNews } from "@/lib/news";
@@ -20,6 +20,10 @@ const LINKS: { title: string; path: string; icon: IconName; feature?: string; te
   { title: "About Remy", path: "/about", icon: "compass", testID: "row-about" },
   { title: "Privacy & terms", path: "/policies", icon: "doc", testID: "row-policies" },
 ];
+/** Simpler Remy (owners first, Dec 3): these sit under Extras, shown only when the Extras switch is on. Progress is
+ *  the Tracker tab, and Calendar comes first (Android tab bars hold five, so it isn't a tab). */
+const EXTRAS = ["/path", "/rewards", "/interview", "/community"];
+const SIMPLE_LINKS = [{ title: "Calendar", path: "/calendar", icon: "book" as IconName, testID: "row-calendar" }, { title: "My Path", path: "/path", icon: "compass" as IconName, testID: "row-path" }, ...LINKS.filter((l) => l.path !== "/progress" && l.path !== "/calendar")];
 
 export default function More() {
   const { me, ws, signOut, saveSettings } = useSession();
@@ -38,6 +42,16 @@ export default function More() {
     try { await saveSettings(patch); success(); if (said) setNote(said); } catch (e: any) { setErr(e.message); }
   };
   const theme = (ws?.settings.themeChosen || (ws?.settings.theme && ws.settings.theme !== "system") ? ws?.settings.theme : "system") as ThemeChoice;
+  const simple = access("simple") === "open";
+  const extras = !!ws?.settings.extras;
+  const shown = (simple ? SIMPLE_LINKS : LINKS).filter((l) => (!l.feature || access(l.feature) !== "hidden") && !(simple && EXTRAS.includes(l.path)));
+  const extraLinks = simple && extras ? SIMPLE_LINKS.filter((l) => EXTRAS.includes(l.path) && (!l.feature || access(l.feature) !== "hidden")) : [];
+  const row = (l: (typeof LINKS)[number], i: number) => {
+    const locked = !!l.feature && access(l.feature) === "locked";
+    return <Row key={l.path} first={i === 0} title={l.title} left={<Icon name={l.icon} color={c.mutedText} />} testID={l.testID}
+      right={locked ? <Icon name="lock" size={18} color={c.faint} /> : undefined}
+      onPress={() => (locked ? router.push({ pathname: "/soon", params: { key: l.feature! } }) : go(l.path, l.title))} />;
+  };
   const onRefresh = async () => { setRefreshing(true); await refresh(); setRefreshing(false); };
 
   return (
@@ -64,14 +78,15 @@ export default function More() {
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 8 }}>{err}</T>}
 
       <Sect title="More" />
-      <Group>
-        {LINKS.filter((l) => !l.feature || access(l.feature) !== "hidden").map((l, i) => {
-          const locked = !!l.feature && access(l.feature) === "locked";
-          return <Row key={l.path} first={i === 0} title={l.title} left={<Icon name={l.icon} color={c.mutedText} />} testID={l.testID}
-            right={locked ? <Icon name="lock" size={18} color={c.faint} /> : undefined}
-            onPress={() => (locked ? router.push({ pathname: "/soon", params: { key: l.feature! } }) : go(l.path, l.title))} />;
-        })}
-      </Group>
+      <Group>{shown.map(row)}</Group>
+      {simple && <>
+        <Sect title="Extras" />
+        <Group>
+          <Row first title="Show extras" sub="My Path, Rewards, Interview and Community. Off keeps Remy simple." subLines={2} left={<Icon name="flag" color={c.mutedText} />} testID="row-extras"
+            right={<Switch testID="toggle-extras" value={extras} onValueChange={(v) => save({ extras: v })} trackColor={{ true: c.fox, false: c.line }} />} />
+          {extraLinks.map((l) => row(l, 1))}
+        </Group>
+      </>}
       <Group style={{ marginTop: 24 }}>
         {/* The website's What's new button, with its count of notes not seen yet. */}
         <Row first title="What's new" left={<Icon name="zap" color={c.mutedText} />} testID="row-whats-new" onPress={() => router.push("/news" as any)}

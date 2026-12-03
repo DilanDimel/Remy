@@ -61,6 +61,7 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
 
 export default function Jobs() {
   const { ws } = useSession();
+  const simple = useAccess()("simple") === "open";
   const refreshAll = useRefreshAll();
   const { jobs, fits, loading, error, reload, keep, pass, undo } = useJobs();
   const { c } = useTheme();
@@ -147,7 +148,8 @@ export default function Jobs() {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 14, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
       <Pill testID="filter-new" label={`For you · ${fresh.length}`} on={filter === "new"} onPress={() => setFilter("new")} />
       <Pill testID="filter-kept" label={`Saved · ${kept.length}`} on={filter === "kept"} onPress={() => setFilter("kept")} />
-      <Pill testID="filter-applied" label={`Applied · ${ws.tracker.length}`} on={filter === "applied"} onPress={() => setFilter("applied")} />
+      {/* Simpler Remy: applications live in the Tracker tab. */}
+      {!simple && <Pill testID="filter-applied" label={`Applied · ${ws.tracker.length}`} on={filter === "applied"} onPress={() => setFilter("applied")} />}
       <Pill testID="filter-passed" label={`Passed · ${passed.length}`} on={filter === "passed"} onPress={() => setFilter("passed")} />
       {/* Events and competitions, like the website's Events filter (the app used to drop them). */}
       {events.length > 0 && <Pill testID="filter-events" label={`Events · ${events.length}`} on={filter === "events"} onPress={() => setFilter("events")} />}
@@ -173,7 +175,7 @@ export default function Jobs() {
   return (
     <View style={{ flex: 1 }}>
     <Screen refreshing={refreshing} onRefresh={onRefresh} wide={two}>
-      <T kind="display" style={{ marginTop: 8 }}>Opportunities</T>
+      <T kind="display" style={{ marginTop: 8 }}>{simple ? "Jobs" : "Opportunities"}</T>
       {!!line && <T kind="muted" style={{ marginTop: 4 }}>{line}</T>}
       <SearchFor />
       {filters}

@@ -10,7 +10,7 @@ import { gateRoute, useGate } from "@/lib/gate";
 import { aboveTabs, font, useTheme } from "@/lib/theme";
 import { shadow } from "@/lib/tokens";
 import { useOffline } from "@/lib/net";
-import { useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
 import { useDeviceLanguage, useT } from "@/lib/lang";
 
 /** Remy isn't a tab: like the website, he is a floating fox button above the tab bar that opens his chat from any page.
@@ -55,6 +55,11 @@ export default function Tabs() {
   const path = usePathname();
   const t = useT();
   useDeviceLanguage();
+  // Simpler Remy (owners first, Dec 3): Home, Resume, Jobs, Tracker and More (Calendar is More's first row: Android
+  // tab bars hold five). My Path moves to Extras in More, and pins and levels stay quiet unless Extras is on.
+  const simple = useAccess()("simple") === "open";
+  const { ws } = useSession();
+  const game = !simple || !!ws?.settings.extras;
   // Android: the window shrinks for the keyboard, so the tab bar would sit on top of the keys; hide it meanwhile.
   const [kb, setKb] = useState(false);
   useEffect(() => {
@@ -74,7 +79,7 @@ export default function Tabs() {
           <NativeTabs.Trigger.Icon sf={{ default: "house", selected: "house.fill" }} md="home" />
           <NativeTabs.Trigger.Label>{t("Home")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="path">
+        <NativeTabs.Trigger name="path" hidden={simple}>
           <NativeTabs.Trigger.Icon sf={{ default: "safari", selected: "safari.fill" }} md="explore" />
           <NativeTabs.Trigger.Label>{t("My Path")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
@@ -86,6 +91,10 @@ export default function Tabs() {
           <NativeTabs.Trigger.Icon sf={{ default: "briefcase", selected: "briefcase.fill" }} md="work" />
           <NativeTabs.Trigger.Label>{t("Jobs")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
+        <NativeTabs.Trigger name="tracker" hidden={!simple}>
+          <NativeTabs.Trigger.Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} md="bar_chart" />
+          <NativeTabs.Trigger.Label>{t("Tracker")}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
         <NativeTabs.Trigger name="more">
           <NativeTabs.Trigger.Icon sf={{ default: "ellipsis.circle", selected: "ellipsis.circle.fill" }} md="menu" />
           <NativeTabs.Trigger.Label>{t("More")}</NativeTabs.Trigger.Label>
@@ -94,7 +103,7 @@ export default function Tabs() {
       <RemyButton hidden={kb || path === "/path"} />
       <OfflineBanner />
       {/* A new pin, a first interview or offer, or a new level: said once, the moment it happens (owners). */}
-      <Moments />
+      {game && <Moments />}
       <BigUpgrade />
     </View>
   );

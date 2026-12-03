@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { PATHS, type MemoryFact, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
+import { useAccess } from "../components/ComingSoon";
 import { AskCard, useAsks } from "../components/RemyAsk";
 import { go } from "../lib/router";
 import { Modal, StatusChip } from "../components/common";
@@ -491,6 +492,7 @@ function Switch({ on, onChange, label, testid }: { on: boolean; onChange: () => 
 
 function OwnerSettings() {
   const { ws, save } = useStore();
+  const simple = useAccess()("simple") === "open"; // Simpler Remy: Remy opens when asked, so the Extras switch takes this spot
   const s = ws!.settings;
   const t = useT();
   const toggle = (k: keyof typeof s.notify) => save("settings", { notify: { ...s.notify, [k]: !s.notify[k] } });
@@ -501,7 +503,9 @@ function OwnerSettings() {
           <h3>{t("Look and feel")}</h3>
           <ThemeChoice />
           <div className="ac-set">
-            <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>
+            {simple
+              ? <div><div><b>{t("Extras")}</b><small>{t("Show My Path, Rewards, Interview and Community in the menu. Off keeps Remy to five places.")}</small></div><Switch on={!!s.extras} onChange={() => save("settings", { extras: !s.extras })} label={t("Show extras")} testid="toggle-extras" /></div>
+              : <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>}
           </div>
         </div>
         <div className="card card-pad stack-sm">

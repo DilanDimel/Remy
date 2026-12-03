@@ -10,7 +10,7 @@ import { MIN_FOR_RATE, keptUntracked, replyStats } from "@shared/progress";
 import { scoreInterview } from "@shared/interview";
 import { OrgLogo } from "../components/OrgLogo";
 import { JobsSeg } from "./Opportunities";
-import { useCanGo } from "../components/ComingSoon";
+import { useCanGo, useSimple } from "../components/ComingSoon";
 
 const STATUSES: TrackStatus[] = ["Saved", "Applied", "Received", "Heard back", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
 const STATUS_HELP: Record<string, string> = {
@@ -34,13 +34,14 @@ export default function Progress() {
   const start = owner && !ws!.tracker.length && !kept.length ? (jobs || [])
     .filter((j) => { const f = fits[j.id]; return !!f && !f.excluded && !f.closed && f.regionMatch !== false && f.eligibility !== "unlikely" && j.kind !== "event" && !ws!.hiddenJobIds.includes(j.id); })
     .sort((a, b) => (fits[b.id]?.score || 0) - (fits[a.id]?.score || 0)).slice(0, 2) : []; // same pick as Home's main card
+  const name = useSimple().simple ? "Tracker" : "Progress"; // Simpler Remy: the page is called Tracker in the menu too
   return (
     <>
       {owner && <JobsSeg at="applied" />}
       <div className="page-head">
         <div>
-          <span className="eyebrow">Progress</span>
-          <h1><span className="title-slogan">Follow through, without the spreadsheet.</span><span className="title-plain">Progress</span></h1>
+          <span className="eyebrow">{name}</span>
+          <h1><span className="title-slogan">Follow through, without the spreadsheet.</span><span className="title-plain">{name}</span></h1>
           {owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>}
         </div>
       </div>
