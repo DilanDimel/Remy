@@ -4455,12 +4455,20 @@ html[data-look] { --paper-hl-action: #e6defa; }
    instead of the list scrolling in a box under them. The side panel stays in view. Home keeps its one-screen dashboard. */
 @media (min-width: 1021px) {
   html[data-look="night"] .main > .page:is(:has(.op-cols), :has(.r1-grid)) { flex: none; min-height: auto; }
-  /* Home stays one screen (Dilan, Dec 3: "it doesn't need scrolling for anything"), but the old hidden-column trick hid
-     a to-do the moment it opened. Night: the lists take the height that's left and show the first three rows; a row
-     opened past the card's bottom scrolls inside that card instead of vanishing. */
-  html[data-look="night"] .page:has(.home-lists) > .home-lists { flex: 1 1 0; min-height: 160px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
-  html[data-look="night"] .home-lists > section { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* Home stays one screen (Dilan, Dec 3: "it doesn't need scrolling for anything"). Rows that don't fit still move out
+     of sight whole (the one-screen rule above), but a row he opens no longer vanishes: that card turns into a short
+     scrolling list and keeps the opened row in view. */
+  html[data-look="night"] .home-lists > section:has(.open, [aria-expanded="true"]) { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   html[data-look="night"] .home-lists .home-extra { display: none; }
+  /* Tighter rows so three fit in the space a laptop leaves (each opening card was ~100 px). */
+  html[data-look="night"] .home-lists .job-card.item { padding: 10px 12px; margin-bottom: 6px; }
+  html[data-look="night"] .home-lists .job-tags { margin-top: 4px; gap: 4px; }
+  html[data-look="night"] .home-lists .job-tags .chip { padding: 1px 8px; font-size: 12px; line-height: 18px; }
+  html[data-look="night"] .home-lists .todo-row { padding-top: 10px; padding-bottom: 10px; }
+  /* Less air between the blocks so the lists get the room (Night Home). */
+  html[data-look="night"] .page:has(> .home-lists) { gap: 16px; padding-top: 20px; padding-bottom: 20px; }
+  html[data-look="night"] .page:has(> .home-lists) > .hero2 { padding: 20px 24px; }
+  html[data-look="night"] .page:has(> .home-lists) > .card-pad { padding: 14px 18px; }
 }
 @media (min-width: 1101px) {
   html[data-look="night"] .page > .op-cols { flex: none; min-height: auto; grid-template-rows: auto; align-items: start; }
