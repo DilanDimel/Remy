@@ -208,8 +208,16 @@ export function nyPosting(html: string): { text: string; location: string } {
   const text = ["Duties Description", "Minimum Qualifications", "Additional Comments"].filter((k) => row[k]).map((k) => `${k}\n${row[k]}`).join("\n\n");
   return { text: pay ? withPay(payLine(pay[1].replace(/,/g, ""), pay[2].replace(/,/g, ""), pay[3]), text) : text, location: [row.City, "NY"].filter(Boolean).join(", ") };
 }
-/** A SuccessFactors career site's sitemap postings (".../job/Dallas-Consulting-Analyst-TX-75201/459314600/"). */
-export function sfJobs(xml: string): { url: string; title: string; posted?: string }[] {
+/** A SuccessFactors career site's sitemap postings (".../job/Dallas-Consulting-Analyst-TX-75201/459314600/").
+ *  Some sites (John Deere, ExxonMobil, Halliburton, Colgate) now answer /sitemap.xml with a job feed instead: each item has its title, place and full text. */
+export function sfJobs(xml: string): { url: string; title: string; posted?: string; location?: string; text?: string }[] {
+  if (/<rss[\s>]/.test(xml.slice(0, 500))) return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => {
+    const tag = (t: string) => it.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`))?.[1]?.trim() || "";
+    const location = htmlToText(tag("g:location"));
+    // The feed's description is HTML escaped inside CDATA: unescape once, then strip the tags.
+    const body = tag("description").replace(/^<!\[CDATA\[|\]\]>$/g, "");
+    return { url: htmlToText(tag("link")), title: htmlToText(tag("title")).replace(/\s*\([^()]*\)$/, ""), location, text: htmlToText(htmlToText(body)) };
+  }).filter((x) => x.url && x.title);
   return [...xml.matchAll(/<loc>(https:\/\/[^<]+?\/job\/([^/<]+)\/\d+\/)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)]
     .map((m) => ({ url: m[1], title: decodeURIComponent(m[2]).replace(/-/g, " "), posted: m[3] }));
 }
@@ -330,7 +338,10 @@ export async function readBoard(b: CatalogBoard, read = fetchBoard): Promise<Raw
   if (b.ats === "successfactors") {
     // Career Site Builder lists every posting in its sitemap; the link holds place and title, the page the rest.
     const xml = await getPage(`https://${b.slug}/sitemap.xml`);
-    return sfJobs(xml).map((x): Raw => ({ ...x, location: "", text: "", detail: async () => sfPosting(await getPage(x.url)) }));
+    return sfJobs(xml).map(({ text, ...x }): Raw => ({
+      ...x, location: x.location || "", text: "",
+      detail: async () => (text ? { text, location: x.location || "" } : sfPosting(await getPage(x.url))),
+    }));
   }
   if (b.ats === "jobaps") {
     // JobAps' public RSS lists every open recruitment; the bulletin page carries schema.org JobPosting data.
