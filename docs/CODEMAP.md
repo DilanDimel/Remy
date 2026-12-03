@@ -187,7 +187,7 @@ Imported by the website, the server and the app (`@shared/*`, `../shared` in nat
 Owned by Demetre (`docs/ai/owners.json`); read `docs/ai/status/demetre.md` before changing it. Details in `native/README.md`.
 
 ```
-native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Jobs, More;
+native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Jobs, Tracker (Simpler Remy only), More;
                          plus sign-in, setup, job, tailor, interview, prep, round, progress, calendar,
                          community, rewards, account, profile, news, feedback, remy (chat), admin-* screens
 native/src/components/   native components (Remy's office, setup steps, cards, steppers)

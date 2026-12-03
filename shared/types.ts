@@ -646,6 +646,8 @@ export interface Workspace {
     themeChosen?: boolean;
     assistantOpen: boolean;
     navCollapsed: boolean;
+    /** Simpler Remy (owners first, Dec 3): show My Path, Rewards, Interview and Community in the menu. Off by default. */
+    extras?: boolean;
     notify: { deadlines: boolean; statusChanges: boolean; weeklyPlan: boolean };
     /** How often Remy emails about a new opening that fits (server/coach/nudges.ts). Unset = weekly. */
     nudges?: "daily" | "weekly" | "off";

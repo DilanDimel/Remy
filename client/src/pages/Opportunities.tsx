@@ -34,6 +34,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const { ws, setWs, run, toast } = useStore();
   const w = ws!;
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
+  const pageName = useAccess()("simple") === "open" ? "Jobs" : "Opportunities"; // Simpler Remy: same name as the menu
   const byType = useOwnersOnly(); // tabs per kind of opening (Nov 27): brand-new, owners in owner view only
   const { jobs, fits, interest, interestEnabled, needsProfile, refreshing, fieldEmployers } = useJobs();
   // Explore for now (owners first): without a resume, matches are rough (major, year, places), and say so.
@@ -124,8 +125,8 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
       {owner && <JobsSeg at={savedOnly ? "saved" : "for"} onSaved={setSavedOnly} />}
       <div className="page-head">
         <div>
-          <span className="eyebrow">Opportunities</span>
-          <h1><span className="title-slogan">Openings worth your time.</span><span className="title-plain">Opportunities</span></h1>
+          <span className="eyebrow">{pageName}</span>
+          <h1><span className="title-slogan">Openings worth your time.</span><span className="title-plain">{pageName}</span></h1>
           {owner ? <OppLine visible={list} any={visible.length > 0} fits={fits} /> : <p className="hide-phone">Ranked for you: openings you're eligible for and that match your background come first.</p>}
           {(() => {
             // A quiet status line instead of a button to press: when Remy last looked, and what's new this week.
@@ -234,10 +235,13 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
 /** Phones (Dilan, Nov 25): Jobs holds For you, Saved and Applied (the Progress page), like the phone app's Jobs tab. */
 export function JobsSeg({ at, onSaved }: { at: "for" | "saved" | "applied"; onSaved?: (saved: boolean) => void }) {
   const w = useStore().ws!;
+  // Simpler Remy: applications have their own Tracker tab, so Jobs holds only For you and Saved.
+  const simple = useAccess()("simple") === "open";
+  if (simple && at === "applied") return null;
   const pick = (k: "for" | "saved" | "applied") => k === "applied" ? go("/progress") : onSaved ? onSaved(k === "saved") : go(`/opportunities?kept=${k === "saved" ? 1 : 0}`);
   return (
     <div className="seg jobs-seg" role="group" aria-label="Openings">
-      {([["for", "For you", 0], ["saved", "Saved", w.savedJobIds.length], ["applied", "Applied", w.tracker.length]] as const).map(([k, l, n]) => (
+      {([["for", "For you", 0], ["saved", "Saved", w.savedJobIds.length], ["applied", "Applied", w.tracker.length]] as const).filter(([k]) => !(simple && k === "applied")).map(([k, l, n]) => (
         <button key={k} aria-pressed={at === k} onClick={() => pick(k)} data-testid={`jobs-seg-${k}`}>{l}{n ? <em className="op-n">{n}</em> : null}</button>
       ))}
     </div>

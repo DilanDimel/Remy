@@ -15,7 +15,7 @@ import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { askRemy, go, openJobs, openResumeFix } from "@/lib/nav";
 import { greeting, visibleJobs } from "@/lib/next";
-import { useCanGo, useOwnerView, useRefreshAll, useSession } from "@/lib/session";
+import { useAccess, useCanGo, useOwnerView, useRefreshAll, useSession } from "@/lib/session";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
@@ -29,6 +29,9 @@ const shortDate = (d: string) => new Date(d.slice(0, 10) + "T12:00:00").toLocale
 export default function Home() {
   const { ws, setWs, saveSettings } = useSession();
   const ownerView = useOwnerView();
+  // Simpler Remy (owners first, Dec 3), like the website: one Remy note on Home ("your one thing"), no Remy line or
+  // offer above it, and the streak only when Extras is on.
+  const simple = useAccess()("simple") === "open";
   const refreshAll = useRefreshAll();
   const { jobs, fits, reload } = useJobs();
   const { c } = useTheme();
@@ -72,7 +75,7 @@ export default function Home() {
   const dots = weekDots(days);
   const roundDone = (["openings", "role", "forecast"] as const).every((k) => ws.game?.days?.[today]?.includes(k));
   // Owner view only, like the website ({ownerView && <RemyOffer />} in client/src/App.tsx): /api/remy/act is owners-only too.
-  const offer = ownerView ? offerFor(remyOffers(ws, today, new Date().getHours(), { interview: interviewOpen }).filter((o) => !gone.includes(o.id)), "/") : undefined;
+  const offer = ownerView && !simple ? offerFor(remyOffers(ws, today, new Date().getHours(), { interview: interviewOpen }).filter((o) => !gone.includes(o.id)), "/") : undefined;
 
   const todos = ws.tasks.filter((t) => !t.done || doneNow.includes(t.id)).sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")).slice(0, 3);
   // New openings only: one already kept or passed is in Jobs, not "for you" again. Most matched skills first, like the website.
@@ -152,10 +155,10 @@ export default function Home() {
       )}
 
       <T kind="display" style={{ marginTop: offer ? 8 : 12 }}>{greeting()}{name ? `, ${name}` : ""}.</T>
-      <T kind="muted" style={{ marginTop: 6, fontSize: 17, lineHeight: 24 }} numberOfLines={2}>{line}</T>
+      {!simple && <T kind="muted" style={{ marginTop: 6, fontSize: 17, lineHeight: 24 }} numberOfLines={2}>{line}</T>}
 
       {/* The streak: flame (orange once today's round is done), the number, the last seven days, and today's round. */}
-      <Pressable testID="row-streak" onPress={() => { tap(); router.navigate("/path"); }} style={{ marginTop: 16, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, paddingVertical: 12, paddingHorizontal: 14 }}>
+      {(!simple || !!ws.settings.extras) && <Pressable testID="row-streak" onPress={() => { tap(); router.navigate("/path"); }} style={{ marginTop: 16, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, paddingVertical: 12, paddingHorizontal: 14 }}>
         <Icon name="flame" size={26} color={roundDone ? c.fox : c.faint} />
         <View style={{ flex: 1, gap: 5 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 15, color: c.ink }}>{streak.days ? `${streak.days} day streak` : "Start a streak today"}<Text style={{ fontFamily: font.body, color: c.mutedText }}>{streak.days && streak.days >= streak.best ? " · your best yet" : streak.best ? ` · best ${streak.best}` : ""}</Text></Text>
@@ -164,7 +167,7 @@ export default function Home() {
           </View>
         </View>
         <Button testID="button-todays-round" kind={roundDone ? "ghost" : "ink"} label={roundDone ? "Done for today" : "Today's round"} onPress={() => go("/path?play=1", "Today's round")} style={[{ height: 38, paddingHorizontal: 12 }, narrow && { flexBasis: "100%" }]} />
-      </Pressable>
+      </Pressable>}
 
       {/* Remy's one thing: the page's one peach card. Remy beside his speech bubble, the button full width for the thumb. */}
       <View testID="card-one-thing" style={{ backgroundColor: c.foxSoft, borderRadius: radius.bubble, padding: 16, marginTop: 14 }}>
