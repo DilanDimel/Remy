@@ -78,7 +78,7 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
 const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
  *  My Path, Rewards, Interview and Community are Extras, shown only when Account → Extras is on. */
-const SIMPLE_NAV = ["/", "/resume", "/opportunities", "/progress", "/path", "/calendar"]; // My Path back, remade simple (Dilan, Dec 3)
+const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/progress", "/calendar"]; // My Path back, remade simple (Dilan, Dec 3)
 const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
 const EXTRAS = ["/rewards", "/interview", "/community"];
 /** The tab a page lives under on phones: Progress is Jobs → Applied. */
