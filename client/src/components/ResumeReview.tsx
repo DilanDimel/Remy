@@ -13,7 +13,7 @@ const FIELD_LABEL = { name: "Full name", email: "Email", phone: "Phone", locatio
  *  press Save (the usual "Review your changes"). */
 export function ResumeReview({ doc, upd, onEdit, beside = false, onWalk }: { doc: ResumeDoc; upd: Upd; onEdit: () => void; beside?: boolean; onWalk?: () => void }) {
   const owner = useOwnerView();
-  const { todo: live, good } = useMemo(() => reviewResume(doc, { listLike: owner }), [doc, owner]);
+  const { todo: live, good } = useMemo(() => reviewResume(doc, { listLike: true }), [doc, owner]);
   // An open fix keeps the fields and lines it showed when opened, so a box doesn't vanish mid-typing once its value
   // passes ("maya@" → valid email); it updates when the student closes it.
   // Owners: Remy doesn't wait to be asked; his first question is already open (Remy reaches out first, Dilan Nov 22).

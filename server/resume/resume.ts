@@ -868,6 +868,13 @@ export function majorsOf(e?: Entry): string {
     .map((p) => (isCaps(p) ? p.split(" ").map((w, k) => (k > 0 && /^(AND|OF|IN|THE|WITH|&)$/.test(w) ? w.toLowerCase() : titleCase(w))).join(" ") : p));
   return [...new Set(clean)].join(", ");
 }
+/** The major even when the AI rewrote the degree line ("B.S. Mechanical Engineering" → "Bachelor of Science in Mechanical
+ *  Engineering", whose added words aren't in the file): kept when every word of the major itself is in the file. Julio's
+ *  test (Dec 2): an engineering student's degree was dropped at setup, so Remy showed finance openings. */
+export function majorInFile(e: Entry | undefined, raw: string): string {
+  const m = majorsOf(e);
+  return m && supported(m, new Set(tokens(raw))) ? m : "";
+}
 /** Minor(s) written on the university entry ("Minor: Economics", "Minors in Business and Spanish"). */
 export function minorsOf(e?: Entry): string {
   if (!e) return "";

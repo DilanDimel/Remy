@@ -2,7 +2,7 @@ import { sectionKind } from "./langs";
 import type { AtsScore, Job, ResumeDoc } from "@shared/types";
 import { family, families } from "@shared/words";
 import { isSkillKeyword, plainEnglish, skillsIn } from "@shared/requirements";
-import { QUANT, WEAK, isAction, isListSection } from "@shared/bullets";
+import { AWARD, QUANT, WEAK, isAction, isListSection } from "@shared/bullets";
 
 // Resume suggestions (no score is shown to students; the points only order the suggestions), computed from the resume itself (no AI), so
 // it's instant and gives the same number every time. Each lost point comes with
@@ -58,7 +58,7 @@ export function atsScore(doc: ResumeDoc, keywords: string[] | null, against: str
     item(entries.length > 0 && dated === entries.length, 5, "Every entry has dates.", `${undated.length} entr${undated.length === 1 ? "y is" : "ies are"} missing dates — add month and year to each.`, entries.length ? dated / entries.length : 0, undated.map((e) => `${e.section}: ${[e.role, e.org].filter(Boolean).join(", ") || e.bullets[0]?.text.slice(0, 60) || "untitled entry"}`)),
   ]);
 
-  const noVerb = bullets.filter((b) => !isAction(b) || WEAK.test(b));
+  const noVerb = bullets.filter((b) => WEAK.test(b) || (!isAction(b) && !AWARD.test(b)));
   const strong = bullets.length - noVerb.length;
   const weak = bullets.filter((b) => WEAK.test(b));
   const noNumber = bullets.filter((b) => !QUANT.test(b));

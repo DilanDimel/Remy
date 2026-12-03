@@ -1,7 +1,7 @@
 // The resume's colour marks (action words, hard skills, soft skills, numbers, results), each line's flags and what they
 // mean. Shared by the website's drawn resume (client/src/components/ResumeMarkup.tsx, ResumeReal.tsx) and the phone app.
 import type { ResumeDoc } from "./types";
-import { QUANT, WEAK, isAction } from "./bullets";
+import { AWARD, QUANT, WEAK, isAction, isListSection } from "./bullets";
 import { splitList } from "./words";
 
 export type Cat = "action" | "hard" | "soft" | "number" | "result";
@@ -63,8 +63,11 @@ const sq = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function issues(text: string, doc?: ResumeDoc): string[] {
   const t = text.trim().replace(/^[•\-–*]\s*/, "");
   const out: string[] = [];
-  if (!isAction(t) || WEAK.test(t)) out.push("Starts weak");
-  const entry = doc?.sections.flatMap((s) => s.entries).find((e) => e.bullets.some((b) => sq(b.text) === sq(t)));
+  // Know the section before judging the line (Dec 1 test): awards, honors, courses and skills are lists, not bullets.
+  const section = doc?.sections.find((s) => s.entries.some((e) => e.bullets.some((b) => sq(b.text) === sq(t))));
+  if (section && isListSection(section.heading, true)) return out;
+  if ((!isAction(t) || WEAK.test(t)) && !(AWARD.test(t) && !WEAK.test(t))) out.push("Starts weak");
+  const entry = section?.entries.find((e) => e.bullets.some((b) => sq(b.text) === sq(t)));
   const lines = entry?.bullets.map((b) => b.text.trim()).filter(Boolean) ?? [];
   const pick = lines.find((b) => COUNTABLE.test(b)) ?? lines[0];
   if (!QUANT.test(t) && (!entry || (!lines.some((b) => QUANT.test(b)) && sq(pick) === sq(t)))) out.push("No number");
