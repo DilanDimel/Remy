@@ -42,14 +42,13 @@ app.use((req, res, next) => {
 
 // Standard browser security headers. The resume PDF preview is framed by our own
 // page, so framing is limited to this site rather than blocked outright.
-const supabaseOrigin = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const CSP = [
   "default-src 'self'",
   "script-src 'self' https://accounts.google.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' https://accounts.google.com https://us.i.posthog.com https://us-assets.i.posthog.com ${supabaseOrigin}`.trim(),
+  `connect-src 'self' https://accounts.google.com https://us.i.posthog.com https://us-assets.i.posthog.com`,
   // PostHog's replay compresses in a blob worker (client/src/lib/analytics.ts).
   "worker-src 'self' blob:",
   "frame-src 'self' https://accounts.google.com",
