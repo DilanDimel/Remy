@@ -1633,9 +1633,12 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .pr-mini { min-width: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
 /* Company logos on opening tiles (owners). White tile in both themes so dark logos (Nike, BlackRock) stay visible; a
    16px icon stays at its own size so it isn't blurred. */
-.org-logo { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); }
+.org-logo:is(.org-logo, .mono, .job-mono) { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); } /* logo tiles stay white on any card, dark mode too */
 .org-logo img { width: 66%; height: 66%; object-fit: contain; }
 .org-logo-sm img { width: 16px; height: 16px; }
+/* A logo with its own background fills the tile (OrgLogo edgesFill, owners). */
+html.redesign-2 .org-logo-fill { box-shadow: none; overflow: hidden; }
+html.redesign-2 .org-logo-fill img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .pr-mini .job-mono { margin-top: 0; width: 28px; height: 28px; border-radius: 8px; font-size: var(--text-xs); letter-spacing: 0; }
 .pr-mini.hot { border-color: var(--fox); background: var(--fox-soft); }
 .pr-mini-t { display: grid; min-width: 0; }
@@ -4467,9 +4470,6 @@ html[data-look="night"] [data-testid="notice-filtered"] { background: none; bord
 html[data-look="night"] [data-testid="notice-filtered"] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
 html[data-look="night"] [data-testid="notice-filtered"] > div > div { display: contents; }
 html[data-look="night"] [data-testid="notice-filtered"] strong { color: var(--ink); }
-/* Round avatars show Remy's head mark, never the full fox cut at the chest (Dilan, Dec 3). */
-:is(.asst-avatar, .remy-dock-face, .remy-offer-face, .asst-face, .ask-inline-face) > svg.fox-face { width: 80%; height: auto; margin: 0; clip-path: none; }
-:is(.asst-avatar, .remy-dock-face, .remy-offer-face, .asst-face) { place-items: center; }
 /* Quiet progress strip on Tracker (Night trial mockup). */
 .season-strip { display: flex; align-items: center; gap: 28px; padding: 16px 20px; }
 .ss-steps { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -4480,8 +4480,19 @@ html[data-look="night"] [data-testid="notice-filtered"] strong { color: var(--in
 .ss-side { flex: none; width: 280px; display: grid; gap: 10px; padding-left: 24px; border-left: 1px solid var(--line); }
 .ss-side > div { display: grid; }
 .ss-side b { font-size: var(--text-sm); color: var(--ink); }
-.ss-gift { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.ss-gift { align-items: center; }
 .ss-gift > span { display: grid; gap: 6px; }
 .ss-bar { display: block; height: 4px; border-radius: 99px; background: var(--lav); overflow: hidden; }
 .ss-bar > i { display: block; height: 100%; background: var(--fox); border-radius: 99px; }
 @media (max-width: 900px) { .season-strip { flex-direction: column; align-items: stretch; } .ss-side { width: auto; padding-left: 0; border-left: 0; } }
+/* Owners (Dilan, Dec 3): no small Remy squeezed beside a card's heading or inside a circle, where his drawing reads as
+   cut off at the chest. The card's words already say it's Remy. He stays where he's a character: the chat, the fox
+   button that opens it, setup's guide, the office, interviews and the tour. */
+html.redesign-2 :is([data-testid="resume-review"] h3, [data-testid="insider-card"], .cal-plan-head, .wn-head, .remy-prompt, .notice) > svg.fox,
+html.redesign-2 :is(.remy-offer > .remy-offer-face, .ask-inline > .ask-inline-face) { display: none; }
+html.redesign-2 .remy-offer { padding-left: 16px; }
+/* Tailor (owners): the list, with the draft you last worked on beside it. */
+.tpick-wrap.has-last { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.tpick-last { position: sticky; top: 64px; }
+.tpick-last .btn { align-self: flex-start; }
+@media (max-width: 1100px) { .tpick-wrap.has-last { grid-template-columns: 1fr; } .tpick-last { position: static; order: -1; } }

@@ -644,7 +644,7 @@ function SeasonStrip({ w }: { w: Workspace }) {
       </div>
       <div className="ss-side">
         <div><b>{run ? `${run} week${run > 1 ? "s" : ""} in a row` : "Start a streak this week"}</b><span>with at least one real step</span></div>
-        {gift && <div className="ss-gift"><Remy size={28} /><span><b>Something new for Remy soon</b><i className="ss-bar"><i style={{ width: `${Math.round(toGo * 100)}%` }} /></i></span></div>}
+        {gift && <div className="ss-gift"><span><b>Something new for Remy soon</b><i className="ss-bar"><i style={{ width: `${Math.round(toGo * 100)}%` }} /></i></span></div>}
       </div>
     </section>
   );

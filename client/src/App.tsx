@@ -17,7 +17,7 @@ import { activityDays, dayOf, didToday, todayBrief } from "@shared/activity";
 import { useJobs } from "./lib/jobs";
 import { go, replaceRoute, useRoute } from "./lib/router";
 const PUBLIC = new Set(["/", "/signin", "/welcome", "/about", "/policies", "/privacy", "/terms"]);
-import { BetaBadge, Modal, Remy, RemyFace, Rich, Spinner } from "./components/common";
+import { BetaBadge, Modal, Remy, Rich, Spinner } from "./components/common";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { QuickRate } from "./components/QuickRate";
 import { WhatsNew } from "./components/WhatsNew";
@@ -382,7 +382,7 @@ function Shell() {
                 to open him on every page and screen size (Dilan, Nov 22: the top-centre spot "looks weird"). */}
             {!asstOpen && ownerView && !inOffice && (
               <button className="remy-dock" onClick={() => setAsst(true)} data-testid="button-open-assistant" aria-label="Open Remy" title="Ask Remy">
-                <span className="remy-dock-face"><RemyFace size={32} /></span>
+                <span className="remy-dock-face"><Remy size={36} mood="idle" /></span>
                 <span className="remy-dock-name">Ask Remy</span>
               </button>
             )}
@@ -597,6 +597,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
     const t = setTimeout(() => setCheer(lastAi), 1300);
     return () => clearTimeout(t);
   }, [lastAi]);
+  const mood = busy || tailor?.stage === "working" || tailor?.stage === "reading" ? "think" : greeting || asking ? "wave" : lastAi && lastAi !== cheer ? "happy" : "idle";
   // Owners: an empty chat starts at the top, so "Here's today" isn't scrolled out of view on short screens.
   useEffect(() => { if (stage2 && !chat.length && !busy) return; end.current?.scrollIntoView({ block: "end" }); }, [chat.length, busy, pending?.reply.length]);
   const send = async (text: string) => {
@@ -663,7 +664,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
     <>
       {/* One slim row for everyone (Nov 27, Dilan: "I don't know where to look"): Remy, then small icons. */}
       <div className="asst-top">
-        <span className="asst-face"><RemyFace size={34} className={flyIn ? "fly-in" : ""} /></span>
+        <span className="asst-face"><Remy size={40} mood={mood} className={flyIn ? "fly-in" : ""} /></span>
         <div className="asst-who"><b>Remy</b><span className={"xs asst-status" + (config?.ai.available ? " on" : "")}><i />{config?.ai.available ? "Here for you" : "AI off on this server"}</span></div>
         <div className="asst-acts">
           {view === "chat" && chat.length > 0 && <button className="asst-icon" onClick={() => setClearing(true)} aria-label="Clear chat" title="Clear chat" data-testid="button-clear-chat"><Trash2 size={16} /></button>}

@@ -267,3 +267,15 @@ export function logoSrc(company: string, url = "", apiBase = ""): { src: string;
   if (!(company || "").trim() || own.sure || (own.src && domainFits(logoDomain(company, url), company))) return own;
   return { src: `${apiBase}/api/logo?company=${encodeURIComponent(company)}${url ? `&url=${encodeURIComponent(url)}` : ""}`, sure: true };
 }
+
+/** For OrgLogo (Dilan, Dec 3): true when the logo's edges (corners left out, so rounded icons count) are solid and not white. */
+export function edgesFill(px: Uint8ClampedArray, n: number): boolean {
+  let solid = 0, total = 0, light = 0;
+  const at = (x: number, y: number) => {
+    const i = (y * n + x) * 4; total++;
+    if (px[i + 3] > 230) { solid++; if (px[i] > 235 && px[i + 1] > 235 && px[i + 2] > 235) light++; }
+  };
+  const from = Math.round(n * 0.25), to = n - from, e = Math.max(1, Math.round(n / 32));
+  for (let k = from; k < to; k++) { at(k, e); at(k, n - 1 - e); at(e, k); at(n - 1 - e, k); }
+  return solid / total > 0.9 && light / solid < 0.5;
+}

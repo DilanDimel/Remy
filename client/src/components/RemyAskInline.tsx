@@ -3,7 +3,7 @@ import { ArrowUp } from "lucide-react";
 import type { Workspace } from "@shared/types";
 import { api, useStore } from "../lib/store";
 import { openRemy } from "../lib/tailorChat";
-import { RemyFace, Rich, Spinner } from "./common";
+import { Remy, Rich, Spinner } from "./common";
 
 /** Remy built into a page whose side panel stays closed (Interview, Dilan Nov 27): ask here, he answers here,
  *  and the same talk carries on in his chat. Same chat call as My Path's office (PathBoard.tsx). */
@@ -23,7 +23,7 @@ export function RemyAskInline({ page, placeholder, starters }: { page: string; p
   };
   return (
     <div className="ask-inline" data-testid="remy-ask-inline">
-      <span className="ask-inline-face" aria-hidden><RemyFace size={30} /></span>
+      <span className="ask-inline-face" aria-hidden><Remy size={30} mood={busy ? "think" : "idle"} /></span>
       <div className="ask-inline-body">
         {said ? (
           <div className="ask-inline-said" aria-live="polite">
