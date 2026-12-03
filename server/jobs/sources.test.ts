@@ -1,7 +1,7 @@
 // School-district postings from Frontline AppliTrack's listing script. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applitrackPostings, CAREERONESTOP, fetchBoard, taleoDescription } from "./sources";
+import { applitrackPostings, CAREERONESTOP, fetchBoard, taleoDescription, usFacet } from "./sources";
 
 const posting = (id: number, title: string, closing: string) =>
   `<ul class=\\'postingsList\\' id=\\'p${id}_\\'><table class=\\'title\\'><tr><td id=\\'wrapword\\' style=\\'width: 950px;\\'>${title}</td><td> JobID: ${id} </td></tr></table>` +
@@ -320,4 +320,12 @@ test("studentTitle: first jobs in aviation and sports count, their senior versio
   const { studentTitle } = await import("./sources");
   for (const t of ["Flight Attendant Trainee", "Ramp Agent", "First Officer - CRJ900", "Certified Flight Instructor", "Ticket Sales Representative", "Game Day Crew", "Grounds Crew (Seasonal)", "Aircraft Maintenance Technician", "A&P Mechanic - Line"]) assert.ok(studentTitle(t), t);
   for (const t of ["Lead Ramp Agent", "Senior Ticket Sales Executive", "Flight Operations Manager"]) assert.ok(!studentTitle(t), t);
+});
+
+test("Workday: finds the United States choice in a nested or flat country filter, and nothing when there is none", () => {
+  const nested = [{ facetParameter: "locationMainGroup", values: [{ facetParameter: "locationCountry", values: [{ descriptor: "Canada", id: "ca" }, { descriptor: "United States of America", id: "us1" }] }] }];
+  assert.deepEqual(usFacet(nested), { locationCountry: ["us1"] });
+  assert.deepEqual(usFacet([{ facetParameter: "Location_Country", values: [{ descriptor: "USA", id: "us2" }] }]), { Location_Country: ["us2"] });
+  // A city called "United States" under a locations filter is not a country choice.
+  assert.deepEqual(usFacet([{ facetParameter: "locations", values: [{ descriptor: "United States", id: "x" }] }]), {});
 });
