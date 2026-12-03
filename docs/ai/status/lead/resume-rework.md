@@ -1,0 +1,7 @@
+Resume page rework (Dilan's hands-on test, Dec 3; proposal https://claude.ai/artifact/KiMczWTbj8qA9zZjoGhKwZ). Owners-only behind `simple` (Simpler Remy), Night look.
+- `shared/markup.ts` `fixLines(doc)`: the lines flagged on the drawn resume. The walk, the side panel, the chat fix (`tailorChat.startResumeFix`) and Remy's offer (`remyOffers`) all use it, so they give one count (this part reaches students too: their chat fix and Remy's offer now count the same lines).
+- `ResumeMarkup` `panel` mode: single-select filter pills ("Problems only" default), 6-second view blurs the resume itself, the fix card opens inline under its line on the drawn page (in the panel for the student's own PDF/Word), side render gets a `SideCtx`.
+- `ResumeFixPanel`: "N things to fix" grouped (Add a number / Start with what you did / Contact / Dates) + four one-line checks (`AtsXray brief`, `atsChecks`). Sticky at 64px with its own scroll; stays beside the resume when the chat is open (container query, collapses under 760px).
+- `ResumeOnePage`: More menu (Edit by hand, story, Compare with LinkedIn, Replace file); `StoryEntry onDone`. `Resume.tsx`: Approved & exports under Tailor; `?tab=linkedin` still opens LinkedIn.
+- CSS block at the end of index.css (.rfp*, .rm-pill, .rm-glance, .rm-coach-inline, .r1-more). Told the motion thread.
+Next: phone website layout (panel order, sheet), then the app (native/, read demetre.md first).

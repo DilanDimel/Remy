@@ -13,16 +13,17 @@ type Line = { text: string; source: string; keep: boolean };
 
 /** Add an experience by telling the story (Julio's user testing, Nov 27): Remy drafts 1-2 lines from only the student's
  *  words (POST /api/resume/story, the builder's draft and honesty check); they keep, edit or drop each, then save as usual. */
-export function StoryEntry({ upd }: { upd: (f: (d: ResumeDoc) => void) => void }) {
+export function StoryEntry({ upd, onDone }: { upd: (f: (d: ResumeDoc) => void) => void; onDone?: () => void }) {
   const { run } = useStore();
   const empty = { kind: "internship", org: "", role: "", start: "", end: "", city: "", story: "" };
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(!!onDone); // onDone: opened from a menu, so it opens at once and closes away
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onDone?.(); };
   const [f, setF] = useState(empty);
   const [lines, setLines] = useState<Line[] | null>(null);
   const [rules, setRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof empty, v: string) => setF((x) => ({ ...x, [k]: v }));
-  if (!open) return <button className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)} data-testid="button-story-open"><Plus size={14} /> Add an experience from your story</button>;
+  if (!open) return onDone ? null : <button className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => setOpen(true)} data-testid="button-story-open"><Plus size={14} /> Add an experience from your story</button>;
   const draft = async () => {
     setBusy(true);
     const r = await run(() => api<{ lines: { text: string; source: string }[]; by: "ai" | "rules" }>("POST", "/api/resume/story", f));
