@@ -11,10 +11,17 @@ import { AiUnavailableNote, Empty, Example, Remy, Spinner } from "../components/
 import { DailyHeader, RoadMap, Round } from "../components/DailyPath";
 import { PathBoard } from "../components/PathBoard";
 import { MissionBoard, useGameRecord } from "../components/Game";
+import { useSimple } from "../components/ComingSoon";
+import { SimplePath } from "../components/SimplePath";
 
 type Tab = "academic" | "career" | "skills" | "future" | "road";
 
 export default function PathPage({ query }: { query: URLSearchParams }) {
+  const { simple, game } = useSimple();
+  return simple && !game ? <SimplePath /> : <GamePath query={query} />;
+}
+
+function GamePath({ query }: { query: URLSearchParams }) {
   const { ws, setWs, run, config } = useStore();
   const w = ws!;
   // Decided once per visit: adding a role from "Start here" mustn't make the card jump while the student is using it.
