@@ -4455,10 +4455,11 @@ html[data-look] { --paper-hl-action: #e6defa; }
    instead of the list scrolling in a box under them. The side panel stays in view. Home keeps its one-screen dashboard. */
 @media (min-width: 1021px) {
   html[data-look="night"] .main > .page:is(:has(.op-cols), :has(.r1-grid)) { flex: none; min-height: auto; }
-  /* Home (Dilan, Dec 3): the hidden-column trick hid a to-do the moment it opened (it no longer fit) and left one
-     opening in a tall empty card. Night shows the first three of each list at their own height and opens rows in place. */
-  html[data-look="night"] .page:has(.home-lists) > .home-lists { flex: none; min-height: 0; grid-auto-rows: auto; align-items: stretch; }
-  html[data-look="night"] .home-lists > section { display: block; overflow: visible; }
+  /* Home stays one screen (Dilan, Dec 3: "it doesn't need scrolling for anything"), but the old hidden-column trick hid
+     a to-do the moment it opened. Night: the lists take the height that's left and show the first three rows; a row
+     opened past the card's bottom scrolls inside that card instead of vanishing. */
+  html[data-look="night"] .page:has(.home-lists) > .home-lists { flex: 1 1 0; min-height: 160px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+  html[data-look="night"] .home-lists > section { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   html[data-look="night"] .home-lists .home-extra { display: none; }
 }
 @media (min-width: 1101px) {
@@ -4545,11 +4546,8 @@ html.panel-resizing .shell { transition: none; }
   .sp-table .tt-act { border-top: 0 !important; margin-top: 6px; padding-top: 0 !important; text-align: left; display: block; }
   .sp-table .tt-act .btn { margin-left: -10px; }
 }
-<<<<<<< HEAD
 /* Owners (Dilan, Dec 3: switching pages "shows this and suddenly goes away"): a page arrives finished. No fade-in of
    the whole page, Remy's note doesn't bounce in, and the scrollbar keeps its room so nothing shifts sideways when a
    page grows past the window. */
 html.redesign-2 .page.fade-up, html.redesign-2 .remy-offer, html.redesign-2 .remy-offer-face { animation: none; }
 html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter: stable; }
-=======
->>>>>>> origin/main
