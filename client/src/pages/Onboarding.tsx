@@ -483,7 +483,9 @@ export function ProfileForm({ onSaved, hidePrefs, draft, compact }: { onSaved?: 
   return (
     <div className="stack">
       <div className="grid-2">
-        {PROFILE_FIELDS.filter(([k]) => !(hidePrefs && PREF_KEYS.includes(k)) && !(k === "classYear" && !p.classYear && !yearOptions(p.path).length) && !(k === "minors" && !p.minors && p.path === "high-school")).map(([k, label0, ph]) => {
+        {PROFILE_FIELDS.filter(([k]) => !(hidePrefs && PREF_KEYS.includes(k)) && !(k === "classYear" && !p.classYear && !yearOptions(p.path).length) && !(k === "minors" && !p.minors && p.path === "high-school"))
+          // compact: filled answers (short rows) first, then the empty boxes, so the grid doesn't mix row and box heights in one line.
+          .sort(([a], [b]) => compact ? Number(!String(p[a] ?? "").trim()) - Number(!String(p[b] ?? "").trim()) : 0).map(([k, label0, ph]) => {
           const label = p.path && p.path !== "four-year" ? ({ major: "Program, trade or field", classYear: "Year (if in school)", graduation: "Expected finish date" } as Record<string, string>)[k] || label0 : label0;
           const v = String(p[k] ?? "");
           if (asRow(k, v, (k === "name" || k === "preferredName") ? nameConcern(v, k === "preferredName") || "" : "")) return <ProfileRow key={k} k={k} label={label} value={k === "path" ? PATHS.find(([x]) => x === v)?.[1] || v : v} onEdit={() => setEditing([...editing, k])} />;
