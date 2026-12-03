@@ -329,3 +329,21 @@ test("Workday: finds the United States choice in a nested or flat country filter
   // A city called "United States" under a locations filter is not a country choice.
   assert.deepEqual(usFacet([{ facetParameter: "locations", values: [{ descriptor: "United States", id: "x" }] }]), {});
 });
+
+test("Eightfold: newer sites are read through their US search (pcsx), older ones through the v2 list", async () => {
+  const real = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    urls.push(url);
+    if (url.includes("/api/pcsx/") && url.includes("kraftheinz")) return new Response(JSON.stringify({ data: { count: 1, positions: [{ id: 7, name: "Marketing Intern", locations: ["Chicago, Illinois, United States of America"], postedTs: 1790000000 }] } }));
+    if (url.includes("/api/pcsx/")) return new Response("Forbidden", { status: 403 });
+    return new Response(JSON.stringify({ positions: [{ id: 9, name: "Data Intern", location: "Boston, MA" }] }));
+  }) as any;
+  try {
+    const kh = await fetchBoard({ company: "Kraft Heinz", ats: "eightfold", slug: "kraftheinz.eightfold.ai" } as any, "");
+    assert.equal(kh[0].title, "Marketing Intern");
+    assert.match(urls[0], /kraftheinz\.eightfold\.ai\/api\/pcsx\/search\?domain=kraftheinz\.com&query=intern&location=United%20States&start=0/);
+    const old = await fetchBoard({ company: "Netflix", ats: "eightfold", slug: "netflix.eightfold.ai" } as any, "");
+    assert.equal(old[0].title, "Data Intern");
+  } finally { globalThis.fetch = real; }
+});

@@ -122,7 +122,7 @@ async function readMore(m: More): Promise<{ text: string; location?: string }> {
       return { text: htmlToText([it.ExternalDescriptionStr, it.ExternalQualificationsStr, it.ExternalResponsibilitiesStr].filter(Boolean).join("\n")), location: "" };
     }
     case "eightfold":
-      return { text: htmlToText(String((await getJson(m.url)).job_description || "")), location: "" };
+      { const j = await getJson(m.url); return { text: htmlToText(String(j.job_description || j.data?.jobDescription || "")), location: "" }; }
     case "phenom": {
       const r = await fetch(m.url, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "user-agent": BROWSER_UA }, body: JSON.stringify({ lang: "en_us", deviceType: "desktop", country: "us", global: true, pageName: "job", ddoKey: "jobDetail", jobSeqNo: m.seq }), signal: AbortSignal.timeout(6000) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -232,6 +232,20 @@ async function eightfold(b: Board, field: string): Promise<Raw[]> {
 }
 async function eightfoldQ(b: Board, q: string): Promise<Raw[]> {
   const domain = `${b.slug.split(".")[0]}.com`;
+  // Newer Eightfold sites (Lockheed Martin, Kraft Heinz, Citi) answer only their pcsx search (robots.txt allows /api/pcsx), 10 a page.
+  const out: Raw[] = [];
+  try {
+    for (const start of [0, 10, 20]) {
+      const d = (await getJson(`https://${b.slug}/api/pcsx/search?domain=${domain}&query=${encodeURIComponent(q)}&location=${encodeURIComponent("United States")}&start=${start}`)).data || {};
+      for (const x of d.positions || []) out.push({
+        title: String(x.name || ""), location: (x.locations || []).join("; "), url: `https://${b.slug}/careers/job/${x.id}`, text: "",
+        posted: x.postedTs ? new Date(x.postedTs * 1000).toISOString() : undefined,
+        more: { kind: "eightfold", url: `https://${b.slug}/api/pcsx/position_details?position_id=${x.id}&domain=${domain}&hl=en` },
+      });
+      if ((d.positions || []).length < 10 || out.length >= (d.count || 0)) break;
+    }
+    return out;
+  } catch {} // older sites: the v2 list below
   const j = await getJson(`https://${b.slug}/api/apply/v2/jobs?domain=${domain}&query=${encodeURIComponent(q)}&num=50`);
   return (j.positions || []).map((x: any) => ({
     title: String(x.name || ""), location: String(x.location || (x.locations || []).join("; ") || ""),
