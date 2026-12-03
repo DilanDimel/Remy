@@ -32,6 +32,7 @@ import { textConcern } from "@shared/junk";
 import { NameChoice } from "../components/NameChoice";
 import { OrgLogo } from "../components/OrgLogo";
 import { paperStyle } from "../components/ResumeMarkup";
+import { useSimple } from "../components/ComingSoon";
 
 type Tab = "base" | "tailor" | "linkedin" | "library";
 
@@ -42,7 +43,10 @@ export default function Resume({ query }: { query: URLSearchParams }) {
   const legacyPrep = (query.get("tab") as string) === "prep";
   useEffect(() => { if (legacyPrep) replaceRoute("/interview" + location.hash); }, [legacyPrep]);
   const ownerTabs = useOwnerView(); // stage 3: Approved & exports and LinkedIn live on the Base resume page for owners
-  const effective: Tab = ownerTabs && (tab === "library" || tab === "linkedin") ? "base" : !ws!.resume && tab !== "library" ? "base" : tab;
+  // Simpler Remy (owners, Dec 3): approved materials live under Tailor, and LinkedIn opens from the resume's More menu.
+  const { simple } = useSimple();
+  const effective: Tab = simple && ws!.resume && tab === "library" ? "tailor" : simple && tab === "linkedin" ? "linkedin"
+    : ownerTabs && (tab === "library" || tab === "linkedin") ? "base" : !ws!.resume && tab !== "library" ? "base" : tab;
   const setTab = (t: Tab) => go(`/resume?tab=${t}`);
   return (
     <>
@@ -50,7 +54,7 @@ export default function Resume({ query }: { query: URLSearchParams }) {
         <div>
           <span className="eyebrow">Resume/CV</span>
           <h1><span className="title-slogan">Your experience, clearly expressed.</span><span className="title-plain">Resume &amp; CV</span></h1>
-          {ownerTabs
+          {simple ? null : ownerTabs
             ? <p className="op-say hide-phone"><b>Your resume, kept true.</b> Every tailored change shows what the posting asks for and the line of yours that backs it.</p>
             : <p className="hide-phone">Every tailored change shows the posting requirement behind it and the evidence from your own resume.</p>}
         </div>
@@ -63,6 +67,7 @@ export default function Resume({ query }: { query: URLSearchParams }) {
       </div>
       {effective === "base" && <BaseResume subParam={query.get("sub")} />}
       {effective === "tailor" && <Tailor query={query} />}
+      {effective === "tailor" && simple && <div className="stack-lg" data-testid="tailor-approved"><Library /></div>}
       {effective === "linkedin" && <div className="stack-lg"><LinkedInCoach /></div>}
       {effective === "library" && <Library />}
     </>
@@ -86,6 +91,7 @@ function StepBar<K extends string>({ steps, at, onGo, label, testid }: { steps: 
 // ---------------------------------------------------------------- base resume
 function BaseResume({ subParam }: { subParam: string | null }) {
   const stage3 = useOwnerView(); // redesign stage 3: the resume as one page (owners first); "by hand" opens the old editor
+  const { simple } = useSimple();
   const [byHand, setByHand] = useState(false);
   // "Make my resume stronger" in setup lands here with the checks open.
   useEffect(() => {
@@ -149,7 +155,7 @@ function BaseResume({ subParam }: { subParam: string | null }) {
   if (stage3 && !byHand) return (
     <div className="stack">
       {replace && <div className="card card-pad"><ResumeUpload compact onDone={() => setReplace(false)} /></div>}
-      <ResumeOnePage doc={doc} upd={upd} dirty={dirty} onSave={() => saveDoc(true)} onReplace={() => setReplace((s) => !s)} onEditByHand={() => { setByHand(true); setSubState("edit"); }} approved={<Library />} />
+      <ResumeOnePage doc={doc} upd={upd} dirty={dirty} onSave={() => saveDoc(true)} onReplace={() => setReplace((s) => !s)} onEditByHand={() => { setByHand(true); setSubState("edit"); }} approved={simple ? undefined : <Library />} />
     </div>
   );
   const unverified = doc.sections.flatMap((s) => s.entries.flatMap((e) => e.bullets)).filter((b) => b.verified === false).length;

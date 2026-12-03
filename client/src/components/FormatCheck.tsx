@@ -11,7 +11,7 @@ export const LOOKS: { id: ResumeLook; name: string; why: string }[] = [
   { id: "compact", name: "Compact", why: "Smaller margins for a full page of experience, still one column." },
 ];
 
-function useFormat() {
+export function useFormat() {
   const { ws } = useStore();
   const [f, setF] = useState<Format | null>(null);
   const key = `${ws?.resume?.uploadedAt}|${ws?.resume?.editedAt}|${ws?.resume?.style?.look}|${ws?.profile.classYear}`;

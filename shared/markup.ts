@@ -82,3 +82,14 @@ export function toolsRegex(doc: ResumeDoc): RegExp {
   return new RegExp(`\\b(?:${[...own, ...TOOLS].join("|")})\\b`, "gi");
 }
 
+
+export type FixLine = { id: string; text: string; where: string; kind: "numbers" | "verbs" };
+/** The lines Remy offers to fix: exactly the ones flagged on the drawn resume, so the walk, the side panel, the chat and
+ *  Remy's offer all give one count (Dec 3: the banner said 10, the card 10 of 13, the walk 6). */
+export function fixLines(doc: ResumeDoc): FixLine[] {
+  return doc.sections.filter((s) => !isListSection(s.heading, true)).flatMap((s) => s.entries.flatMap((e) => e.bullets.flatMap((b): FixLine[] => {
+    const p = b.text.trim() ? issues(b.text, doc) : [];
+    const kind = p.includes("No number") ? "numbers" : p.includes("Starts weak") ? "verbs" : null;
+    return kind ? [{ id: b.id, text: b.text.trim().replace(/^[•\-–*]\s*/, ""), where: [e.role, e.org].filter(Boolean).join(", ") || s.heading, kind }] : [];
+  })));
+}
