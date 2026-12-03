@@ -4515,3 +4515,33 @@ html.redesign-2 .remy-offer { padding-left: 16px; }
 .panel-resize:focus-visible { outline: none; }
 html.panel-resizing, html.panel-resizing * { cursor: col-resize !important; user-select: none !important; }
 html.panel-resizing .shell { transition: none; }
+/* Simpler Remy: My Path as one table by year (SimplePath). */
+.sp-field { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+.sp-progress { display: flex; align-items: center; gap: 12px; font-size: var(--text-sm); color: var(--muted-text); }
+.sp-progress b { color: var(--ink); }
+.sp-bar { flex: 0 1 240px; height: 6px; border-radius: 99px; background: var(--lav); overflow: hidden; }
+.sp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--fox); }
+.sp-table td:first-child { width: 34%; }
+.sp-table td:nth-child(2) { width: 120px; white-space: nowrap; }
+.sp-year td { background: var(--surface-2); padding: 0; }
+.sp-year-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; background: none; border: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.sp-year-btn .muted { margin-left: auto; font-size: 12px; }
+.sp-here { font-size: 11px; font-weight: 700; color: var(--fox-deep); background: color-mix(in srgb, var(--fox) 12%, transparent); padding: 2px 8px; border-radius: 99px; }
+.sp-done td:first-child { color: var(--muted-text); }
+.sp-ok { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--sage); }
+/* Phones: the card is one list; a year is a plain header, a step is title, then type and why, then the action. */
+@media (max-width: 760px) {
+  .sp-field { min-width: 0; width: 100%; }
+  .sp-progress .sp-bar { flex: 1 1 auto; }
+  .tt-card:has(.sp-table) { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+  .sp-table tr { border: 0; border-radius: 0; margin: 0; padding: 12px 14px; border-top: 1px solid var(--line); background: transparent; }
+  .sp-table tbody:first-of-type tr:first-child { border-top: 0; }
+  .sp-table tr.sp-year { padding: 0; background: var(--surface-2); }
+  .sp-table td { padding: 0; display: block; }
+  .sp-table td[data-label]::before { content: none; }
+  .sp-table td:first-child, .sp-table td:nth-child(2) { width: auto; white-space: normal; }
+  .sp-table td:nth-child(2) { font-size: 12px; margin-top: 2px; }
+  .sp-table td:nth-child(3) { font-size: var(--text-sm); margin-top: 2px; }
+  .sp-table .tt-act { border-top: 0 !important; margin-top: 6px; padding-top: 0 !important; text-align: left; display: block; }
+  .sp-table .tt-act .btn { margin-left: -10px; }
+}
