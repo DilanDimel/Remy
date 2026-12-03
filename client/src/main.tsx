@@ -6,9 +6,10 @@ import { startRouter } from "./lib/router";
 import { guardDomAgainstTranslators } from "./lib/domGuard";
 import { startNative } from "./lib/native";
 import { hideSplash } from "./lib/splash";
+import { isNetworkDrop } from "./lib/signals";
 
 window.addEventListener("error", (e) => { if (!/ResizeObserver loop/.test(String(e.message))) reportClientError("window", e.error || e.message); });
-window.addEventListener("unhandledrejection", (e) => reportClientError("promise", e.reason));
+window.addEventListener("unhandledrejection", (e) => { if (!isNetworkDrop(e.reason)) reportClientError("promise", e.reason); });
 
 // Big monitors (1700px+ wide) zoom the app up so pages fill the screen, but only as far as the window's height allows:
 // the layout always keeps the ~940px a 1440x800 laptop gets at 85%, so every page still fits with no scrolling. Keying
