@@ -4545,3 +4545,8 @@ html.panel-resizing .shell { transition: none; }
   .sp-table .tt-act { border-top: 0 !important; margin-top: 6px; padding-top: 0 !important; text-align: left; display: block; }
   .sp-table .tt-act .btn { margin-left: -10px; }
 }
+/* Owners (Dilan, Dec 3: switching pages "shows this and suddenly goes away"): a page arrives finished. No fade-in of
+   the whole page, Remy's note doesn't bounce in, and the scrollbar keeps its room so nothing shifts sideways when a
+   page grows past the window. */
+html.redesign-2 .page.fade-up, html.redesign-2 .remy-offer, html.redesign-2 .remy-offer-face { animation: none; }
+html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter: stable; }
