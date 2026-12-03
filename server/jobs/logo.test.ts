@@ -70,6 +70,25 @@ test("logo image proxy only fetches Remy's own logo hosts", async () => {
   assert.equal(logoHostAllowed("https://www.google.com:8443/x"), false);
   assert.equal(logoHostAllowed("https://evil.com/?www.google.com"), false);
   assert.equal(logoHostAllowed("https://www.google.com.evil.com/x"), false);
+  // Shared hosts only on their logo paths (every pattern logoOnBoard returns).
+  assert.equal(logoHostAllowed("https://d2fltix0v2e0sb.cloudfront.net/accounts/1a2b-3c4d/192x192/logo.png"), true);
+  assert.equal(logoHostAllowed("https://s3.amazonaws.com/resumator/customer_20180101/logos/acme.png"), true);
+  assert.equal(logoHostAllowed("https://lever-client-logos.s3.us-west-2.amazonaws.com/abc-123.png"), true);
+  assert.equal(logoHostAllowed("https://app.ashbyhq.com/api/images/org-theme-logo/abc.png"), true);
+  assert.equal(logoHostAllowed("https://d2fltix0v2e0sb.cloudfront.net/anything.png"), false);
+  assert.equal(logoHostAllowed("https://s3.amazonaws.com/someone-elses-bucket/pic.png"), false);
+  assert.equal(logoHostAllowed("https://www.google.com/search?q=x"), false);
+  assert.equal(logoHostAllowed("https://app.ashbyhq.com/other"), false);
+  assert.equal(logoHostAllowed("https://user:pw@www.google.com/s2/favicons"), false);
+  // Every logo logoOnBoard can find still passes.
+  const { logoOnBoard } = await import("./logo");
+  for (const html of [
+    `<img src="https://s101-recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/400/1/large/x.png">`,
+    `<img src="https://lever-client-logos.s3.us-west-2.amazonaws.com/a.png">`,
+    `{"logoSquareImageUrl":"https://app.ashbyhq.com/api/images/org-theme-logo/a/b.png"}`,
+    `<img src="https://d2fltix0v2e0sb.cloudfront.net/accounts/0f1e-2d3c/192x192/x.png">`,
+    `<img src="//s3.amazonaws.com/resumator/customer_2018/logos/x.png">`,
+  ]) assert.equal(logoHostAllowed(logoOnBoard(html)), true, html);
 });
 
 test("edgesFill: a solid coloured square fills the tile, a white or see-through one doesn't", async () => {
