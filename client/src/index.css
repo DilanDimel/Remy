@@ -4321,6 +4321,57 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .op-pane .job-sheet .job-top h3 { display: block; }
 .op-pane .job-sheet .job-acts { position: static; }
 .job-row[aria-current="true"] { border-color: var(--fox); box-shadow: inset 3px 0 0 var(--fox); }
+/* Job details (owners, Dec 3): side panel beside a short list (default on a computer), summary in the card, or a page.
+   Rounded boxes get a tinted 1px border, never a coloured left bar (look-right rule). */
+.op-cols.op-panel { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.op-panel > .stack .op-rail { position: static; }
+.op-panel .job-row[aria-current="true"] { box-shadow: none; border-color: color-mix(in srgb, var(--fox) 55%, var(--line)); background: color-mix(in srgb, var(--fox) 5%, var(--surface)); }
+.job-panel { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; scrollbar-width: thin; }
+.job-panel .jd { gap: 0; }
+.posting-text .posting-h { font-weight: 700; margin-top: 6px; }
+.jd .kv { grid-template-columns: max-content minmax(0, 1fr); }
+.jd .kv dd { overflow-wrap: anywhere; min-width: 0; }
+.jd .kv dd .op-link { white-space: normal; }
+.jd-head { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); gap: 12px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.jd-page .jd-head { position: static; padding: 0 0 14px; }
+.jd-top { display: flex; gap: 12px; align-items: flex-start; }
+.jd-co { gap: 8px; font-size: var(--text-sm); color: var(--muted-text); flex-wrap: wrap; }
+.jd-title { font-size: 1.3rem; line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+.jd-close { flex: none; width: 32px; height: 32px; padding: 0; justify-content: center; border: 1px solid var(--line); }
+.jd-acts { gap: 8px; flex-wrap: wrap; }
+.jd-body { padding: 16px 20px 22px; }
+.jd-fit { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.jd-fit p { margin: 0; }
+.jd-fit-h, .jd-sub { font-size: var(--text-sm); font-weight: 700; color: var(--muted-text); }
+.jd-sub { color: var(--ink); }
+.jd-chips { gap: 6px; flex-wrap: wrap; }
+.jd-line { display: flex; gap: 7px; align-items: flex-start; }
+.jd-line svg { flex: none; margin-top: 3px; }
+.jd-yes { color: var(--sage); }
+.jd-no { color: var(--error); }
+.jd-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); }
+.jd-tabs button { position: relative; padding: 0 0 10px; font-weight: 600; color: var(--muted-text); background: none; border: 0; white-space: nowrap; }
+.jd-tabs button em { font-style: normal; color: var(--faint); margin-left: 5px; }
+.jd-tabs button[aria-selected="true"] { color: var(--ink); }
+.jd-tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--fox); }
+.job-asks .quote { display: flex; }
+.jd-list { margin: 0; padding-left: 18px; list-style: disc; }
+.jd-list li { margin: 2px 0; }
+.jd-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.jd-glance > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; display: flex; flex-direction: column; min-width: 0; }
+.jd-glance b { font-size: var(--text-sm); }
+.jd-glance span { font-size: var(--text-xs); color: var(--muted-text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.jd-secs { border: 1px solid var(--line); border-radius: 12px; }
+.jd-secs details + details { border-top: 1px solid var(--line); }
+.jd-secs summary { display: flex; gap: 10px; align-items: center; padding: 11px 14px; cursor: pointer; list-style: none; font-size: var(--text-sm); }
+.jd-secs summary::-webkit-details-marker { display: none; }
+.jd-secs summary::before { content: "›"; font-size: 18px; line-height: 1; color: var(--muted-text); transition: transform .15s; }
+.jd-secs details[open] > summary::before { transform: rotate(90deg); }
+.jd-secs summary b { white-space: nowrap; }
+.jd-secs summary span { color: var(--muted-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jd-secs details > :not(summary) { padding: 0 14px 14px; }
+.jd-page-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.jd-page-side { position: sticky; top: 64px; }
 /* Chrome on Galaxy Z Fold and Pixel Fold reports the fold: the gap between the panes sits on it. */
 @media (horizontal-viewport-segments: 2) {
   .op-cols.op-split { column-gap: calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px) + 16px); }

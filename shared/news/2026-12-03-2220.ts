@@ -1,8 +1,8 @@
 import type { NewsNote } from "../news";
 
 export default {
-  kind: "Fixed",
-  title: "Clearer job details",
-  body: "In a job's Details, website links in the posting are real links, Eligibility only quotes actual rules (class year, graduation, degree, GPA, work authorization), each sentence the posting asks for shows once, and \"Still open\" says plainly when Remy last checked.",
+  kind: "Improved",
+  title: "Job details open beside the list",
+  body: "On a computer, Details now opens a job in a panel next to your list: why it fits and whether you can apply come first, and the posting, what they ask for and how to apply are one tab away. Prefer the old way? Pick \"In the card\" or \"Full page\" in Account → Appearance. Links in postings are real links now, and Eligibility only quotes actual rules.",
   owners: true,
 } satisfies NewsNote;
