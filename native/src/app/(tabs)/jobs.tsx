@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Swipeable, { SwipeDirection } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { Job, JobFit } from "@shared/types";
 import { shortTitle } from "@shared/org";
+import { searchFor } from "@shared/searchFor";
 import { OP_TYPES, opLabel, opType, type OpType } from "@shared/opportunityType";
 import { Button, Chip, FitBadge, Icon, Loading, Logo, Pill, Screen, Sect, T, TWO_PANE_W, success, tap } from "@/components/ui";
 import { JobView } from "../job";
@@ -174,6 +175,7 @@ export default function Jobs() {
     <Screen refreshing={refreshing} onRefresh={onRefresh} wide={two}>
       <T kind="display" style={{ marginTop: 8 }}>Opportunities</T>
       {!!line && <T kind="muted" style={{ marginTop: 4 }}>{line}</T>}
+      <SearchFor />
       {filters}
       {kindRow}
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 8 }}>{err}</T>}
@@ -210,6 +212,24 @@ export default function Jobs() {
       </View> : empty}
     </Screen>
     {toast}
+    </View>
+  );
+}
+
+/** What Remy searches openings for (Simpler Remy, owners first, like the website's Jobs row): major, roles, type, places. */
+function SearchFor() {
+  const { c } = useTheme();
+  const { ws } = useSession();
+  if (useAccess()("simple") !== "open" || !ws) return null;
+  return (
+    <View testID="search-for" style={{ marginTop: 12, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 12, gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <T kind="small">Searching for</T>
+        <Pressable testID="button-search-change" hitSlop={8} onPress={() => { tap(); router.push("/profile" as any); }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>Change</Text></Pressable>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {searchFor(ws).map((k) => <Chip key={k.key} testID={`chip-search-${k.key}`} text={k.label} tone={k.key === "major" ? (k.missing ? "bad" : "soon") : "plain"} />)}
+      </View>
     </View>
   );
 }

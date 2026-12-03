@@ -26,6 +26,10 @@ export const FEATURES: Feature[] = [
   // Remy in the student's language (Nov 27, Dilan): the language picker, Spanish screens, and Remy's chat and interview
   // tips in any of 12 languages (shared/i18n.ts). No page.
   { key: "languages", label: "Remy in your language (12 languages, Spanish screens)", path: "", release: "owners", teaser: "" },
+  // Simpler Remy (Dec 3, Dilan: "Build this in owners view only, all the stuff fixes we be doing, will only be on owners
+  // view"): the "Is this you?" degree check, search chips on Jobs, five places, a quieter Remy, the tracker table and
+  // recruiting windows (from Julio's user testing). Every part of it, fixes included, stays owners-only until released. No page.
+  { key: "simple", label: "Simpler Remy: five places, tracker, recruiting dates, quieter Remy", path: "", release: "owners", teaser: "" },
   // Explore for now (Nov 28, Julio's user testing): a student without their resume handy finishes setup with their major,
   // year and city and sees rough matches; Home and Opportunities ask for the resume to show how their experience fits. No page.
   { key: "explore", label: "Explore for now: start without a resume (rough matches)", path: "", release: "released", teaser: "" },

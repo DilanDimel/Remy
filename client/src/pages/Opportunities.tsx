@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { useAccess, useCanGo } from "../components/ComingSoon";
+import { searchFor } from "@shared/searchFor";
 import { dreamWithoutOpenings } from "@shared/org";
 import { decodeEntities, postingField, postingLines } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
@@ -143,6 +144,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
           <button className="btn btn-secondary" onClick={() => setShowImport((s) => !s)} data-testid="button-toggle-import"><Link2 size={16} /> <span className="hide-phone">Import a posting</span><span className="opp-phone-only">Import</span></button>
         </div>
       </div>
+      <SearchFor />
       {finding && <div className="notice small fade-up"><Remy size={28} mood="think" /><div className="stack-sm"><span>Remy is reading live job boards from employers that fit {w.profile.targetRoles || "your interests"}{w.profile.regions ? ` in ${w.profile.regions}` : ""}.</span><WorkingSteps steps={["Picking employers that fit you", "Reading their career sites", "Keeping internships and entry-level roles", "Ranking by how well they fit"]} every={3500} /></div></div>}
       {showImport && <ImportPanel onDone={() => setShowImport(false)} />}
       <div className="row-between opp-filters">
@@ -572,5 +574,19 @@ function Interest({ j, hidden }: { j: Job; hidden: boolean }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Simpler Remy (Dec 3, owners only): what Remy searches for, as chips, so a lost major or a narrow city shows at once. */
+function SearchFor() {
+  const { ws } = useStore();
+  const access = useAccess();
+  if (access("simple") !== "open" || !ws) return null;
+  return (
+    <div className="card card-pad search-for" data-testid="search-for">
+      <span className="small muted">Searching for</span>
+      {searchFor(ws).map((c) => <span key={c.key} className={"chip " + (c.missing ? "chip-setup" : c.key === "major" ? "chip-fox" : "chip-plain")} data-testid={`chip-search-${c.key}`}>{c.label}{c.key === "major" && !c.missing ? " ✓" : ""}</span>)}
+      <button className="btn btn-ghost btn-sm search-for-change" onClick={() => go("/accounts?tab=profile")} data-testid="button-search-change">Change</button>
+    </div>
   );
 }
