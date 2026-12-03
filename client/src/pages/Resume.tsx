@@ -373,15 +373,26 @@ function Tailor({ query }: { query: URLSearchParams }) {
   );
   // Owners (Dilan Nov 22: tailoring was confusing): once an opening is picked, the picker folds away and the job card
   // below says "Tailoring for …" with Change opening, so the job isn't named twice.
-  if (owner) return (
-    <div className="stack-lg tl-owner">
-      {(picking || !(selected && jobOf(selected))) && <OpeningPicker selected={selected} notStarted={notStarted} jobOf={jobOf} start={start} onClose={selected && jobOf(selected) ? () => setPicking(false) : undefined} />}
-      {selected && jobOf(selected) && <div>
-        {!config?.ai.available && <div style={{ marginBottom: 12 }}><AiUnavailableNote /></div>}
-        <AppEditor key={selected.id} a={selected} job={jobOf(selected)!} autoStart={autoStart && selected.id === appParam} onChangeOpening={() => { setPicking(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
-      </div>}
-    </div>
-  );
+  // Dilan (Dec 3): the tab opens on the list, not inside a draft. A draft is only open when the link names it (?app=);
+  // leaving keeps it saved, and the one you last worked on waits beside the list. While picking, only the list shows.
+  if (owner) {
+    const open = appParam ? w.applications.find((a) => a.id === appParam) : undefined;
+    const last = open || w.applications.find((a) => a.id === lastTailored());
+    const editing = !picking && open && jobOf(open);
+    return (
+      <div className="stack-lg tl-owner">
+        {!editing && <div className={"tpick-wrap" + (last && jobOf(last) ? " has-last" : "")}>
+          <OpeningPicker selected={open} notStarted={notStarted} jobOf={jobOf} start={start} onClose={open && jobOf(open) ? () => setPicking(false) : undefined} />
+          {last && jobOf(last) && <LastTailored a={last} job={jobOf(last)!} onOpen={() => { setPicking(false); go(`/resume?tab=tailor&app=${last.id}`); }} />}
+        </div>}
+        {editing && <div>
+          {!config?.ai.available && <div style={{ marginBottom: 12 }}><AiUnavailableNote /></div>}
+          <AppEditor key={open.id} a={open} job={jobOf(open)!} autoStart={autoStart} onChangeOpening={() => { setPicking(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+          <RememberTailored id={open.id} />
+        </div>}
+      </div>
+    );
+  }
   return (
     <div className="stack-lg">
       <div className="stack-sm">
@@ -425,6 +436,28 @@ function Tailor({ query }: { query: URLSearchParams }) {
       </div>
       {editor}
     </div>
+  );
+}
+
+const LAST_TAILORED = "remy.tailor.last";
+const lastTailored = () => { try { return localStorage.getItem(LAST_TAILORED) || ""; } catch { return ""; } };
+function RememberTailored({ id }: { id: string }) {
+  useEffect(() => { try { localStorage.setItem(LAST_TAILORED, id); } catch { /* private window */ } }, [id]);
+  return null;
+}
+/** Beside the list: the draft you were last working on, one tap to pick it back up. */
+function LastTailored({ a, job, onOpen }: { a: Application; job: Job; onOpen: () => void }) {
+  const left = a.changes.filter((c) => c.status === "pending").length;
+  return (
+    <aside className="card card-pad stack-sm tpick-last" data-testid="tailor-last">
+      <span className="tpick-label">You were working on</span>
+      <span className="row" style={{ gap: 10, flexWrap: "nowrap" }}>
+        <OrgLogo company={job.company} url={job.applyUrl} className="mono" text={job.company.slice(0, 2).toUpperCase()} />
+        <span className="tpick-text"><b>{shortTitle(job.title, job.company)}</b><span className="xs muted">{job.company}</span></span>
+      </span>
+      <span className="xs muted">{a.versions.length ? `Approved v${a.versions.length}` : !a.generatedAt ? "Not started yet" : left ? `${left} change${left > 1 ? "s" : ""} left to decide · saved` : "All changes decided · saved"}</span>
+      <button className="btn btn-primary btn-sm" onClick={onOpen} data-testid="button-continue-tailoring">Continue <ArrowRight size={14} /></button>
+    </aside>
   );
 }
 

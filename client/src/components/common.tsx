@@ -11,15 +11,7 @@ export type RemyMood = "idle" | "wave" | "think" | "happy";
 
 /** Remy, the fox coach: the Scholar fox everywhere, signed in or not, so the old fox never flashes while the account loads. */
 export function Remy({ size = 56, mood = "idle", className = "", outfit }: { size?: number; mood?: RemyMood; className?: string; outfit?: string }) {
-  // Small, he's just his head: the drawing ends at the chest, which read as a cut-off body (Dilan, Dec 3). Outfits need the body.
-  if (size < 60 && !outfit) return <RemyFace size={size} className={className} />;
   return <ScholarRemy size={size} mood={mood} className={className} outfit={outfit} />;
-}
-
-/** Remy's head (the logo mark) for round avatars: a circle cut the full fox off at the chest (Dilan, Dec 3). */
-export function RemyFace({ size = 40, className = "" }: { size?: number; className?: string }) {
-  // An svg with class "fox", so every rule that sizes or hides the fox (logos, setup notes) still applies.
-  return <svg className={`fox fox-face ${className}`} width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="Remy the fox, your career coach"><image href="/remy-scholar.svg" width="100" height="100" /></svg>;
 }
 
 // Owner view (Nov 22): the Scholar fox the team picked, in his business suit. Drawing, outfits and the things he
