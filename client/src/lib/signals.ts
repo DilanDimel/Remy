@@ -17,6 +17,10 @@ export function count(name: string) {
 }
 
 /** An error worth a look on the dashboard; the same one is sent at most once a minute from this browser. */
+/** The browser's own "network dropped" error (Safari "Load failed", Chrome "Failed to fetch", Firefox "NetworkError…"):
+ *  api() already reports the request that failed, so the leftover promise rejection isn't a second problem. */
+export const isNetworkDrop = (r: unknown) => r instanceof TypeError && /^(Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?)$/.test(r.message);
+
 export function problem(where: string, message: string) {
   const key = where + "|" + message;
   const now = Date.now();
@@ -66,7 +70,7 @@ export function startSignals() {
   });
   addEventListener("unhandledrejection", (e) => {
     const r = (e as PromiseRejectionEvent).reason;
-    if (extension(r?.stack)) return;
+    if (extension(r?.stack) || isNetworkDrop(r)) return;
     if (r?.status !== undefined) return; // an answer from Remy's server: shown to the student, and failures were already reported by api()
     problem(location.pathname, `Unhandled: ${String(r?.message || r || "unknown").slice(0, 200)}`);
   });
