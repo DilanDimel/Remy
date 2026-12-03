@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useAccess, useCanGo } from "../components/ComingSoon";
 import { searchFor } from "@shared/searchFor";
 import { dreamWithoutOpenings } from "@shared/org";
-import { decodeEntities, postingField, postingLines } from "@shared/postingText";
+import { decodeEntities, eligibilityRules, postingField, postingLines, postingUrl, quotesBySentence } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
 import { authKind } from "@shared/workAuth";
 import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
@@ -20,6 +20,7 @@ import { postingSkills, skillsIn } from "@shared/requirements";
 import { isRoleOpening } from "@shared/roleMatch";
 import { Empty, Modal, Remy, Spinner, StatusChip, WorkingSteps } from "../components/common";
 import { MID_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
+import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
 
 type Kind = "all" | "jobs" | OpType;
@@ -27,6 +28,10 @@ type Kind = "all" | "jobs" | OpType;
 // pick, so folding or unfolding the phone keeps the same job open (foldables, Nov 28).
 type Pick = { id: string | null; set: (id: string | null) => void; pane: HTMLElement | null; shown?: string };
 const PickCtx = createContext<Pick | null>(null);
+// Owners on a computer (Dec 3): how Details opens (lib/jobView.ts). Panel: the job beside a short list; card: summary first
+// inside the card; page: a page of its own. `next` is the job after this one, so Pass moves the panel along.
+type Panel = { mode: JobView; id: string | null; set: (id: string | null) => void; next: (id: string) => string | null };
+const PanelCtx = createContext<Panel | null>(null);
 // Campus jobs include student-worker jobs filed as internships ("Student Worker ... Internship"), for everyone.
 const matchKind = (j: Job, k: Kind) => k === "all" || (k === "jobs" ? !["campus", "event"].includes(opType(j).type) : opType(j).type === k);
 
@@ -49,6 +54,11 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const split = useMedia(MID_QUERY) && owner;
   const [pickId, setPickId] = useState<string | null>(focus);
   const [pane, setPane] = useState<HTMLElement | null>(null);
+  const desk = !useIsMobile() && !useMedia(MID_QUERY);
+  const jobView = byType && desk ? getJobView() : null;
+  const [panelId, setPanelId] = useState<string | null>(jobView === "panel" ? focus : null);
+  useEffect(() => { if (jobView === "panel" && focus) setPanelId(focus); }, [focus]);
+  const pageId = jobView === "page" ? query.get("job") : null;
   // From My Path: only openings of that kind of job (same rule as the count there, shared/roleMatch.ts).
   const role = query.get("role") || "";
   // From Home's "New openings" / "Saved openings that closed": those cards come first.
@@ -116,6 +126,10 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   // The tab counts follow "Show anyway" / "Show ones I'm not interested in", like the list under them (Nov 23).
   const counted = (jobs || []).filter((j) => (showHidden || !w.hiddenJobIds.includes(j.id)) && (showIneligible || !fits[j.id]?.excluded) && inArea(j));
   const rest = list; // Dilan Nov 22: no "Remy's pick" card on owner Opportunities, it was doing too much
+  const pageJob = pageId ? (jobs || []).find((j) => j.id === pageId) : undefined;
+  if (pageJob) return <JobPage j={pageJob} fit={fits[pageJob.id]} moved={interest[pageJob.id]} canRate={interestEnabled} />;
+  const panel: Panel | null = jobView ? { mode: jobView, id: panelId, set: setPanelId, next: (id) => { const i = rest.findIndex((j) => j.id === id); return rest[i + 1]?.id ?? null; } } : null;
+  const panelJob = panel?.mode === "panel" && panelId ? (jobs || []).find((j) => j.id === panelId) : undefined;
   return (
     <>
       {needsProfile && <div className="notice" data-testid="needs-profile">{needsProfile}</div>}
@@ -225,8 +239,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
         // Owners: the list beside a rail with their search counts and what closes soon; the season band closes the page.
         const pick: Pick = { id: pickId, set: setPickId, pane, shown: rest.some((j) => j.id === pickId) ? pickId! : rest[0]?.id };
         // Open foldables and small tablets: the list on the left, the opening you tapped on the right (Mockup 1, Nov 28).
+        if (owner && panelJob) return <PanelCtx.Provider value={panel}><div className="op-cols op-panel"><div className="stack">{listBlock}<OppRail jobs={jobs || []} /></div><aside className="job-panel" aria-label={`${panelJob.company}: ${panelJob.title}`} data-testid="job-panel"><JobDetail key={panelJob.id} j={panelJob} fit={fits[panelJob.id]} moved={interest[panelJob.id]} canRate={interestEnabled} /></aside></div></PanelCtx.Provider>;
         if (owner && split) return <PickCtx.Provider value={pick}><div className="op-cols op-split"><div className="stack">{listBlock}<OppRail jobs={jobs || []} /></div><div className="op-pane" ref={setPane} data-testid="job-pane" /></div></PickCtx.Provider>;
-        return <PickCtx.Provider value={pick}>{owner ? <><div className="op-cols"><div className="stack">{listBlock}</div><OppRail jobs={jobs || []} /></div></> : listBlock}</PickCtx.Provider>; // season band lives on Home only (it showed on both, Nov 23 review)
+        return <PanelCtx.Provider value={panel}><PickCtx.Provider value={pick}>{owner ? <><div className="op-cols"><div className="stack">{listBlock}</div><OppRail jobs={jobs || []} /></div></> : listBlock}</PickCtx.Provider></PanelCtx.Provider>; // season band lives on Home only (it showed on both, Nov 23 review)
       })()}
     </>
   );
@@ -351,12 +366,18 @@ function eligChip(f?: JobFit) {
 /** The posting as readable lines, "Label: value" lines as a small table, long text behind "Show more". */
 export function PostingText({ text }: { text: string }) {
   const [all, setAll] = useState(false);
+  const tidy = useOwnersOnly(); // owners first (Dilan, Dec 3): a lone link reads as a link, not a "Label: value" row
   const lines = postingLines(text);
   const shown = all ? lines : lines.slice(0, 6);
   if (!lines.length) return null;
   return (
     <div className="posting-text small" data-testid="posting-text">
-      {shown.map((l, i) => { const f = postingField(l); return f ? <p key={i} className="posting-field"><b>{f[0]}</b><span>{f[1]}</span></p> : <p key={i}>{l}</p>; })}
+      {shown.map((l, i) => {
+        const f = postingField(l), href = tidy ? postingUrl(f ? f[1] : l) : null;
+        if (href) return <p key={i}>{f ? `${f[0]}: ` : ""}<a href={href} target="_blank" rel="noreferrer" className="op-link" data-testid="link-posting-url">{href.replace(/^https?:\/\/(www\.)?/, "")} ↗</a></p>;
+        // A short line with no full stop is a section heading ("Internship Overview", "What you'll do").
+        if (tidy && !f && l.length <= 48 && l.split(" ").length <= 6 && /^[A-Z]/.test(l) && !/[.!?:,;]$/.test(l)) return <p key={i} className="posting-h">{l}</p>;
+        return f ? <p key={i} className="posting-field"><b>{f[0]}</b><span>{f[1]}</span></p> : <p key={i}>{l}</p>; })}
       {lines.length > 6 && <button type="button" className="op-link link-btn" onClick={() => setAll(!all)} aria-expanded={all} data-testid="button-posting-more">{all ? "Show less" : "Show the full posting"}</button>}
     </div>
   );
@@ -370,7 +391,9 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
   const w = ws!;
   const rough = useAccess()("explore") === "open" && !w.resume;
   const roughChip = rough && fit && !fit.closed ? <span className="chip chip-plain" title="Picked by your major, year and city. Add your resume to see how your experience matches." data-testid="chip-rough">Rough match</span> : null;
-  const [open, setOpen] = useState(defaultOpen);
+  const panel = useContext(PanelCtx);
+  const [open, setOpen] = useState(defaultOpen && panel?.mode !== "panel");
+  const acts = useJobActs(j);
   // Phones (Dilan, Nov 25): a short row in the list; tapping it opens the whole card as a sheet from the bottom.
   const pick = useContext(PickCtx);
   const inPane = !!pick?.pane && keepPass; // list beside the job (open foldables)
@@ -394,25 +417,12 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
     setGone(true);
     leaving.current = false;
   };
-  const [busy, setBusy] = useState("");
   useEffect(() => { if (defaultOpen) document.getElementById("job-" + j.id)?.scrollIntoView({ block: "center" }); }, [defaultOpen]);
   const saved = w.savedJobIds.includes(j.id);
   const hidden = w.hiddenJobIds.includes(j.id);
   const d = daysUntil(j.deadline);
   const last: JobCheck | undefined = j.checks[0];
-  const onCal = w.calendar.some((c) => c.linkedId === j.id);
-  const recheck = async () => {
-    setBusy("check");
-    const r = await run(() => api<{ check: JobCheck; workspace: Workspace }>("POST", `/api/jobs/${j.id}/check`));
-    if (r) { setWs(r.workspace); await reloadJobs(); }
-    setBusy("");
-  };
-  const explain = async () => {
-    setBusy("fit");
-    const r = await run(() => api("POST", `/api/jobs/${j.id}/fit`));
-    if (r) await reloadJobs();
-    setBusy("");
-  };
+  const { busy, recheck, explain, onCal, addCal } = acts;
   if (gone) return null;
   // Pay as the posting states it (shared/pay.ts), for everyone like the app (#572); jobs say "Pay not listed" when it isn't.
   const pay = jobPay(j);
@@ -426,7 +436,15 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
     </button>
   );
   if (phone && !sheet) return row;
-  const addCal = () => run(() => save("calendar", [...w.calendar, { id: rid("cal"), title: `${j.company}: ${j.kind === "event" ? "event" : "deadline"}`, date: j.deadline, time: "", kind: j.kind === "event" ? "Event" : "Deadline", source: j.label === "Live" ? "From verified posting" : "From imported posting", linkedId: j.id, notes: j.deadlineText }]), "Added to your Remy calendar");
+  // Side panel open: the list is short rows; the one in the panel is marked.
+  if (panel?.mode === "panel" && panel.id) return (
+    <button className="job-row" onClick={() => panel.set(j.id)} id={"job-" + j.id} aria-current={panel.id === j.id ? "true" : undefined} data-testid="job-row">
+      <OrgLogo company={j.company} url={j.applyUrl} />
+      <span className="job-row-main"><b>{shortTitle(j.title, j.company)}</b><span>{[j.company, due || shortPlace(j.location), pay].filter(Boolean).join(" · ")}</span></span>
+      {roughChip || eligChip(fit)}
+    </button>
+  );
+  const details = () => panel?.mode === "panel" ? panel.set(j.id) : panel?.mode === "page" ? go(`${location.pathname}?${(() => { const p = new URLSearchParams(location.search); p.set("job", j.id); return p; })()}`) : setOpen((o) => !o);
   const full = (
     <article ref={card} id={inPane ? undefined : "job-" + j.id} className={"card card-pad stack-sm job-card" + (open ? " open" : "")} style={defaultOpen ? { borderColor: "var(--plum)" } : undefined} data-testid="card-job">
       <div className="row-between job-top" style={{ alignItems: "flex-start" }}>
@@ -445,7 +463,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       {fit?.regionMatch === false && <p className="xs muted" data-testid="job-outside">Outside the places you chose{fit.relocate ? `, shown because ${fit.relocate}` : ""}.</p>}
       {(() => { const known = w.contacts.filter((c) => sameOrg(c.org, j.company)); return known.length > 0 && <button className="xs job-contact" style={{ textAlign: "left", color: "var(--fox)", fontWeight: 700 }} onClick={() => go("/community")} data-testid="job-known-contact">You know {known.map((c) => c.name).join(", ")} here: ask about the team before you apply →</button>; })()}
       {/* These wait under Details on every screen, so a closed card is short (audit section 6). */}
-      <div className="job-more stack-sm">
+      {panel?.mode !== "card" && <div className="job-more stack-sm">
       {postingSkills(j.requirements).length > 0 && (
         <div className="row" style={{ gap: 6, flexWrap: "wrap" }} data-testid="job-keywords">
           <span className="xs muted" style={{ fontWeight: 700 }}>Looking for:</span>
@@ -456,16 +474,23 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       {fit?.hidden && <p className="xs muted"><strong>Why it's hidden: </strong>{fit.hidden}</p>}
       {moved && moved.adjustment !== 0 && <p className="xs muted row" style={{ gap: 4 }} data-testid="text-interest-moved">{moved.adjustment > 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{moved.reasons[0]}</p>}
       {fit && fit.gaps.length > 0 && <p className="small muted"><strong>Gaps: </strong>{fit.gaps.slice(0, 3).join("; ")}</p>}
-      </div>
-      {open && (
+      </div>}
+      {open && panel?.mode === "card" && <JobSummary j={j} fit={fit} acts={acts} canRate={canRate} />}
+      {open && panel?.mode !== "card" && (
         <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 4 }}>
           {shortTitle(j.title, j.company) !== j.title && <p className="xs muted" data-testid="job-full-title"><strong>Full title: </strong>{j.title}</p>}
           <PostingText text={j.postingText || j.summary} />
+          {byType ? (() => { const rules = eligibilityRules(j.eligibility); return (
+          <div className="grid-2 job-asks">
+            <div className="stack-sm" data-testid="job-eligibility"><span className="eyebrow">Eligibility</span>{rules.length ? rules.map((e, i) => <span key={i} className="quote">“{e}”</span>) : <span className="small muted">No class year, degree or work authorization rule in the posting.</span>}
+              {fit && fit.eligibility !== "unknown" && <span className="xs muted">{fit.eligibilityNote}</span>}</div>
+            <div className="stack-sm" data-testid="job-asks"><span className="eyebrow">What they ask for</span>{quotesBySentence(j.requirements).map((q) => <span key={q.quote} className="quote"><strong>{q.keywords.join(", ")}:</strong> “{q.quote}”</span>)}</div>
+          </div>); })() : (
           <div className="grid-2">
             <div className="stack-sm"><span className="eyebrow">Eligibility (quoted)</span>{j.eligibility.length ? j.eligibility.map((e, i) => <span key={i} className="quote">{decodeEntities(e)}</span>) : <span className="small muted">Not stated</span>}
               {fit && <span className="xs muted">{fit.eligibilityNote}</span>}</div>
             <div className="stack-sm"><span className="eyebrow">Requirements (quoted)</span>{j.requirements.map((r) => <span key={r.id} className="quote"><strong>{r.keyword}:</strong> {decodeEntities(r.quote)}</span>)}</div>
-          </div>
+          </div>)}
           {(() => { const sc = screeningFor(j); return sc && (
             <details className="notice stack-sm" data-testid="screening">
               <summary className="small" style={{ cursor: "pointer" }}><b>How {j.company} reviews applications</b> <span className="muted">· {sc.system}</span></summary>
@@ -482,7 +507,8 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
             {/* A deadline the board doesn't give isn't shown, like the app (Demetre, Nov 24); a rolling one still is. */}
             {!!j.deadlineText && !/^not stated/i.test(j.deadlineText) && <><dt>Deadline</dt><dd>{j.deadlineText}</dd></>}
             <dt>Source</dt><dd><a href={j.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "var(--plum)" }}>{j.sourceName}</a></dd>
-            <dt>Freshness</dt><dd>Checked {fmtDate(j.checkedAt)}{last ? ` · re-checked ${fmtDate(last.at)}: ${last.note}` : ""}</dd>
+            {byType ? <><dt>Still open</dt><dd data-testid="job-still-open">{!last ? `Checked ${fmtDate(j.checkedAt)}` : last.result === "reachable" ? `Yes, checked ${fmtDate(last.at)}` : last.result === "closed-signal" ? `The page suggests it closed (checked ${fmtDate(last.at)})` : `Couldn't reach the page (checked ${fmtDate(last.at)})`}</dd></>
+              : <><dt>Freshness</dt><dd>Checked {fmtDate(j.checkedAt)}{last ? ` · re-checked ${fmtDate(last.at)}: ${last.note}` : ""}</dd></>}
           </dl>
           <div className="row" style={{ gap: 6 }}>
             <button className="btn btn-secondary btn-sm" onClick={recheck} disabled={!!busy} data-testid="button-recheck">{busy === "check" ? <Spinner /> : <RefreshCw size={14} />} Re-check it's still open</button>
@@ -501,13 +527,218 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
         <button className="btn btn-ghost btn-sm" onClick={() => save("savedJobIds", saved ? w.savedJobIds.filter((x) => x !== j.id) : [...w.savedJobIds, j.id])} data-testid="button-save-job">{saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />} {saved ? "Saved" : "Save"}</button>)}
         {keepPass && practice && saved && j.kind !== "event" && <button className="btn btn-ghost btn-sm" onClick={() => go(`/interview?job=${j.id}`)} data-testid="button-mock-interview"><Mic size={14} /> Mock interview</button>}
         {j.deadline && <button className="btn btn-ghost btn-sm" onClick={addCal} disabled={onCal} data-testid="button-add-calendar"><CalendarPlus size={14} /> {onCal ? "On calendar" : "Add to calendar"}</button>}
-        <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={() => setOpen((o) => !o)} data-testid="button-job-details">{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Details</button>
+        <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={details} aria-expanded={panel?.mode === "card" || !panel ? open : undefined} data-testid="button-job-details">{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Details</button>
       </div>
-      {last && open && <span className={"xs " + (last.result === "reachable" ? "pass" : "fail")} data-testid="text-last-check">Last re-check {new Date(last.at).toLocaleString()}: {last.result === "reachable" ? "reachable" : last.result === "closed-signal" ? "page suggests it's closed" : "couldn't reach"}{last.httpStatus ? ` (HTTP ${last.httpStatus})` : ""}</span>}
+      {last && open && !panel && !byType && <span className={"xs " + (last.result === "reachable" ? "pass" : "fail")} data-testid="text-last-check">Last re-check {new Date(last.at).toLocaleString()}: {last.result === "reachable" ? "reachable" : last.result === "closed-signal" ? "page suggests it's closed" : "couldn't reach"}{last.httpStatus ? ` (HTTP ${last.httpStatus})` : ""}</span>}
     </article>
   );
   if (inPane) return <>{row}{createPortal(<div className="job-sheet">{full}</div>, pick!.pane!)}</>;
   return phone ? <Modal title={shortTitle(j.title, j.company)} onClose={() => setSheet(false)}><div className="job-sheet">{full}</div></Modal> : full;
+}
+
+/** Re-check, Explain fit and Add to calendar for one opening, shared by the card and the job details. */
+function useJobActs(j: Job) {
+  const { ws, save, setWs, run } = useStore();
+  const w = ws!;
+  const [busy, setBusy] = useState("");
+  const recheck = async () => {
+    setBusy("check");
+    const r = await run(() => api<{ check: JobCheck; workspace: Workspace }>("POST", `/api/jobs/${j.id}/check`));
+    if (r) { setWs(r.workspace); await reloadJobs(); }
+    setBusy("");
+  };
+  const explain = async () => {
+    setBusy("fit");
+    const r = await run(() => api("POST", `/api/jobs/${j.id}/fit`));
+    if (r) await reloadJobs();
+    setBusy("");
+  };
+  const onCal = w.calendar.some((c) => c.linkedId === j.id);
+  const addCal = () => run(() => save("calendar", [...w.calendar, { id: rid("cal"), title: `${j.company}: ${j.kind === "event" ? "event" : "deadline"}`, date: j.deadline, time: "", kind: j.kind === "event" ? "Event" : "Deadline", source: j.label === "Live" ? "From verified posting" : "From imported posting", linkedId: j.id, notes: j.deadlineText }]), "Added to your Remy calendar");
+  return { busy, recheck, explain, onCal, addCal };
+}
+type JobActs = ReturnType<typeof useJobActs>;
+
+/** "Yes, checked Dec 1" instead of "Page reachable; no 'closed' wording detected (HTTP 200)". */
+function stillOpen(j: Job) {
+  const last = j.checks[0];
+  if (!last) return `Checked ${fmtDate(j.checkedAt)}`;
+  return last.result === "reachable" ? `Yes, checked ${fmtDate(last.at)}` : last.result === "closed-signal" ? `The page suggests it closed (checked ${fmtDate(last.at)})` : `Couldn't reach the page (checked ${fmtDate(last.at)})`;
+}
+const eligWord = (f: JobFit) => f.eligibility === "unlikely" ? "You probably can't apply" : f.checked && !f.hidden ? "You can apply" : "No limits stated";
+
+/** Why it fits, the skills it asks for, and whether you can apply: what decides a click, before any posting text. */
+function JobFitBox({ j, fit, moved }: { j: Job; fit?: JobFit; moved?: JobRanking }) {
+  const { ws } = useStore();
+  const w = ws!;
+  const rough = useAccess()("explore") === "open" && !w.resume;
+  if (!fit) return null;
+  const skills = postingSkills(j.requirements);
+  const known = w.contacts.filter((c) => sameOrg(c.org, j.company));
+  return (
+    <div className="jd-fit stack-sm" data-testid="job-fit">
+      <span className="jd-fit-h">{rough ? "Rough match" : "Why it fits you"}</span>
+      {rough
+        ? <p className="small">Remy picked it from your major, year and the places you chose. <button type="button" className="op-link link-btn" onClick={() => go("/resume?tab=base")} data-testid="button-job-add-resume">Add your resume</button> to see how your experience matches.</p>
+        : <p className="small">{fit.why}</p>}
+      {!rough && skills.length > 0 && <div className="row jd-chips">{skills.slice(0, 6).map((k) => <span key={k} className={"chip " + (fit.matched.includes(k) ? "chip-live" : "chip-plain")}>{fit.matched.includes(k) ? "✓ " : ""}{k}</span>)}</div>}
+      {fit.eligibility !== "unknown" && <p className="small jd-line" data-testid="job-can-apply">{fit.eligibility === "unlikely" ? <X size={15} className="jd-no" /> : <Check size={15} className="jd-yes" />}<span><b>{eligWord(fit)}.</b> <span className="muted">{fit.eligibilityNote}</span></span></p>}
+      {fit.hidden && <p className="xs muted"><b>Why it's hidden: </b>{fit.hidden}</p>}
+      {!rough && fit.gaps.length > 0 && <p className="xs muted"><b>Gaps: </b>{fit.gaps.slice(0, 3).join("; ")}</p>}
+      {moved && moved.adjustment !== 0 && <p className="xs muted row" style={{ gap: 4 }}>{moved.adjustment > 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{moved.reasons[0]}</p>}
+      {known.length > 0 && <button className="xs job-contact" style={{ textAlign: "left", color: "var(--fox)", fontWeight: 700 }} onClick={() => go("/community")}>You know {known.map((c) => c.name).join(", ")} here: ask about the team before you apply →</button>}
+    </div>
+  );
+}
+
+function JobOverview({ j }: { j: Job }) {
+  return (
+    <div className="stack-sm">
+      {shortTitle(j.title, j.company) !== j.title && <p className="xs muted"><strong>Full title: </strong>{j.title}</p>}
+      <PostingText text={j.postingText || j.summary} />
+    </div>
+  );
+}
+
+/** Each skill once, with the sentence it came from, and the posting's real eligibility rules. */
+function JobAsks({ j }: { j: Job }) {
+  const rules = eligibilityRules(j.eligibility);
+  return (
+    <div className="stack-sm job-asks" data-testid="job-asks">
+      {quotesBySentence(j.requirements).map((q) => <div key={q.quote} className="quote stack-sm"><span className="row jd-chips">{q.keywords.map((k) => <span key={k} className="chip chip-plain">{k}</span>)}</span><span>“{q.quote}”</span></div>)}
+      {!j.requirements.length && <p className="small muted">Remy couldn't pick out skills from this posting.</p>}
+      <span className="jd-sub">Eligibility</span>
+      {rules.length ? rules.map((e, i) => <div key={i} className="quote">“{e}”</div>) : <p className="small muted">No class year, degree or work authorization rule in the posting.</p>}
+    </div>
+  );
+}
+
+function JobHowTo({ j, acts, canRate }: { j: Job; acts: JobActs; canRate: boolean }) {
+  const { ws, save, setWs, run, config } = useStore();
+  const w = ws!;
+  const practice = useCanGo()("/interview");
+  const hidden = w.hiddenJobIds.includes(j.id);
+  const sc = screeningFor(j);
+  return (
+    <div className="stack" data-testid="job-howto">
+      {sc && (
+        <div className="stack-sm small" data-testid="screening">
+          <span className="jd-sub">How {j.company} reviews applications <span className="muted">· {sc.system}</span></span>
+          <ul className="jd-list">{sc.steps.map((x) => <li key={x}>{x}</li>)}</ul>
+          <span className="jd-sub">What to do</span>
+          <ul className="jd-list">{sc.tips.map((x) => <li key={x}>{x}</li>)}</ul>
+          <span className="xs muted">This is how {sc.system} works in general. Remy can't see {j.company}'s own settings or who reads your application.</span>
+        </div>
+      )}
+      <dl className="kv">
+        <dt>Format</dt><dd>{j.format || "Not stated"}</dd>
+        {!!j.deadlineText && !/^not stated/i.test(j.deadlineText) && <><dt>Deadline</dt><dd>{j.deadlineText}</dd></>}
+        <dt>Still open</dt><dd data-testid="job-still-open">{stillOpen(j)} <button className="op-link link-btn" onClick={acts.recheck} disabled={!!acts.busy} data-testid="button-recheck">{acts.busy === "check" ? "Checking…" : "Re-check"}</button></dd>
+        <dt>From</dt><dd><a href={j.sourceUrl} target="_blank" rel="noreferrer" className="op-link">{j.sourceName} ↗</a></dd>
+      </dl>
+      <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+        <button className="btn btn-ghost btn-sm" onClick={acts.explain} disabled={!!acts.busy || !config?.ai.available || !w.resume} data-testid="button-explain-fit">{acts.busy === "fit" ? <Spinner /> : <Sparkles size={14} />} Explain fit</button>
+        {j.deadline && <button className="btn btn-ghost btn-sm" onClick={acts.addCal} disabled={acts.onCal} data-testid="button-add-calendar-details"><CalendarPlus size={14} /> {acts.onCal ? "On calendar" : "Add to calendar"}</button>}
+        {practice && j.kind !== "event" && <button className="btn btn-ghost btn-sm" onClick={() => go(`/interview?job=${j.id}`)} data-testid="button-mock-interview-details"><Mic size={14} /> Mock interview</button>}
+        {!(canRate && j.kind !== "event") && <button className="btn btn-ghost btn-sm" onClick={() => save("hiddenJobIds", hidden ? w.hiddenJobIds.filter((x) => x !== j.id) : [...w.hiddenJobIds, j.id])} data-testid="button-not-interested">{hidden ? "Show it again" : "Not interested"}</button>}
+        {j.origin === "imported" && !/job board/i.test(j.sourceName || "") && <button className="btn btn-ghost btn-sm" style={{ color: "var(--error)" }} onClick={async () => { const r = await run(() => api<Workspace>("DELETE", `/api/jobs/${j.id}`)); if (r) { setWs(r); reloadJobs(); } }} data-testid="button-remove-job"><Trash2 size={14} /> Remove</button>}
+      </div>
+    </div>
+  );
+}
+
+/** Title, place and pay, and the actions, at the top of the panel and the page. */
+function JobHead({ j, fit, canRate, onPass, onClose }: { j: Job; fit?: JobFit; canRate: boolean; onPass: () => Promise<void>; onClose?: () => void }) {
+  const { ws, save } = useStore();
+  const w = ws!;
+  const saved = w.savedJobIds.includes(j.id), hidden = w.hiddenJobIds.includes(j.id);
+  const pay = jobPay(j), type = opType(j), d = daysUntil(j.deadline);
+  return (
+    <div className="jd-head stack-sm">
+      <div className="jd-top">
+        <OrgLogo company={j.company} url={j.applyUrl} />
+        <div className="stack-sm" style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <div className="row jd-co"><span>{j.company}</span><span className="op-type">{opLabel(type.type)}</span><StatusChip label={j.label} />{eligChip(fit)}</div>
+          <h2 className="jd-title">{j.title}</h2>
+          <p className="small muted">{[shortPlace(j.location) || "Location not stated", j.dates, j.kind !== "event" ? (pay ? `Pay: ${pay}` : "Pay not listed") : "", j.deadline ? (d !== null && d < 0 ? "Deadline passed" : `Due ${fmtDate(j.deadline)}`) : ""].filter(Boolean).join(" · ")}</p>
+        </div>
+        {onClose && <button className="btn btn-ghost btn-sm jd-close" onClick={onClose} aria-label="Close details" data-testid="button-close-panel"><X size={16} /></button>}
+      </div>
+      <div className="row jd-acts">
+        {j.kind !== "event" && <button className="btn btn-primary btn-sm" onClick={() => go(`/resume?tab=tailor&job=${j.id}&go=1`)} data-testid="button-tailor-job">Tailor resume</button>}
+        <ApplyLink j={j} />
+        {canRate && j.kind !== "event" ? <KeepPass j={j} saved={saved} hidden={hidden} onPass={onPass} onUndo={() => {}} /> : (
+          <button className="btn btn-ghost btn-sm" onClick={() => save("savedJobIds", saved ? w.savedJobIds.filter((x) => x !== j.id) : [...w.savedJobIds, j.id])} data-testid="button-save-job">{saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />} {saved ? "Saved" : "Save"}</button>)}
+      </div>
+    </div>
+  );
+}
+
+const JD_TABS = [["over", "Overview"], ["asks", "What they ask for"], ["apply", "How to apply"]] as const;
+/** Side panel (owners, default on a computer): fit first, the posting one tab away (Dec 3 mockup A). */
+function JobDetail({ j, fit, moved, canRate }: { j: Job; fit?: JobFit; moved?: JobRanking; canRate: boolean }) {
+  const panel = useContext(PanelCtx)!;
+  const acts = useJobActs(j);
+  const [tab, setTab] = useState<(typeof JD_TABS)[number][0]>("over");
+  const asks = quotesBySentence(j.requirements).length;
+  return (
+    <div className="stack jd" data-testid="job-detail">
+      <JobHead j={j} fit={fit} canRate={canRate} onPass={async () => panel.set(panel.next(j.id))} onClose={() => panel.set(null)} />
+      <div className="jd-body stack">
+        <JobFitBox j={j} fit={fit} moved={moved} />
+        <div className="jd-tabs" role="tablist" aria-label="Job details">
+          {JD_TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-job-${k}`}>{l}{k === "asks" && asks > 0 && <em>{asks}</em>}</button>)}
+        </div>
+        <div role="tabpanel">{tab === "over" ? <JobOverview j={j} /> : tab === "asks" ? <JobAsks j={j} /> : <JobHowTo j={j} acts={acts} canRate={canRate} />}</div>
+      </div>
+    </div>
+  );
+}
+
+/** "In the card" (owners' choice): four facts, then the sections closed, any number open at once (Dec 3 mockup B). */
+function JobSummary({ j, fit, acts, canRate }: { j: Job; fit?: JobFit; acts: JobActs; canRate: boolean }) {
+  const skills = postingSkills(j.requirements);
+  const pay = jobPay(j);
+  const facts = [
+    fit && skills.length ? [`${skills.filter((k) => fit.matched.includes(k)).length} of ${skills.length} skills`, skills.slice(0, 4).join(", ")] : null,
+    fit && fit.eligibility !== "unknown" ? [eligWord(fit), fit.eligibilityNote] : null,
+    [shortPlace(j.location) || "Location not stated", [j.format, j.kind !== "event" ? (pay || "Pay not listed") : ""].filter(Boolean).join(" · ")],
+    ["Still open", stillOpen(j).replace(/^Yes, /, "")],
+  ].filter(Boolean) as string[][];
+  return (
+    <div className="stack-sm jd-summary" data-testid="job-summary">
+      <div className="jd-glance">{facts.map(([a, b]) => <div key={a}><b>{a}</b><span title={b}>{b}</span></div>)}</div>
+      <div className="jd-secs">
+        <details><summary><b>Overview</b><span>{shortPlace(j.location)}{j.dates ? ` · ${j.dates}` : ""}</span></summary><JobOverview j={j} /></details>
+        <details><summary><b>What they ask for</b><span>{skills.slice(0, 4).join(", ") || "Skills and eligibility"}</span></summary><JobAsks j={j} /></details>
+        <details><summary><b>How to apply</b><span>{screeningFor(j)?.system || j.sourceName}</span></summary><JobHowTo j={j} acts={acts} canRate={canRate} /></details>
+      </div>
+    </div>
+  );
+}
+
+/** "Full page" (owners' choice): the posting to read on the left, fit and actions beside it (Dec 3 mockup C). */
+function JobPage({ j, fit, moved, canRate }: { j: Job; fit?: JobFit; moved?: JobRanking; canRate: boolean }) {
+  const acts = useJobActs(j);
+  const back = () => { const p = new URLSearchParams(location.search); p.delete("job"); go(`${location.pathname}${p.toString() ? `?${p}` : ""}`); };
+  return (
+    <div className="stack jd-page" data-testid="job-page">
+      <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={back} data-testid="button-back-to-jobs"><ArrowUp size={14} style={{ transform: "rotate(-90deg)" }} /> Back to Jobs</button>
+      <div className="jd-page-cols">
+        <article className="card card-pad stack jd">
+          <JobHead j={j} fit={fit} canRate={canRate} onPass={async () => back()} />
+          <span className="jd-sub">Overview</span>
+          <JobOverview j={j} />
+          <span className="jd-sub">What they ask for</span>
+          <JobAsks j={j} />
+        </article>
+        <aside className="stack jd-page-side">
+          <JobFitBox j={j} fit={fit} moved={moved} />
+          <div className="card card-pad stack-sm"><span className="jd-sub">How to apply</span><JobHowTo j={j} acts={acts} canRate={canRate} /></div>
+        </aside>
+      </div>
+    </div>
+  );
 }
 
 // "More like this" / "Not for me" (Julio's interest system, Nov 6 2026): the student's own taps re-order their openings,
