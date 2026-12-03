@@ -255,6 +255,19 @@ test("recruiting season: matches the field and says whether it's open now", asyn
   assert.equal(seasonFor("Underwater basket weaving"), null);
 });
 
+test("recruiting windows (owners): a finance sophomore in December hears banks are recruiting them now", async () => {
+  const { recruitingFor } = await import("@shared/seasons");
+  const dec = new Date("2026-12-03T12:00:00");
+  const fin = recruitingFor("Finance", 2, dec);
+  assert.deepEqual([fin?.label, fin?.open], ["Banking and finance", true]);
+  assert.match(fin?.forYear || "", /Sophomores are the main audience/);
+  const acct = recruitingFor("Accounting", 2, dec);
+  assert.deepEqual([acct?.open, acct?.opens], [false, "August"], "Big 4 closed in November");
+  assert.equal(recruitingFor("Computer Engineering", 3, dec)?.label, "Tech", "tech before engineering");
+  assert.equal(recruitingFor("Mechanical Engineering", 4, dec)?.forYear, null, "no senior advice invented");
+  assert.equal(recruitingFor("Underwater basket weaving", 2, dec), null);
+});
+
 test("regions: a state after a city labels that city ('Fort Worth, TX' is not all of Texas); states alone still mean the state", async () => {
   const { emptyWorkspace } = await import("../platform/db");
   const { regionMatch } = await import("./fit");

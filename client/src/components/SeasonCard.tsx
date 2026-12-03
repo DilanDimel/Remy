@@ -1,6 +1,7 @@
 import { CalendarClock } from "lucide-react";
 import type { Workspace } from "@shared/types";
-import { SEASON_SOURCE, seasonFor } from "@shared/seasons";
+import { recruitingFor, SEASON_SOURCE, seasonFor } from "@shared/seasons";
+import { yearNumber } from "@shared/roads";
 import { go } from "../lib/router";
 import { useOwnerView } from "../lib/store";
 
@@ -13,6 +14,15 @@ export function SeasonCard({ w }: { w: Workspace }) {
   if (/certificate|apprentic|weld|hvac|plumb|electrician|cosmetolog|lineworker|cdl\b/i.test(`${w.profile.major} ${w.profile.targetRoles}`)) return null;
   const s = seasonFor(w.profile.targetRoles) || seasonFor([w.profile.major, w.profile.interests].join(" "));
   if (!s) return null;
+  // Owners: the newer windows from the recruiting study, with what they mean for this student's year.
+  const r = owner ? recruitingFor(w.profile.targetRoles, yearNumber(w.profile.classYear || "")) || recruitingFor([w.profile.major, w.profile.interests].join(" "), yearNumber(w.profile.classYear || "")) : null;
+  if (r) return (
+    <section className="season-band" data-testid="season-card">
+      <span className="season-cd"><b>{r.open ? "Now" : `~${r.monthsUntil}`}</b>{r.open ? "open" : r.monthsUntil === 1 ? "month" : "months"}</span>
+      <span className="grow"><b>{r.open ? `${r.label} internships are recruiting now` : `${r.label} internships open in ${r.opens}`}</b><small>{r.forYear ? `${r.forYear} ` : ""}Usually {r.window}, {r.ahead}. <a href={r.source} target="_blank" rel="noreferrer">Source</a></small></span>
+      <button className="btn btn-sm" onClick={() => go(r.open ? "/opportunities" : "/resume?tab=base")} data-testid="button-season-go">{r.open ? "See openings" : "Get ready"}</button>
+    </section>
+  );
   if (owner) return (
     // Owners: a plain band with the countdown up front (no dark bands, Dilan Nov 22).
     <section className="season-band" data-testid="season-card">
