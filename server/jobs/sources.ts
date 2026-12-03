@@ -158,6 +158,15 @@ function earlyFacets(facets: any[], param = "", out: Record<string, string[]> = 
   }
   return out;
 }
+/** The site's "United States" choice in its country filter, when it has one. */
+export function usFacet(facets: any[], param = ""): Record<string, string[]> {
+  for (const f of facets || []) {
+    const p = f.facetParameter || param;
+    if (f.values) { const u = usFacet(f.values, p); if (Object.keys(u).length) return u; }
+    else if (f.id && /country/i.test(p) && /^(united states( of america)?|usa|us)$/i.test(String(f.descriptor || "").trim())) return { [p]: [f.id] };
+  }
+  return {};
+}
 async function workday(b: Board, field: string): Promise<Raw[]> {
   const [tenant, wd, site] = b.slug.split("|");
   const origin = `https://${tenant}.${wd}.myworkdayjobs.com`, cxs = `${origin}/wday/cxs/${tenant}/${site}`;
@@ -166,10 +175,12 @@ async function workday(b: Board, field: string): Promise<Raw[]> {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   };
-  const facets = earlyFacets((await list({}, "", 0)).facets);
+  const all = (await list({}, "", 0)).facets;
+  const facets = earlyFacets(all);
   // Only one facet group at a time: Workday ANDs groups, and the same postings are usually tagged in each.
   const [param] = Object.keys(facets).sort((a, z) => Number(/subtype/i.test(z)) - Number(/subtype/i.test(a)));
-  const applied = param ? { [param]: facets[param] } : {};
+  // Global employers (Pfizer, FedEx) fill the first pages with jobs abroad; their US filter keeps it to students here.
+  const applied = { ...(param ? { [param]: facets[param] } : {}), ...usFacet(all) };
   let query = param ? field : `${field} intern`.trim();
   const out: Raw[] = [];
   for (const offset of [0, 20]) {
