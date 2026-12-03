@@ -59,3 +59,23 @@ test("a site named only like the company's first word isn't taken for it", () =>
   assert.equal(pageNames("<title>Advanced | Home</title>", "Advanced Agrilytics", "advanced"), false);
   assert.equal(pageNames("<title>Boise Cascade Company</title>", "Boise Cascade", "boise"), true);
 });
+
+test("logo image proxy only fetches Remy's own logo hosts", async () => {
+  const { logoHostAllowed } = await import("./logo");
+  assert.equal(logoHostAllowed("https://www.google.com/s2/favicons?domain=amplify.com&sz=64"), true);
+  assert.equal(logoHostAllowed("https://t3.gstatic.com/faviconV2?url=http://amplify.com"), true);
+  assert.equal(logoHostAllowed("https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/x.png"), true);
+  assert.equal(logoHostAllowed("http://www.google.com/s2/favicons"), false);
+  assert.equal(logoHostAllowed("https://169.254.169.254/latest"), false);
+  assert.equal(logoHostAllowed("https://www.google.com:8443/x"), false);
+  assert.equal(logoHostAllowed("https://evil.com/?www.google.com"), false);
+  assert.equal(logoHostAllowed("https://www.google.com.evil.com/x"), false);
+});
+
+test("edgesFill: a solid coloured square fills the tile, a white or see-through one doesn't", async () => {
+  const { edgesFill } = await import("@shared/logos");
+  const n = 32, img = (r: number, g: number, b: number, a: number) => { const p = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < p.length; i += 4) p.set([r, g, b, a], i); return p; };
+  assert.equal(edgesFill(img(232, 89, 12, 255), n), true);
+  assert.equal(edgesFill(img(255, 255, 255, 255), n), false);
+  assert.equal(edgesFill(img(232, 89, 12, 0), n), false);
+});

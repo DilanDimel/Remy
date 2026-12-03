@@ -6,7 +6,7 @@ import { offerFor, remyOffers } from "@shared/remyOffers";
 import { dayKey } from "@shared/daily";
 import { api, useStore } from "../lib/store";
 import { useRoute } from "../lib/router";
-import { RemyFace, Spinner } from "./common";
+import { Remy, Spinner } from "./common";
 import { NextAsk, useAsks } from "./RemyAsk";
 import { useCanGo } from "./ComingSoon";
 
@@ -37,7 +37,7 @@ export function RemyOffer() {
   // Owners: Remy's open questions come first, one at a time (My Path asks in the office, AI memory lists them all).
   const askHere = path !== "/path" && path !== "/accounts";
   const ask = askHere && <NextAsk wrap={(c) => {
-    const box = <div className={"remy-offer remy-ask-card fade-up" + (slot ? " docked" : "")} role="status" data-testid="remy-ask-card"><span className="remy-offer-face"><RemyFace size={34} /></span>{c}</div>;
+    const box = <div className={"remy-offer remy-ask-card fade-up" + (slot ? " docked" : "")} role="status" data-testid="remy-ask-card"><span className="remy-offer-face"><Remy size={40} mood="wave" /></span>{c}</div>;
     return slot ? createPortal(box, slot) : box;
   }} onAnswered={() => setAnsweredOn(path)} />;
   const o = askHere && (asks.length || answeredOn === path) ? undefined : offerFor(remyOffers(ws!, dayKey(), new Date().getHours(), { interview }).filter((x) => !gone.includes(x.id)), path);
@@ -52,7 +52,7 @@ export function RemyOffer() {
   const card = (
     <div className={"remy-offer fade-up" + (slot ? " docked" : "")} role="status" data-testid="remy-offer">
       {/* Remy reaching out first is the point of this card (Dilan, Nov 23): his face, a live dot and a kicker say so */}
-      <span className="remy-offer-face"><RemyFace size={34} /></span>
+      <span className="remy-offer-face"><Remy size={40} mood="wave" /></span>
       <div className="stack-sm" style={{ gap: 8, minWidth: 0 }}>
         <span className="remy-offer-text"><span className="remy-offer-kicker"><i aria-hidden="true" />Remy noticed something</span>{o.text}</span>
         <div className="row" style={{ gap: 6 }}>

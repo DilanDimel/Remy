@@ -76,7 +76,7 @@ import { addLoop, MORE_TOOLS, moreContext, reachOut } from "./ai/remyTools";
 import { sendTexts, usPhone } from "./notify/texts";
 import { step } from "@shared/progress";
 import { conferencesFor } from "./jobs/conferences";
-import { iconUrl, logoDomainFor } from "./jobs/logo";
+import { fetchLogoImage, iconUrl, logoDomainFor } from "./jobs/logo";
 import { opLabel, opType } from "@shared/opportunityType";
 import { competitionsFor, competitionsOpen } from "./jobs/competitions";
 import { trimOpenings } from "./resume/trim";
@@ -843,7 +843,20 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!company.trim() || !allowLocal("logo:" + clientIp(req), 300, 10 * 60_000)) return res.status(404).end();
     const d = await logoDomainFor(company, url);
     res.set("Cache-Control", `public, max-age=${d ? 7 * 86400 : 86400}`);
-    return d ? res.redirect(302, d.startsWith("https://") ? d : iconUrl(d)) : res.status(404).end();
+    if (!d) return res.status(404).end();
+    const target = d.startsWith("https://") ? d : iconUrl(d);
+    if (req.query.raw !== "1") return res.redirect(302, target);
+    const img = await fetchLogoImage(target);
+    return img ? res.type(img.type).set("X-Content-Type-Options", "nosniff").send(img.body) : res.status(404).end();
+  });
+  // The same logo bytes for a logo link the card already has (shared/logos.ts), from Remy's own address (see fetchLogoImage).
+  app.get("/api/logo/img", async (req, res) => {
+    const src = String(req.query.src || "").slice(0, 800);
+    if (!allowLocal("logoimg:" + clientIp(req), 300, 10 * 60_000)) return res.status(429).end();
+    const img = await fetchLogoImage(src);
+    if (!img) return res.status(404).end();
+    res.set({ "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
+    return res.type(img.type).send(img.body);
   });
 
   app.get("/api/config", async (req, res) => {

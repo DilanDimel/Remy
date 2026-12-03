@@ -173,3 +173,25 @@ export async function logoDomainFor(company: string, url = ""): Promise<string> 
   pending.set(key, p);
   return p;
 }
+
+// Logo bytes served from Remy's own address, so the card can look at the logo's edges and let a logo with its own
+// coloured background fill the tile instead of sitting inside it (Dilan, Dec 3). Only the logo hosts Remy itself
+// links to are fetched (no caller-chosen sites), redirects are checked hop by hop, and only small images pass.
+const LOGO_HOSTS = /^(www\.google\.com|t[0-9]\.gstatic\.com|[a-z0-9-]*recruiting\.cdn\.greenhouse\.io|lever-client-logos\.s3[a-z0-9.-]*\.amazonaws\.com|app\.ashbyhq\.com|[a-z0-9]+\.cloudfront\.net|s3\.amazonaws\.com)$/;
+export function logoHostAllowed(raw: string): boolean {
+  try { const u = new URL(raw); return u.protocol === "https:" && !u.port && LOGO_HOSTS.test(u.hostname); } catch { return false; }
+}
+export async function fetchLogoImage(raw: string): Promise<{ type: string; body: Buffer } | null> {
+  let url = raw;
+  for (let hop = 0; hop < 4; hop++) {
+    if (!logoHostAllowed(url)) return null;
+    let r: Response;
+    try { r = await fetch(url, { headers: { "User-Agent": UA }, redirect: "manual", signal: AbortSignal.timeout(6000) }); } catch { return null; }
+    if (r.status >= 300 && r.status < 400) { const next = r.headers.get("location"); if (!next) return null; url = new URL(next, url).href; continue; }
+    const type = r.headers.get("content-type") || "";
+    if (!r.ok || !/^image\/(png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon)/.test(type) || Number(r.headers.get("content-length") || 0) > 300_000) return null;
+    const body = Buffer.from(await r.arrayBuffer());
+    return body.length > 300_000 ? null : { type: type.split(";")[0], body };
+  }
+  return null;
+}
