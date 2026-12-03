@@ -64,7 +64,7 @@ client/src/hooks/                   useIsMobile, useToast
 - `lib/store.tsx`: the app's state and the only way to call the server: `api()`, `save()`, `download()` with literal `/api/...` URLs (the contract check reads them). Also `useOwnerView()`.
 - `lib/router.ts`: `go()`, `useRoute()`, a small router instead of a library.
 - `lib/native.ts`: Capacitor-only behaviour (downloads, links); does nothing on the web.
-- `lib/analytics.ts` (PostHog), `lib/signals.ts` (automatic problem signals), `lib/presence.ts` (owner activity), `lib/i18n.ts` (languages), `lib/voice.ts` (Remy reading aloud), `lib/news.ts` (What's new), `lib/tailorChat.ts`, `lib/jobs.ts`, `lib/wordPdf.ts`.
+- `lib/analytics.ts` (PostHog), `lib/signals.ts` (automatic problem signals), `lib/presence.ts` (owner activity), `lib/i18n.ts` (languages), `lib/voice.ts` (Remy reading aloud), `lib/news.ts` (What's new), `lib/look.ts` (owners: four design looks to compare, html[data-look]), `lib/tailorChat.ts`, `lib/jobs.ts`, `lib/wordPdf.ts`.
 
 **Key components:** Remy's panel and coaching (`RemyAsk`, `RemyOffer`, `RemyDid`, `WhatsThat`, `Tour`), resume (`ResumeReal`, `ResumeBuilder`, `StoryEntry` (add an experience from a story), `ResumeReview`, `ResumeMarkup`, `AtsCard`, `AtsXray`, `FormatCheck`, `WordPreview`), path and game (`PathBoard`, `DailyPath`, `RoadCard`, `SeasonCard`, `Game`, `Places`, `PinMoment`, `Celebrate`), interviews (`JobInterview`, `MockInterview`, `InterviewCoach`, `PracticeOutLoud`, `StoryDeck`, `PitchCard`), plus `GoogleCalendar`, `LinkedInCoach`, `SchoolVerify`, `OrgLogo`, `WhatsNew`, `ThemeToggle`, `ErrorBoundary`. Remy's drawing and office styles live in `scholar.ts`, `scholar.css`, `office.css`.
 
