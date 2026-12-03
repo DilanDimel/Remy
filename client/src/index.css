@@ -219,6 +219,7 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .tt-stage { width: 140px; }
 .tt-next { font-weight: 600; color: var(--fox-deep); }
 .tt-act { white-space: nowrap; text-align: right; }
+.tt-act > * { vertical-align: middle; }
 .tt-none { padding: 14px; margin: 0; }
 @media (max-width: 760px) {
   .tt-card { background: transparent; border: 0; box-shadow: none; }
@@ -4391,18 +4392,32 @@ html.redesign-2[data-look="paper"] h1, html.redesign-2[data-look="paper"] h2, ht
 html.redesign-2[data-look="paper"] .topbar { background: var(--bg); }
 
 /* 3 Night: a dark studio first (its light version is cool grey). Icon rail, charcoal panels, orange only where you act. */
+/* Night (Dilan, Dec 3: the one owners try first). Dark is plain dark; light blends Slate's crisp white menu and panels with Night's type. */
 html[data-look="night"] { --radius: 14px; --font-body: "Hanken Grotesk", system-ui, sans-serif; --font-display: "Hanken Grotesk", system-ui, sans-serif; }
 html[data-look="night"][data-theme="dark"] { --bg: #0f1013; --surface: #17191e; --surface-2: #1c1f25; --ink: #f1f1ef; --plum: #f1f1ef; --plum-dark: #ffffff; --plum-ink: #111111; --muted-text: #9b9ca3; --faint: #6f7078; --line: #262931; --lav: #22252c; --lav-2: #1c1f25; --fox: #ff7a2f; --fox-deep: #ff9a5c; }
-html[data-look="night"]:not([data-theme="dark"]) { --bg: #eceef1; --surface: #ffffff; --surface-2: #f4f5f7; --ink: #15171c; --plum: #15171c; --muted-text: #5d6069; --faint: #868993; --line: #dcdfe4; --lav: #e6e8ec; --lav-2: #f0f1f4; --fox: #e8590c; --fox-deep: #c2410c; }
+html[data-look="night"]:not([data-theme="dark"]) { --bg: #f1f3f6; --surface: #ffffff; --surface-2: #f6f7f9; --ink: #111827; --plum: #111827; --plum-dark: #000000; --muted-text: #5a6272; --faint: #8a91a0; --line: #e3e6eb; --lav: #eceef2; --lav-2: #f3f4f7; --fox: #e8590c; --fox-deep: #c2410c; }
 html.redesign-2[data-look="night"] body { font-family: var(--font-body); }
-html.redesign-2[data-look="night"] .sidebar { background: var(--bg) !important; border-right-color: var(--line); }
+html.redesign-2[data-look="night"] .sidebar { background: var(--surface) !important; border-right-color: var(--line); }
+html.redesign-2[data-look="night"][data-theme="dark"] .sidebar { background: var(--bg) !important; }
+html.redesign-2[data-look="night"] .sidebar .nav-item { color: var(--muted-text); }
+html.redesign-2[data-look="night"] .sidebar .nav-item:hover { color: var(--ink); background: var(--lav-2); }
 html.redesign-2[data-look="night"] .sidebar .nav-item[aria-current="page"] { background: var(--lav); color: var(--ink); }
 html.redesign-2[data-look="night"] .sidebar .nav-item[aria-current="page"] svg { color: var(--fox); }
-html.redesign-2[data-look="night"] .card, html.redesign-2[data-look="night"] .hero2 { box-shadow: none; background: var(--surface); }
-html.redesign-2[data-look="night"] .hero2 { border-color: var(--fox); }
-html.redesign-2[data-look="night"] .btn-primary { background: var(--fox); color: var(--plum-ink); }
-html.redesign-2[data-look="night"] .btn-primary:hover:not(:disabled) { background: var(--fox-light); }
-html.redesign-2[data-look="night"] .topbar { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+html.redesign-2[data-look="night"] .card, html.redesign-2[data-look="night"] .hero2 { background: var(--surface); box-shadow: 0 1px 2px rgba(15, 23, 41, .05); }
+html.redesign-2[data-look="night"][data-theme="dark"] .card, html.redesign-2[data-look="night"][data-theme="dark"] .hero2 { box-shadow: none; }
+html.redesign-2[data-look="night"] .btn-primary { background: var(--fox); color: var(--white); }
+html.redesign-2[data-look="night"][data-theme="dark"] .btn-primary { color: var(--plum-ink); }
+html.redesign-2[data-look="night"] .btn-primary:hover:not(:disabled) { background: var(--fox-deep); }
+html.redesign-2[data-look="night"] .btn-primary:disabled { background: var(--lav); color: var(--faint); opacity: 1; }
+/* Quiet chrome: the top bar only holds the fox, so no band; summaries read as text, not orange-edged boxes; one border per box. */
+html.redesign-2[data-look="night"] .topbar { background: transparent; backdrop-filter: none; border-bottom-color: transparent; min-height: 52px; }
+html.redesign-2[data-look="night"] .remy-dock-face { box-shadow: 0 0 0 1px var(--line); }
+html.redesign-2[data-look="night"] .remy-offer { border-color: var(--line); }
+html.redesign-2[data-look="night"] :is(.op-say, .remy-line) { border: 0; background: none; padding: 0; }
+html.redesign-2[data-look="night"] .op-type { background: var(--lav); color: var(--ink); }
+html.redesign-2[data-look="night"] .job-card.top { box-shadow: none; }
+html.redesign-2[data-look="night"] .degree-check { border-color: var(--line); }
+html.redesign-2[data-look="night"] .ps-talk { border-color: var(--line); }
 
 /* 4 Campus: bold and young. Big type, a black menu with big labels, one solid orange block for the next step. */
 html[data-look="campus"] { --radius: 18px; --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif; }
@@ -4433,3 +4448,40 @@ html.redesign-2[data-look="campus"] .hero2-art svg { color: var(--fox); }
 /* resume highlights: the salmon "action words" reads as peach, so the looks use lilac for it */
 html[data-look]:not([data-theme="dark"]) { --hl-action: #e6defa; }
 html[data-look] { --paper-hl-action: #e6defa; }
+/* Night trial, scrolling (Dilan, Dec 3): long pages (Jobs, Resume) scroll as one page, so the title and filters move away
+   instead of the list scrolling in a box under them. The side panel stays in view. Home keeps its one-screen dashboard. */
+@media (min-width: 1021px) {
+  html[data-look="night"] .main > .page:is(:has(.op-cols), :has(.r1-grid)) { flex: none; min-height: auto; }
+}
+@media (min-width: 1101px) {
+  html[data-look="night"] .page > .op-cols { flex: none; min-height: auto; grid-template-rows: auto; align-items: start; }
+  html[data-look="night"] .op-cols > .stack { overflow: visible; padding: 0; margin: 0; -webkit-mask-image: none; mask-image: none; }
+  html[data-look="night"] .op-cols > .op-rail { overflow: visible; position: sticky; top: 64px; margin: 0; padding: 0; }
+  html[data-look="night"] .page > .stack:has(> .r1 > .r1-grid), html[data-look="night"] .page > .stack > .r1:has(> .r1-grid), html[data-look="night"] .r1 > .r1-grid { flex: none; min-height: auto; }
+  html[data-look="night"] .r1 > .r1-grid { grid-template-rows: auto; align-items: start; }
+  html[data-look="night"] .r1-grid > * { overflow: visible; }
+  html[data-look="night"] .r1-grid > :not(.r1-view) { position: sticky; top: 64px; }
+}
+/* Night trial: "Hiding 17 openings…" is a quiet line under the filters, not a box. */
+html[data-look="night"] [data-testid="notice-filtered"] { background: none; border: 0; padding: 0 2px; font-size: var(--text-sm); color: var(--muted-text); }
+html[data-look="night"] [data-testid="notice-filtered"] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+html[data-look="night"] [data-testid="notice-filtered"] > div > div { display: contents; }
+html[data-look="night"] [data-testid="notice-filtered"] strong { color: var(--ink); }
+/* Round avatars show Remy's head mark, never the full fox cut at the chest (Dilan, Dec 3). */
+:is(.asst-avatar, .remy-dock-face, .remy-offer-face, .asst-face, .ask-inline-face) > svg.fox-face { width: 80%; height: auto; margin: 0; clip-path: none; }
+:is(.asst-avatar, .remy-dock-face, .remy-offer-face, .asst-face) { place-items: center; }
+/* Quiet progress strip on Tracker (Night trial mockup). */
+.season-strip { display: flex; align-items: center; gap: 28px; padding: 16px 20px; }
+.ss-steps { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ss-step { display: grid; gap: 2px; padding: 10px 12px 0; border-top: 3px solid var(--line); }
+.ss-step.on { border-top-color: var(--fox); }
+.ss-step b { font-size: 1.5rem; line-height: 1.1; color: var(--ink); }
+.ss-step span, .ss-side span { font-size: var(--text-xs); color: var(--muted-text); }
+.ss-side { flex: none; width: 280px; display: grid; gap: 10px; padding-left: 24px; border-left: 1px solid var(--line); }
+.ss-side > div { display: grid; }
+.ss-side b { font-size: var(--text-sm); color: var(--ink); }
+.ss-gift { grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.ss-gift > span { display: grid; gap: 6px; }
+.ss-bar { display: block; height: 4px; border-radius: 99px; background: var(--lav); overflow: hidden; }
+.ss-bar > i { display: block; height: 100%; background: var(--fox); border-radius: 99px; }
+@media (max-width: 900px) { .season-strip { flex-direction: column; align-items: stretch; } .ss-side { width: auto; padding-left: 0; border-left: 0; } }

@@ -12,6 +12,8 @@ import { OrgLogo } from "../components/OrgLogo";
 import { JobsSeg } from "./Opportunities";
 import { useCanGo, useSimple } from "../components/ComingSoon";
 import { trackerCsv, trackerRows } from "@shared/trackerTable";
+import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
+import { getLook } from "../lib/look";
 
 const STATUSES: TrackStatus[] = ["Saved", "Applied", "Received", "Heard back", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
 const STATUS_HELP: Record<string, string> = {
@@ -164,6 +166,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
     };
     return (
       <div className="stack">
+        {getLook() === "night" && <SeasonStrip w={w} />}
         <div className="row-between tt-bar">
           <div className="seg" role="group" aria-label="Show">
             <button aria-pressed={only === "all"} onClick={() => setOnly("all")} data-testid="tracker-filter-all">All {rows.length}</button>
@@ -624,4 +627,25 @@ function zoneName(tz: string): string {
   if (/Denver|Phoenix|Boise|Edmonton|Mountain/.test(tz)) return "Mountain";
   if (/Los_Angeles|Vancouver|Pacific/.test(tz)) return "Pacific";
   return tz;
+}
+
+/** Quiet progress (Night trial mockup, owners, Dec 3): the season at a glance, a weeks-in-a-row count, and one surprise
+ *  that's coming (Remy's next outfit), with no levels, points or menus. The XP still counts underneath (shared/game.ts). */
+function SeasonStrip({ w }: { w: Workspace }) {
+  const g = w.game || { weeks: {} }, xp = xpOf(w, g as never), rank = rankOf(xp, g.bestRank || 0), run = streak(g as never, weekKey()).weeks;
+  const n = (...st: TrackStatus[]) => w.tracker.filter((t) => st.includes(t.status)).length;
+  const steps: [string, number][] = [["Saved", n("Saved")], ["Applied", n("Applied", "Received", "Heard back", "No reply")], ["Interview", n("Interview")], ["Offer", n("Offer")]];
+  const reached = steps.reduce((i, [, c], k) => (c ? k : i), 0);
+  const gift = nextOutfit(rank.n), toGo = rank.max ? 1 : Math.min(1, (xp - rank.floor) / Math.max(1, rank.next - rank.floor));
+  return (
+    <section className="card season-strip" aria-label="Your season" data-testid="season-strip">
+      <div className="ss-steps">
+        {steps.map(([label, c], k) => <div key={label} className={"ss-step" + (k <= reached ? " on" : "")}><b>{c}</b><span>{label}</span></div>)}
+      </div>
+      <div className="ss-side">
+        <div><b>{run ? `${run} week${run > 1 ? "s" : ""} in a row` : "Start a streak this week"}</b><span>with at least one real step</span></div>
+        {gift && <div className="ss-gift"><Remy size={28} /><span><b>Something new for Remy soon</b><i className="ss-bar"><i style={{ width: `${Math.round(toGo * 100)}%` }} /></i></span></div>}
+      </div>
+    </section>
+  );
 }
