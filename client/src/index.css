@@ -4455,6 +4455,11 @@ html[data-look] { --paper-hl-action: #e6defa; }
    instead of the list scrolling in a box under them. The side panel stays in view. Home keeps its one-screen dashboard. */
 @media (min-width: 1021px) {
   html[data-look="night"] .main > .page:is(:has(.op-cols), :has(.r1-grid)) { flex: none; min-height: auto; }
+  /* Home (Dilan, Dec 3): the hidden-column trick hid a to-do the moment it opened (it no longer fit) and left one
+     opening in a tall empty card. Night shows the first three of each list at their own height and opens rows in place. */
+  html[data-look="night"] .page:has(.home-lists) > .home-lists { flex: none; min-height: 0; grid-auto-rows: auto; align-items: stretch; }
+  html[data-look="night"] .home-lists > section { display: block; overflow: visible; }
+  html[data-look="night"] .home-lists .home-extra { display: none; }
 }
 @media (min-width: 1101px) {
   html[data-look="night"] .page > .op-cols { flex: none; min-height: auto; grid-template-rows: auto; align-items: start; }
