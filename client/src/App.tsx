@@ -343,7 +343,7 @@ function Shell() {
     <div className={`shell ${collapsed ? "nav-collapsed" : ""} ${asstOpen ? "asst-open" : ""}${sizing ? " sizable" : ""}`} style={panels.style}>
       <OfflineNote />
       <aside className="sidebar" aria-label="Main navigation">
-        {sizing && !collapsed && <PanelResize side="nav" width={panels.widths.nav} onSize={(v) => panels.set("nav", v)} />}
+        {sizing && <PanelResize side="nav" width={panels.widths.nav} onSize={(v) => panels.set("nav", v)} folded={collapsed} onFold={(f) => save("settings", { navCollapsed: f })} />}
         <div className="brand">
           <span className="logo"><Remy size={26} /><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
           <button className="icon-btn" onClick={() => mid ? setMidOpen(!midOpen) : save("settings", { navCollapsed: !collapsed })} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} data-testid="button-toggle-nav">
@@ -398,7 +398,7 @@ function Shell() {
         <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}{shownPage}</ErrorBoundary></div>
       </main>
 
-      {asstOpen && <aside className="assistant" aria-label="Remy assistant" data-testid="assistant-panel">{sizing && <PanelResize side="asst" width={panels.widths.asst} onSize={(v) => panels.set("asst", v)} />}<ErrorBoundary where="assistant" compact><Assistant page={current.label} onMinimize={() => setAsst(false)} flyIn={flyIn} /></ErrorBoundary></aside>}
+      {asstOpen && <aside className="assistant" aria-label="Remy assistant" data-testid="assistant-panel">{sizing && <PanelResize side="asst" width={panels.widths.asst} onSize={(v) => panels.set("asst", v)} onFold={(f) => f && setAsst(false)} />}<ErrorBoundary where="assistant" compact><Assistant page={current.label} onMinimize={() => setAsst(false)} flyIn={flyIn} /></ErrorBoundary></aside>}
 
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {tabs.flatMap((p) => nav.filter((n) => n.path === p)).map((n) => (
