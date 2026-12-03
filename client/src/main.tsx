@@ -7,7 +7,7 @@ import { guardDomAgainstTranslators } from "./lib/domGuard";
 import { startNative } from "./lib/native";
 import { hideSplash } from "./lib/splash";
 
-window.addEventListener("error", (e) => reportClientError("window", e.error || e.message));
+window.addEventListener("error", (e) => { if (!/ResizeObserver loop/.test(String(e.message))) reportClientError("window", e.error || e.message); });
 window.addEventListener("unhandledrejection", (e) => reportClientError("promise", e.reason));
 
 // Big monitors (1700px+ wide) zoom the app up so pages fill the screen, but only as far as the window's height allows:
