@@ -263,8 +263,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (build.current && c.build && c.build !== build.current) loadFreshOnNextPage(() => !inFlight && !savingNow.current);
       }).catch(() => {});
     };
-    const onBack = () => { if (visible() && Date.now() - lastLoad.current > 5 * 60_000) softRefresh().catch(() => {}); else checkBuild(); };
-    const t = setInterval(() => { if (visible() && Date.now() - lastLoad.current > 15 * 60_000) softRefresh().catch(() => {}); else checkBuild(); }, 60_000);
+    // Owners (Dilan, Dec 3): to-dos swapped a moment after he came back to Home, because the quiet refresh only ran on
+    // return. In owner view it runs every 2 minutes while the tab is open, so the list is already current when he looks.
+    const every = () => (document.documentElement.classList.contains("redesign-2") ? 2 : 15) * 60_000;
+    const onBack = () => { if (visible() && Date.now() - lastLoad.current > Math.min(every(), 5 * 60_000)) softRefresh().catch(() => {}); else checkBuild(); };
+    const t = setInterval(() => { if (visible() && Date.now() - lastLoad.current > every()) softRefresh().catch(() => {}); else checkBuild(); }, 60_000);
     document.addEventListener("visibilitychange", onBack);
     window.addEventListener("focus", onBack);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", onBack); window.removeEventListener("focus", onBack); };
