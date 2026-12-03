@@ -6,11 +6,11 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import type { ResumeDoc, ResumeStyle } from "@shared/types";
 import { isListSection } from "@shared/bullets";
 import { reviewResume, type BulletRef } from "@shared/review";
-import { X, ArrowLeft, ArrowRight } from "lucide-react";
+import { X, ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import { BulletFix } from "./ResumeReview";
 import { Remy } from "./common";
 import { closeRemy } from "../lib/tailorChat";
-import { CATS, explain, issues, ranges, toolsRegex, type Cat } from "@shared/markup";
+import { CATS, explain, fixLines, issues, ranges, toolsRegex, type Cat, type FixLine } from "@shared/markup";
 import { PHONE_QUERY } from "../hooks/use-mobile";
 export { CATS, explain, issues, ranges, toolsRegex, type Cat, type Range } from "@shared/markup";
 
@@ -50,13 +50,20 @@ function tagged(text: string, flags: ReactNode[], tools: RegExp, on: Set<Cat>): 
 const PAGE_W = 1000; // the drawn page's layout width (CSS px, unzoomed): its column at 1440 with Remy's panel closed
 const zoomOf = (el: Element) => (el as Element & { currentCSSZoom?: number }).currentCSSZoom || 1;
 type Step = { b: BulletRef; kind: "numbers" | "verbs" };
+/** What the side panel (`panel` mode) gets: start the walk (at a line), the open question when it can't sit under its
+ *  line (their own PDF or Word file is a picture, nothing can be pushed apart there), and the highlight filter. */
+export type SideCtx = { start: (line?: string) => void; coach: ReactNode; walking: boolean; filter: Cat | null };
 const sq = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** `upd`: Remy walks the flagged lines one at a time right on the page, his question under each line (owners). */
-export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd }: { doc: ResumeDoc; onFix: (where: "review" | "edit", line?: { text: string; kind: string }) => void; plain?: boolean; look?: ResumeStyle; side?: ReactNode | ((walk: () => void) => ReactNode); real?: (on: Set<Cat>) => ReactNode; upd?: (fn: (d: ResumeDoc) => void) => void }) {
-  const [on, setOn] = useState<Set<Cat>>(new Set(plain ? [] : CATS.map(([c]) => c)));
+/** `panel` (owners, Simpler Remy, Dec 3): highlights are filters (problems only by default), each fix opens under its
+ *  line and pushes the page apart instead of floating over it, and the 6-second view blurs the page itself. */
+export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd, panel = false }: { doc: ResumeDoc; onFix: (where: "review" | "edit", line?: { text: string; kind: string }) => void; plain?: boolean; look?: ResumeStyle; side?: ReactNode | ((walk: () => void, ctx: SideCtx) => ReactNode); real?: (on: Set<Cat>) => ReactNode; upd?: (fn: (d: ResumeDoc) => void) => void; panel?: boolean }) {
+  const [on, setOn] = useState<Set<Cat>>(new Set(plain || panel ? [] : CATS.map(([c]) => c)));
+  const [glance, setGlance] = useState(false); // the 6-second view: only names, titles, employers and dates stay sharp
   const tools = useMemo(() => toolsRegex(doc), [doc.skills]);
-  const ownFile = real?.(on) ?? null;
+  const ownFile = glance ? null : real?.(on) ?? null;
+  const inline = panel && !ownFile; // the question goes right under its line on Remy's drawn page
   const review = useMemo(() => reviewResume(doc, { listLike: true }), [doc]); // owners' page: certifications listed like skills need no dates
   // Tap a highlight or a flag: Remy's reason and what to change, beside the tap.
   const [why, setWhy] = useState<{ kind: string; text: string; line: string; x: number; y: number } | null>(null);
@@ -108,11 +115,7 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd 
   // outline was tight, clipped the bullet and looked crude).
   const [mark, setMark] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const startWalk = (line = "") => {
-    const list: Step[] = doc.sections.filter((s) => !isListSection(s.heading, true)).flatMap((s) => s.entries.flatMap((e) => e.bullets.flatMap((b): Step[] => {
-      const p = b.text.trim() ? issues(b.text, doc) : [];
-      const kind = p.includes("No number") ? "numbers" : p.includes("Starts weak") ? "verbs" : null;
-      return kind ? [{ b: { id: b.id, text: b.text.trim().replace(/^[•\-–*]\s*/, ""), where: [e.role, e.org].filter(Boolean).join(", ") || s.heading }, kind }] : [];
-    })));
+    const list: Step[] = fixLines(doc).map(({ kind, ...b }: FixLine) => ({ b, kind }));
     if (!list.length) return;
     closeRemy(); // Remy is on the resume now, so his side panel makes room (Demetre, Nov 24)
     setWalk({ list, i: Math.max(0, list.findIndex((x) => sq(line).includes(sq(x.b.text).slice(0, 40)))) });
@@ -161,16 +164,40 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd 
     scrolledTo.current = cur!.b.id + walk.i;
     // Phones: the question is a card pinned above the tab bar, so bring the line itself up top instead.
     const phone = matchMedia(PHONE_QUERY).matches;
-    (phone ? markEl.current : coach.current)?.scrollIntoView({ behavior: "smooth", block: phone ? "start" : "center" });
+    // Panel with their own file: the question sits in the panel, so bring the line itself into view.
+    (phone ? markEl.current : panel && !inline ? markEl.current : coach.current)?.scrollIntoView({ behavior: "smooth", block: phone ? "start" : "center" });
   }, [pos, walk?.i]);
   const step = (d: number) => setWalk((w) => (w && w.i + d >= 0 && w.i + d < w.list.length ? { ...w, i: w.i + d } : null));
   const bullets = doc.sections.filter((s) => !isListSection(s.heading, true)).flatMap((s) => s.entries.flatMap((e) => e.bullets.map((b) => b.text))).filter((t) => t.trim());
   const count = (c: Cat) => bullets.filter((b) => ranges(b, tools).some((r) => r[2] === c)).length;
   const flip = (c: Cat) => setOn((s) => { const n = new Set(s); n.has(c) ? n.delete(c) : n.add(c); return n; });
+  const pick = (c: Cat) => setOn((s) => (s.has(c) && s.size === 1 ? new Set() : new Set([c]))); // panel: one filter at a time
+  const filter = panel && on.size === 1 ? [...on][0] : null;
+  const coachCard = (style?: React.CSSProperties) => walk && cur && upd ? (
+          <div ref={coach} className={"rm-coach" + (panel ? " rm-coach-inline" : "")} style={style} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Remy's question about this line" data-testid="rm-coach">
+            <div className="row-between" style={{ gap: 8, flexWrap: "nowrap" }}>
+              <span className="row small" style={{ gap: 8, flexWrap: "nowrap" }}><Remy size={26} mood="think" /><b>Let's make this line stronger</b></span>
+              <span className="row xs muted" style={{ gap: 2, flexWrap: "nowrap", flex: "none" }}>
+                {walk.i + 1} of {walk.list.length}
+                <button className="btn btn-ghost btn-sm" onClick={() => step(-1)} disabled={walk.i === 0} aria-label="Previous line" data-testid="button-walk-prev"><ArrowLeft size={14} /></button>
+                <button className="btn btn-ghost btn-sm" onClick={() => step(1)} disabled={walk.i === walk.list.length - 1} aria-label="Skip this line" data-testid="button-walk-skip"><ArrowRight size={14} /></button>
+                <button className="btn btn-ghost btn-sm" onClick={() => setWalk(null)} aria-label="Stop" data-testid="button-walk-stop"><X size={14} /></button>
+              </span>
+            </div>
+            <BulletFix key={cur.b.id + walk.i} b={cur.b} kind={cur.kind} upd={upd} autoFocus compact onNext={walk.i < walk.list.length - 1 ? () => step(1) : () => setWalk(null)} />
+          </div>
+  ) : null;
   const c = doc.contact;
   return (
     <section className={"rm" + (plain ? " rm-plain" : "")} data-testid={plain ? "resume-plain" : "resume-markup"}>
-      {!plain && <div className="rm-legend" role="group" aria-label="Highlight">
+      {!plain && panel && <div className="rm-filters" role="group" aria-label="Show on my resume">
+        <span className="xs muted hide-phone">Show on my resume:</span>
+        <button className="rm-pill" aria-pressed={!on.size} onClick={() => setOn(new Set())} data-testid="rm-filter-problems">Problems only</button>
+        {CATS.map(([k, label]) => <button key={k} className="rm-pill" aria-pressed={filter === k} onClick={() => pick(k)} data-testid={`rm-key-${k}`}>{label}</button>)}
+        <button className="rm-pill rm-pill-glance" aria-pressed={glance} onClick={() => setGlance(!glance)} data-testid="button-six-second"><Eye size={13} /> 6-second view</button>
+      </div>}
+      {glance && <p className="xs muted" data-testid="six-second-note">Recruiters often decide in about 7 seconds whether to keep reading, and their eyes go to names, titles, employers and dates. If those alone don't tell your story, move your strongest title or employer up.</p>}
+      {!plain && !panel && <div className="rm-legend" role="group" aria-label="Highlight">
         {CATS.map(([k, label]) => (
           <button key={k} className={`rm-key rm-${k}`} aria-pressed={on.has(k)} onClick={() => flip(k)} data-testid={`rm-key-${k}`}>
             {label} <b>{count(k)}/{bullets.length}</b>
@@ -178,7 +205,7 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd 
         ))}
         {upd && !walk && <button className="btn btn-primary btn-sm rm-walk-start" onClick={() => startWalk()} data-testid="button-walk-start">Fix with Remy, line by line</button>}
       </div>}
-      <div className="rm-body" ref={body} onClick={onTap}>
+      <div className={"rm-body" + (glance ? " rm-glance" : "")} ref={body} onClick={onTap}>
         {ownFile ?? <article ref={paper} className="rm-paper" aria-label="Your resume, colour-coded" style={paperStyle(look)}>
           <h2 className="rm-name">{c.name || "Your name"}</h2>
           <p className="rm-contact">{[c.location, c.phone, c.email, c.links].filter((x) => x.trim()).join(" | ")}</p>
@@ -193,9 +220,12 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd 
                     {e.bullets.filter((b) => b.text.trim()).map((b) => {
                       const probs = plain || isListSection(s.heading, true) ? [] : issues(b.text, doc);
                       return (
-                        <li key={b.id} data-bid={b.id} className={probs.length ? "rm-has-issue" : ""}>
+                        <Fragment key={b.id}>
+                        <li data-bid={b.id} className={(probs.length ? "rm-has-issue" : "") + (inline && cur?.b.id === b.id ? " rm-cur" : "")}>
                           {tagged(b.text.replace(/^[•\-–*]\s*/, ""), probs.map((p) => <button key={p} className="rm-flag" title="Why?" data-testid="rm-flag">{p}</button>), tools, on)}
                         </li>
+                        {inline && cur?.b.id === b.id && <li className="rm-coach-li">{coachCard()}</li>}
+                        </Fragment>
                       );
                     })}
                   </ul>
@@ -208,21 +238,8 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd 
             {doc.skills.map((k) => <p key={k.id} className="rm-skill"><b>{k.label ? k.label + ": " : ""}</b>{marked(k.items, tools, on)}</p>)}
           </>)}
         </article>}
-        {walk && cur && mark && upd && <div ref={markEl} className="rm-coach-mark" style={mark} aria-hidden="true" data-testid="rm-coach-mark" />}
-        {walk && cur && pos && upd && (
-          <div ref={coach} className="rm-coach" style={{ top: pos.top, left: pos.left, width: pos.width }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Remy's question about this line" data-testid="rm-coach">
-            <div className="row-between" style={{ gap: 8, flexWrap: "nowrap" }}>
-              <span className="row small" style={{ gap: 8, flexWrap: "nowrap" }}><Remy size={26} mood="think" /><b>Let's make this line stronger</b></span>
-              <span className="row xs muted" style={{ gap: 2, flexWrap: "nowrap", flex: "none" }}>
-                {walk.i + 1} of {walk.list.length}
-                <button className="btn btn-ghost btn-sm" onClick={() => step(-1)} disabled={walk.i === 0} aria-label="Previous line" data-testid="button-walk-prev"><ArrowLeft size={14} /></button>
-                <button className="btn btn-ghost btn-sm" onClick={() => step(1)} disabled={walk.i === walk.list.length - 1} aria-label="Skip this line" data-testid="button-walk-skip"><ArrowRight size={14} /></button>
-                <button className="btn btn-ghost btn-sm" onClick={() => setWalk(null)} aria-label="Stop" data-testid="button-walk-stop"><X size={14} /></button>
-              </span>
-            </div>
-            <BulletFix key={cur.b.id + walk.i} b={cur.b} kind={cur.kind} upd={upd} autoFocus compact onNext={walk.i < walk.list.length - 1 ? () => step(1) : () => setWalk(null)} />
-          </div>
-        )}
+        {walk && cur && mark && upd && !inline && <div ref={markEl} className="rm-coach-mark" style={mark} aria-hidden="true" data-testid="rm-coach-mark" />}
+        {walk && cur && pos && upd && !panel && coachCard({ position: "absolute", top: pos.top, left: pos.left, width: pos.width })}
         {why && (
           <div className="rm-why" role="dialog" aria-label="Why Remy marked this" style={{ left: why.x, top: Math.max(0, why.y), position: "absolute" }} onClick={(e) => e.stopPropagation()} data-testid="rm-why">
             {why.kind.split("|").map((k) => { const x = explain(k, why.text); return (
@@ -239,7 +256,7 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd 
             </div>
           </div>
         )}
-        {!plain && side && <aside className="rm-side rm-side-review" aria-label="What to fix">{typeof side === "function" ? side(() => startWalk()) : side}</aside>}
+        {!plain && side && <aside className={panel ? "rm-side rfp" : "rm-side rm-side-review"} aria-label="What to fix">{typeof side === "function" ? side(() => startWalk(), { start: startWalk, coach: panel && !inline ? coachCard() : null, walking: !!walk, filter }) : side}</aside>}
         {!plain && !side && <aside className="rm-side" aria-label="What to fix">
           <h3>{review.todo.length ? `${review.todo.length} thing${review.todo.length === 1 ? "" : "s"} to fix` : "Nothing big to fix"}</h3>
           {review.todo.map((t, i) => (

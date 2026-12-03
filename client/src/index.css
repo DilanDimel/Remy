@@ -4640,3 +4640,56 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
   .pp-table td:first-child { grid-column: 1 / -1; }
   .pp-table td:nth-child(2), .pp-table td:nth-child(3), .pp-table td:nth-child(4) { display: inline; font-size: 12px; color: var(--muted-text); }
 }
+
+/* Resume fix panel (Simpler Remy, owners, Dec 3 hands-on test; components/ResumeFixPanel.tsx). One sticky panel with its
+   own scroll so it never runs past the resume; it stays beside the resume when Remy's chat is open. */
+.r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr) 320px; }
+@container (max-width: 1150px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr) 290px; } }
+@container (max-width: 760px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
+.rm-side.rfp { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; padding: 0; gap: 0; }
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
+.rfp-in { display: flex; flex-direction: column; }
+.rfp-sec { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.rfp-sec + .rfp-sec { border-top: 1px solid var(--line); }
+.rfp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rfp-h h3 { margin: 0; font-size: 1.05rem; }
+.rfp-h .rfp-h-small { font-size: .95rem; }
+.rfp-start { align-self: flex-start; }
+.rfp-group { display: flex; flex-direction: column; gap: 2px; }
+.rfp-group + .rfp-group { margin-top: 8px; }
+.rfp-gh { font: 600 12px/1.4 var(--font-body); color: var(--muted-text); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+.rfp-row { display: flex; align-items: flex-start; gap: 8px; width: 100%; padding: 6px 8px; margin: 0 -8px; border-radius: 8px; text-align: left; color: var(--ink); font-size: var(--text-sm); line-height: 1.35; background: none; border: 0; cursor: pointer; }
+.rfp-row:hover, .rfp-row:focus-visible { background: var(--surface-2); }
+.rfp-dot { flex: none; width: 6px; height: 6px; margin-top: 7px; border-radius: 50%; background: var(--fox); }
+.rfp-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; }
+.rfp-more { align-self: flex-start; padding: 4px 0; font-size: var(--text-sm); color: var(--fox-deep); background: none; border: 0; cursor: pointer; }
+.rfp-coach .rm-coach { position: static; box-shadow: none; border: 0; padding: 0; background: none; }
+.rfp-check { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.rfp-check .small { flex: 1; min-width: 0; }
+.rfp-ok { color: var(--sage); } .rfp-miss { color: var(--fox); }
+.rfp-link { font-size: var(--text-sm); color: var(--fox-deep); background: none; border: 0; padding: 2px 0; cursor: pointer; white-space: nowrap; }
+.rfp-link:hover, .rfp-more:hover { text-decoration: underline; }
+.rfp-detail { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+.rfp-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--text-sm); }
+.rfp-rows li { display: flex; justify-content: space-between; gap: 8px; }
+.rfp .field { display: grid; gap: 2px; font-size: var(--text-sm); }
+/* Filters above the resume: one at a time, "Problems only" by default (replaces the colour legend in panel mode). */
+.rm-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rm-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: var(--text-sm); cursor: pointer; }
+.rm-pill:hover { background: var(--surface-2); }
+.rm-pill[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.rm-pill-glance { margin-left: auto; }
+/* 6-second view: the resume itself with bullets blurred, so only names, titles, employers and dates read. */
+.rm-glance li, .rm-glance .rm-skill, .rm-glance .rm-entry p { filter: blur(3.5px); user-select: none; transition: filter .2s ease; }
+@media (prefers-reduced-motion: reduce) { .rm-glance li, .rm-glance .rm-skill, .rm-glance .rm-entry p { transition: none; } }
+/* The fix opens right under its line on the drawn resume and pushes the lines below down (no floating card). */
+.rm-paper li.rm-coach-li { list-style: none; margin: 6px 0 10px -18px; }
+.rm-coach.rm-coach-inline { position: static; font-size: 14px; }
+.rm-paper li.rm-cur { border-radius: 4px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--fox) 55%, transparent); background: color-mix(in srgb, var(--fox) 7%, transparent); }
+/* More menu on the resume bar (Edit by hand, story, LinkedIn, Replace file). */
+.r1-more { position: relative; }
+.r1-more > summary { list-style: none; display: inline-flex; align-items: center; gap: 5px; }
+.r1-more > summary::-webkit-details-marker { display: none; }
+.r1-more-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.r1-more-list > button { text-align: left; padding: 8px 10px; border-radius: 8px; background: none; border: 0; color: var(--ink); font-size: var(--text-sm); cursor: pointer; }
+.r1-more-list > button:hover, .r1-more-list > button:focus-visible { background: var(--surface-2); }

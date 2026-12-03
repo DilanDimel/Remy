@@ -3,7 +3,7 @@
 // it and show you how it looks", "everything should just be there", ATS back, no Evidence Passport.
 import { StoryEntry } from "./StoryEntry";
 import { useState, type ReactNode } from "react";
-import { Download, FileText } from "lucide-react";
+import { Download, FileText, MoreHorizontal } from "lucide-react";
 import type { ResumeDoc, ResumeStyle, Workspace } from "@shared/types";
 import { API_BASE, api, download, fmtDate, useStore } from "../lib/store";
 import { ResumeMarkup, type Cat } from "./ResumeMarkup";
@@ -17,6 +17,9 @@ import { exportBasePdf } from "../lib/wordPdf";
 import { NameChoice } from "./NameChoice";
 import { issues } from "@shared/markup";
 import { FormatCard, FormatPicker, FormatStrip } from "./FormatCheck";
+import { ResumeFixPanel } from "./ResumeFixPanel";
+import { useSimple } from "./ComingSoon";
+import { go } from "../lib/router";
 
 function CurrentPdf({ version, doc, look }: { version: string; doc: ResumeDoc; look?: ResumeStyle }) {
   const canShow = typeof navigator !== "undefined" && (navigator as any).pdfViewerEnabled === true;
@@ -32,6 +35,10 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
   const [view, setView] = useState<"resume" | "file">("resume");
   const [formats, setFormats] = useState(false); // Remy's three clean formats in place of the resume
   const [exported, setExported] = useState(false); // asks "Did Remy help?" once, after a download
+  // Simpler Remy (owners, Dec 3 hands-on test): one sticky fix panel beside the resume; the rarer actions sit under More.
+  const { simple } = useSimple();
+  const [story, setStory] = useState(false);
+  const more = (fn: () => void) => (e: React.MouseEvent) => { e.currentTarget.closest("details")?.removeAttribute("open"); fn(); };
   // Changed since upload: the saved stamp, or (for edits made before Remy kept one) a line that isn't in the file's text.
   const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
   const raw = squash(r.rawText || "");
@@ -71,8 +78,20 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
         <div className="row" style={{ gap: 6 }}>
           <button className="btn btn-primary btn-sm" onClick={() => exportBasePdf(!!r.original?.mime.includes("wordprocessingml")).then(() => setExported(true)).catch((e) => toast(e.message, true))} data-testid="button-export-base-pdf"><Download size={14} /> PDF</button>
           <button className="btn btn-secondary btn-sm" onClick={() => download("/api/resume/export?format=docx", "Resume.docx").then(() => setExported(true)).catch((e) => toast(e.message, true))} data-testid="button-export-base-docx">Word</button>
-          <button className="btn btn-ghost btn-sm" onClick={onReplace} data-testid="button-replace-resume">Replace file</button>
-          <button className="btn btn-ghost btn-sm" onClick={onEditByHand} data-testid="button-edit-by-hand">Edit by hand</button>
+          {simple ? (
+            <details className="r1-more" data-testid="r1-more">
+              <summary className="btn btn-ghost btn-sm" data-testid="button-r1-more"><MoreHorizontal size={15} /> More</summary>
+              <div className="r1-more-list" role="menu">
+                <button role="menuitem" onClick={more(onEditByHand)} data-testid="button-edit-by-hand">Edit by hand</button>
+                <button role="menuitem" onClick={more(() => setStory(true))} data-testid="button-story-open">Add an experience from your story</button>
+                <button role="menuitem" onClick={more(() => go("/resume?tab=linkedin"))} data-testid="button-r1-linkedin">Compare with LinkedIn</button>
+                <button role="menuitem" onClick={more(onReplace)} data-testid="button-replace-resume">Replace file</button>
+              </div>
+            </details>
+          ) : <>
+            <button className="btn btn-ghost btn-sm" onClick={onReplace} data-testid="button-replace-resume">Replace file</button>
+            <button className="btn btn-ghost btn-sm" onClick={onEditByHand} data-testid="button-edit-by-hand">Edit by hand</button>
+          </>}
         </div>
       </div>
       {exported && <QuickRate place="export" id="export:resume" label="Did Remy help with your resume?" />}
@@ -88,8 +107,8 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
         </div>
       )}
       {!formats && <FormatStrip onFormats={() => setFormats(true)} />}
-      {!formats && <p className="small muted r1-hint hide-phone">Want to change something? Just tell Remy in the chat, like "add Tableau to my skills" or "remove the coursework line". He shows you the change first.</p>}
-      {!formats && <StoryEntry upd={upd} />}
+      {!formats && !simple && <p className="small muted r1-hint hide-phone">Want to change something? Just tell Remy in the chat, like "add Tableau to my skills" or "remove the coursework line". He shows you the change first.</p>}
+      {!formats && (simple ? story && <StoryEntry upd={upd} onDone={() => setStory(false)} /> : <StoryEntry upd={upd} />)}
       <div className="r1-grid">
         <section className="r1-view">
           <div className="seg r1-tabs" role="group" aria-label="Show">
@@ -112,7 +131,9 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
                 </ul>
               </div>
             )}
-            <ResumeMarkup doc={doc} look={r.style} real={real} upd={upd} onFix={() => document.getElementById("r1-stronger")?.scrollIntoView({ behavior: "smooth", block: "nearest" })} side={(walk: () => void) =>
+            <ResumeMarkup doc={doc} look={r.style} real={real} upd={upd} panel={simple} onFix={() => document.getElementById("r1-stronger")?.scrollIntoView({ behavior: "smooth", block: "nearest" })} side={simple
+              ? (_walk, ctx) => <ResumeFixPanel doc={doc} upd={upd} quality={r.quality} ctx={ctx} onEditByHand={onEditByHand} onFormats={() => { setFormats(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
+              : (walk: () => void) =>
               // Dilan, Nov 21: Make it stronger, the ATS check and approved versions & downloads as smaller cards beside the resume.
               <div className="r1-side-stack">
                 <FormatCard onFormats={() => { setFormats(true); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
