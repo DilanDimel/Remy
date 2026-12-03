@@ -58,6 +58,7 @@ import { ComingSoon, useAccess, useCanGo } from "./components/ComingSoon";
 import { BETA_TERMS_LEAD, termsFor } from "@shared/beta";
 import { firstName, knownName } from "@shared/names";
 import { isNativeApp } from "./lib/native";
+import { startMotion } from "./lib/motion";
 import { useDeviceLanguage, useT } from "./lib/i18n";
 import { FirstLanguage } from "./components/LanguageChoice";
 
@@ -121,6 +122,8 @@ function Root() {
   // keep the student look.
   const ownerView = useOwnerView();
   useEffect(() => { document.documentElement.classList.toggle("redesign-2", ownerView); }, [ownerView]);
+  // Owners: motion sized to the device (lib/motion.ts), so slow laptops and phones stay smooth.
+  useEffect(() => (ownerView ? startMotion() : undefined), [ownerView]);
   // Owners comparing looks (lib/look.ts): only in Simpler Remy, so students never see one. Here, not in Shell, so setup gets it too.
   const simpleOn = useAccess()("simple") === "open";
   useEffect(() => { applyLook(ownerView && simpleOn); }, [ownerView, simpleOn]);

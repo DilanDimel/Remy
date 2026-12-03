@@ -82,13 +82,24 @@ export const ACTS: Record<string, { label: string; ms: number; weight: number }>
 };
 
 const live = new Set<SVGSVGElement>();
+// Eyes follow the pointer once per frame, reading every fox's box before writing any (no forced layout per fox per move).
+let pointer: PointerEvent | null = null, queued = 0;
 function lookAt(e: PointerEvent) {
-  live.forEach((el) => {
-    const r = el.getBoundingClientRect(), c = (n: number) => Math.max(-1, Math.min(1, n)).toFixed(2);
-    el.style.setProperty("--lx", c((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2)));
-    el.style.setProperty("--ly", c((e.clientY - (r.top + r.height * 0.45)) / (innerHeight / 2)));
+  pointer = e;
+  if (!queued) queued = requestAnimationFrame(() => {
+    queued = 0;
+    const p = pointer!, c = (n: number) => Math.max(-1, Math.min(1, n)).toFixed(2);
+    const boxes = [...live].filter((el) => !el.classList.contains("fox-off")).map((el) => [el, el.getBoundingClientRect()] as const);
+    for (const [el, r] of boxes) {
+      el.style.setProperty("--lx", c((p.clientX - (r.left + r.width / 2)) / (innerWidth / 2)));
+      el.style.setProperty("--ly", c((p.clientY - (r.top + r.height * 0.45)) / (innerHeight / 2)));
+    }
   });
 }
+// Off screen, his loops pause (index.css: .fox-off), so a Remy scrolled out of view costs nothing.
+const seen = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver((es) => es.forEach((x) => x.target.classList.toggle("fox-off", !x.isIntersecting)))
+  : null;
 
 type Opts = { outfit?: string; auto?: boolean; outfits?: string[]; pins?: string[]; onOutfit?: (o: string) => void };
 /** Brings a Scholar <svg> to life: eyes follow the pointer, and while idle he does something every 8 to 16 s. */
@@ -103,9 +114,12 @@ export function startScholar(el: SVGSVGElement, opts: Opts = {}) {
   const play = (act: string, force = false) => {
     const a = ACTS[act];
     if (!a || still || (busy && !force) || (act === "change" && !others().length)) return;
+    const again = el.classList.contains("act-" + act);
     Object.keys(ACTS).forEach((k) => el.classList.remove("act-" + k));
-    void el.getBoundingClientRect(); // restart the CSS animation if the same act plays twice
-    busy = true; last = act; el.classList.add("act-" + act);
+    busy = true; last = act;
+    // The same act twice in a row restarts on the next frame. (It used to force a whole-page layout right then, which
+    // froze a slow laptop for ~50 ms each time Remy's panel opened with a wave.)
+    if (again) requestAnimationFrame(() => el.classList.add("act-" + act)); else el.classList.add("act-" + act);
     if (act === "change") {
       const pool = others();
       setTimeout(() => setOutfit(outfit !== "suit" && Math.random() < 0.5 ? "suit" : pool[Math.floor(Math.random() * pool.length)]), a.ms * 0.45);
@@ -122,11 +136,19 @@ export function startScholar(el: SVGSVGElement, opts: Opts = {}) {
     timer = window.setTimeout(() => {
       if (el.isConnected && !document.hidden && el.classList.contains("idle")) play(pick());
       loop();
-    }, 8000 + Math.random() * 8000);
+    }, (8000 + Math.random() * 8000) * (document.documentElement.dataset.motion === "lite" ? 2.5 : 1)); // lite: rests longer between acts
   };
   if (opts.auto !== false) loop();
+  // Blinks and ear twitches as short one-off classes (owner view's CSS), not endless loops that redraw him every frame.
+  let blinkT = 0, earT = 0;
+  const quiet = () => still || busy || document.hidden || el.classList.contains("fox-off");
+  const flick = (cls: string, ms: number) => { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
+  const blink = () => { blinkT = window.setTimeout(() => { if (!quiet()) flick("blink", 260); blink(); }, 3500 + Math.random() * 3000); };
+  const ears = () => { earT = window.setTimeout(() => { if (!quiet()) flick(Math.random() < 0.5 ? "twitch-l" : "twitch-r", 560); ears(); }, 6000 + Math.random() * 3000); };
+  blink(); ears();
+  seen?.observe(el);
   return {
     play, setOutfit, get outfit() { return outfit; },
-    stop() { clearTimeout(timer); live.delete(el); if (!live.size) removeEventListener("pointermove", lookAt); },
+    stop() { clearTimeout(timer); clearTimeout(blinkT); clearTimeout(earT); seen?.unobserve(el); live.delete(el); if (!live.size) removeEventListener("pointermove", lookAt); },
   };
 }
