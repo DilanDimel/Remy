@@ -4693,3 +4693,59 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
 .r1-more-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .r1-more-list > button { text-align: left; padding: 8px 10px; border-radius: 8px; background: none; border: 0; color: var(--ink); font-size: var(--text-sm); cursor: pointer; }
 .r1-more-list > button:hover, .r1-more-list > button:focus-visible { background: var(--surface-2); }
+
+/* ---------- Motion (owner view, Dec 3: smooth on every device; lib/motion.ts sets html[data-motion]) ----------
+   Rules: animate only transform and opacity (the GPU moves them without redrawing the page); no endless loops on
+   things nobody is looking at; panels snap to size in one step and their contents glide in. New motion should use
+   these tokens. data-motion="lite" (no GPU, Battery saver / Low Power Mode, low battery, small device) pauses the
+   ambient loops, drops see-through blur and lets panels snap. "still" is reduced motion (the global rule above). */
+:root { --dur-1: 120ms; --dur-2: 180ms; --dur-3: 260ms; --ease-out: cubic-bezier(.2, .8, .2, 1); --ease-in-out: cubic-bezier(.4, 0, .2, 1); }
+html[data-motion="lite"] { --dur-1: 80ms; --dur-2: 120ms; --dur-3: 160ms; }
+
+/* Panels: resizing the grid every frame re-laid out the whole page 15 times per open or close (up to 317 ms frozen on a
+   slow laptop). Now the columns change once and only the panel's own contents move. Drag-resizing stays untouched. */
+html.redesign-2 .shell { transition: none; }
+html.redesign-2 .assistant > :not(.panel-resize) { animation: panel-in var(--dur-3) var(--ease-out) backwards; }
+html.redesign-2 .shell:not(.nav-collapsed) .sidebar :is(.nav-label, .count, .logo-text, .side-foot-text) { animation: fade-in var(--dur-2) var(--ease-out) backwards; }
+@keyframes panel-in { from { opacity: 0; transform: translateX(14px); } }
+@keyframes fade-in { from { opacity: 0; } }
+html.panel-resizing :is(.assistant, .sidebar) * { animation: none !important; }
+/* Jobs side panel (job details thread): glides in when it opens; it stays mounted between jobs. */
+html.redesign-2 .job-panel { animation: panel-in var(--dur-3) var(--ease-out) backwards; }
+html[data-motion="lite"] .job-panel, html[data-motion="still"] .job-panel { animation: none; }
+
+/* Remy (Scholar): blinks and ear twitches are short one-off classes from scholar.ts, not endless loops that redraw
+   him 60 times a second. On a small Remy (chat, avatars) breathing and bobbing move him under half a pixel, so they
+   don't run there. A Remy scrolled out of view pauses. Moods and acts (wave, coffee, grin...) are unchanged. */
+:where(html.redesign-2) .fox.scholar :is(.s-pupil, .s-ear-l, .s-ear-r) { animation: none; }
+:where(html.redesign-2) .fox.scholar.blink .s-pupil { animation: sch-blink-now .26s ease-in-out; }
+:where(html.redesign-2) .fox.scholar.twitch-l .s-ear-l { animation: sch-twitch-l .56s ease-in-out; }
+:where(html.redesign-2) .fox.scholar.twitch-r .s-ear-r { animation: sch-twitch-r .56s ease-in-out; }
+@keyframes sch-blink-now { 50% { transform: scaleY(.1); } }
+@keyframes sch-twitch-l { 50% { transform: rotate(-12deg); } }
+@keyframes sch-twitch-r { 50% { transform: rotate(12deg); } }
+:where(html.redesign-2) .fox.scholar.small :is(.s-breathe, .s-bob) { animation: none; }
+:where(html.redesign-2) .fox-off, :where(html.redesign-2) .fox-off * { animation-play-state: paused !important; }
+
+/* Attention pulses ("you are here" step, Remy's offer) pulse three times and rest, not forever: a looping shadow
+   repainted the card 60 times a second for as long as Home stayed open. */
+html.redesign-2 :is(.hero2-track li.cur .ms-box, .remy-offer-kicker i) { animation-iteration-count: 3; }
+
+/* Voice wave: grows with transform, not height (height re-laid out the row every frame while Remy listened). */
+html.redesign-2 .ivc-wave i { height: 14px; transform: scaleY(.43); }
+html.redesign-2 .ivc-wave i { animation-name: ivc-wave-t; }
+@keyframes ivc-wave-t { 50% { transform: none; } }
+
+/* Lite: ambient loops pause where they stand (Remy keeps blinking, moods and acts still play); loading and listening
+   signs keep moving; see-through blur becomes a solid bar (blur is redrawn on every scroll without a GPU). */
+html.redesign-2[data-motion="lite"] :is(
+  .fox.scholar .s-breathe, .fox.scholar .s-bob, .fox .fox-body, .fox .fox-eye, .fox .fox-ear-l, .fox .fox-ear-r, .fox.think .fox-ear,
+  .ob-note-remy > svg.fox, .hero2-track li.cur .ms-box, .remy-offer-kicker i, .streak-peek.done > svg,
+  .dp-go, .pt-chest.ready svg, .skeleton,
+  .ps-bird, .ps-cloud, .ps-flag, .ps-flick, .ps-ring, .ps-shoot, .ps-sway, .ps-tail, .ps-twinkle, .ps-think i,
+  .ps-notes, .ps-vinyl, .fox.scholar.o-type:not([class*="act-"]) :is(.s-arm-l, .s-arm-r)
+) { animation-play-state: paused !important; }
+html.redesign-2[data-motion="lite"] :is(.topbar, .signup-bar) { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--bg); }
+html.redesign-2[data-motion="lite"] .assistant > :not(.panel-resize),
+html.redesign-2[data-motion="lite"] .sidebar :is(.nav-label, .count, .logo-text, .side-foot-text) { animation: none; }
+html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { display: none; }
