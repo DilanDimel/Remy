@@ -1,4 +1,5 @@
 import type { ChatAction, Workspace } from "./types";
+import { reviewResume } from "./review";
 import { fixLines } from "./markup";
 import { sameEmployer } from "./org";
 import { dailyStreak, streakDays } from "./daily";
@@ -18,7 +19,7 @@ const daysBetween = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 
 const when = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
 
 /** Every offer Remy could make now, most urgent first. `today` is the student's local day, YYYY-MM-DD. */
-export function remyOffers(ws: Pick<Workspace, "jobs" | "savedJobIds" | "hiddenJobIds" | "applications" | "tracker" | "calendar" | "resume" | "profile" | "settings" | "game" | "jobFeedback" | "steps" | "chat">, today: string, hour = 12, o: { /** false while Interview is locked for this person (no "Practice now" into a locked page). */ interview?: boolean } = {}): Offer[] {
+export function remyOffers(ws: Pick<Workspace, "jobs" | "savedJobIds" | "hiddenJobIds" | "applications" | "tracker" | "calendar" | "resume" | "profile" | "settings" | "game" | "jobFeedback" | "steps" | "chat">, today: string, hour = 12, o: { /** false while Interview is locked for this person (no "Practice now" into a locked page). */ interview?: boolean; /** Simpler Remy (owners, Dec 3): count the lines the resume page flags. */ simple?: boolean } = {}): Offer[] {
   if (quietOn(ws.settings, today)) return [];
   const seen = new Set(ws.settings.offersSeen || []);
   const out: Offer[] = [];
@@ -50,7 +51,8 @@ export function remyOffers(ws: Pick<Workspace, "jobs" | "savedJobIds" | "hiddenJ
   if (dream) out.push({ id: `dream:${dream.id}`, pages: ["/", "/opportunities"], text: `${dream.company} is one of your dream employers, and they have an opening: ${dream.title}. Want me to keep it?`, label: "Keep it", action: { kind: "interest", jobId: dream.id, more: true } });
   // Weak resume lines: fix them together.
   if (ws.resume) {
-    const weak = fixLines(ws.resume.doc).length; // the same lines the resume page flags
+    const weak = o.simple ? fixLines(ws.resume.doc).length // the same lines the resume page flags
+      : reviewResume(ws.resume.doc, { listLike: true }).todo.filter((x) => x.kind === "numbers" || x.kind === "verbs").reduce((n, x) => n + ("bullets" in x ? x.bullets.length : 0), 0);
     if (weak >= 2) out.push({ id: `fix:${ws.resume.editedAt || ws.resume.uploadedAt}`, pages: ["/", "/resume"], text: `${weak} lines on your resume could be stronger. Want me to rewrite them? I'll use only what you already wrote, one line at a time.`, label: "Let's fix them", action: { kind: "start", what: "resumeFix" } });
   }
   // Evening, a streak of 2+ days and nothing yet today: one quick thing keeps it (no guilt, just the offer).

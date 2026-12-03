@@ -1,3 +1,4 @@
+import { useSimple } from "../components/ComingSoon";
 import { useEffect } from "react";
 import type { Workspace } from "@shared/types";
 import { reloadJobs } from "./jobs";
@@ -15,6 +16,7 @@ const JOB_KINDS = new Set(["interest", "unhide", "prefs", "save", "unsave", "rol
 
 export function useRemyDoes(on: boolean) {
   const { ws, setWs, run, save } = useStore();
+  const { simple } = useSimple();
   const last = ws?.chat[ws.chat.length - 1];
   useEffect(() => {
     if (!on || !ws) return;
@@ -29,7 +31,7 @@ export function useRemyDoes(on: boolean) {
     if (!act) return;
     if (act.kind === "start" && act.ref === "tour") { void tourAgain(save); return; }
     if (act.link) go(act.link);
-    if (act.kind === "start" && act.ref === "resumeFix") startResumeFix(ws as Workspace, { setWs, run });
+    if (act.kind === "start" && act.ref === "resumeFix") startResumeFix(ws as Workspace, { setWs, run, simple });
   }, [on, last?.id]);
 }
 
