@@ -33,7 +33,7 @@ function ScholarRemy({ size, mood, className, outfit: asked }: { size: number; m
     return () => life.current?.stop();
   }, [size, outfit, pool, pins]);
   useEffect(() => { if (mood === "wave") life.current?.play("wave", true); }, [mood]);
-  return <svg ref={ref} className={`fox scholar ${mood} ${className}`} width={size} height={Math.round(size * 222 / 200)} viewBox="0 -8 200 222" role="img" aria-label="Remy the fox, your career coach" />;
+  return <svg ref={ref} className={`fox scholar ${mood}${size < 56 ? " small" : ""} ${className}`} width={size} height={Math.round(size * 222 / 200)} viewBox="0 -8 200 222" role="img" aria-label="Remy the fox, your career coach" />;
 }
 
 const LABEL_CLASS: Record<Label, string> = {
