@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useAccess, useCanGo } from "../components/ComingSoon";
 import { searchFor } from "@shared/searchFor";
 import { dreamWithoutOpenings } from "@shared/org";
-import { decodeEntities, postingField, postingLines } from "@shared/postingText";
+import { decodeEntities, eligibilityRules, postingField, postingLines, postingUrl, quotesBySentence } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
 import { authKind } from "@shared/workAuth";
 import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
@@ -351,12 +351,16 @@ function eligChip(f?: JobFit) {
 /** The posting as readable lines, "Label: value" lines as a small table, long text behind "Show more". */
 export function PostingText({ text }: { text: string }) {
   const [all, setAll] = useState(false);
+  const tidy = useOwnersOnly(); // owners first (Dilan, Dec 3): a lone link reads as a link, not a "Label: value" row
   const lines = postingLines(text);
   const shown = all ? lines : lines.slice(0, 6);
   if (!lines.length) return null;
   return (
     <div className="posting-text small" data-testid="posting-text">
-      {shown.map((l, i) => { const f = postingField(l); return f ? <p key={i} className="posting-field"><b>{f[0]}</b><span>{f[1]}</span></p> : <p key={i}>{l}</p>; })}
+      {shown.map((l, i) => {
+        const f = postingField(l), href = tidy ? postingUrl(f ? f[1] : l) : null;
+        if (href) return <p key={i}>{f ? `${f[0]}: ` : ""}<a href={href} target="_blank" rel="noreferrer" className="op-link" data-testid="link-posting-url">{href.replace(/^https?:\/\/(www\.)?/, "")} ↗</a></p>;
+        return f ? <p key={i} className="posting-field"><b>{f[0]}</b><span>{f[1]}</span></p> : <p key={i}>{l}</p>; })}
       {lines.length > 6 && <button type="button" className="op-link link-btn" onClick={() => setAll(!all)} aria-expanded={all} data-testid="button-posting-more">{all ? "Show less" : "Show the full posting"}</button>}
     </div>
   );
@@ -461,11 +465,17 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
         <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 4 }}>
           {shortTitle(j.title, j.company) !== j.title && <p className="xs muted" data-testid="job-full-title"><strong>Full title: </strong>{j.title}</p>}
           <PostingText text={j.postingText || j.summary} />
+          {byType ? (() => { const rules = eligibilityRules(j.eligibility); return (
+          <div className="grid-2 job-asks">
+            <div className="stack-sm" data-testid="job-eligibility"><span className="eyebrow">Eligibility</span>{rules.length ? rules.map((e, i) => <span key={i} className="quote">“{e}”</span>) : <span className="small muted">No class year, degree or work authorization rule in the posting.</span>}
+              {fit && fit.eligibility !== "unknown" && <span className="xs muted">{fit.eligibilityNote}</span>}</div>
+            <div className="stack-sm" data-testid="job-asks"><span className="eyebrow">What they ask for</span>{quotesBySentence(j.requirements).map((q) => <span key={q.quote} className="quote"><strong>{q.keywords.join(", ")}:</strong> “{q.quote}”</span>)}</div>
+          </div>); })() : (
           <div className="grid-2">
             <div className="stack-sm"><span className="eyebrow">Eligibility (quoted)</span>{j.eligibility.length ? j.eligibility.map((e, i) => <span key={i} className="quote">{decodeEntities(e)}</span>) : <span className="small muted">Not stated</span>}
               {fit && <span className="xs muted">{fit.eligibilityNote}</span>}</div>
             <div className="stack-sm"><span className="eyebrow">Requirements (quoted)</span>{j.requirements.map((r) => <span key={r.id} className="quote"><strong>{r.keyword}:</strong> {decodeEntities(r.quote)}</span>)}</div>
-          </div>
+          </div>)}
           {(() => { const sc = screeningFor(j); return sc && (
             <details className="notice stack-sm" data-testid="screening">
               <summary className="small" style={{ cursor: "pointer" }}><b>How {j.company} reviews applications</b> <span className="muted">· {sc.system}</span></summary>
@@ -482,7 +492,8 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
             {/* A deadline the board doesn't give isn't shown, like the app (Demetre, Nov 24); a rolling one still is. */}
             {!!j.deadlineText && !/^not stated/i.test(j.deadlineText) && <><dt>Deadline</dt><dd>{j.deadlineText}</dd></>}
             <dt>Source</dt><dd><a href={j.sourceUrl} target="_blank" rel="noreferrer" style={{ color: "var(--plum)" }}>{j.sourceName}</a></dd>
-            <dt>Freshness</dt><dd>Checked {fmtDate(j.checkedAt)}{last ? ` · re-checked ${fmtDate(last.at)}: ${last.note}` : ""}</dd>
+            {byType ? <><dt>Still open</dt><dd data-testid="job-still-open">{!last ? `Checked ${fmtDate(j.checkedAt)}` : last.result === "reachable" ? `Yes, checked ${fmtDate(last.at)}` : last.result === "closed-signal" ? `The page suggests it closed (checked ${fmtDate(last.at)})` : `Couldn't reach the page (checked ${fmtDate(last.at)})`}</dd></>
+              : <><dt>Freshness</dt><dd>Checked {fmtDate(j.checkedAt)}{last ? ` · re-checked ${fmtDate(last.at)}: ${last.note}` : ""}</dd></>}
           </dl>
           <div className="row" style={{ gap: 6 }}>
             <button className="btn btn-secondary btn-sm" onClick={recheck} disabled={!!busy} data-testid="button-recheck">{busy === "check" ? <Spinner /> : <RefreshCw size={14} />} Re-check it's still open</button>
@@ -503,7 +514,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
         {j.deadline && <button className="btn btn-ghost btn-sm" onClick={addCal} disabled={onCal} data-testid="button-add-calendar"><CalendarPlus size={14} /> {onCal ? "On calendar" : "Add to calendar"}</button>}
         <button className="btn btn-ghost btn-sm" style={{ marginLeft: "auto" }} onClick={() => setOpen((o) => !o)} data-testid="button-job-details">{open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Details</button>
       </div>
-      {last && open && <span className={"xs " + (last.result === "reachable" ? "pass" : "fail")} data-testid="text-last-check">Last re-check {new Date(last.at).toLocaleString()}: {last.result === "reachable" ? "reachable" : last.result === "closed-signal" ? "page suggests it's closed" : "couldn't reach"}{last.httpStatus ? ` (HTTP ${last.httpStatus})` : ""}</span>}
+      {last && open && !byType && <span className={"xs " + (last.result === "reachable" ? "pass" : "fail")} data-testid="text-last-check">Last re-check {new Date(last.at).toLocaleString()}: {last.result === "reachable" ? "reachable" : last.result === "closed-signal" ? "page suggests it's closed" : "couldn't reach"}{last.httpStatus ? ` (HTTP ${last.httpStatus})` : ""}</span>}
     </article>
   );
   if (inPane) return <>{row}{createPortal(<div className="job-sheet">{full}</div>, pick!.pane!)}</>;
