@@ -1,8 +1,9 @@
 import { LOOKS, getLook, setLook } from "@/lib/look";
+import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useState } from "react";
 import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { PATHS, type MemoryFact, type Workspace } from "@shared/types";
-import { api, download, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
+import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
 import { AskCard, useAsks } from "../components/RemyAsk";
 import { go } from "../lib/router";
@@ -495,6 +496,8 @@ function OwnerSettings() {
   const { ws, save } = useStore();
   const simple = useAccess()("simple") === "open"; // Simpler Remy: Remy opens when asked, so the Extras switch takes this spot
   const [look, setLookState] = useState(getLook);
+  const [jobView, setJobViewState] = useState(getJobView);
+  const ownersOnly = useOwnersOnly();
   const s = ws!.settings;
   const t = useT();
   const toggle = (k: keyof typeof s.notify) => save("settings", { notify: { ...s.notify, [k]: !s.notify[k] } });
@@ -509,6 +512,7 @@ function OwnerSettings() {
               ? <div><div><b>{t("Extras")}</b><small>{t("Show My Path, Rewards, Interview and Community in the menu. Off keeps Remy to five places.")}</small></div><Switch on={!!s.extras} onChange={() => save("settings", { extras: !s.extras })} label={t("Show extras")} testid="toggle-extras" /></div>
               : <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>}
             {simple && <div><div><b>{t("Look")}</b><small>{t("Try a new design on every page. Owners only, this device.")}</small></div><div className="seg" role="group" aria-label={t("Look")}>{LOOKS.map(([k, l]) => <button key={k || "now"} className={look === k ? "on" : ""} aria-pressed={look === k} onClick={() => { setLook(k); setLookState(k); }} data-testid={`look-${l.toLowerCase()}`}>{t(l)}</button>)}</div></div>}
+            {ownersOnly && <div><div><b>{t("Job details")}</b><small>{t("How a job opens on a computer. Owners only, this device.")}</small></div><div className="seg" role="group" aria-label={t("Job details")}>{JOB_VIEWS.map(([k, l]) => <button key={k} className={jobView === k ? "on" : ""} aria-pressed={jobView === k} onClick={() => { setJobView(k); setJobViewState(k); }} data-testid={`job-view-${k}`}>{t(l)}</button>)}</div></div>}
           </div>
         </div>
         <div className="card card-pad stack-sm">
