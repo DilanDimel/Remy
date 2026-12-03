@@ -205,6 +205,31 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .nav-collapsed .nav-group { display: none; }
 .me-btn { display: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 13px; align-items: center; justify-content: center; }
 @media (max-width: 760px) { .me-btn { display: inline-flex; } }
+/* Simpler Remy: the Tracker table. Desktop is a real table; phones turn each row into a labelled card. */
+.tt-bar { flex-wrap: wrap; gap: 10px; }
+.tt-card { padding: 0; overflow-x: auto; }
+.tt { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tt th { text-align: left; font-size: 12px; font-weight: 700; color: var(--muted-text); padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--surface-2); white-space: nowrap; }
+.tt td { padding: 8px 14px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.tt tr:last-child td { border-bottom: 0; }
+.tt-in { width: 100%; min-width: 120px; border: 1px solid transparent; border-radius: 8px; background: transparent; padding: 6px 8px; margin-left: -8px; font: inherit; color: var(--ink); }
+.tt-in:hover { border-color: var(--line); }
+.tt-in:focus { border-color: var(--fox); outline: none; background: var(--surface); }
+.tt-strong { font-weight: 700; }
+.tt-stage { width: 140px; }
+.tt-next { font-weight: 600; color: var(--fox-deep); }
+.tt-act { white-space: nowrap; text-align: right; }
+.tt-none { padding: 14px; margin: 0; }
+@media (max-width: 760px) {
+  .tt-card { background: transparent; border: 0; box-shadow: none; }
+  .tt thead { display: none; }
+  .tt, .tt tbody, .tt tr, .tt td { display: block; width: 100%; }
+  .tt tr { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; margin-bottom: 10px; }
+  .tt td { border: 0; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .tt td[data-label]::before { content: attr(data-label); font-size: 12px; font-weight: 700; color: var(--muted-text); flex: none; }
+  .tt-in { text-align: right; margin: 0; min-width: 0; }
+  .tt-act { justify-content: flex-end; border-top: 1px solid var(--line) !important; margin-top: 6px; padding-top: 8px !important; }
+}
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 
 .notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; font-size: var(--text-sm); background: var(--lav-2); border: 1px solid var(--line); }

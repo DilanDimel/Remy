@@ -11,6 +11,7 @@ import { scoreInterview } from "@shared/interview";
 import { OrgLogo } from "../components/OrgLogo";
 import { JobsSeg } from "./Opportunities";
 import { useCanGo, useSimple } from "../components/ComingSoon";
+import { trackerCsv, trackerRows } from "@shared/trackerTable";
 
 const STATUSES: TrackStatus[] = ["Saved", "Applied", "Received", "Heard back", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
 const STATUS_HELP: Record<string, string> = {
@@ -42,7 +43,8 @@ export default function Progress() {
         <div>
           <span className="eyebrow">{name}</span>
           <h1><span className="title-slogan">Follow through, without the spreadsheet.</span><span className="title-plain">{name}</span></h1>
-          {owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>}
+          {/* Simpler Remy: a plain line here, so Remy's note above stays the page's one note. */}
+          {name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">Every application in one table. Edit any cell.</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>}
         </div>
       </div>
       <div className="tabs" role="tablist">
@@ -145,6 +147,72 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
   const owner = useOwnerView();
   const [details, setDetails] = useState(false); // owners: the full list stays folded so the page fits on one screen
   const openRow = (id: string) => { setOpen(id); setDetails(true); setTimeout(() => document.getElementById("tr-" + id)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50); };
+  const simple = useSimple().simple;
+  const canPractice = useCanGo()("/interview");
+  const [only, setOnly] = useState<"all" | "step">("all");
+  if (simple) {
+    // Simpler Remy: one table, every cell editable (company, role, stage), the next step worked out from dates.
+    const rows = trackerRows(w);
+    const shown = only === "step" ? rows.filter((r) => r.needsStep) : rows;
+    const edit = (id: string, patch: Partial<TrackItem>) => save("tracker", w.tracker.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    const csv = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([trackerCsv(rows)], { type: "text/csv" }));
+      a.download = "remy-tracker.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    return (
+      <div className="stack">
+        <div className="row-between tt-bar">
+          <div className="seg" role="group" aria-label="Show">
+            <button aria-pressed={only === "all"} onClick={() => setOnly("all")} data-testid="tracker-filter-all">All {rows.length}</button>
+            <button aria-pressed={only === "step"} onClick={() => setOnly("step")} data-testid="tracker-filter-step">Needs a step {rows.filter((r) => r.needsStep).length}</button>
+          </div>
+          <div className="row">
+            {rows.length > 0 && <button className="btn btn-secondary btn-sm" onClick={csv} data-testid="button-tracker-csv">Download CSV</button>}
+            <button className="btn btn-primary btn-sm" onClick={() => setAdding(true)} data-testid="button-add-tracking"><Plus size={14} /> Add row</button>
+          </div>
+        </div>
+        {rows.length ? (
+          <div className="card tt-card">
+            <table className="tt" data-testid="tracker-table">
+              <thead><tr><th>Company</th><th>Role</th><th>Stage</th><th>Applied</th><th>Next step</th><th>Contact</th><th aria-label="Actions" /></tr></thead>
+              <tbody>
+                {shown.map((r) => {
+                  const t = w.tracker.find((x) => x.id === r.id)!;
+                  return (
+                    <tr key={r.id} data-testid="row-tracker">
+                      <td data-label="Company"><input className="tt-in tt-strong" defaultValue={r.company} aria-label="Company" onBlur={(e) => e.target.value.trim() && e.target.value !== t.company && edit(t.id, { company: e.target.value.trim() })} data-testid="input-tt-company" /></td>
+                      <td data-label="Role"><input className="tt-in" defaultValue={r.role} placeholder="Role" aria-label="Role" onBlur={(e) => e.target.value !== t.role && edit(t.id, { role: e.target.value.trim() })} data-testid="input-tt-role" /></td>
+                      <td data-label="Stage"><select className="select tt-stage" value={r.stage} onChange={(e) => setStatus(t, e.target.value as TrackStatus)} aria-label="Stage" data-testid="select-track-status">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
+                      <td data-label="Applied" className="muted">{r.applied ? fmtDate(r.applied) : "–"}</td>
+                      <td data-label="Next step" className={r.needsStep ? "tt-next" : "muted"}>{r.next || "–"}</td>
+                      <td data-label="Contact">{r.contact ? (r.email ? <a href={`mailto:${r.email}`}>{r.contact}</a> : r.contact) : <span className="muted">–</span>}</td>
+                      <td className="tt-act">
+                        {r.stage === "Interview" && canPractice && <button className="btn btn-ghost btn-sm" onClick={() => go("/interview")} data-testid="button-tt-practice">Practice</button>}
+                        {t.applicationId && <button className="btn btn-ghost btn-sm" onClick={() => go(`/resume?tab=tailor&app=${t.applicationId}`)} data-testid="button-tt-materials">Materials</button>}
+                        <button className="icon-btn" onClick={() => run(() => save("tracker", w.tracker.filter((x) => x.id !== t.id)), "Removed")} aria-label={`Stop tracking ${r.company}`} data-testid="button-tt-remove"><Trash2 size={15} /></button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {!shown.length && <p className="muted small tt-none">Nothing needs a step right now.</p>}
+          </div>
+        ) : <div className="card card-pad"><Empty title="Nothing tracked yet" body="Approving tailored materials adds the opening here automatically. You can also add a row by hand." /></div>}
+        <p className="muted xs">Applications you send through Remy fill in by themselves. Email updates wait for you to confirm.</p>
+        {adding && (
+          <Modal title="Add a row" onClose={() => setAdding(false)}>
+            <label className="field"><span>Company</span><input className="input" value={n.company} onChange={(e) => setN({ ...n, company: e.target.value })} data-testid="input-track-company" /></label>
+            <label className="field"><span>Role</span><input className="input" value={n.role} onChange={(e) => setN({ ...n, role: e.target.value })} data-testid="input-track-role" /></label>
+            <div className="row" style={{ justifyContent: "flex-end" }}><button className="btn btn-primary" disabled={!n.company.trim()} onClick={add} data-testid="button-save-tracking">Save</button></div>
+          </Modal>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="stack">
       {owner ? <Board w={w} kept={kept} start={start} onOpen={openRow} onAdd={() => setAdding(true)} /> : <div className="pipeline">{counts.map(([s, c]) => <div key={s} className="pipe"><span className="xs muted">{s}</span><strong>{c}</strong></div>)}</div>}
