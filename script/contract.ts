@@ -96,6 +96,11 @@ errors.push(...effectErrors);
   const allow = new Set<string>(JSON.parse(fs.readFileSync(path.join(root, "script/color-allowlist.json"), "utf8")).colors);
   // Comments are blanked (newlines kept, so line numbers stay right) so "/* note */ --x: #fff" still reads as a definition.
   const cssSrc = fs.readFileSync(path.join(root, "client/src/index.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  // A merge left conflict markers in index.css on Dec 3 (tsc doesn't read CSS, so nothing caught it).
+  for (const f of ["client/src/index.css", "client/src/components/office.css"]) {
+    const p = path.join(root, f);
+    if (fs.existsSync(p)) fs.readFileSync(p, "utf8").split("\n").forEach((t, i) => { if (/^(<{7}|={7}|>{7})( |$)/.test(t)) errors.push(`${f}:${i + 1}  merge conflict marker left in the file`); });
+  }
   const found: { where: string; color: string }[] = [];
   let line = 1;
   for (const piece of cssSrc.split(/([;{}])/)) {
