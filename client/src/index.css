@@ -4710,6 +4710,9 @@ html.redesign-2 .shell:not(.nav-collapsed) .sidebar :is(.nav-label, .count, .log
 @keyframes panel-in { from { opacity: 0; transform: translateX(14px); } }
 @keyframes fade-in { from { opacity: 0; } }
 html.panel-resizing :is(.assistant, .sidebar) * { animation: none !important; }
+/* Jobs side panel (job details thread): glides in when it opens; it stays mounted between jobs. */
+html.redesign-2 .job-panel { animation: panel-in var(--dur-3) var(--ease-out) backwards; }
+html[data-motion="lite"] .job-panel, html[data-motion="still"] .job-panel { animation: none; }
 
 /* Remy (Scholar): blinks and ear twitches are short one-off classes from scholar.ts, not endless loops that redraw
    him 60 times a second. On a small Remy (chat, avatars) breathing and bobbing move him under half a pixel, so they
