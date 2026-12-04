@@ -3154,7 +3154,7 @@ html.redesign-2 .cal-owner .cal-cell { min-height: clamp(56px, calc((100dvh - 33
    easiest one to use on phones. */
 html.redesign-2 select:not(.lk-ask select):not(.adm-assign select) {
   appearance: none; -webkit-appearance: none; cursor: pointer; color: var(--ink); background-color: var(--surface);
-  border: 1px solid var(--line); border-radius: 10px; padding: 9px 36px 9px 12px; font-size: var(--text-sm); font-weight: 500; line-height: 1.3;
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 36px 8px 12px; font-size: var(--text-sm); font-weight: 500; line-height: 1.3;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted-text) 50%), linear-gradient(135deg, var(--muted-text) 50%, transparent 50%);
   background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
   transition: border-color .15s ease;
@@ -4444,7 +4444,7 @@ html[data-look] { --fox-soft: var(--surface-2); --warn-bg: var(--surface-2); }
 html.redesign-2[data-look] .hero2-bubble { background: transparent; padding: 0; }
 html.redesign-2[data-look] .hero2-label { display: none; } /* no label above the heading */
 html.redesign-2[data-look] .hero2 { padding: 26px 28px; }
-html.redesign-2[data-look] .hero2-track { background: var(--surface-2); border-left-color: var(--line); border-radius: 10px; }
+html.redesign-2[data-look] .hero2-track { background: var(--surface-2); border-left-color: var(--line); border-radius: var(--r-12); }
 html.redesign-2[data-look="campus"] .hero2-track { background: rgba(0, 0, 0, .14); color: var(--white); border-left: 0; }
 html.redesign-2[data-look="campus"] .hero2-track-head, html.redesign-2[data-look="campus"] .hero2-track li, html.redesign-2[data-look="campus"] .hero2-track .ms-text { color: var(--white); }
 
@@ -4458,11 +4458,11 @@ html.redesign-2[data-look="slate"] .sidebar .nav-item:hover { color: var(--ink);
 html.redesign-2[data-look="slate"] .sidebar .nav-item[aria-current="page"] { background: var(--lav); color: var(--ink); }
 html.redesign-2[data-look="slate"] .sidebar .nav-item[aria-current="page"] svg { color: var(--fox); }
 html.redesign-2[data-look="slate"] .sidebar .logo b { color: var(--fox); }
-html.redesign-2[data-look="slate"] .card, html.redesign-2[data-look="slate"] .hero2 { box-shadow: 0 1px 2px rgba(15, 23, 41, .05); border-radius: 12px; }
+html.redesign-2[data-look="slate"] .card, html.redesign-2[data-look="slate"] .hero2 { box-shadow: var(--sh-1); border-radius: var(--r-12); }
 html.redesign-2[data-look="slate"] .btn-primary { background: var(--fox); color: var(--white); }
 html.redesign-2[data-look="slate"] .btn-primary:hover:not(:disabled) { background: var(--fox-deep); }
 html.redesign-2[data-look="slate"] .topbar { background: var(--surface); }
-html.redesign-2[data-look="slate"] .page-head h1 { font-size: 1.75rem; letter-spacing: -0.02em; }
+html.redesign-2[data-look="slate"] .page-head h1 { font-size: var(--t-28); letter-spacing: -0.02em; }
 
 /* 2 Paper: warm white, a serif voice for headings, hairline rules instead of floating boxes. */
 html[data-look="paper"] { --radius: 6px; --font-display: "Fraunces", Georgia, serif; }
@@ -4473,7 +4473,7 @@ html.redesign-2[data-look="paper"] .sidebar .nav-item { color: var(--muted-text)
 html.redesign-2[data-look="paper"] .sidebar .nav-item[aria-current="page"] { background: transparent; color: var(--ink); text-decoration: underline 2px var(--fox); text-underline-offset: 6px; }
 html.redesign-2[data-look="paper"] .sidebar .nav-item[aria-current="page"] svg { color: var(--fox); }
 html.redesign-2[data-look="paper"] .sidebar .logo b { color: var(--fox); }
-html.redesign-2[data-look="paper"] .card { box-shadow: none; border-radius: 6px; }
+html.redesign-2[data-look="paper"] .card { box-shadow: none; border-radius: var(--r-8); }
 html.redesign-2[data-look="paper"] .hero2 { background: transparent; border: 0; border-top: 2px solid var(--ink); border-radius: 0; padding: 22px 0 6px; }
 html.redesign-2[data-look="paper"] h1, html.redesign-2[data-look="paper"] h2, html.redesign-2[data-look="paper"] .page-head h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; }
 html.redesign-2[data-look="paper"] .topbar { background: var(--bg); }
@@ -4490,7 +4490,7 @@ html.redesign-2[data-look="night"] .sidebar .nav-item { color: var(--muted-text)
 html.redesign-2[data-look="night"] .sidebar .nav-item:hover:not([aria-current="page"]) { color: var(--ink); background: transparent; } /* hover only darkens the text: one highlighted item, the page you are on (Dilan, Dec 3) */
 html.redesign-2[data-look="night"] .sidebar .nav-item[aria-current="page"] { background: var(--lav); color: var(--ink); }
 html.redesign-2[data-look="night"] .sidebar .nav-item[aria-current="page"] svg { color: var(--fox); }
-html.redesign-2[data-look="night"] .card, html.redesign-2[data-look="night"] .hero2 { background: var(--surface); box-shadow: 0 1px 2px rgba(15, 23, 41, .05); }
+html.redesign-2[data-look="night"] .card, html.redesign-2[data-look="night"] .hero2 { background: var(--surface); box-shadow: var(--sh-1); }
 html.redesign-2[data-look="night"][data-theme="dark"] .card, html.redesign-2[data-look="night"][data-theme="dark"] .hero2 { box-shadow: none; }
 html.redesign-2[data-look="night"] .btn-primary { background: var(--fox); color: var(--white); }
 html.redesign-2[data-look="night"][data-theme="dark"] .btn-primary { color: var(--plum-ink); }
@@ -4512,16 +4512,16 @@ html[data-look="campus"]:not([data-theme="dark"]) { --bg: #ffffff; --surface: #f
 html[data-look="campus"][data-theme="dark"] { --bg: #0b0b0b; --surface: #151515; --surface-2: #1a1a1a; --ink: #f4f4f2; --plum: #f4f4f2; --plum-dark: #ffffff; --plum-ink: #0b0b0b; --muted-text: #a5a5a0; --faint: #77776f; --line: #2a2a2a; --lav: #222222; --lav-2: #1a1a1a; --fox: #ff6a1f; --fox-deep: #ff9350; }
 html.redesign-2[data-look="campus"] .sidebar { background: var(--stage-deep) !important; border-right: 0; }
 html.redesign-2[data-look="campus"] .sidebar .logo, html.redesign-2[data-look="campus"] .sidebar .logo-text { color: var(--white); }
-html.redesign-2[data-look="campus"] .sidebar .nav-item { color: var(--metal-silver); font-size: 1.05rem; font-weight: 700; padding: 11px 14px; }
+html.redesign-2[data-look="campus"] .sidebar .nav-item { color: var(--metal-silver); font-size: var(--t-17); font-weight: 700; padding: 11px 14px; }
 html.redesign-2[data-look="campus"] .sidebar .nav-item:hover { color: var(--white); background: rgba(255, 255, 255, .06); }
 html.redesign-2[data-look="campus"] .sidebar .nav-item[aria-current="page"] { background: rgba(255, 255, 255, .1); color: var(--white); }
 html.redesign-2[data-look="campus"] .sidebar .nav-item[aria-current="page"] svg { color: var(--fox); }
 html.redesign-2[data-look="campus"] .sidebar .icon-btn, html.redesign-2[data-look="campus"] .sidebar .side-news .nav-item { color: var(--metal-silver); }
-html.redesign-2[data-look="campus"] .page-head h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.2rem, 1.6rem + 2vw, 3.2rem); letter-spacing: -0.04em; }
+html.redesign-2[data-look="campus"] .page-head h1 { font-family: var(--font-display); font-weight: 800; font-size: var(--t-40); letter-spacing: -0.04em; }
 html.redesign-2[data-look="campus"] h2 { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.03em; }
 html.redesign-2[data-look="campus"] .card { box-shadow: none; background: var(--surface-2); border-color: transparent; }
 html.redesign-2[data-look="campus"] .hero2 { background: var(--fox); border: 0; color: var(--white); }
-html.redesign-2[data-look="campus"] .hero2 h2 { color: var(--white); font-size: clamp(1.6rem, 1.3rem + 1vw, 2.3rem); }
+html.redesign-2[data-look="campus"] .hero2 h2 { color: var(--white); font-size: var(--t-28); }
 html.redesign-2[data-look="campus"] .hero2 p, html.redesign-2[data-look="campus"] .hero2 .muted, html.redesign-2[data-look="campus"] .hero2 .xs { color: rgba(255, 255, 255, .9); }
 html.redesign-2[data-look="campus"] .hero2 .btn-primary { background: var(--stage-deep); color: var(--white); }
 html.redesign-2[data-look="campus"] .hero2-art { color: var(--white); }
@@ -4882,7 +4882,7 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 /* Pages rebuilt (preview, Dec 4): area tile by each title, area hue on the active menu icon, quieter Jobs and Tracker,
    phone tabs as one row of pills. Owners in Simpler Remy only. */
 .area-tile { display: none; }
-html[data-look] .area-tile { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin-right: 12px; vertical-align: -6px; border-radius: 10px; background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: var(--h); }
+html[data-look] .area-tile { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin-right: 12px; vertical-align: -6px; border-radius: var(--r-8); background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: var(--h); }
 html[data-look] .area-tile svg { width: 19px; height: 19px; }
 html[data-look] h1:has(> .area-tile) { display: flex; align-items: center; }
 html[data-look] .nav-item[aria-current="page"][data-testid="nav-opportunities"] svg { color: var(--hue-jobs); }
@@ -4905,7 +4905,7 @@ html[data-look] [data-testid="button-export-base-pdf"].btn-primary { background:
 /* Tracker: counts as one quiet line, not four coloured tiles. */
 html[data-look] .pr-tiles { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 html[data-look] .pr-tiles .op-tile { background: none; padding: 0; border: 0; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
-html[data-look] .pr-tiles .op-tile b { color: var(--ink); font-size: 1.25rem; }
+html[data-look] .pr-tiles .op-tile b { color: var(--ink); font-size: var(--t-21); }
 html[data-look] .pr-tiles .op-tile span { color: var(--muted-text); font-size: var(--text-sm); font-weight: 500; }
 @media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
   html[data-look] .tabs { display: flex; overflow-x: auto; gap: 6px; scrollbar-width: none; padding: 2px 16px 2px 0; }
@@ -4917,6 +4917,48 @@ html[data-look] .ac-top { align-items: start; }
 /* Remy's fix questions: the answers are one row of small pills, not a stack of full-width boxes (Dilan, Dec 4). */
 html[data-look] [data-testid="tailor-options"] { flex-direction: row; flex-wrap: wrap; gap: 6px; }
 html[data-look] [data-testid="tailor-options"] .btn { width: auto; border-radius: 999px; }
+
+/* ---------- One scale (Simpler Remy, owners and students, Dec 4, design research fix 5) ----------
+   Type 12/13/15/17/21/28/40, corners 8/12/16 (+ pill), two shadows, spacing on a 4px grid. Shared tokens are pinned
+   here so every rule that already uses them snaps at once; the rules below snap the one-off values that don't.
+   `check:contract` keeps new html[data-look] rules on this scale. */
+html[data-look] {
+  --t-12: 12px; --t-13: 13px; --t-15: 15px; --t-17: 17px; --t-21: 21px; --t-28: 28px; --t-40: 40px;
+  --text-xs: 12px; --text-sm: 13px; --text-base: 15px; --text-lg: 17px; --text-xl: 21px;
+  --r-8: 8px; --r-12: 12px; --r-16: 16px; --radius: 12px;
+  --sh-1: 0 1px 2px rgba(15, 23, 41, .05); --sh-2: 0 1px 3px rgba(0, 0, 0, .07), 0 8px 28px rgba(0, 0, 0, .05); --shadow: var(--sh-2);
+}
+
+/* One scale, the one-off values (measured on every page Dec 4; the resume paper keeps its document type). */
+html[data-look] body :is(.beta-badge, .ms-box, .job-fit, .season-cd, .adm-nav-label, .cal-day > small) { font-size: var(--t-12); }
+html[data-look] body :is(.pref-chip, .job-row-main > span) { font-size: var(--t-13); }
+html[data-look] body :is(.rfp-h-small, .job-row-main > b) { font-size: var(--t-15); }
+html[data-look] body :is(.rfp-h > h3, .mp-ch > h2, .row-between > h2, .cal-day > b, .job-fit > b, .main h3) { font-size: var(--t-17); }
+html[data-look] body :is(.logo-text, .avatar, .op-stats b, .adm2-nums b, .op-tile > b, .ac-tile > b, .ss-step > b, .season-cd > b, .main h2) { font-size: var(--t-21); }
+html[data-look] body :is(.hero2-bubble > h2, h2.ivc-h2, .adm2-tile > strong, .grow > h2) { font-size: var(--t-28); }
+html[data-look] body h1.adm-hello { font-size: var(--t-28) !important; } /* beats the base rule's !important */
+html[data-look] body :is(.sidebar .nav-group) { font-size: var(--t-12); }
+html[data-look] body :is(.photo-lg > .avatar) { font-size: var(--t-21); }
+html[data-look] body .hero2-bubble > p { font-size: var(--t-15); }
+html[data-look] body .adm2-big > b { font-size: var(--t-40); }
+@media (max-width: 690px) {
+  html[data-look] body :is(.hero2-bubble > h2, h2.ivc-h2, .grow > h2) { font-size: var(--t-21); }
+  html[data-look] body .main :is(h1, .page-head h1[data-testid]) { font-size: var(--t-28); }
+  html[data-look] body .mobile-nav a { font-size: var(--t-12); }
+}
+/* Corners: controls 8, tiles and rows 12, cards and panels 16; pills stay round. */
+html[data-look] body :is(.btn, .icon-btn, .nav-item, .input, .select, .textarea, .profile-btn, .seg, .seg > button, .op-link, .rfp-more, .rfp-link, .ms-text, .ms-box, .mp-bar, .cal-cell, .rfp-row) { border-radius: var(--r-8); }
+html[data-look] body :is(.mp-who-field > select, .item-main > button, .adm-nav-group > a, .mp-tile, .tpick-row > .mono) { border-radius: var(--r-8); }
+html[data-look] body :is(.op-tile, .ac-tile, .job-row, .cal-day, .op-say, .item, .adm2-needs > a, .adm2-note) { border-radius: var(--r-12); }
+html[data-look] body :is(.hero2.has-track, .adm2-one, .ivc-card) { border-radius: var(--r-16); }
+html[data-look] body :is(.card, .op-card, .ac-src, .ac-nudge, .home-lists > section, .hero2, .season-band, .adm2-card, .adm2-tile, .mp-card, .soon-card, .modal) { border-radius: var(--r-16); }
+/* Two shadows: a hairline under cards, a soft lift under menus and dialogs. */
+html[data-look] body :is(.card, .op-card, .hero2, .adm2-card) { box-shadow: var(--sh-1); }
+html[data-look] body :is(.modal, .profile-menu, .r1-more-list) { box-shadow: var(--sh-2); }
+/* Spacing on the 4px grid: cards 20 (16 on phones), fields 8 by 12. */
+html[data-look] body :is(.op-card, .adm2-card) { padding: 16px 20px; }
+html[data-look] body :is(.input, .select) { padding-top: 8px; padding-bottom: 8px; }
+@media (max-width: 690px) { html[data-look] body :is(.card-pad, .op-card, .adm2-card) { padding: 16px; } }
 
 /* ---------- Motion (owner view, Dec 3: smooth on every device; lib/motion.ts sets html[data-motion]) ----------
    Rules: animate only transform and opacity (the GPU moves them without redrawing the page); no endless loops on
