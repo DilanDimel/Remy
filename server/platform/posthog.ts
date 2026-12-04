@@ -1,11 +1,12 @@
 import type { Workspace } from "@shared/types";
 // PostHog analytics for the website (client/src/lib/analytics.ts). The project key is public by design (it can only
 // send events), so it has a default; set POSTHOG_KEY="" in Render to switch analytics off without a deploy of code.
+// Default host is the PostHog managed proxy on our own domain (Cloudflare CNAME), so ad blockers don't drop events.
 const DEFAULT_KEY = "phc_wkAVtzPkfCLrJbTHYLRQ6ZjvzEGF2ZkduR5kye2VEg4S";
 
 export function posthogConfig(env: Record<string, string | undefined> = process.env): { key: string; host: string } | null {
   const key = env.POSTHOG_KEY ?? DEFAULT_KEY;
-  return key ? { key, host: env.POSTHOG_HOST || "https://us.i.posthog.com" } : null;
+  return key ? { key, host: env.POSTHOG_HOST || "https://r.remyai.org" } : null;
 }
 
 /** Who an AI call is for (set per request in routes.ts route()); null = don't report (guests, Do Not Track). */
