@@ -1,7 +1,7 @@
 // School-district postings from Frontline AppliTrack's listing script. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applitrackPostings, CAREERONESTOP, fetchBoard, perEmployer, taleoDescription, usFacet, workdayCompany } from "./sources";
+import { applitrackPostings, CAREERONESTOP, fetchBoard, junkTitle, perEmployer, studentTitle, taleoDescription, usFacet, workdayCompany } from "./sources";
 
 const posting = (id: number, title: string, closing: string) =>
   `<ul class=\\'postingsList\\' id=\\'p${id}_\\'><table class=\\'title\\'><tr><td id=\\'wrapword\\' style=\\'width: 950px;\\'>${title}</td><td> JobID: ${id} </td></tr></table>` +
@@ -363,4 +363,12 @@ test("a Workday posting's own Company line names the real employer (the Fed site
   assert.equal(workdayCompany("Company \nFederal Reserve Bank of Atlanta \nAs an employee of the Atlanta Fed..."), "Federal Reserve Bank of Atlanta");
   assert.equal(workdayCompany("Summer Analyst\nCompany: we are great"), undefined);
   assert.equal(workdayCompany(""), undefined);
+});
+
+test("Dec 4 batch: ad-style spam and German listings are skipped; part-time titles are student titles", () => {
+  for (const t of ["_ URGENT HIRING | ENTRY-LEVEL REMOTE ROLE | IMMEDIATE START", "Creative Strategist (m/w/d) im Bereich Online Marketing", "RoX Student Talent Pool: Werkstudent/in oder Praktikant/in", "_ GET HIRED FAST | REMOTE JOB ENTRY-LEVEL"])
+    assert.equal(junkTitle(t), true, t);
+  for (const t of ["Finance Intern", "Data/ML Intern", "Student Worker - Library", "Part-Time Sales Associate"]) assert.equal(junkTitle(t), false, t);
+  assert.equal(studentTitle("Part-Time Sales Associate"), true);
+  assert.equal(studentTitle("Student Worker - Library"), true);
 });

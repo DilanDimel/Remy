@@ -851,3 +851,9 @@ test("Dec 4 batch: text cut mid-emoji still saves as json", () => {
   const s = JSON.stringify({ t: "Join us 🎉".slice(0, 9) + "\u0000" }, jsonSafe);
   assert.equal(JSON.parse(s).t, "Join us ");
 });
+test("Dec 4 batch: postdoc, clinical and licensure-track roles, veterans-only and tribal-only roles aren't for an undergrad", () => {
+  const s = dec4();
+  for (const title of ["Postdoctoral Fellowship in Psychology", "Clinical Fellow Speech Language Pathologist", "Registered Clinical Social Work Intern (RCSWI) - Remote", "CAE Technical Fellow, Software Architect", "Software Development Engineer Apprentice - Military Vet", "STEP-Finance Apprentice (Must be a Nisqually Tribal Member)"])
+    assert.notEqual(dealbreaker(s, job({ title })), "", title);
+  assert.equal(dealbreaker(s, job({ title: "Veterinary Assistant Intern" })), "");
+});
