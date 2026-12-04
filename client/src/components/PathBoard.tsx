@@ -115,7 +115,7 @@ function SeasonTrack({ d }: { d: D }) {
           const label = !r ? rankOf(0, n).name : isOutfit ? OUTFITS[r.key].name : r.label;
           const body = <>
             <span className="ps-lv">{n}</span>
-            <span className="ps-art">{isOutfit ? <Remy shape="full" size={42} outfit={r!.key} /> : r ? <OfficeThing k={r.key} /> : <Award size={28} />}</span>
+            <span className="ps-art">{isOutfit ? <Remy size={42} outfit={r!.key} /> : r ? <OfficeThing k={r.key} /> : <Award size={28} />}</span>
             <b>{label}</b>
             {isOutfit && got && <small>{wearing === r!.key ? "Wearing" : "Tap to wear"}</small>}
           </>;
@@ -815,7 +815,7 @@ function LevelUp({ d }: { d: D }) {
   return (
     <Modal title={`Level ${shown}: ${rankOf(0, shown).name}`} onClose={close}>
       <div className="pt-lvlup" data-testid="path-level-up">
-        <Remy shape="full" size={150} mood="happy" outfit={fresh || undefined} />
+        <Remy size={120} mood="happy" outfit={fresh || undefined} />
         <p>{fresh ? <>You unlocked <b>{OUTFITS[fresh].name}</b>. Want Remy to put it on?</> : <>Nice climbing. {after ? `Level ${after[1]} unlocks ${OUTFITS[after[0]].name}.` : ""}</>}</p>
         <div className="row">
           {fresh && <button className="btn btn-primary" onClick={() => { save("game", { ...d.g, bestRank: shown, outfit: fresh }).catch(() => {}); close(); }} data-testid="button-wear-outfit">Put it on</button>}
