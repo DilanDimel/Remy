@@ -36,18 +36,18 @@ test("keep: US student-level postings only, with the company and system on each"
   assert.equal(out[0].detail, undefined); // stored as plain data
 });
 
-test("keep: title-only postings get their text read, at most 12 per board", async () => {
+test("keep: title-only postings get their text read, at most 50 per board", async () => {
   let reads = 0;
-  const many = Array.from({ length: 20 }, (_, k) => raw(`Intern ${k}`, "Plano, TX", { text: "", detail: async () => { reads++; return { text: `Posting ${k}` }; } }));
+  const many = Array.from({ length: 60 }, (_, k) => raw(`Intern ${k}`, "Plano, TX", { text: "", detail: async () => { reads++; return { text: `Posting ${k}` }; } }));
   const out = await keep(b, many);
-  assert.equal(reads, 12);
-  assert.equal(out.length, 12);
+  assert.equal(reads, 50);
+  assert.equal(out.length, 50);
   assert.equal(out[0].text, "Posting 0");
 });
 
-test("keep: at most 12 openings per board, so one giant employer can't fill the catalog", async () => {
-  const out = await keep(b, Array.from({ length: 30 }, (_, k) => raw(`Intern ${k}`, "Austin, TX")));
-  assert.equal(out.length, 12);
+test("keep: at most 50 openings per board, so one giant employer can't fill the catalog", async () => {
+  const out = await keep(b, Array.from({ length: 80 }, (_, k) => raw(`Intern ${k}`, "Austin, TX")));
+  assert.equal(out.length, 50);
 });
 
 test("readPart: reads only its boards, counts failures, keeps going", async () => {
