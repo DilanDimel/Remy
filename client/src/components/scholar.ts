@@ -43,14 +43,15 @@ function bust(o: Outfit) {
 const CAP = `<g class="s-cap"><path class="s-black s-ol" d="M76 58 Q100 70 124 58 L122 70 Q100 80 78 70 Z"/><path class="s-black s-ol" d="M56 54 L100 38 L144 54 L100 70 Z"/><path class="s-tassel" d="M100 54 L138 58 L140 78"/><circle class="s-trim" cx="100" cy="54" r="3"/></g>`;
 
 /** The inside of the fox's <svg viewBox="0 -8 200 222">. */
-/** pins: colours of up to 3 career pins he wears on his chest (owners, shared/pins.ts topPins). */
-export function scholarMarkup(outfit = "suit", pins: string[] = []) {
+/** pins: colours of up to 3 career pins he wears on his chest (owners, shared/pins.ts topPins).
+ *  head: only his head (no chest-up bust), for every Remy that isn't a full-body scene (NO CUT-OFF REMY, Dilan Dec 4). */
+export function scholarMarkup(outfit = "suit", pins: string[] = [], head = false) {
   const o = OUTFITS[outfit] || OUTFITS.suit;
   const lapel = pins.slice(0, 3).map((c, i) => `<circle class="s-ol s-thin" cx="${[60, 50, 64][i]}" cy="${[184, 196, 200][i]}" r="5" style="fill:${c}"/>`).join("");
   return `<g class="s-all" style="${o.vars}">
   <g class="s-spark"><path d="M26 58 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/><path d="M172 46 l2.4 5.6 5.6 2.4 -5.6 2.4 -2.4 5.6 -2.4 -5.6 -5.6 -2.4 5.6 -2.4z"/><path d="M178 134 l2 4.5 4.5 2 -4.5 2 -2 4.5 -2 -4.5 -4.5 -2 4.5 -2z"/></g>
-  <g class="s-hop"><g class="s-breathe">${bust(o)}${lapel}</g>
-  <g class="s-book"><path class="s-tie s-ol" d="M66 176 L134 176 L132 212 L68 212 Z"/><path class="s-white s-ol s-thin" d="M70 178 L100 182 L100 210 L71 207 Z"/><path class="s-white s-ol s-thin" d="M130 178 L100 182 L100 210 L129 207 Z"/><path class="s-page s-white s-ol s-thin" d="M130 178 L100 182 L100 210 L129 207 Z"/><path class="s-line-s" d="M76 188 l17 2 M76 194 l17 2 M107 190 l17 -2 M107 196 l17 -2"/></g>
+  <g class="s-hop">${head ? "" : `<g class="s-breathe">${bust(o)}${lapel}</g>
+  <g class="s-book"><path class="s-tie s-ol" d="M66 176 L134 176 L132 212 L68 212 Z"/><path class="s-white s-ol s-thin" d="M70 178 L100 182 L100 210 L71 207 Z"/><path class="s-white s-ol s-thin" d="M130 178 L100 182 L100 210 L129 207 Z"/><path class="s-page s-white s-ol s-thin" d="M130 178 L100 182 L100 210 L129 207 Z"/><path class="s-line-s" d="M76 188 l17 2 M76 194 l17 2 M107 190 l17 -2 M107 196 l17 -2"/></g>`}
   <g class="s-head"><g class="s-bob">
     <g class="s-ear-l">${EAR}</g><g class="s-ear-r">${M(EAR)}</g>
     <path class="s-fur s-ol" d="${HEAD}"/><path class="s-cream" d="${MASK}"/><path class="s-none s-ol" d="${HEAD}"/>
@@ -62,7 +63,7 @@ export function scholarMarkup(outfit = "suit", pins: string[] = []) {
     ${o.gown ? CAP : ""}
   </g></g>
   <g class="s-bulb"><g transform="translate(166 30) scale(1.6) translate(-166 -28)"><circle class="s-bulb-glow" cx="166" cy="30" r="15"/><path class="s-white s-ol s-thin" d="M166 18 a10 10 0 0 1 6 18 l0 5 -12 0 0 -5 a10 10 0 0 1 6 -18z"/><path class="s-line-s" d="M161 45 l10 0 M162 49 l8 0"/></g></g>
-  ${arm("l")}${arm("r", MUG + CLOTH)}
+  ${head ? "" : arm("l") + arm("r", MUG + CLOTH)}
   </g></g>`;
 }
 
@@ -101,19 +102,21 @@ const seen = typeof IntersectionObserver === "function"
   ? new IntersectionObserver((es) => es.forEach((x) => x.target.classList.toggle("fox-off", !x.isIntersecting)))
   : null;
 
-type Opts = { outfit?: string; auto?: boolean; outfits?: string[]; pins?: string[]; onOutfit?: (o: string) => void };
+type Opts = { outfit?: string; auto?: boolean; outfits?: string[]; pins?: string[]; head?: boolean; onOutfit?: (o: string) => void };
+// What a head-only Remy can do: nothing that needs his paws, book or clothes.
+const HEAD_ACTS = new Set(["look", "grin", "yawn", "idea"]);
 /** Brings a Scholar <svg> to life: eyes follow the pointer, and while idle he does something every 8 to 16 s. */
 export function startScholar(el: SVGSVGElement, opts: Opts = {}) {
   let outfit = opts.outfit || "suit", busy = false, last = "", timer = 0;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!live.size) addEventListener("pointermove", lookAt, { passive: true });
   live.add(el);
-  const setOutfit = (o: string) => { outfit = o; el.innerHTML = scholarMarkup(o, opts.pins); opts.onOutfit?.(o); };
+  const setOutfit = (o: string) => { outfit = o; el.innerHTML = scholarMarkup(o, opts.pins, opts.head); opts.onOutfit?.(o); };
   // Something else to change into? With only one outfit owned, "change" just blinked him out and back in the same clothes.
   const others = () => (opts.outfits || Object.keys(OUTFITS)).filter((o) => o && o !== outfit);
   const play = (act: string, force = false) => {
     const a = ACTS[act];
-    if (!a || still || (busy && !force) || (act === "change" && !others().length)) return;
+    if (!a || still || (opts.head && !HEAD_ACTS.has(act)) || (busy && !force) || (act === "change" && !others().length)) return;
     const again = el.classList.contains("act-" + act);
     Object.keys(ACTS).forEach((k) => el.classList.remove("act-" + k));
     busy = true; last = act;
@@ -127,7 +130,7 @@ export function startScholar(el: SVGSVGElement, opts: Opts = {}) {
     setTimeout(() => { el.classList.remove("act-" + act); busy = false; }, a.ms);
   };
   const pick = () => {
-    const opts2 = Object.entries(ACTS).filter(([k]) => k !== last && (k !== "change" || others().length));
+    const opts2 = Object.entries(ACTS).filter(([k]) => k !== last && (!opts.head || HEAD_ACTS.has(k)) && (k !== "change" || others().length));
     let n = Math.random() * opts2.reduce((s, [, a]) => s + a.weight, 0);
     for (const [k, a] of opts2) if ((n -= a.weight) < 0) return k;
     return "grin";

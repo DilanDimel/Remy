@@ -30,7 +30,7 @@ function Fox({ x, y, sit, outfit, suit, mood, foxRef }: FoxProps) {
           <path className="ps-hem" d="M31 212C32 228 36 242 40 256L95 262L100 254L105 262L160 256C164 242 168 228 169 212Z" />
           <path className="ps-hem-line" d="M100 222V253" />
         </g>
-        <Remy size={200} mood={mood} outfit={outfit} />
+        <Remy shape="bust" size={200} mood={mood} outfit={outfit} />
         {!sit && <g className="ps-arms">
           <g className="ps-arm l"><path className="ps-sleeve-ol" d="M48 184Q35 212 36 244" /><path className="ps-sleeve" d="M48 184Q35 212 36 244" /><path className="ps-cuff" d="M28 245L44 246" /><ellipse className="ps-paw" cx="36" cy="255" rx="11" ry="10" /></g>
           <g className="ps-arm r"><path className="ps-sleeve-ol" d="M152 184Q165 212 164 244" /><path className="ps-sleeve" d="M152 184Q165 212 164 244" /><path className="ps-cuff" d="M156 246L172 245" /><ellipse className="ps-paw" cx="164" cy="255" rx="11" ry="10" /></g>

@@ -11,9 +11,9 @@ import "../pages/achievements.css";
 const ORDER = ["suit", "tweed", "navy", "cardigan", "camel", "oxblood", "gown"];
 const SHORT: Record<string, string> = { suit: "Suit", tweed: "Tweed", navy: "Navy", cardigan: "Cardigan", camel: "Camel", oxblood: "Oxblood", gown: "Gown" };
 
-/** Remy's face in a circle, wearing an outfit: the same round crop as the chat button. */
+/** Remy head to shoes in a circle, wearing an outfit (no cut-off Remy: 80% tall so the circle never crops him). */
 export function OutfitFace({ outfit, size = 40, mood = "idle" }: { outfit?: string; size?: number; mood?: RemyMood }) {
-  return <span className="of-face" style={{ width: size, height: size }}><Remy size={size} outfit={outfit} mood={mood} /></span>;
+  return <span className="of-face" style={{ width: size, height: size }}><Remy shape="full" size={Math.round(size * 0.8)} outfit={outfit} mood={mood} /></span>;
 }
 
 export function OutfitPicker({ mood, className = "" }: { mood: RemyMood; className?: string }) {
@@ -32,7 +32,7 @@ export function OutfitPicker({ mood, className = "" }: { mood: RemyMood; classNa
   return (
     <span className="of-wrap">
       <button className={"of-btn asst-face " + className} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Change Remy's outfit" title="Change Remy's outfit" data-testid="button-remy-outfit">
-        <Remy size={40} mood={mood} /><span className="of-hint" aria-hidden="true"><Shirt size={10} /></span>
+        <Remy shape="bust" size={40} mood={mood} /><span className="of-hint" aria-hidden="true"><Shirt size={10} /></span>
       </button>
       {open && <div className="of-pop" ref={pop} role="dialog" aria-label="Remy's outfit" data-testid="outfit-picker">
         <h3>Remy's outfit</h3>

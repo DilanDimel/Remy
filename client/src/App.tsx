@@ -396,7 +396,7 @@ function Shell() {
                 to open him on every page and screen size (Dilan, Nov 22: the top-centre spot "looks weird"). */}
             {!asstOpen && ownerView && !inOffice && (
               <button className="remy-dock" onClick={() => setAsst(true)} data-testid="button-open-assistant" aria-label="Open Remy" title="Ask Remy">
-                <span className="remy-dock-face"><Remy size={36} mood="idle" /></span>
+                <span className="remy-dock-face"><Remy shape="bust" size={36} mood="idle" /></span>
                 <span className="remy-dock-name">Ask Remy</span>
               </button>
             )}
@@ -422,7 +422,7 @@ function Shell() {
       </nav>
       {!asstOpen && !inOffice && (
         <button className="asst-fab fade-up" onClick={() => setAsst(true)} data-testid="button-fab-assistant" aria-label="Open Remy">
-          <Remy size={30} mood="wave" /> <span>Ask Remy</span>
+          <Remy shape="bust" size={30} mood="wave" /> <span>Ask Remy</span>
         </button>
       )}
       {more && (
