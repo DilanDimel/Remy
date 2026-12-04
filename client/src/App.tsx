@@ -177,10 +177,10 @@ function BetaAgreement() {
         <div className="terms-foot">
           <label className="terms-check">
             <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} data-testid="checkbox-beta-agree" />
-            <span>I'm 16 or older (with a parent or guardian's OK if I'm under 18), I understand Remy is in beta, and I agree to these terms.</span>
+            <span>I'm 16 or older (with a parent or guardian's OK if I'm under 18), I understand Remy is in beta, and I agree to these terms and the full Terms of use and Privacy policy, including individual arbitration.</span>
           </label>
           <button className="btn btn-primary btn-lg terms-go" disabled={!ok || busy} onClick={agree} data-testid="button-beta-agree">{busy ? <Spinner /> : null} Agree and continue</button>
-          <p className="xs muted">Read the full <a className="auth-link" href="/policies" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>privacy policy and terms</a>.</p>
+          <p className="xs muted">Read the full <a className="auth-link" href="/policies" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>Terms of use and Privacy policy</a>.</p>
         </div>
       </div>
     </div>
