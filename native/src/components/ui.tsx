@@ -118,11 +118,14 @@ export function RichText({ text, style, boldStyle }: { text: string; style?: Sty
 /** Scholar Remy, the same fox as the website. Head only by default, like the website's <Remy> (Dilan, Dec 4: "head
  *  only, never full body, never cut off"). `body` draws him chest-up in the outfit the student picked (saved in
  *  `game.outfit`): only inside a round frame (RemyRing: the Ask Remy button and his chat face) or the old office. */
-export function Remy({ size = 64, icon, outfit, alive, body }: { size?: number; icon?: boolean; outfit?: Outfit; alive?: boolean; body?: boolean }) {
+// The website's "happy" Remy (Dec 4, #710): the same drawing with a wider smile.
+const smile = (xml: string) => xml.replace("M91 140 Q100 147 109 140", "M87 138 Q100 153 113 138");
+export function Remy({ size = 64, icon, outfit, alive, body, happy }: { size?: number; icon?: boolean; outfit?: Outfit; alive?: boolean; body?: boolean; happy?: boolean }) {
   const { ws } = useSession();
-  if (!body || icon) return alive ? <LiveRemy xml={SCHOLAR_ICON} size={size} square /> : <SvgXml xml={SCHOLAR_ICON} width={size} height={size} accessibilityLabel="Remy" />;
+  if (!body || icon) { const head = happy ? smile(SCHOLAR_ICON) : SCHOLAR_ICON; return alive ? <LiveRemy xml={head} size={size} square /> : <SvgXml xml={head} width={size} height={size} accessibilityLabel="Remy" />; }
   const saved = ws?.game?.outfit as Outfit | undefined;
-  const xml = OUTFITS[outfit || (saved && saved in OUTFITS ? saved : "suit")];
+  const dressed = OUTFITS[outfit || (saved && saved in OUTFITS ? saved : "suit")];
+  const xml = happy ? smile(dressed) : dressed;
   if (alive) return <LiveRemy xml={xml} size={size} />;
   return <SvgXml xml={xml} width={size} height={size * 222 / 200} accessibilityLabel="Remy the fox, your career coach" />;
 }
@@ -140,11 +143,11 @@ export function RemyFace({ size = 88, alive }: { size?: number; alive?: boolean 
 /** Remy in a round frame, the same at every size and as the website's circles (index.css): head and shoulders at 84%
  *  of the circle, 6% down, cut by the circle. Before (tester, Nov 25), each circle sized the head-only icon by hand and
  *  his ears stuck out of some. */
-export function RemyRing({ size, bg }: { size: number; bg?: string }) {
+export function RemyRing({ size, bg, happy }: { size: number; bg?: string; happy?: boolean }) {
   const { c } = useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", alignItems: "center", backgroundColor: bg ?? c.foxSoft }}>
-      <View style={{ marginTop: size * 0.06 }}><Remy size={size * 0.84} body /></View>
+      <View style={{ marginTop: size * 0.06 }}><Remy size={size * 0.84} body happy={happy} /></View>
     </View>
   );
 }
