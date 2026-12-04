@@ -13,7 +13,7 @@ import { r2Store } from "../platform/r2";
 import { abroad, inUS } from "./fit";
 import { collegeRole, eachQuery, fetchBoard, SCHOOL_QUERIES, studentTitle, withDetail, type Raw } from "./sources";
 
-type Ats = "greenhouse" | "lever" | "ashby" | "workable" | "recruitee" | "smartrecruiters" | "workday" | "oracle" | "bamboohr" | "breezy" | "jazzhr" | "paylocity" | "rippling" | "applitrack" | "ukg" | "adp" | "icims" | "successfactors" | "phenom" | "taleo" | "amazon" | "apple" | "schoolspring" | "jobaps" | "edjoin" | "nystate" | "applicantpro" | "pageup" | "jobvite" | "eightfold";
+type Ats = "greenhouse" | "lever" | "ashby" | "workable" | "recruitee" | "smartrecruiters" | "workday" | "oracle" | "bamboohr" | "breezy" | "jazzhr" | "paylocity" | "rippling" | "applitrack" | "ukg" | "adp" | "icims" | "successfactors" | "phenom" | "taleo" | "amazon" | "apple" | "schoolspring" | "jobaps" | "edjoin" | "nystate" | "applicantpro" | "pageup" | "jobvite" | "eightfold" | "jibe";
 export type CatalogBoard = { ats: Ats; slug: string; company: string };
 export const PARTS = 24;
 /** Text kept per posting: enough for its requirements and summary (an opening keeps up to 12,000 when saved). */
@@ -417,6 +417,22 @@ export async function readBoard(b: CatalogBoard, read = fetchBoard): Promise<Raw
     });
     return raws.filter((r) => collegeRole(r.title) && !/internal (candidates|employees)|promotional only/i.test(r.title));
   }
+  if (b.ats === "jibe") {
+    // Jibe (Google-hosted career sites in front of iCIMS and others: jobs.ajg.com, careers.paychex.com): the site's own
+    // /api/jobs search, US only, with each posting's full text. robots.txt allows all (crawl-delay 5, hence SLOW and the pause).
+    const jobs: any[] = [];
+    for (let page = 1; page <= 3; page++) {
+      const j = await getJson(`https://${b.slug}/api/jobs?keywords=intern&country=United%20States&limit=100&page=${page}`);
+      jobs.push(...(j.jobs || []).map((x: any) => x.data || {}));
+      if (jobs.length >= (j.totalCount || 0) || !(j.jobs || []).length) break;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+    return jobs.map((x): Raw => ({
+      title: String(x.title || "").trim(), location: [x.full_location, "United States"].filter(Boolean).join(", "),
+      url: String(x.meta_data?.canonical_url || `https://${b.slug}/jobs/${x.slug}`), posted: x.posted_date,
+      text: htmlToText([x.description, x.responsibilities, x.qualifications].filter(Boolean).join("<br><br>")),
+    }));
+  }
   if (b.ats === "amazon") {
     // amazon.jobs' own search (robots.txt allows it); the board's slug is the search words ("intern", "new grad").
     const jobs: any[] = [];
@@ -484,7 +500,7 @@ export type Meta = { parts: Record<string, PartStats> };
 
 /** Reads every board in one part. Workable and Paylocity turn fast bursts away (HTTP 429), so each of them (and the other SLOW systems) gets its own
  *  lane, one board at a time. */
-const SLOW: Ats[] = ["workable", "paylocity", "icims", "successfactors", "schoolspring", "edjoin", "nystate", "pageup"];
+const SLOW: Ats[] = ["workable", "paylocity", "icims", "successfactors", "schoolspring", "edjoin", "nystate", "pageup", "jibe"];
 export async function readPart(p: number, boards = CATALOG, read = readBoard, pause: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const mine = boards.filter((b) => partOf(b) === p);
   const kept: Raw[] = [];

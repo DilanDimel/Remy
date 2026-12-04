@@ -218,6 +218,26 @@ test("Amazon and Apple career sites: title, place, link and text, each Apple rol
   } finally { globalThis.fetch = real; }
 });
 
+test("Jibe career sites: US intern search, place, link and full text", async () => {
+  const real = globalThis.fetch; const asked: string[] = [];
+  globalThis.fetch = (async (u: any) => {
+    asked.push(String(u));
+    return new Response(JSON.stringify({ totalCount: 2, jobs: [
+      { data: { slug: "61178", title: "Marketing Intern", full_location: "Rolling Meadows, Illinois", description: "<p>Plan &amp; run campaigns.</p>", qualifications: "Pursuing a degree", posted_date: "2026-10-20T08:41:00+0000" } },
+      { data: { slug: "39990", title: "2027 Summer Intern", full_location: "Raleigh, North Carolina", description: "Learn.", meta_data: { canonical_url: "https://jobs.example.com/jobs/39990?lang=en-us" } } },
+    ] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const r = await readBoard({ ats: "jibe", slug: "jobs.ajg.com", company: "Gallagher" });
+    assert.match(asked[0], /^https:\/\/jobs\.ajg\.com\/api\/jobs\?keywords=intern&country=United%20States/);
+    assert.equal(asked.length, 1);
+    assert.deepEqual([r[0].title, r[0].location, r[0].url], ["Marketing Intern", "Rolling Meadows, Illinois, United States", "https://jobs.ajg.com/jobs/61178"]);
+    assert.match(r[0].text, /Plan & run campaigns[\s\S]*Pursuing a degree/);
+    assert.equal(r[1].url, "https://jobs.example.com/jobs/39990?lang=en-us");
+    assert.ok(inUS(r[0].location));
+  } finally { globalThis.fetch = real; }
+});
+
 test("JobAps RSS: title without its number, place plus state, deadline, internal-only postings dropped", () => {
   const item = (title: string, loc: string) => `<item><title>${title}\n</title><link>https://www.jobapscloud.com/MD/sup/BulPreview.asp?R1=26&amp;R2=1&amp;R3=1</link><pubDate>Wed, 25 Nov 2026 23:59:00 EST</pubDate>
 <description>&lt;p&gt;&lt;strong&gt;Filing Deadline:&lt;/strong&gt; 12/9/2026 11:59:00 PM&lt;/p&gt;&lt;p&gt;&lt;strong&gt;Work Location:&lt;/strong&gt; &lt;ul&gt;&lt;li&gt;${loc}&lt;/li&gt;&lt;/ul&gt;&lt;/p&gt;</description></item>`;
