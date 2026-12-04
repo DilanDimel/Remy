@@ -1,5 +1,5 @@
 // Remy's outfits from his chat (Dec 4 2026, Dilan: "keep switching his clothes in chatbot window"). Tap his face at the
-// top of the chat to pick an outfit; locked ones say which achievement unlocks them. Round faces only (no cut-off Remy).
+// top of the chat to pick an outfit; locked ones say which achievement unlocks them. The only face is his own at the top of the chat; outfits show as cloth swatches (one Remy face per screen).
 import { useEffect, useRef, useState } from "react";
 import { Shirt } from "lucide-react";
 import { outfitsOf } from "@shared/achievements";
@@ -11,9 +11,10 @@ import "../pages/achievements.css";
 const ORDER = ["suit", "tweed", "navy", "cardigan", "camel", "oxblood", "gown"];
 const SHORT: Record<string, string> = { suit: "Suit", tweed: "Tweed", navy: "Navy", cardigan: "Cardigan", camel: "Camel", oxblood: "Oxblood", gown: "Gown" };
 
-/** Remy's head in a circle, wearing an outfit (head only: no full body, no cut-off body). */
-export function OutfitFace({ outfit, size = 40, mood = "idle" }: { outfit?: string; size?: number; mood?: RemyMood }) {
-  return <span className="of-face" style={{ width: size, height: size }}><Remy size={Math.round(size * 0.86)} outfit={outfit} mood={mood} /></span>;
+/** An outfit as a cloth swatch (jacket with shirt + tie), not another Remy: one Remy face per screen (Dilan, Dec 4). */
+export function OutfitSwatch({ outfit, size = 40 }: { outfit: string; size?: number }) {
+  const vars = Object.fromEntries(OUTFITS[outfit].vars.split(";").map((p) => p.split(":")));
+  return <span className="of-swatch" style={{ ...vars, width: size, height: size }} aria-hidden="true"><i /></span>;
 }
 
 export function OutfitPicker({ mood, className = "", big = false }: { mood: RemyMood; className?: string; /** Simpler Remy's hello: his face big in a ring */ big?: boolean }) {
@@ -39,7 +40,7 @@ export function OutfitPicker({ mood, className = "", big = false }: { mood: Remy
         <div className="of-grid">
           {ORDER.filter((o) => owned.includes(o)).map((o) => (
             <button key={o} className={"of-opt" + (wearing === o ? " on" : "")} aria-pressed={wearing === o} onClick={() => wear(o)} title={OUTFITS[o].name} data-testid={`button-wear-${o}`}>
-              <OutfitFace outfit={o} size={44} />{SHORT[o]}
+              <OutfitSwatch outfit={o} size={36} />{SHORT[o]}
             </button>))}
         </div>
         {ORDER.length > owned.length && <p>A few big achievements bring Remy a thank-you outfit.</p>}

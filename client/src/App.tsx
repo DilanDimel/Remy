@@ -355,7 +355,7 @@ function Shell() {
       <aside className="sidebar" aria-label="Main navigation">
         {sizing && <PanelResize side="nav" width={panels.widths.nav} onSize={(v) => panels.set("nav", v)} folded={collapsed} onFold={(f) => save("settings", { navCollapsed: f })} />}
         <div className="brand">
-          <span className="logo"><Remy size={26} /><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
+          <span className="logo"><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
           <button className="icon-btn" onClick={() => mid ? setMidOpen(!midOpen) : save("settings", { navCollapsed: !collapsed })} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} data-testid="button-toggle-nav">
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
@@ -701,10 +701,10 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
             <AskChips asks={starters.slice(0, 2)} more={starters.slice(2)} send={send} />
           </div>
         )}
-        {chat.slice(-30).map((m, i, all) => (
+        {chat.slice(-30).map((m) => (
           <div key={m.id} className="stack-sm" style={{ alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
             {m.role === "user" || !simple ? <div className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>{m.role === "user" ? m.text : <Rich text={m.text} />}</div>
-              : <div className="ai-line"><span className={"ai-line-face" + (all[i + 1]?.role === "assistant" ? " ghost" : "")} aria-hidden="true"><Remy size={26} mood="idle" /></span><div className="bubble bubble-ai"><Rich text={m.text} /></div></div>}
+              : <div className="ai-line">{/* no face by each message: his face at the top is the one per screen (Dilan, Dec 4) */}<div className="bubble bubble-ai"><Rich text={m.text} /></div></div>}
             {m.resumeProposal && ws!.resume && (() => {
               // A resume change drafted from this message (stage 3): before → after, saved only on "Use this".
               const p = m.resumeProposal;

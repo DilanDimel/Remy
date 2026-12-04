@@ -8,7 +8,7 @@ import { useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { useCanGo } from "../components/ComingSoon";
 import { OUTFITS } from "../components/scholar";
-import { OutfitFace } from "../components/OutfitPicker";
+import { OutfitSwatch } from "../components/OutfitPicker";
 import "./achievements.css";
 
 const ICON: Record<string, LucideIcon> = { resume: FileText, numbers: Hash, linkedin: Linkedin, tailor: Scissors, applied: Briefcase, practice: Mic,
@@ -48,7 +48,7 @@ export default function Rewards({ bare }: { query?: URLSearchParams; bare?: bool
             <li key={a.id} className={"achv-item" + (a.earned ? " got" : "")} data-testid={`achievement-${a.id}`}>
               <Badge a={a} />
               <div><b>{a.name}</b><small>{a.earned ? <><Check size={12} strokeWidth={3} /> Earned</> : locked ? <><Lock size={11} /> Coming soon</> : a.how}</small></div>
-              {a.outfit && <span className={"achv-gift" + (owned.includes(a.outfit) ? " got" : "")} title={`Unlocks Remy's ${OUTFITS[a.outfit].name.toLowerCase()}`}><OutfitFace outfit={a.outfit} size={30} /></span>}
+              {a.outfit && <span className={"achv-gift" + (owned.includes(a.outfit) ? " got" : "")} title={`Unlocks Remy's ${OUTFITS[a.outfit].name.toLowerCase()}`}><OutfitSwatch outfit={a.outfit} size={26} /></span>}
             </li>
           );
         })}
