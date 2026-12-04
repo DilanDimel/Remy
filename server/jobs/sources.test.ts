@@ -1,7 +1,7 @@
 // School-district postings from Frontline AppliTrack's listing script. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applitrackPostings, CAREERONESTOP, fetchBoard, taleoDescription, usFacet } from "./sources";
+import { applitrackPostings, CAREERONESTOP, fetchBoard, perEmployer, taleoDescription, usFacet } from "./sources";
 
 const posting = (id: number, title: string, closing: string) =>
   `<ul class=\\'postingsList\\' id=\\'p${id}_\\'><table class=\\'title\\'><tr><td id=\\'wrapword\\' style=\\'width: 950px;\\'>${title}</td><td> JobID: ${id} </td></tr></table>` +
@@ -346,4 +346,12 @@ test("Eightfold: newer sites are read through their US search (pcsx), older ones
     const old = await fetchBoard({ company: "Netflix", ats: "eightfold", slug: "netflix.eightfold.ai" } as any, "");
     assert.equal(old[0].title, "Data Intern");
   } finally { globalThis.fetch = real; }
+});
+
+test("Catalog: students see the first 12 roles of each employer, in order", () => {
+  const raws = [...Array.from({ length: 50 }, (_, i) => ({ ats: "workday", company: "Walmart", title: `Intern ${i}` })), { ats: "workday", company: "Target", title: "Intern" }] as any[];
+  const kept = perEmployer(raws, 12);
+  assert.equal(kept.length, 13);
+  assert.equal(kept[11].title, "Intern 11");
+  assert.equal(kept[12].company, "Target");
 });

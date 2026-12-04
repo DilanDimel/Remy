@@ -91,7 +91,7 @@ import { pruneOpenings, recordFound, recordCheck, listOpenings, openingsSummary 
 import { askedLength, keepAskedLength } from "./coach/outreachAsk";
 import { noUpgrade } from "./coach/noUpgrade";
 import { needsFullPosting, readFullPosting } from "./jobs/fullPosting";
-import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP, CATALOG_BOARD, discoverJobs, EMPLOYERS, isEmptyListing, refillEmpty, kindOf, USAJOBS } from "./jobs/sources";
+import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP, CATALOG_BOARD, discoverJobs, EMPLOYERS, isEmptyListing, refillEmpty, kindOf, studentRead, USAJOBS } from "./jobs/sources";
 import { catalogStats, catalogTick } from "./jobs/catalog";
 import { emailReady, logEmail, sendEmail } from "./notify/email";
 import { codeEmail } from "./notify/layout";
@@ -510,7 +510,8 @@ async function findOpenings(ctx: Ctx, named: string[] = [], opts: { background?:
   const boards = [...named.flatMap(boardsFor), ...dreamBoards, ...picked.slice(0, 15), ...(process.env.USAJOBS_KEY ? [USAJOBS] : []), ...(process.env.COS_TOKEN ? [CAREERONESTOP] : []), ...(r2Ready() ? [CATALOG_BOARD] : [])];
   const seen = new Set<string>();
   const unique = boards.filter((b) => { const k = b.ats + ":" + b.slug; if (seen.has(k)) return false; seen.add(k); return true; });
-  const r = await discoverJobs(ctx.ws, unique);
+  // Up to 50 catalog roles per employer for owners in owner view (Dec 4, being tried); students keep 12.
+  const r = await discoverJobs(ctx.ws, unique, undefined, undefined, inOwnerView() ? undefined : studentRead);
   // Shared, tagged record of what Remy found (public postings only); never slows or fails the student's search.
   recordFound(r.jobs, Object.fromEntries(unique.map((b) => [b.company, b.fields || []]))).catch((e) => console.error("checked openings: record failed", e?.message));
   const readAt = nowIso();
