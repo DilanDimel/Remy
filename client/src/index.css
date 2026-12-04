@@ -5041,3 +5041,58 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 /* ONE REMY FACE PER SCREEN (Dilan, Dec 4: "there is too many remy face on that screen... we should only have 1"):
    owner setup already has his face in the notebook, so the step cards don't add another. */
 .ob-owner .ob-main svg.fox { display: none; }
+
+/* ---------- Phone website, made for a phone (Dec 4 redesign; research: /mnt/project-files/phone-web-dec4/research) ----------
+   Touch screens: taps answer at once (no grey flash, no double-tap zoom wait), controls don't select like text, and a
+   press shows under the finger. Phones (<=690px): the page itself scrolls (Safari's bars shrink and a tap on the status
+   bar goes to the top), bars clear the notch and home bar, one tab-bar indicator, 44px targets, fewer boxes in boxes. */
+@media (pointer: coarse) {
+  a, button, [role="button"], summary, label, .tab { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .mobile-nav, .tabs, .seg, .btn, .more-tile, .me-btn, .remy-dock { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .btn:active, .seg button:active, .tab:active, .mobile-nav a:active, .more-tile:active, .remy-dock:active, .me-btn:active, .rm-pill:active { transform: scale(.97); }
+}
+@media (max-width: 690px) {
+  .shell { height: auto !important; min-height: 100dvh; }
+  .main { overflow: visible; }
+  html { scroll-padding-top: 72px; scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  html.redesign-2 .topbar { padding-top: calc(8px + env(safe-area-inset-top)); padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+  /* Signed-out pages (homepage, sign-in, About) clear the status bar when Remy is opened from the home screen. */
+  #root > :not(.shell) { padding-top: env(safe-area-inset-top); }
+  /* Top bar: 44px targets for Ask Remy and the account button. */
+  html.redesign-2 .topbar .remy-dock { min-height: 44px; }
+  html.redesign-2 .topbar .me-btn { width: 44px; height: 44px; }
+  /* Tab bar (Material 3 / Apple): equal tabs, 52px tall, one soft pill behind the active icon in every look and theme. */
+  html.redesign-2 .mobile-nav { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)) !important; }
+  html.redesign-2 .mobile-nav a { min-height: 54px; justify-content: center; gap: 3px; padding: 4px 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; font-size: 11px; letter-spacing: 0; white-space: nowrap; }
+  html.redesign-2 .mobile-nav a svg { box-sizing: content-box; padding: 4px 18px; border-radius: 999px; transition: background-color var(--dur-2, .18s) ease; }
+  html.redesign-2 .mobile-nav a[aria-current="page"] { color: var(--ink) !important; font-weight: 800; background: none !important; box-shadow: none !important; }
+  html.redesign-2 .mobile-nav a[aria-current="page"] svg { color: var(--fox) !important; background: color-mix(in oklab, var(--fox) 16%, transparent); }
+  /* Home's big card: one inset, not a box inside a padded box inside a card (50px of padding each side before). */
+  html.redesign-2[data-look] .main .page > .hero2 { padding: 20px 18px; border-radius: 20px; }
+  html.redesign-2[data-look] .main .hero2.has-track .hero2-bubble { padding: 0; }
+  html.redesign-2[data-look] .main .hero2-track { border: 0; padding: 14px 14px 10px; }
+  /* Account: Remy's nudge stacks (its icon column was left over and squeezed the words to one per line). */
+  .ac-nudge, html[data-look] .ac-nudge { grid-template-columns: minmax(0, 1fr); }
+  .ac-nudge > .btn { justify-self: start; }
+  /* Small text buttons and pills reach a 44px touch height without looking bigger (WCAG 2.5.5, Apple, Material). */
+  :is(.rm-pill, .rfp-row, .rfp-more, .mp-when button, .mp-link, .op-link, .btn-sm) { min-height: 44px; }
+  :is(.mp-link, .op-link, .rfp-link, .mp-when button) { display: inline-flex; align-items: center; }
+  /* Sideways tab rows fade at the edge so it's clear there's more (they scroll; Material/NN/g). */
+  html[data-look] :is(.tabs, .seg.opp-types, .seg.ac-filter) { -webkit-mask-image: linear-gradient(to right, var(--black) calc(100% - 28px), transparent); mask-image: linear-gradient(to right, var(--black) calc(100% - 28px), transparent); scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
+  html[data-look] :is(.tabs > .tab, .seg.opp-types > button) { scroll-snap-align: start; }
+  /* Resume's Base / Tailor switch: one segmented control, both halves the same size (it had become a scrolling row). */
+  html.redesign-2[data-look] .page .res-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; overflow: visible; -webkit-mask-image: none; mask-image: none; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+  html.redesign-2[data-look] .page .res-tabs > .tab { border-radius: 11px; min-height: 40px; justify-content: center; padding: 0 10px; border: 0; }
+  /* My Path "When?": the label on its own line, then three choices in one row (they wrapped into a ragged column). */
+  .mp-when { display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 0; }
+  .mp-when > span { grid-column: 1 / -1; }
+  /* Account: photo first, then the name, left-aligned like a phone profile (the photo floated alone on the right). */
+  .ac-me { flex-wrap: wrap; }
+  .ac-av-photo { order: -1; margin-left: 0; flex-basis: 100%; }
+  /* Remy's chat is a full screen of its own: clear of the notch and home bar, and the page behind it doesn't scroll. */
+  .shell > .assistant { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain; }
+  html:has(.shell.asst-open) { overflow: hidden; }
+  /* Sheets: a grab handle says "swipe or tap outside to close"; long sheets stop below the status bar. */
+  .modal:has(.more-sheet, .job-sheet) { position: relative; max-height: calc(92dvh - env(safe-area-inset-top)); overscroll-behavior: contain; padding-top: 22px; }
+  .modal:has(.more-sheet, .job-sheet)::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 999px; background: var(--line); }
+}
