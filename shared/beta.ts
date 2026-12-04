@@ -34,10 +34,13 @@ export const termsFor = (open?: boolean) => ({
 // Beta Insider: offered after a few days of use; insiders get a special pin and a 3-question survey every two weeks
 // (the first a week after joining). Days are YYYY-MM-DD.
 export const INSIDER_AFTER_DAYS = 3;
+// Off since Dec 4 (Dilan): 11 joined, no check-ins came back. Off means no invite card and no check-ins on the website or
+// the app (both read these two helpers) and no auto-join; saved insider status and the pin stay. true brings it back.
+export const INSIDER_ON = false;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
-export const insiderEligible = (w: { visits?: string[]; insider?: unknown }) => !w.insider && (w.visits?.length || 0) >= INSIDER_AFTER_DAYS;
+export const insiderEligible = (w: { visits?: string[]; insider?: unknown }) => INSIDER_ON && !w.insider && (w.visits?.length || 0) >= INSIDER_AFTER_DAYS;
 export const insiderSurveyDue = (w: { insider?: { joinedAt: string; surveyAt?: string } }, today: string) =>
-  !!w.insider && (w.insider.surveyAt ? daysBetween(w.insider.surveyAt, today) >= 14 : daysBetween(w.insider.joinedAt, today) >= 7);
+  INSIDER_ON && !!w.insider && (w.insider.surveyAt ? daysBetween(w.insider.surveyAt, today) >= 14 : daysBetween(w.insider.joinedAt, today) >= 7);
 export const INSIDER_SURVEY = [
   "How useful was Remy for you in the last two weeks, from 1 (not at all) to 5 (very)?",
   "What's one thing Remy got wrong or made hard?",

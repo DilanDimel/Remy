@@ -82,6 +82,13 @@ const FEATURES: [string, string][] = [
   ["Outreach drafts", "e->>'purpose' = 'Draft outreach'"],
 ];
 
+/** "Used Remy" means a day they opened it: the workspace's visit days (Central dates, written on each day's first
+ *  /api/me). Not workspaces.updated_at: background jobs (new openings, reminders) save workspaces too, which counted
+ *  students who never came back as active (Dec 4). True when they visited between `from` and `to` days ago (today = 0). */
+const centralDay = (n: number) => `to_char((now() AT TIME ZONE 'America/Chicago') - interval '${n} days', 'YYYY-MM-DD')`;
+export const visitedSql = (from: number, to = 0) =>
+  `EXISTS (SELECT 1 FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(w.data->'visits') = 'array' THEN w.data->'visits' ELSE '[]'::jsonb END) v WHERE v > ${centralDay(from)} AND v <= ${centralDay(to)})`;
+
 export async function overview() {
   const SIGNED_IN = await studentsOnly();
   const totals = await q1(
@@ -91,9 +98,9 @@ export async function overview() {
      FROM users u`,
   );
   const active = await q1(
-    `SELECT COUNT(*) FILTER (WHERE w.updated_at > now() - interval '7 days')::int AS week,
-            COUNT(*) FILTER (WHERE w.updated_at <= now() - interval '7 days' AND w.updated_at > now() - interval '14 days')::int AS prev,
-            COUNT(*) FILTER (WHERE w.updated_at > now() - interval '1 day')::int AS today
+    `SELECT COUNT(*) FILTER (WHERE ${visitedSql(7)})::int AS week,
+            COUNT(*) FILTER (WHERE ${visitedSql(14, 7)})::int AS prev,
+            COUNT(*) FILTER (WHERE ${visitedSql(1)})::int AS today
      FROM workspaces w JOIN users u ON u.id = w.user_id WHERE ${SIGNED_IN}`,
   );
   const daily = await q(
@@ -143,7 +150,7 @@ export async function overview() {
   // of those who signed up 29–56 days ago, the share back in days 22–28 (week 4). Dates only, nothing they wrote.
   const back = (from: number, to: number, minAge: number, maxAge: number) => `
     SELECT COUNT(*)::int AS n, COUNT(*) FILTER (WHERE EXISTS (
-      SELECT 1 FROM jsonb_array_elements_text(COALESCE(w.data->'visits', '[]'::jsonb)) v
+      SELECT 1 FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(w.data->'visits') = 'array' THEN w.data->'visits' ELSE '[]'::jsonb END) v
       WHERE v::date BETWEEN (u.created_at AT TIME ZONE 'America/Chicago')::date + ${from} AND (u.created_at AT TIME ZONE 'America/Chicago')::date + ${to}))::int AS back
     FROM users u JOIN workspaces w ON w.user_id = u.id
     WHERE ${SIGNED_IN} AND u.created_at <= now() - interval '${minAge} days' AND u.created_at > now() - interval '${maxAge} days'`;
