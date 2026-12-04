@@ -649,7 +649,7 @@ function zoneName(tz: string): string {
 /** Quiet progress (Night trial mockup, owners, Dec 3): the season at a glance, a weeks-in-a-row count, and one surprise
  *  that's coming (Remy's next outfit), with no levels, points or menus. The XP still counts underneath (shared/game.ts). */
 function SeasonStrip({ w }: { w: Workspace }) {
-  const { game } = useSimple(); // streak and gift are a game: shown only when Extras is on (research: games stay opt-in)
+  const { game, simple } = useSimple(); // streak and gift are a game: shown only when Extras is on (research: games stay opt-in)
   const g = w.game || { weeks: {} }, xp = xpOf(w, g as never), rank = rankOf(xp, g.bestRank || 0), run = streak(g as never, weekKey()).weeks;
   const n = (...st: TrackStatus[]) => w.tracker.filter((t) => st.includes(t.status)).length;
   const steps: [string, number][] = [["Saved", n("Saved")], ["Applied", n("Applied", "Received", "Heard back", "No reply")], ["Interview", n("Interview")], ["Offer", n("Offer")]];
@@ -660,7 +660,7 @@ function SeasonStrip({ w }: { w: Workspace }) {
       <div className="ss-steps">
         {steps.map(([label, c], k) => <div key={label} className={"ss-step" + (k <= reached ? " on" : "")}><b>{c}</b><span>{label}</span></div>)}
       </div>
-      {game && <div className="ss-side">
+      {game && !simple && <div className="ss-side">
         <div><b>{run ? `${run} week${run > 1 ? "s" : ""} in a row` : "Start a streak this week"}</b><span>with at least one real step</span></div>
         {gift && <div className="ss-gift"><span><b>Something new for Remy soon</b><i className="ss-bar"><i style={{ width: `${Math.round(toGo * 100)}%` }} /></i></span></div>}
       </div>}

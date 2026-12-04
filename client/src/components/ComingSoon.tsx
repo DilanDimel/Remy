@@ -13,12 +13,11 @@ export function useAccess() {
   const r = releasesOf(config?.features);
   return (key: string) => accessOf(r, key, ownerView);
 }
-/** Simpler Remy (owners first, Dec 3): `simple` is on, and `game` says whether streaks, rounds, quests and rewards show
- *  (always without Simpler Remy; with it, only when Account → Extras is on). */
+/** Simpler Remy (Dec 3): `simple` is on, and `game` says whether streaks, rounds, quests and the office show: only
+ *  without Simpler Remy. With it, Achievements in Account are the only game (Dilan, Dec 4: the Extras switch is gone). */
 export function useSimple() {
-  const { ws } = useStore();
   const simple = useAccess()("simple") === "open";
-  return { simple, game: !simple || !!ws?.settings.extras };
+  return { simple, game: !simple };
 }
 /** Can this person use the page a link opens? False for a locked or hidden feature (Interview, Community for students),
  *  so suggestions, pins and buttons never send a student to a "coming soon" wall. */

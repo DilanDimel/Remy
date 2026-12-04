@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { Check, Copy, Sparkles, X } from "lucide-react";
 import type { Label } from "@shared/types";
-import { unlockedOutfits } from "@shared/game";
+import { outfitsOf } from "@shared/achievements";
 import { pinColor, topPins } from "@shared/pins";
 import { daysUntil, fmtDate, useStore } from "../lib/store";
 import { scholarMarkup, startScholar } from "./scholar";
@@ -21,7 +21,7 @@ function ScholarRemy({ size, mood, className, outfit: asked }: { size: number; m
   const ref = useRef<SVGSVGElement>(null);
   const life = useRef<ReturnType<typeof startScholar>>();
   // He wears what the student picked from what they've earned (levels unlock outfits), and only changes into those.
-  const ws = useStore()?.ws, g = ws?.game, owned = unlockedOutfits(g?.bestRank || 1, ws?.profile.classYear);
+  const ws = useStore()?.ws, g = ws?.game, owned = ws ? outfitsOf(ws) : ["suit"];
   const outfit = asked || (g?.outfit && owned.includes(g.outfit) ? g.outfit : "suit"), pool = owned.join();
   // His three best career pins on his chest, where he's big enough to see them (Rewards, Nov 24).
   const pins = useMemo(() => (ws && size >= 80 ? topPins(ws, 3).map(pinColor).join() : ""), [ws, size]);
