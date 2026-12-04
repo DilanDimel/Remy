@@ -19,9 +19,10 @@ export const PARTS = 24;
 /** Text kept per posting: enough for its requirements and summary (an opening keeps up to 12,000 when saved). */
 const TEXT_MAX = 2500; // ~25,000 openings in memory hit 390 MB of 512 at 4,000 (Nov 25); search only reads the first 3,000
 /** Full-posting reads per board for title-only systems, so one huge board can't eat the hour. */
-const DETAILS_PER_BOARD = 12;
-/** Openings kept per board, so one giant employer can't fill the catalog. */
-const PER_BOARD = 12;
+const DETAILS_PER_BOARD = 50;
+/** Openings kept per board, so one giant employer can't fill the catalog. 50 (Dec 4, was 12): 679 random boards read with no
+ *  limit kept 262 roles at 12, 368 at 50, 369 at 100. Students still get the first 12 (STUDENT_PER_EMPLOYER in sources.ts). */
+const PER_BOARD = 50;
 
 export const CATALOG: CatalogBoard[] = fs.readFileSync(path.resolve(process.cwd(), "server", "data", "catalog-boards.tsv"), "utf8")
   .split("\n").filter(Boolean).map((line) => { const [ats, slug, company] = line.split("\t"); return { ats: ats as Ats, slug, company: company || slug }; });

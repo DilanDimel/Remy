@@ -269,6 +269,17 @@ async function phenom(b: Board, field: string): Promise<Raw[]> {
 // student and recent-graduate roles (Pathways) near the student's region, plus remote ones.
 /** All of Remy's employer catalog as one source (see server/jobs/catalog.ts). */
 export const CATALOG_BOARD: Board = { ats: "catalog", slug: "catalog", company: "Remy's employer catalog", fields: [] };
+/** Catalog roles per employer a student's search sees: the limit before Dec 4. Owners in owner view see all 50 while it's tried. */
+const STUDENT_PER_EMPLOYER = 12;
+export async function studentRead(b: Board, field: string, region: string): Promise<Raw[]> {
+  const raws = await cachedBoard(b, field, region);
+  return b.ats === "catalog" ? perEmployer(raws, STUDENT_PER_EMPLOYER) : raws;
+}
+/** The first `max` roles of each employer, in the order given. */
+export function perEmployer(raws: Raw[], max: number): Raw[] {
+  const seen = new Map<string, number>();
+  return raws.filter((r) => { const k = `${r.ats}|${r.company}`, n = (seen.get(k) || 0) + 1; seen.set(k, n); return n <= max; });
+}
 export const USAJOBS: Board = { ats: "usajobs", slug: "usajobs", company: "U.S. federal government", fields: [] };
 async function usajobs(field: string, region: string): Promise<Raw[]> {
   const key = process.env.USAJOBS_KEY, email = process.env.USAJOBS_EMAIL;
