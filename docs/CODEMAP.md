@@ -102,7 +102,7 @@ server/*.test.ts     tests of routes and shared/ logic; feature tests sit beside
 - `sizedCache.ts`: a Map capped by entry count and JSON bytes, for the per-student caches in `db.ts` and `studentJobs.ts`.
 - `fetchPool.ts`: swaps in a fresh fetch dispatcher every 30 minutes, so per-host connection pools don't pile up.
 - `heapProfile.ts`: V8 sampling heap profiler from startup; `GET /api/admin/heap` (owners) names the code holding live memory.
-- `services.ts`: health, live version and AI balance for the dashboard. `posthog.ts`: analytics config. `presence.ts`: owners' own usage.
+- `services.ts`: health, live version and AI balance for the dashboard. `posthog.ts`: analytics config, named events and person facts, PostHog person delete. `presence.ts`: owners' own usage.
 - `contrib.ts`: team hours and AI cost from merged PRs. `aiKey.ts`: the lead AI's own key (`REMY_AI_KEY`). `slack.ts`, `library.ts`: Remy in the team Slack and its private team library.
 
 ### server/ai/
@@ -175,7 +175,7 @@ Never edit a migration that has shipped; add the next number.
 Imported by the website, the server and the app (`@shared/*`, `../shared` in native). No DOM and no Node APIs, so every file runs everywhere and is tested from `server/*.test.ts`.
 
 - **Model:** `types.ts` (every shape), `news.ts` + `news/*.ts` (What's new, one file per note, about 450), `i18n.ts` + `i18n/es.ts` (languages).
-- **Rules:** `features.ts` (feature releases), `beta.ts` (terms version), `limits.ts`, `workAuth.ts`, `names.ts`, `junk.ts`, `inAppBrowser.ts` (Instagram/Facebook/TikTok built-in browsers, where Google sign-in is blocked).
+- **Rules:** `features.ts` (feature releases), `beta.ts` (terms version), `limits.ts`, `workAuth.ts`, `names.ts`, `junk.ts`, `inAppBrowser.ts` (Instagram/Facebook/TikTok built-in browsers, where Google sign-in is blocked), `analyticsPrivacy.ts` (what PostHog keeps about a clicked element).
 - **Career content:** `roads.ts` and `roads-business.ts`, `roads-engineering.ts`, `roads-health.ts` (field roads from official sources), `seasons.ts` (recruiting timing), `timeline.ts` (My Path's personal timeline), `fields.ts`, `regions.ts`, `screening.ts`, `requirements.ts`, `questionBank.ts` (interview questions with sources), `interviewRubric.ts`, `interviewCoach.ts`, `interview.ts`, `jobInterview.ts`, `prep.ts`.
 - **Jobs logic:** `order.ts`, `roleMatch.ts`, `opportunityType.ts`, `trackerTable.ts` (Tracker rows, next step, CSV), `employer.ts`, `org.ts`, `pay.ts` (only what a posting states), `postingText.ts`, `logos.ts`, `words.ts`, `searchFor.ts` (what Remy searches for: major, roles, type, places; setup degree check).
 - **Resume logic:** `bullets.ts`, `markup.ts`, `review.ts`, `resumeDiff.ts`, `linkedin.ts`.

@@ -4977,7 +4977,6 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 /* Homepage refresh (Dec 4): standing Remy, four places, Remy grows with you. No cut-off Remy, no left bars. */
 .lk-ring { display: grid; place-items: center; width: 240px; height: 240px; border-radius: 50%; background: var(--lk-soft); border: 1px solid var(--lk-line); }
 .lk-ring.lk-ring-sm { width: 104px; height: 104px; margin: 0 auto 4px; }
-.lk-ring.lk-ring-xs { width: 32px; height: 32px; flex: none; border: 0; }
 .lp2-end .lk-ring-sm { margin-bottom: 18px; }
 .lk-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 28px; }
 .lk-place { display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; padding: 20px; border-radius: 16px; background: var(--lk-card); border: 1px solid color-mix(in srgb, var(--hue) 22%, var(--lk-line)); }
