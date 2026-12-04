@@ -597,6 +597,15 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
   const known = new Set([...ws.jobs.filter((j) => !isEmptyListing(j)).flatMap((j) => [j.applyUrl, j.sourceUrl]), ...(ws.droppedJobUrls || [])]);
   const reached: string[] = [];
   const found: { job: Job; text: string; rel: number; preference: number; inArea: boolean }[] = [];
+  // Each place and each word checked once per search, not once per posting: the catalog repeats the same few
+  // thousand places across tens of thousands of postings (load test, Dec 4: this was most of a search's time).
+  const regionAt = new Map<string, ReturnType<typeof regionMatch>>(), abroadAt = new Map<string, boolean>();
+  const region = (location: string) => {
+    if (!regionAt.has(location)) regionAt.set(location, regionMatch(ws, { location, format: /remote/i.test(location) ? "Remote" : "" } as Job));
+    return regionAt.get(location);
+  };
+  const isAbroad = (location: string) => { let a = abroadAt.get(location); if (a === undefined) abroadAt.set(location, (a = abroad(location))); return a; };
+  const specific = specificWords(ws).map((w) => new RegExp(`\\b${w}`, "i"));
   let i = 0;
   const worker = async () => {
     while (i < boards.length) {
@@ -608,7 +617,7 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
       let details = 0, outsideReads = 0;
       // The student's own places first: out-of-area postings (kept only by their relocation answer) never use the
       // detail reads or the per-employer slots an in-area posting would have had (skeptic review).
-      const outsideAt = (location: string) => regionMatch(ws, { location, format: /remote/i.test(location) ? "Remote" : "" } as Job) === false;
+      const outsideAt = (location: string) => region(location) === false;
       // Each place checked once (the catalog is thousands of postings; a sort would check each one many times).
       const ordered = raws.map((r) => ({ r, out: outsideAt(r.location) })).sort((a, z) => Number(a.out) - Number(z.out)).map((x) => x.r);
       for (const r of ordered) {
@@ -625,12 +634,12 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
         // Skip places the student didn't ask for before spending a detail read on them.
         const where = (location: string) => {
           if (r.nearby) return true;
-          const m = regionMatch(ws, { location, format: /remote/i.test(location) ? "Remote" : "" } as Job);
-          if (m !== false) return m ?? !abroad(location);
+          const m = region(location);
+          if (m !== false) return m ?? !isAbroad(location);
           // Outside the places they chose: their own "Open to relocating?" answer decides (council, Nov 19). "Yes" keeps
           // it; "For the right role" keeps it only with a reason they'd recognize (a title in their own field words, or a
           // dream employer), shown on the card; "No" or no answer keeps them to their places.
-          return !abroad(location) && !!relocateReason(ws, r.title, r.company || b.company);
+          return !isAbroad(location) && !!relocateReason(ws, r.title, r.company || b.company);
         };
         if (!/^\d+ locations?$/i.test(r.location) && !where(r.location)) continue;
         // Workday lists only titles; read the full posting for the few that pass the title checks.
@@ -640,14 +649,17 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
           try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; } catch { continue; }
         }
         if (!where(r.location)) continue;
-        if (titleFits.length && !titleFits.some((t) => t.test(r.title)) && !titleFits.some((t) => t.test(duties(r.text)))) continue;
+        // The duties are read once per posting (they were read again for every field the student chose).
+        let dutyText: string | undefined;
+        const inDuties = () => { dutyText ??= duties(r.text); return titleFits.some((t) => t.test(dutyText!)); };
+        if (titleFits.length && !titleFits.some((t) => t.test(r.title)) && !inDuties()) continue;
         const same = `${b.company}|${r.title}|${r.location}`.toLowerCase();
         if (known.has(same)) continue;
         known.add(same);
         const hay = `${r.title} ${r.text.slice(0, 3000)}`.toLowerCase();
         // Passing the field check counts: a "Brand Intern" is marketing even if the word "marketing" never appears.
-        const rel = fields.filter((f) => hay.includes(f)).length + (titleFits.some((t) => t.test(r.title)) ? 2 : titleFits.some((t) => t.test(duties(r.text))) ? 1 : 0)
-          + 3 * specificWords(ws).filter((w) => new RegExp(`\\b${w}`, "i").test(r.title)).length;
+        const rel = fields.filter((f) => hay.includes(f)).length + (titleFits.some((t) => t.test(r.title)) ? 2 : inDuties() ? 1 : 0)
+          + 3 * specific.filter((w) => w.test(r.title)).length;
         const ats = r.ats || b.ats;
         const job: Job = {
           id: uid("j"), kind: kindOf(r.title), title: r.title, company: r.company || b.company, location: tidyLocation(r.location) || "Not stated",
