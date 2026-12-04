@@ -19,8 +19,8 @@ export function go(path: string, title = "Remy", opts: { page?: boolean } = {}) 
   if (!opts.page && base === "/progress" && (!q.tab || q.tab === "tracker" || q.tab === "todos")) return router.push({ pathname: "/progress", params: q.tab ? { tab: q.tab } : {} } as any);
   // Account is native for the profile summary, Remy's memory, sources and data; its other tabs stay the website's.
   if (!opts.page && base === "/accounts" && (!q.tab || q.tab === "memory")) return router.push("/account" as any);
-  // Calendar is native too (More → Calendar, Progress's interview prompt).
-  if (!opts.page && base === "/calendar" && !query) return router.push("/calendar" as any);
+  // Calendar is a tab (Dec 4).
+  if (!opts.page && base === "/calendar" && !query) return router.navigate("/calendar" as any);
   // The mock interview is native (More → Interview, job cards, Remy's "start" link).
   if (!opts.page && base.startsWith("/interview#")) return router.push("/prep" as any); // Home's "story deck" link
   if (!opts.page && base === "/interview") return router.push({ pathname: "/interview", params: q } as any);
@@ -28,7 +28,7 @@ export function go(path: string, title = "Remy", opts: { page?: boolean } = {}) 
   if (!opts.page && base === "/community") return router.push({ pathname: "/community", params: q } as any);
   // Team & hours → Using Remy is native (owners).
   if (!opts.page && base === "/admin" && q.view === "use") return router.push("/use" as any);
-  const tab = opts.page || query ? undefined : ({ jobs: "/jobs", "/opportunities": "/jobs", "/path": "/path", path: "/path" } as Record<string, string>)[base];
+  const tab = opts.page || query ? undefined : ({ jobs: "/jobs", "/opportunities": "/jobs", "/path": "/path", path: "/path", "/resume": "/resume", "/calendar": "/calendar" } as Record<string, string>)[base];
   if (tab) return router.navigate(tab as any);
   router.push({ pathname: "/web", params: { path: path.startsWith("/") ? path : "/" + path, title } });
 }

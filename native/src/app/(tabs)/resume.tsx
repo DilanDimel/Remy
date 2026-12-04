@@ -6,7 +6,7 @@ import type { ResumeDoc, Workspace } from "@shared/types";
 import { CATS, issues, ranges, toolsRegex, type Cat } from "@shared/markup";
 import { reviewResume, type BulletRef } from "@shared/review";
 import { isListSection } from "@shared/bullets";
-import { Button, Icon, Loading, Remy, Screen, Sect, T, success, tap } from "@/components/ui";
+import { Button, Icon, Loading, Remy, Screen, Sect, T, success, tap, PageHead, IconTile } from "@/components/ui";
 import { ContactDates, EditLine, StoryEntry } from "@/components/ResumeEdit";
 import { FormatCard } from "@/components/FormatCard";
 import { api, apiForm } from "@/lib/api";
@@ -188,7 +188,7 @@ export default function Resume() {
 
   if (!ws.resume || !doc) return (
     <Screen style={{ flexGrow: 1, justifyContent: "center", gap: 12 }}>
-      <T kind="display">Resume</T>
+      <PageHead title="Resume" />
       <T kind="muted">Add your resume and Remy reads it, checks it, and helps you tailor it for each opening.</T>
       <Button testID="button-add-resume" label={files ? "Upload my resume (PDF or Word)" : "Add my resume"} icon="arrow" busy={busy === "upload"} onPress={() => (files ? void upload() : open())} flex />
       {!!err && <T kind="small" style={{ color: c.error }}>{err}</T>}
@@ -201,8 +201,8 @@ export default function Resume() {
   return (
     <>
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      <T kind="display" style={{ marginTop: 8 }}>Resume</T>
-      <T kind="muted"><Text style={{ fontFamily: font.bold }}>Your resume, kept true.</Text> Every change Remy suggests uses only what you already wrote, and you approve each one.</T>
+      <PageHead title="Resume" />
+      <T kind="muted" style={{ marginTop: 4 }}><Text style={{ fontFamily: font.bold }}>Your resume, kept true.</Text> Every change Remy suggests uses only what you already wrote, and you approve each one.</T>
       {note && (
         <View style={[card, { flexDirection: "row", gap: 10, alignItems: "flex-start", backgroundColor: c.surface2, borderColor: c.surface2 }]} testID="resume-phone-note">
           <T kind="small" style={{ flex: 1 }}>Tap any line to change it. Big rewrites are easier on a laptop.</T>
@@ -229,7 +229,7 @@ export default function Resume() {
 
       <View style={card} testID="resume-review">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Remy size={32} icon />
+          <IconTile area="resume" icon="eye" size={32} />
           <T kind="h2" style={{ flex: 1 }}>{review.todo.length ? `${review.todo.length} thing${review.todo.length === 1 ? "" : "s"} to fix` : "Looks good"}</T>
         </View>
         {/* Titles only on a phone: the whys mention the website's Edit tab, and Remy's fixes below explain each line. */}

@@ -41,9 +41,10 @@ function Root() {
         <Stack.Screen name="tailor" options={{ ...sheet, title: "Tailor your resume" }} />
         <Stack.Screen name="news" options={{ ...sheet, title: "What's new" }} />
         <Stack.Screen name="feedback" options={{ ...sheet, title: "Send feedback" }} />
-        <Stack.Screen name="rewards" options={{ ...sheet, title: "Rewards" }} />
+        <Stack.Screen name="rewards" options={{ ...sheet, title: "Achievements" }} />
         <Stack.Screen name="progress" options={{ ...sheet, title: "Progress" }} />
-        <Stack.Screen name="calendar" options={{ ...sheet, title: "Calendar" }} />
+        <Stack.Screen name="you" options={{ ...sheet, title: "You" }} />
+        <Stack.Screen name="tracker" options={{ ...sheet, title: "Tracker" }} />
         <Stack.Screen name="account" options={{ ...sheet, title: "Account" }} />
         <Stack.Screen name="profile" options={{ ...sheet, title: "Edit profile" }} />
         <Stack.Screen name="sources" options={{ ...sheet, title: "Sources" }} />
