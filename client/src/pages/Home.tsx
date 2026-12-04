@@ -154,7 +154,7 @@ export default function Home() {
           {/* Simpler Remy: one Remy note per page, and on Home that's "your one thing right now" below. */}
           {ownerView && !simple && <p className="remy-line" data-testid="remy-line">{remyLine({ day: dayKey(), hour: new Date().getHours(), interviewSoon: !!interview, cheer, done: doneNow, total: starting.length, newJobs, deadlines: soon, pending: w.applications.filter((a) => a.changes.some((c) => c.status === "pending")).length })}</p>}
         </div>
-        {ownerView && game && (() => {
+        {ownerView && game && !simple && (() => {
           // Read-only peek at My Path's daily round (#161): the streak, this week's days and today's three cards.
           const g = streakDays(w); // same days as My Path: any real step counts, not only the round's cards
           const st = dailyStreak(g);

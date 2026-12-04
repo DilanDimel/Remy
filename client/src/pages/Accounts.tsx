@@ -1,10 +1,12 @@
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { PATHS, type MemoryFact, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
+import Rewards from "./Rewards";
+import { ACHIEVEMENTS, achievementsOf } from "@shared/achievements";
 import { AskCard, useAsks } from "../components/RemyAsk";
 import { go } from "../lib/router";
 import { Modal, StatusChip } from "../components/common";
@@ -23,18 +25,31 @@ import { knownName } from "@shared/names";
 import { LanguageCard } from "../components/LanguageChoice";
 import { useT } from "../lib/i18n";
 
-type Tab = "profile" | "sources" | "memory" | "settings" | "data";
+type Tab = "profile" | "sources" | "memory" | "achievements" | "settings" | "data";
 
 export default function Accounts({ query }: { query: URLSearchParams }) {
-  const tab = (query.get("tab") as Tab) || "profile";
   const { ws } = useStore();
   const owner = useOwnerView();
   const waiting = ws!.memory.filter((m) => m.status === "suggested").length;
-  const say = ownerSay(tab, ws!);
   const t = useT();
+  const access = useAccess();
+  const achv = access("rewards") === "open" && access("simple") === "open"; // Simpler Remy: Achievements live here (Dilan, Dec 4)
+  const asked = (query.get("tab") as Tab) || "profile";
+  const tab = asked === "achievements" && !achv ? "profile" : asked; // no Achievements yet (feature not released): Profile, never a blank page
+  const say = ownerSay(tab, ws!);
+  // Phones: the tab row scrolls sideways, so bring the open tab (e.g. Achievements from a pop-up) into view.
+  useEffect(() => {
+    const show = () => {
+      const b = document.querySelector<HTMLElement>(`[data-testid="tab-accounts-${tab}"]`), row = b?.parentElement;
+      if (b && row && row.scrollWidth > row.clientWidth) row.scrollLeft += b.getBoundingClientRect().left - row.getBoundingClientRect().left - (row.clientWidth - b.offsetWidth) / 2;
+    };
+    show();
+    const late = setTimeout(show, 500); // shortcut: again once fonts and phone styles have settled the row's width
+    return () => clearTimeout(late);
+  }, [tab, owner]);
   const tabs = (
       <div className="tabs" role="tablist">
-        {([["profile", "Profile"], ["sources", "Connected sources"], ["memory", "AI memory"], ["settings", "Appearance & alerts"], ["data", "Account & data"]] as [Tab, string][]).map(([k, l]) => (
+        {([["profile", "Profile"], ["sources", "Connected sources"], ["memory", "AI memory"], ...(achv ? [["achievements", "Achievements"]] : []), ["settings", "Appearance & alerts"], ["data", "Account & data"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(`/accounts?tab=${k}`)} data-testid={`tab-accounts-${k}`}>{t(l)}{owner && k === "memory" && waiting > 0 && <span className="ac-count" data-testid="count-memory-waiting">{waiting}</span>}</button>
         ))}
       </div>
@@ -52,6 +67,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
       {tab === "profile" && <OwnerProfile />}
       {tab === "sources" && <OwnerSources />}
       {tab === "memory" && <OwnerMemory />}
+      {tab === "achievements" && achv && <Rewards bare />}
       {tab === "settings" && <OwnerSettings />}
       {tab === "data" && <OwnerData />}
     </div>
@@ -69,6 +85,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
       {tab === "profile" && <div className="card card-pad stack"><ProfilePhoto initials={(ws!.profile.preferredName || knownName(ws!) || "S").split(/\s+/).map((x: string) => x[0]).slice(0, 2).join("").toUpperCase()} /><p className="xs muted">Changes here update fit and recommendations. Approved application documents are never rewritten — they're marked for your review instead.</p><ProfileForm /></div>}
       {tab === "sources" && <Sources />}
       {tab === "memory" && <Memory />}
+      {tab === "achievements" && achv && <Rewards bare />}
       {tab === "settings" && <Settings />}
       {tab === "data" && <Data />}
     </>
@@ -306,6 +323,10 @@ export function ownerSay(tab: Tab, w: Workspace): [string, string] {
     const on = [s.notify.deadlines && "deadline reminders", s.notify.weeklyPlan && "a weekly digest", (s.nudges || "weekly") !== "off" && "openings that fit"].filter(Boolean) as string[];
     return on.length ? [`Remy emails you about ${on.join(", ").replace(/, ([^,]*)$/, " and $1")}.`, "Change any of it below."] : ["Remy won't email you.", "Turn reminders back on below whenever you like."];
   }
+  if (tab === "achievements") {
+    const n = achievementsOf(w).filter((a) => a.earned).length;
+    return [`${n} of ${ACHIEVEMENTS.length} achievements earned.`, "Real steps in your search. A few bring Remy a thank-you outfit."];
+  }
   if (tab === "data") return ["Your data is yours.", "Download it or delete it anytime."];
   return ["Remy picks openings from this page.", "The more he knows, the better your matches."];
 }
@@ -508,9 +529,8 @@ function OwnerSettings() {
           <h3>{t("Look and feel")}</h3>
           <ThemeChoice />
           <div className="ac-set">
-            {simple
-              ? <div><div><b>{t("Extras")}</b><small>{t("Show Rewards in the menu, plus streaks and quests.")}</small></div><Switch on={!!s.extras} onChange={() => save("settings", { extras: !s.extras })} label={t("Show extras")} testid="toggle-extras" /></div>
-              : <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>}
+            {/* Simpler Remy: Remy opens when asked; Achievements moved to its own tab, so Extras is gone (Dec 4). */}
+            {!simple && <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>}
             {simple && <div><div><b>{t("Look")}</b><small>{t("Try a new design on every page, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Look")}>{LOOKS.map(([k, l]) => <button key={k || "now"} className={look === k ? "on" : ""} aria-pressed={look === k} onClick={() => { setLook(k); setLookState(k); }} data-testid={`look-${l.toLowerCase()}`}>{t(l)}</button>)}</div></div>}
             {ownersOnly && <div><div><b>{t("Job details")}</b><small>{t("How a job opens on a computer, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Job details")}>{JOB_VIEWS.map(([k, l]) => <button key={k} className={jobView === k ? "on" : ""} aria-pressed={jobView === k} onClick={() => { setJobView(k); setJobViewState(k); }} data-testid={`job-view-${k}`}>{t(l)}</button>)}</div></div>}
           </div>

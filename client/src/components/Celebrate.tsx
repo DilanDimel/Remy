@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useOwnerView, useStore } from "../lib/store";
+import { useAccess } from "./ComingSoon";
 import { go } from "../lib/router";
 import { milestones } from "@shared/progress";
 import { Remy } from "./common";
@@ -21,6 +22,7 @@ export function Celebrate() {
   const [now, setNow] = useState<{ label: string; done: number; moment?: "offer" | "rejected"; company?: string } | null>(null);
   // Owners ("Remy feels alive" #4): an offer gets its own party, and a rejection gets Remy at your side, not confetti.
   const owner = useOwnerView();
+  const pins = useAccess()("rewards") === "open"; // Achievements on: the corner pop-up (PinMoment.tsx) says milestones instead
   const seenTrack = useRef<Map<string, string> | null>(null);
   useEffect(() => {
     if (!ws || !owner) return;
@@ -28,8 +30,6 @@ export function Celebrate() {
     seenTrack.current = new Map(ws.tracker.map((t) => [t.id, t.status]));
     if (!was) return;
     const t = ws.tracker.find((x) => (x.status === "Offer" || x.status === "Rejected") && was.get(x.id) !== x.status);
-    // The first offer has its own big moment (PinMoment.tsx), so it isn't announced twice.
-    if (t && t.status === "Offer" && !ws.game?.pins?.offer && ws.game?.pins) return;
     if (t) setNow({ label: t.status, done: 0, moment: t.status === "Offer" ? "offer" : "rejected", company: t.company });
   }, [ws?.tracker, owner]);
   useEffect(() => {
@@ -38,9 +38,9 @@ export function Celebrate() {
     const done = new Set(m.filter((x) => x.done).map((x) => x.label));
     const fresh = prev.current && [...done].find((l) => !prev.current!.has(l));
     prev.current = done;
-    // Owners: a first interview has its own big moment (PinMoment.tsx), so this toast stays quiet for it.
-    if (fresh && !(owner && fresh === "Interviewing" && ws.game?.pins)) setNow({ label: fresh, done: done.size });
-  }, [ws]);
+    if (fresh && !pins)
+       setNow({ label: fresh, done: done.size });
+  }, [ws, pins]);
   const turn = useMomentTurn("celebrate", !!now);
   // The 7 seconds start when it's actually on screen, not while it waits its turn.
   useEffect(() => { if (!now || !turn) return; const t = setTimeout(() => setNow(null), 7000); return () => clearTimeout(t); }, [now, turn]);
