@@ -250,7 +250,7 @@ test("recruiting season: matches the field and says whether it's open now", asyn
   const { seasonFor } = await import("@shared/seasons");
   const fin = seasonFor("Finance, investment banking", new Date("2026-11-15T12:00:00"));
   assert.deepEqual([fin?.label, fin?.open], ["Banking and finance", true], "the same window owners see (it said January before)");
-  assert.match(seasonFor("Finance", new Date("2026-12-04T12:00:00"), 2)?.note || "", /Sophomores are the main audience/);
+  assert.match(seasonFor("Finance", new Date("2026-12-04T12:00:00"), 2)?.note || "", /This is your year/);
   assert.equal(seasonFor("Finance", new Date("2026-12-04T12:00:00"))?.note, "Most open 18 to 21 months ahead of the summer they're for.");
   const tech = seasonFor("Computer Science", new Date("2026-11-15T12:00:00"));
   assert.deepEqual([tech?.label, tech?.open], ["Tech", true], "a window that wraps the new year");
@@ -262,7 +262,7 @@ test("recruiting windows (owners): a finance sophomore in December hears banks a
   const dec = new Date("2026-12-03T12:00:00");
   const fin = recruitingFor("Finance", 2, dec);
   assert.deepEqual([fin?.label, fin?.open], ["Banking and finance", true]);
-  assert.match(fin?.forYear || "", /Sophomores are the main audience/);
+  assert.match(fin?.forYear || "", /This is your year/);
   const acct = recruitingFor("Accounting", 2, dec);
   assert.deepEqual([acct?.open, acct?.opens], [false, "August"], "Big 4 closed in November");
   assert.equal(recruitingFor("Computer Engineering", 3, dec)?.label, "Tech", "tech before engineering");
