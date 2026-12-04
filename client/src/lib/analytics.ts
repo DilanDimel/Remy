@@ -3,6 +3,7 @@
 import type { PostHog } from "posthog-js/dist/module.full.no-external";
 import type { AppConfig, Me } from "@shared/types";
 import { tidyPath } from "./signals";
+import { tidyElements, tidyElementsChain } from "@shared/analyticsPrivacy";
 
 let ph: PostHog | null = null;
 let starting = false;
@@ -27,7 +28,12 @@ export function startAnalytics(me: Me | null, config: AppConfig | null) {
       capture_pageleave: true,
       capture_exceptions: true,
       mask_all_text: true,
-      mask_all_element_attributes: true,
+      // Attributes are read so clicks carry Remy's button names; before_send keeps only data-testid (shared/analyticsPrivacy.ts).
+      mask_all_element_attributes: false,
+      // Where students get stuck: clicks that change nothing, page speed, and where they click and scroll.
+      capture_dead_clicks: true,
+      capture_performance: { web_vitals: true },
+      enable_heatmaps: true,
       respect_dnt: true,
       disable_surveys: true,
       // The team is never recorded; their events still count (filtered out in PostHog as test accounts).
@@ -37,7 +43,13 @@ export function startAnalytics(me: Me | null, config: AppConfig | null) {
       // arrive: PostHog reads them into their own properties before this runs.
       before_send: (e) => {
         if (!e) return e;
-        for (const k of ["$current_url", "$referrer", "$pathname"]) if (typeof e.properties?.[k] === "string") e.properties[k] = String(e.properties[k]).split("?")[0].split("#")[0];
+        const p = e.properties || {};
+        for (const k of ["$current_url", "$referrer", "$pathname"]) if (typeof p[k] === "string") p[k] = String(p[k]).split("?")[0].split("#")[0];
+        if (p.$elements) p.$elements = tidyElements(p.$elements);
+        if (p.$elements_chain) p.$elements_chain = tidyElementsChain(p.$elements_chain);
+        delete p.$el_text;
+        // An outside link (an employer's apply page) keeps only its site, e.g. "jobs.lever.co".
+        if (typeof p.$external_click_url === "string") { try { p.$external_click_url = new URL(p.$external_click_url).hostname; } catch { delete p.$external_click_url; } }
         return e;
       },
     });
