@@ -13,7 +13,7 @@ import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, us
 import { ApplyLink } from "../components/ApplyLink";
 import { go } from "../lib/router";
 import { kindLabel, reloadJobs, sameOrg, shortPlace, useJobs } from "../lib/jobs";
-import { OP_TYPES, opLabel, opType, type OpType } from "@shared/opportunityType";
+import { OP_TYPES, opLabel, opType as readType, type OpType } from "@shared/opportunityType";
 import { shortTitle } from "@shared/org";
 import { screeningFor } from "@shared/screening";
 import { postingSkills, skillsIn } from "@shared/requirements";
@@ -33,6 +33,10 @@ const PickCtx = createContext<Pick | null>(null);
 type Panel = { mode: JobView; id: string | null; set: (id: string | null) => void; next: (id: string) => string | null };
 const PanelCtx = createContext<Panel | null>(null);
 // Campus jobs include student-worker jobs filed as internships ("Student Worker ... Internship"), for everyone.
+// Each opening's kind is read from its posting text once, not again on every card and every filter pass (jobs here are
+// replaced, never edited, when they reload).
+const typeSeen = new WeakMap<Job, ReturnType<typeof readType>>();
+const opType = (j: Job) => { let t = typeSeen.get(j); if (!t) { t = readType(j); typeSeen.set(j, t); } return t; };
 const matchKind = (j: Job, k: Kind) => k === "all" || (k === "jobs" ? !["campus", "event"].includes(opType(j).type) : opType(j).type === k);
 
 export default function Opportunities({ query }: { query: URLSearchParams }) {
