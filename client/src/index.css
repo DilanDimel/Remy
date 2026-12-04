@@ -4739,6 +4739,26 @@ html[data-look] .empty > :is(.btn, a, button) { flex: none; white-space: nowrap;
 /* Calendar, nothing on the month: shorter days, so a blank month doesn't fill the screen. */
 html[data-look] .cal-grid:not(:has(.cal-ev)) .cal-cell { min-height: 54px; }
 
+/* Polish pass, every-screen sweep (Dec 4): admin cards end where their content ends; no peach selected chips. */
+@media (min-width: 901px) {
+  html[data-look] .adm2-fixed > .adm2-row { align-items: start; }
+  html[data-look] .adm2-fixed > .adm2-row > * { max-height: 100%; }
+  html[data-look] .adm2-fixed > .adm2-row > .adm2-board { align-self: stretch; }
+}
+html[data-look] .adm2-release .feat-row { border-left: 0; padding-left: 0; }
+@media (max-width: 690px) {
+  html[data-look] .adm2-release .feat-row { flex-wrap: wrap; gap: 6px; }
+  html[data-look] .adm2-release .feat-row > div { flex-basis: 100%; }
+  html[data-look] .adm2-release .feat-row .select { width: 100% !important; }
+  html[data-look] .adm2-clock .input { flex: 1 1 100%; }
+  html[data-look] .hero2-art { display: none; }
+  html[data-look] .tab[aria-selected="true"], html.redesign-2[data-look] .res-tabs .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
+  html.redesign-2[data-look] .res-tabs .tab .phone-only { justify-content: center; }
+  html[data-look] .ac-set .seg { flex-wrap: wrap; height: auto; }
+  html.redesign-2[data-look] .hero2-bubble h2 { padding-right: 0; }
+  html.redesign-2[data-look] .hero2-bubble p { max-width: none; }
+}
+html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[aria-selected="true"], html[data-look] .pref-chip[aria-pressed="true"], html[data-look] .doc-pill { border-color: var(--ink); background: var(--ink); color: var(--bg); box-shadow: none; }
 /* ---------- Motion (owner view, Dec 3: smooth on every device; lib/motion.ts sets html[data-motion]) ----------
    Rules: animate only transform and opacity (the GPU moves them without redrawing the page); no endless loops on
    things nobody is looking at; panels snap to size in one step and their contents glide in. New motion should use
