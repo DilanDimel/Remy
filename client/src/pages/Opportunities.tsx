@@ -229,8 +229,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
           );
         })()
       ) : (
-        <div className="card">
+        <div className="card" style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties}>
           <Empty
+            icon={<Search size={20} />}
             title={kind === "campus" ? "No campus jobs added yet" : jobs.length ? "Nothing matches" : "No openings yet"}
             body={kind === "campus" ? "Campus jobs are posted on your school's career site (often Handshake), which requires your login. Copy a posting's text and import it here — Remy will pull out the requirements."
               : fewInField ? `Remy checks over 90,000 employers' career sites and found few ${field} openings that fit you right now. That's a gap in Remy, not in you. Import postings you find on Handshake, your career center or an employer's own site, and Remy will check your eligibility and tailor your resume to each one.`
