@@ -6,23 +6,21 @@ import type { Label } from "@shared/types";
 import { outfitsOf } from "@shared/achievements";
 import { pinColor, topPins } from "@shared/pins";
 import { daysUntil, fmtDate, useStore } from "../lib/store";
-import { OUTFITS, scholarMarkup, startScholar } from "./scholar";
-import "./office.css"; // the office body's legs, arms and tail, which FullRemy shares
+import { scholarMarkup, startScholar } from "./scholar";
 
 export type RemyMood = "idle" | "wave" | "think" | "happy";
 
 /** Remy, the fox coach: the Scholar fox everywhere, signed in or not, so the old fox never flashes while the account loads.
- *  NO CUT-OFF REMY (Dilan, Dec 4): by default he is just his head, never a chest-up bust. shape="full" draws him head to
- *  shoes (outfits, big moments). The "bust" shape is only for the few places that add his legs and arms themselves (office,
- *  places) or that Dilan kept (the round chat button, Welcome medals); script/check-contract.ts allows it nowhere else. */
-export function Remy({ size = 56, mood = "idle", className = "", outfit, shape = "head" }: { size?: number; mood?: RemyMood; className?: string; outfit?: string; shape?: "head" | "bust" | "full" }) {
-  if (shape === "full") return <FullRemy size={size} mood={mood} className={className} outfit={outfit} />;
+ *  NO CUT-OFF REMY (Dilan, Dec 4): only ever his head. Never the full body (Dilan: "I don't like his full body at all")
+ *  and never chest-up. The "bust" shape is only for the office/places scenes and the two places Dilan kept (the round
+ *  chat button, Welcome medals); script/contract.ts allows it nowhere else. */
+export function Remy({ size = 56, mood = "idle", className = "", outfit, shape = "head" }: { size?: number; mood?: RemyMood; className?: string; outfit?: string; shape?: "head" | "bust" }) {
   return <ScholarRemy size={size} mood={mood} className={className} outfit={outfit} head={shape === "head"} />;
 }
 
 // Owner view (Nov 22): the Scholar fox the team picked, in his business suit. Drawing, outfits and the things he
 // does on his own live in scholar.ts (shared with the mascot demo); moods arrive as classes.
-function ScholarRemy({ size, mood, className, outfit: asked, head, nested }: { size: number; mood: RemyMood; className: string; outfit?: string; head?: boolean; nested?: boolean }) {
+function ScholarRemy({ size, mood, className, outfit: asked, head }: { size: number; mood: RemyMood; className: string; outfit?: string; head?: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const life = useRef<ReturnType<typeof startScholar>>();
   const outfit = useOutfit(asked), pool = useOwned();
@@ -41,7 +39,7 @@ function ScholarRemy({ size, mood, className, outfit: asked, head, nested }: { s
   const cls = `fox scholar ${mood}${size < 56 ? " small" : ""}${head ? " head" : ""} ${className}`;
   // Head: a square crop around his ears, face and cap, so nothing below the chin is ever drawn.
   if (head) return <svg ref={ref} className={cls} width={size} height={size} viewBox="20 8 160 160" role="img" aria-label="Remy the fox, your career coach" />;
-  return <svg ref={ref} className={cls} width={nested ? 200 : size} height={nested ? 222 : Math.round(size * 222 / 200)} viewBox="0 -8 200 222" role={nested ? undefined : "img"} aria-label={nested ? undefined : "Remy the fox, your career coach"} />;
+  return <svg ref={ref} className={cls} width={size} height={Math.round(size * 222 / 200)} viewBox="0 -8 200 222" role="img" aria-label="Remy the fox, your career coach" />;
 }
 
 // He wears what the student picked from what they've earned (levels unlock outfits), and only changes into those.
@@ -52,26 +50,6 @@ function useOwned() {
 function useOutfit(asked?: string) {
   const g = useStore()?.ws?.game, owned = useOwned().split(",");
   return asked || (g?.outfit && owned.includes(g.outfit) ? g.outfit : "suit");
-}
-
-/** Remy head to shoes: the office body (PR #360 legs, tail and arms) around the Scholar drawing. size = height. */
-function FullRemy({ size, mood, className, outfit: asked }: { size: number; mood: RemyMood; className: string; outfit?: string }) {
-  const outfit = useOutfit(asked);
-  const suit = Object.fromEntries((OUTFITS[outfit] || OUTFITS.suit).vars.split(";").map((kv) => kv.split(":"))) as React.CSSProperties;
-  return (
-    <svg className={`fox-full ${className}`} width={Math.round(size * 200 / 320)} height={size} viewBox="20 0 200 320" role="img" aria-label="Remy the fox, your career coach">
-      <g className="ps-fox-bob" style={suit}>
-        <g className="ps-tail"><path d="M134 258C172 270 210 254 216 214C219 194 213 180 204 170C197 190 184 206 162 216C148 222 140 234 134 258Z" /><path className="tip" d="M204 170C213 180 219 194 216 212C207 206 199 194 196 184Z" /></g>
-        <g className="ps-leg l"><path className="ps-trouser" d="M62 248L60 296Q60 302 66 302L92 302Q98 302 98 296L99 248Z" /><path className="ps-shoe" d="M97 296L72 296Q53 297 51 308Q50 317 60 317L94 317Q100 317 100 311L100 300Q100 296 97 296Z" /></g>
-        <g className="ps-leg r"><path className="ps-trouser" d="M138 248L140 296Q140 302 134 302L108 302Q102 302 102 296L101 248Z" /><path className="ps-shoe" d="M103 296L128 296Q147 297 149 308Q150 317 140 317L106 317Q100 317 100 311L100 300Q100 296 103 296Z" /></g>
-        <path className="ps-hem" d="M31 212C32 228 36 242 40 256L95 262L100 254L105 262L160 256C164 242 168 228 169 212Z" />
-        <path className="ps-hem-line" d="M100 222V253" />
-        <ScholarRemy size={200} mood={mood} className="" outfit={outfit} nested />
-        <g className="ps-arm l"><path className="ps-sleeve-ol" d="M48 184Q35 212 36 244" /><path className="ps-sleeve" d="M48 184Q35 212 36 244" /><path className="ps-cuff" d="M28 245L44 246" /><ellipse className="ps-paw" cx="36" cy="255" rx="11" ry="10" /></g>
-        <g className="ps-arm r"><path className="ps-sleeve-ol" d="M152 184Q165 212 164 244" /><path className="ps-sleeve" d="M152 184Q165 212 164 244" /><path className="ps-cuff" d="M156 246L172 245" /><ellipse className="ps-paw" cx="164" cy="255" rx="11" ry="10" /></g>
-      </g>
-    </svg>
-  );
 }
 
 const LABEL_CLASS: Record<Label, string> = {
