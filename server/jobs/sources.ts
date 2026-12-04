@@ -104,14 +104,18 @@ export function kindOf(title: string): Job["kind"] {
 // Boards that list titles only keep where the full posting is (`more`), as plain data: the shared board cache stores
 // raws as JSON, so a `detail` function never survived it and every student after the first got postings with no text.
 type More = { kind: "workday" | "smartrecruiters" | "oracle" | "eightfold" | "phenom" | "schoolspring" | "taleo"; url: string; seq?: string; teaser?: string };
-export type Raw = { title: string; location: string; url: string; text: string; posted?: string; company?: string; ats?: string; deadline?: string; student?: boolean; nearby?: boolean; more?: More; detail?: () => Promise<{ text: string; location?: string; title?: string }> };
+export type Raw = { title: string; location: string; url: string; text: string; posted?: string; company?: string; ats?: string; deadline?: string; student?: boolean; nearby?: boolean; more?: More; detail?: () => Promise<{ text: string; location?: string; title?: string; company?: string }> };
+/** One Workday site can post for several employers (the Federal Reserve System's site has all 12 banks); the posting
+ *  then opens with "Company" and the real employer's name, which beats the board's name. */
+export const workdayCompany = (text: string) => /^\s*Company\s*\n\s*([^\n]{3,80}?)\s*(\n|$)/.exec(text)?.[1];
 /** Reads the full posting a title-only board points to. */
-async function readMore(m: More): Promise<{ text: string; location?: string }> {
+async function readMore(m: More): Promise<{ text: string; location?: string; company?: string }> {
   switch (m.kind) {
     case "workday": {
       const d = await (await fetch(m.url, { headers: { accept: "application/json", "user-agent": BROWSER_UA }, signal: AbortSignal.timeout(5000) })).json();
       const info = d.jobPostingInfo || {};
-      return { text: htmlToText(String(info.jobDescription || "")), location: [info.location, ...(info.additionalLocations || [])].filter(Boolean).join("; ") };
+      const text = htmlToText(String(info.jobDescription || ""));
+      return { text, location: [info.location, ...(info.additionalLocations || [])].filter(Boolean).join("; "), company: workdayCompany(text) };
     }
     case "smartrecruiters": {
       const sec = (await getJson(m.url)).jobAd?.sections || {};
@@ -646,7 +650,7 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
         if (r.detail && !r.text) {
           if (outsideAt(r.location) && outsideReads++ >= 2) continue;
           if (details++ >= 6) continue;
-          try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; } catch { continue; }
+          try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; if (d.company) r.company = d.company; } catch { continue; }
         }
         if (!where(r.location)) continue;
         // The duties are read once per posting (they were read again for every field the student chose).

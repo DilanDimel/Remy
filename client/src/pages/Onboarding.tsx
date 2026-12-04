@@ -299,7 +299,8 @@ function WelcomeBack({ onContinue, onRestart }: { onContinue: () => void; onRest
     ["Your resume", !!w.resume, w.resume ? w.resume.fileName : "Not uploaded yet"],
     ["Profile reviewed", step > 2, step > 2 ? "School, major and graduation confirmed" : "Next up"],
     ["Your preferences", step > 3, step > 3 ? [w.profile.opportunityTypes, w.profile.regions].filter(Boolean).join(" · ") : "Still to do"],
-    ["A few questions", step > 4, `${w.onboarding.answers.length} of ${w.onboarding.questions.length || 3} answered`],
+    // Skipping them isn't "Done": the row says so, and Continue still reaches them.
+    ["A few questions", step > 4 && w.onboarding.answers.length > 0, step > 4 && !w.onboarding.answers.length ? "Skipped for now" : `${w.onboarding.answers.length} of ${w.onboarding.questions.length || 3} answered`],
   ];
   return (
     <div className="stack-lg" data-testid="welcome-back">

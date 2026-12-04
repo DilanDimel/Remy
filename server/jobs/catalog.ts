@@ -486,7 +486,7 @@ export async function keep(b: CatalogBoard, raws: Raw[]): Promise<Raw[]> {
     if (!r.url || !(r.student || studentTitle(r.title)) || (!inUS(r.location) && (!r.detail || abroad(r.location)))) continue;
     if (!r.text && r.detail) {
       if (details++ >= DETAILS_PER_BOARD) continue;
-      try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; if (d.title) r.title = d.title; } catch { continue; }
+      try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; if (d.title) r.title = d.title; if (d.company) r.company = d.company; } catch { continue; }
       if (!inUS(r.location) || !(r.student || studentTitle(r.title))) continue;
     }
     out.push({ title: r.title, location: r.location, url: r.url, text: (r.text || "").slice(0, TEXT_MAX), posted: r.posted, deadline: r.deadline, company: r.company || b.company, ats: b.ats });

@@ -320,7 +320,7 @@ export default function Landing2() {
 
       <section className="lp2-sec" aria-labelledby="how-h">
         <div className="lp2-w">
-          <h2 id="how-h">Three steps, about five minutes</h2>
+          <h2 id="how-h">How it works</h2>
           <ol className="lk-steps rv">
             <li><b>Add your resume.</b> Upload it, add your LinkedIn, or answer a few questions and Remy builds your first one.</li>
             <li><b>Say what you want, or that you don&rsquo;t know yet.</b> Pick fields, places and dates, or let Remy show you where your major leads.</li>
