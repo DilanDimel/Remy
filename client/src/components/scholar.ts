@@ -114,7 +114,8 @@ export function startScholar(el: SVGSVGElement, opts: Opts = {}) {
   const setOutfit = (o: string) => { outfit = o; el.innerHTML = scholarMarkup(o, opts.pins, opts.head); opts.onOutfit?.(o); };
   // Something else to change into? With only one outfit owned, "change" just blinked him out and back in the same clothes.
   const others = () => (opts.outfits || Object.keys(OUTFITS)).filter((o) => o && o !== outfit);
-  const play = (act: string, force = false) => {
+  const play = (asked: string, force = false) => {
+    const act = opts.head && asked === "wave" ? "grin" : asked; // a head-only Remy says hi with a big smile (no paws to wave)
     const a = ACTS[act];
     if (!a || still || (opts.head && !HEAD_ACTS.has(act)) || (busy && !force) || (act === "change" && !others().length)) return;
     const again = el.classList.contains("act-" + act);
@@ -139,7 +140,7 @@ export function startScholar(el: SVGSVGElement, opts: Opts = {}) {
     timer = window.setTimeout(() => {
       if (el.isConnected && !document.hidden && el.classList.contains("idle")) play(pick());
       loop();
-    }, (8000 + Math.random() * 8000) * (document.documentElement.dataset.motion === "lite" ? 2.5 : 1)); // lite: rests longer between acts
+    }, (opts.head ? 5000 + Math.random() * 6000 : 8000 + Math.random() * 8000) * (document.documentElement.dataset.motion === "lite" ? 2.5 : 1)); // lite: rests longer between acts
   };
   if (opts.auto !== false) loop();
   // Blinks and ear twitches as short one-off classes (owner view's CSS), not endless loops that redraw him every frame.

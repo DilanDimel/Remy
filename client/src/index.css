@@ -4584,7 +4584,7 @@ html[data-look="night"] [data-testid="notice-filtered"] strong { color: var(--in
 /* Owners (Dilan, Dec 3): no small Remy squeezed beside a card's heading or inside a circle, where his drawing reads as
    cut off at the chest. The card's words already say it's Remy. He stays where he's a character: the chat, the fox
    button that opens it, setup's guide, the office, interviews and the tour. */
-html.redesign-2 :is([data-testid="resume-review"] h3, [data-testid="insider-card"], .cal-plan-head, .wn-head, .remy-prompt, .notice) > svg.fox,
+html.redesign-2 :is([data-testid="resume-review"] h3, [data-testid="insider-card"], .cal-plan-head, .remy-prompt, .notice) > svg.fox,
 html.redesign-2 :is(.remy-offer > .remy-offer-face, .ask-inline > .ask-inline-face) { display: none; }
 /* Root of the same rule (Dilan, Dec 4: "we shouldn't have Remy with cut off body anywhere"): on a page, the bust drawing
    only stays inside a scene where it reads as him: the office (full body), the mock interview table and celebrations. */
@@ -4990,7 +4990,7 @@ html[data-motion="lite"] .job-panel, html[data-motion="still"] .job-panel { anim
 @keyframes sch-blink-now { 50% { transform: scaleY(.1); } }
 @keyframes sch-twitch-l { 50% { transform: rotate(-12deg); } }
 @keyframes sch-twitch-r { 50% { transform: rotate(12deg); } }
-:where(html.redesign-2) .fox.scholar.small :is(.s-breathe, .s-bob) { animation: none; }
+:where(html.redesign-2) .fox.scholar.small .s-breathe { animation: none; } /* his head still sways (scholar.css "Living portrait") */
 :where(html.redesign-2) .fox-off, :where(html.redesign-2) .fox-off * { animation-play-state: paused !important; }
 
 /* Attention pulses ("you are here" step, Remy's offer) pulse three times and rest, not forever: a looping shadow
