@@ -6,9 +6,9 @@ import { dreamWithoutOpenings } from "@shared/org";
 import { decodeEntities, eligibilityRules, postingField, postingLines, postingUrl, quotesBySentence } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
 import { authKind } from "@shared/workAuth";
-import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2, Briefcase } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, Trash2, Briefcase } from "lucide-react";
 import { openingRanker, reasonLine } from "@shared/order";
-import type { Job, JobCheck, JobFit, JobInterestReason, JobRanking, Workspace } from "@shared/types";
+import type { Job, JobCheck, JobFit, JobRanking, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { ApplyLink } from "../components/ApplyLink";
 import { go } from "../lib/router";
@@ -519,7 +519,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
             <button className="btn btn-secondary btn-sm" onClick={recheck} disabled={!!busy} data-testid="button-recheck">{busy === "check" ? <Spinner /> : <RefreshCw size={14} />} Re-check it's still open</button>
             {keepPass && practice && !saved && j.kind !== "event" && <button className="btn btn-ghost btn-sm" onClick={() => go(`/interview?job=${j.id}`)} data-testid="button-mock-interview-details"><Mic size={14} /> Mock interview</button>}
             <button className="btn btn-ghost btn-sm" onClick={explain} disabled={!!busy || !config?.ai.available || !w.resume}>{busy === "fit" ? <Spinner /> : <Sparkles size={14} />} Explain fit</button>
-            {canRate && j.kind !== "event" ? (keepPass ? null : <Interest j={j} hidden={hidden} />) : <button className="btn btn-ghost btn-sm" onClick={() => save("hiddenJobIds", hidden ? w.hiddenJobIds.filter((x) => x !== j.id) : [...w.hiddenJobIds, j.id])}>{hidden ? "Show it again" : "Not interested"}</button>}
+            {!(canRate && j.kind !== "event") && <button className="btn btn-ghost btn-sm" onClick={() => save("hiddenJobIds", hidden ? w.hiddenJobIds.filter((x) => x !== j.id) : [...w.hiddenJobIds, j.id])}>{hidden ? "Show it again" : "Not interested"}</button>}
             {/* Only postings the student added can be removed; a live one would come back on the next search. */}
             {j.origin === "imported" && !/job board/i.test(j.sourceName || "") && <button className="btn btn-ghost btn-sm" style={{ color: "var(--error)" }} onClick={async () => { const r = await run(() => api<Workspace>("DELETE", `/api/jobs/${j.id}`)); if (r) { setWs(r); reloadJobs(); } }}><Trash2 size={14} /> Remove</button>}
           </div>
@@ -528,7 +528,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       <div className="row job-acts" style={{ marginTop: 4 }}>
         {j.kind !== "event" && <button className="btn btn-primary btn-sm" onClick={() => go(`/resume?tab=tailor&job=${j.id}&go=1`)} data-testid="button-tailor-job">Tailor resume</button>}
         <ApplyLink j={j} />
-        {keepPass && canRate && j.kind !== "event" ? <KeepPass j={j} saved={saved} hidden={hidden} onPass={swipeAway} onUndo={() => { leaving.current = false; setGone(false); }} /> : (
+        {canRate && j.kind !== "event" ? <KeepPass j={j} saved={saved} hidden={hidden} onPass={swipeAway} onUndo={() => { leaving.current = false; setGone(false); }} /> : (
         <button className="btn btn-ghost btn-sm" onClick={() => save("savedJobIds", saved ? w.savedJobIds.filter((x) => x !== j.id) : [...w.savedJobIds, j.id])} data-testid="button-save-job">{saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />} {saved ? "Saved" : "Save"}</button>)}
         {keepPass && practice && saved && j.kind !== "event" && <button className="btn btn-ghost btn-sm" onClick={() => go(`/interview?job=${j.id}`)} data-testid="button-mock-interview"><Mic size={14} /> Mock interview</button>}
         {j.deadline && <button className="btn btn-ghost btn-sm" onClick={addCal} disabled={onCal} data-testid="button-add-calendar"><CalendarPlus size={14} /> {onCal ? "On calendar" : "Add to calendar"}</button>}
@@ -746,10 +746,7 @@ function JobPage({ j, fit, moved, canRate }: { j: Job; fit?: JobFit; moved?: Job
   );
 }
 
-// "More like this" / "Not for me" (Julio's interest system, Nov 6 2026): the student's own taps re-order their openings,
-// and an optional reason carries the like or pass over to similar openings. "Not for me" asks why first (or "Just hide it"),
-// then saves and hides the card in one step, so nothing is half-done if the student walks away.
-/** Redesign stage 3 (owners first): a plain Keep / Pass on every opening ("like dating apps"). Keep saves it and tells
+/** Keep / Pass on every opening (owners first Nov 23, everyone Dec 4 per Dilan): a plain Keep / Pass on every opening ("like dating apps"). Keep saves it and tells
  *  Remy you want more like it; Pass hides it and tells Remy the opposite. Same signal swipe mode will use later. */
 function KeepPass({ j, saved, hidden, onPass, onUndo }: { j: Job; saved: boolean; hidden: boolean; onPass: () => Promise<void>; onUndo: () => void }) {
   const { ws, setWs, run, toast } = useStore();
@@ -780,39 +777,6 @@ function KeepPass({ j, saved, hidden, onPass, onUndo }: { j: Job; saved: boolean
         <Check size={14} /> {kept ? "Kept" : "Keep"}
       </button>
       <button className="btn btn-ghost btn-sm" onClick={pass} data-testid="button-pass"><X size={14} /> Pass</button>
-    </>
-  );
-}
-
-function Interest({ j, hidden }: { j: Job; hidden: boolean }) {
-  const { ws, setWs, save, run } = useStore();
-  const w = ws!;
-  const mine = w.jobFeedback?.[j.id];
-  const liked = !!mine && mine.rating >= 4;
-  const [asking, setAsking] = useState<"" | "up" | "down">("");
-  // Openings found on job boards only say "Remote" or nothing, so "remote or not" only works when it says remote.
-  const reasons: [JobInterestReason, string][] = [["role", "the role"], ["company", "the employer"], ["location", "the location"], ...(/remote/i.test(j.format) && !/hybrid|on-?site|in[- ]person/i.test(j.format) ? [["format", "remote work"] as [JobInterestReason, string]] : [])];
-  const put = (rating: 1 | 5, reason?: JobInterestReason) => run(() => api<Workspace>("PUT", `/api/jobs/${j.id}/interest`, { rating, ...(reason ? { reason } : {}), ...(rating === 1 ? { hide: true } : {}) }));
-  const like = async (reason?: JobInterestReason) => { const r = await put(5, reason); if (r) { setWs(r); setAsking(reason ? "" : "up"); } };
-  const pass = async (reason?: JobInterestReason) => {
-    const r = await put(1, reason); // the server rates and hides it in one step
-    if (r) { setWs(r); setAsking(""); }
-  };
-  const clear = async (unhide = false) => { const r = await run(() => api<Workspace>("DELETE", `/api/jobs/${j.id}/interest${unhide ? "?unhide=1" : ""}`)); if (r) { setWs(r); setAsking(""); } return r; };
-  // Rated cards un-hide in the same request; cards hidden the old way (no rating) just leave the hidden list.
-  const showAgain = () => (mine ? clear(true) : save("hiddenJobIds", w.hiddenJobIds.filter((x) => x !== j.id)));
-  if (hidden) return <button className="btn btn-ghost btn-sm" onClick={showAgain} data-testid="button-show-again">Show it again</button>;
-  return (
-    <>
-      <button className="btn btn-ghost btn-sm" aria-pressed={liked} onClick={() => (liked ? clear() : like())} data-testid="button-more-like-this"><ThumbsUp size={14} /> {liked ? "Liked" : "More like this"}</button>
-      <button className="btn btn-ghost btn-sm" aria-expanded={asking === "down"} onClick={() => setAsking(asking === "down" ? "" : "down")} data-testid="button-not-for-me"><ThumbsDown size={14} /> Not for me</button>
-      {asking && (
-        <div className="row xs" style={{ gap: 6, flexBasis: "100%" }} role="group" aria-label="Why (optional)">
-          <span className="muted">{asking === "up" ? "What did you like? (optional, Remy applies it to similar openings)" : "What puts you off? Remy hides this one and applies your answer to similar openings."}</span>
-          {reasons.map(([k, label]) => <button key={k} className="pref-chip" aria-pressed={asking === "up" && mine?.reason === k} onClick={() => (asking === "up" ? like(k) : pass(k))} data-testid={`chip-reason-${k}`}>{label}</button>)}
-          <button className="btn btn-ghost btn-sm" onClick={() => (asking === "down" ? pass() : setAsking(""))} data-testid="button-reason-skip">{asking === "down" ? "Just hide it" : "Skip"}</button>
-        </div>
-      )}
     </>
   );
 }
