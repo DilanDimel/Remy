@@ -5,7 +5,7 @@ import { newsLink, showsNews, type NewsItem } from "@shared/news";
 import { NEWS, latestNewsId, unseenNews } from "../lib/news";
 import { go } from "../lib/router";
 import { useOwnerView, useOwnersOnly, useStore } from "../lib/store";
-import { Modal, Remy } from "./common";
+import { Modal } from "./common";
 
 const KIND: Record<string, string> = { New: "chip-live", Improved: "chip-student", Fixed: "chip-plain", Changed: "chip-demo" };
 const fmt = (d: string) => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -101,7 +101,7 @@ function NewsPanel({ items, seen, onClose }: { items: NewsItem[]; seen?: string;
       <div className="modal wn" data-view={detail ? "detail" : "list"} role="dialog" aria-modal="true" aria-label="What's new in Remy">
         <aside className="wn-left">
           <div className="wn-head">
-            <Remy size={40} />
+            <img src="/favicon.svg" alt="" width={40} height={40} />
             <div><h2>What’s new</h2><p className="xs muted">{!seen ? `${items.length} updates so far` : newCount ? `${newCount} new since you last looked` : "You’re all caught up"}</p></div>
             <button className="icon-btn wn-x-phone" onClick={onClose} aria-label="Close" data-testid="button-close-news-list"><X size={18} /></button>
           </div>
@@ -169,8 +169,8 @@ function NewsDetail({ n, onBack, onClose, newer, older }: { n: NewsItem; onBack:
 
 // The first thing owners see: the big release up top, then what changed since they last looked.
 function NewsOverview({ items, fresh, onPick, onClose }: { items: NewsItem[]; fresh: NewsItem[]; onPick: (id: string) => void; onClose: () => void }) {
-  // shortcut: the headline is the newest release note (`release` set), else the newest "New" one; add a flag if that guesses wrong.
-  const hero = items.find((x) => x.release) ?? items.find((x) => x.kind === "New") ?? items[0];
+  // The headline is the newest change worth a look (Dilan, Dec 4: the old Big Upgrade felt outdated): newest New/Improved/Changed, else the newest note.
+  const hero = items.find((x) => x.kind !== "Fixed") ?? items[0];
   const pool = fresh.length ? fresh : items;
   const picks = pool.filter((x) => x.id !== hero.id).slice(0, 3);
   const kinds = (["New", "Improved", "Fixed", "Changed"] as const).map((k) => [k, pool.filter((x) => x.kind === k).length] as const).filter(([, c]) => c);
@@ -182,9 +182,9 @@ function NewsOverview({ items, fresh, onPick, onClose }: { items: NewsItem[]; fr
         <button className="icon-btn" onClick={onClose} aria-label="Close" data-testid="button-close-modal"><X size={18} /></button>
       </div>
       <section className="wn-hero">
-        <Remy size={104} />
+        <img src="/favicon.svg" alt="" width={96} height={96} />{/* fox head: no cut-off Remy (Dilan, Dec 4) */}
         <div className="wn-hero-text">
-          <span className="wn-tag"><Sparkles size={13} />The big one</span>
+          <span className="wn-tag"><Sparkles size={13} />Latest · {dayName(hero.date)}</span>
           <h2 className="wn-title">{hero.title}</h2>
           <p className="wn-hero-body">{hero.body}</p>
           <button className="btn btn-primary wn-try" onClick={() => onPick(hero.id)} data-testid="button-news-hero">Read all about it<ArrowRight size={16} /></button>
