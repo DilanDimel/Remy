@@ -9,7 +9,7 @@ const LATER = "remy.insider.later";
 const snoozed = () => { try { return Date.now() - Number(localStorage.getItem(LATER) || 0) < 7 * 864e5; } catch { return false; } };
 
 /** Beta Insider (open access, Nov 24): after a few days of use Remy invites the student to be one of his closest testers
- *  (a secret pin; ws.insider is there to open new features to them first); insiders get 3 short questions every two weeks. Home page only. */
+ *  (ws.insider is there to open new features to them first); insiders get 3 short questions every two weeks. Home page only. */
 export function Insider() {
   const { ws, setWs, run, config } = useStore();
   const [hidden, setHidden] = useState(snoozed);
@@ -26,7 +26,7 @@ export function Insider() {
         <b className="row" style={{ gap: 6 }}><FlaskConical size={16} /> {due ? "Two minutes for Remy?" : "Want to shape what Remy builds next?"}</b>
         <p className="small muted" style={{ margin: "2px 0 0" }}>{due
           ? "Three quick questions about the last two weeks. The team reads every answer."
-          : "You've been using Remy for a few days. Join Beta Insider: a secret pin, a real say in what the team builds next, and three quick questions every two weeks."}</p>
+          : "You've been using Remy for a few days. Join Beta Insider: a real say in what the team builds next, and three quick questions every two weeks."}</p>
       </div>
       <div className="row" style={{ gap: 8 }}>
         <button className="btn btn-ghost btn-sm" onClick={later} data-testid="button-insider-later">Not now</button>
@@ -50,7 +50,7 @@ function Join({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const join = async () => {
     setBusy(true);
-    const r = await run(() => api<Workspace>("POST", "/api/insider", { answers: a }), "You're a Beta Insider. Check your pins on Rewards.");
+    const r = await run(() => api<Workspace>("POST", "/api/insider", { answers: a }), "You're a Beta Insider. Thanks for helping shape Remy.");
     setBusy(false);
     if (r) { setWs(r); onClose(); }
   };
@@ -73,7 +73,7 @@ function Join({ onClose }: { onClose: () => void }) {
             {SOURCES.map((s) => <button key={s} type="button" className={"btn btn-sm " + (a.source === s ? "btn-primary" : "btn-secondary")} aria-pressed={a.source === s} onClick={() => setA({ ...a, source: a.source === s ? "" : s })} data-testid={`button-insider-source-${SOURCES.indexOf(s)}`}>{s}</button>)}
           </div>
         </fieldset>
-        <p className="xs muted" style={{ margin: 0 }}>Insiders get a secret pin and three quick questions every two weeks. Only the Remy team sees your answers.</p>
+        <p className="xs muted" style={{ margin: 0 }}>Insiders get three quick questions every two weeks. Only the Remy team sees your answers.</p>
         <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} data-testid="button-insider-join-cancel">Not now</button>
           <button className="btn btn-primary btn-sm" disabled={busy} data-testid="button-insider-join-confirm">{busy && <Spinner />} Join</button>

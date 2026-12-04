@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Remy } from "../components/common";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { useAccess } from "../components/ComingSoon";
 import { useOwnerView, useStore } from "../lib/store";
 import { BETA_TERMS_LEAD, termsFor } from "@shared/beta";
 
@@ -100,7 +99,6 @@ export const useTeam = () => { const owner = useOwnerView(); return TEAM.filter(
 export function About() {
   const config = useStore()?.config;
   const team = useTeam();
-  const rewards = useAccess()("rewards") === "open";
   return (
     <Page title="About Remy" lead={`Remy is an AI career coach for college students: he maps out your path, finds real openings that fit you and helps you apply honestly. ${config?.beta?.open ? "Remy is free during beta, and anyone can sign up and start right away." : "Remy is free during beta, and invite-only for now."}`}>
       <Section title="Why we built it">
@@ -108,14 +106,14 @@ export function About() {
       </Section>
       <Section title="What Remy does">
         <ul className="stack-sm" style={{ paddingLeft: 18 }}>
-          <li><b>Shows you the road ahead.</b> My Path maps your field year by year: the roles, skills and exams that matter, when internship season opens. Remy works on it with you from his office.</li>
+          <li><b>Shows you the road ahead.</b> My Path maps your field year by year: the roles, skills and exams that matter, when internship season opens.</li>
           <li><b>Reads your resume, or builds one with you.</b> No resume yet? Remy builds one from a few taps and short answers, using only what you say.</li>
           <li><b>Fixes your resume himself, honestly.</b> Remy rewrites weak lines using facts already on your resume and shows each one next to the original, for you to accept, edit or skip. If a fact is missing, he asks you. He never invents numbers, titles or experience.</li>
           <li><b>Finds real openings.</b> Remy reads employers' own career sites and shows openings that fit your major, year and where you want to work, and says whether you qualify and why.</li>
           <li><b>Does things for you, and shows you what he did.</b> Ask Remy in chat to add a to-do, save an opening or update your plan, and he does it. Every action is listed so you can undo it. He also reaches out first with reminders and what to do next.</li>
           <li><b>Helps you reach out.</b> Remy helps write the first email to people you've met. You approve every word and send it yourself from your own email.</li>
-          <li><b>{rewards ? "Keeps you on track, and makes it fun." : "Keeps you on track."}</b> A plan, deadlines, a calendar and an application tracker in one place.{rewards ? " Rewards add XP, a streak, pins to collect and items for Remy's office as you make progress." : ""}</li>
-          <li><b>Coming soon:</b> interview practice built from real postings, and Community for alumni connections.</li>
+          <li><b>Keeps you on track.</b> A plan, deadlines and reminders in one place, and achievements for real steps like your first application or first interview. A few of them earn Remy a new outfit.</li>
+          <li><b>Coming soon:</b> an application tracker, interview practice built from real postings, and Community for alumni connections.</li>
         </ul>
       </Section>
       <Section title="Our promises">
@@ -123,12 +121,13 @@ export function About() {
           <li>Remy only uses what you give it, and you can see and change all of it, including what he remembers about you.</li>
           <li>Remy never applies, emails or sends anything for you.</li>
           <li>Remy never asks for your passwords.</li>
-          <li>Delete your account and everything that identifies you is deleted right away.</li>
-          <li>Remy never records your screen or what you type to learn how it's used: when something breaks, it reports only what failed and where.</li>
+          <li>Delete your account and everything that identifies you is deleted from Remy's database right away. Encrypted backups expire on their own within 8 weeks.</li>
+          <li>Remy never records what you type. To see where Remy is confusing, it notes which pages you open and what you tap, and some visits keep a replay of the page with all text hidden. Details are on <a href="/policies">Privacy & terms</a>.</li>
+          <li>Remy is an AI, not a person. It can be wrong, so check what matters before you rely on it.</li>
         </ul>
       </Section>
       <Section title="Beta Insiders">
-        <p>Remy is free during beta. After you've used Remy on a few different days, you can join Beta Insiders: a secret pin, and a three-question check-in every two weeks that shapes what we build next. Everyone who signed up as a beta tester before sign-ups opened is already an Insider.</p>
+        <p>Remy is free during beta. After you've used Remy on a few different days, you can join Beta Insiders: a three-question check-in every two weeks that shapes what we build next. Everyone who signed up as a beta tester before sign-ups opened is already an Insider.</p>
       </Section>
       <Section title="Who we are">
         <p>Remy is made by RemyAI LLC, a company in Fort Worth, Texas. We started building it in October 2026 and ship improvements every week.</p>
@@ -157,12 +156,12 @@ export function Policies() {
           <li><b>What you give Remy:</b> your resume (the file and its text), a LinkedIn profile PDF if you upload one, your answers in setup and the resume builder, anything you paste in from Handshake, your degree plan or an employer's email, your preferences and settings (like light or dark mode), saved openings, applications, tracker, calendar items, contacts you add, email drafts and chat messages.</li>
           <li><b>What Remy remembers about you:</b> short facts he learns from your resume, setup and chats (like your goals or where you want to work). New ones wait for your OK, and you can edit or delete any of them in Account → AI memory.</li>
           <li><b>What Remy does for you:</b> a list of the actions he takes in your account when you ask (like saving an opening or adding a to-do), so you can see and undo them.</li>
-          <li><b>Your progress and rewards:</b> your daily round, streak, XP, level, pins and the items in Remy's office.</li>
+          <li><b>Your achievements:</b> which achievements you've earned and the outfit you picked for Remy. Progress from older versions of Remy (like XP or office items) stays in your account until you delete it.</li>
           <li><b>Your school email</b>, if you verify it (for example name@tcu.edu), so Remy knows you're a student there.</li>
           <li><b>Beta Insider answers</b>, if you join: your short answers when you join (what you're looking for, where you're stuck, the tools you use and how you heard about Remy) and your answers to the check-in every two weeks. If you applied to be a beta tester before sign-ups opened, we also keep the answers from that Google Form (name, school, sign-in email, major, class year and the same questions). Google Forms' own privacy policy applies to the form itself.</li>
           <li><b>Your ratings and feedback:</b> “Keep” / “Pass” on openings, one-tap 👍 / 👎, anything you send with Send feedback, and your one-tap answers to Remy's questions after something happens (like how an interview went).</li>
           <li><b>Automatic problem reports:</b> when something breaks for you (a page error, or a request that fails or is very slow), your browser tells Remy which page and what failed, linked to your account so we can fix it. Remy also counts which pages are opened and when a button is clicked over and over (a sign it's broken), without your name. To see where Remy is confusing, Remy uses PostHog, an analytics provider in the United States. It records which pages you open, what you click, errors you hit, and how long Remy's AI answers take and what they cost (never what they say), linked to your account. Before you sign in, it also records visits to Remy's public pages (which page, which ad or link brought you, what you tap) without knowing who you are; if you then sign in, that visit is joined to your account. On some visits it also records a replay of the page. In those replays all text and everything you type are hidden, so your resume, messages, name and email are never recorded. The Remy team doesn't appear in these recordings.</li>
-          <li><b>Your work authorization</b>, only if you choose to answer (it's optional, and you can pick “Rather not say”). Remy uses it only to skip openings you can't take, and you can still open those.</li>
+          <li><b>Your work authorization</b>, only if you choose to answer (it's optional, and you can pick “Rather not say”). Remy uses it only to skip openings you can't take, and you can still open those. By answering, you agree to Remy using it for that, and you can change or clear it in Account at any time.</li>
           <li><b>Your phone number</b>, saved only when you turn on texts for urgent deadlines in Account. If you turn texts off, the number stays until you remove it or delete your account.</li>
           <li><b>That you agreed to the beta terms</b>, with the version and the time.</li>
           <li><b>A sign-in cookie</b> that keeps you signed in. Remy uses your network address to stop abuse (like too many requests at once). It keeps only a scrambled code made from it, never the address itself, and deletes that within about two hours. Our hosting providers (DigitalOcean and Cloudflare) see the address too and may keep it briefly in their own logs.</li>
@@ -174,12 +173,14 @@ export function Policies() {
           <li>Remy doesn't read your email, calendar, LinkedIn, Handshake or school accounts. It only uses the files and text you choose to give it.</li>
           <li>If you connect Google Calendar, Remy creates one separate calendar called “Remy” and only ever touches that one. It can't see your other calendars or events. Remy's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">Google API Services User Data Policy</a>, including its Limited Use requirements.</li>
           <li>Remy doesn't sell your information or show you ads.</li>
-          <li>Remy uses no advertising trackers. Its only analytics tool is PostHog (described above), which Remy uses only to improve Remy. It doesn't let other companies follow what you do across websites. Remy also turns analytics off if your browser sends a “Do Not Track” signal.</li>
+          <li>Remy uses no advertising trackers. Its only analytics tool is PostHog (described above), which Remy uses only to improve Remy. It doesn't let other companies follow what you do across websites. Remy also turns analytics off if your browser sends a “Do Not Track” or Global Privacy Control signal.</li>
         </ul>
       </Section>
       <Section title="How your information is used">
         <p>Only to run Remy for you: building your profile, finding openings that fit, tailoring applications, drafting emails, and planning your next steps.</p>
-        <p>Some of this uses AI. When it does, Remy sends only the text that task needs (for example, your resume and a job posting) to an AI provider through OpenRouter: currently Anthropic's Claude models (run on Amazon Bedrock), with Google's Gemini or OpenAI's models as a backup when Claude is unavailable. For writing other people will read, like an email to a contact or your pitch, Remy leaves out your GPA, work authorization, worries and limits. Remy turns on OpenRouter's zero-data-retention setting, so requests go only to providers that say they don't keep your text after answering or train on it. Those providers' and OpenRouter's own terms and privacy policies apply. Remy checks what the AI writes against your own words before showing it to you.</p>
+        <p>Some of this uses AI. When it does, Remy sends only the text that task needs (for example, your resume and a job posting) to an AI provider, mostly through OpenRouter: currently Anthropic's Claude models (run on Amazon Bedrock), with Google's Gemini (through OpenRouter or directly from Google) or OpenAI's models as a backup when Claude is unavailable. For writing other people will read, like an email to a contact or your pitch, Remy leaves out your GPA, work authorization, worries and limits. Remy turns on OpenRouter's zero-data-retention setting, so requests go only to providers that say they don't keep your text after answering or train on it. Those providers' and OpenRouter's own terms and privacy policies apply. Remy checks what the AI writes against your own words before showing it to you, but AI can still be wrong, so check anything important.</p>
+        <p>Openings come from employers' own career sites and public job boards (like the federal government's USAJOBS). Remy copies the public posting and links you to the employer to apply. Remy isn't the employer, isn't endorsed by them, and doesn't send your information to them.</p>
+        <p>If you use Remy's phone app, it signs in to the same account and follows this same policy. The app keeps your sign-in on your phone, only reads a file or photo when you pick one, and has no ads or analytics trackers. App updates are delivered by Expo, which sees basic device and app version details when the app checks for an update.</p>
         <p>If you practice an interview answer out loud, your browser's own speech recognition turns your voice into text (in Chrome, Google handles this). Remy receives only the text, never a recording.</p>
         <p>When Remy speaks out loud, his voice comes from ElevenLabs, a voice provider in the United States. For students he only plays lines recorded ahead of time (like his tour and setup lines), so nothing from your account is sent to ElevenLabs.</p>
         <p>Some of Remy's work happens while you're away. About once a day he looks for new openings that fit your profile, every few days he checks whether your saved openings are still open, and he sends the reminders you've turned on. This uses your saved preferences inside Remy; it doesn't send anything for you or share your information with employers.</p>
@@ -200,6 +201,15 @@ export function Policies() {
       <Section title="Age">
         <p>Remy is for college students and isn't meant for anyone under 16. If we learn that someone under 13 gave us information, we'll delete it.</p>
       </Section>
+      <Section title="When we share information">
+        <p>We don't sell your information or share it for targeted ads. We share it only with the service providers named on this page, who handle it for us to run Remy; when the law requires it (like a valid court order); to protect students, the public or Remy from fraud, abuse or harm; or, if RemyAI LLC is ever merged or sold, with the new owner, who must keep following this policy for the information we already have.</p>
+      </Section>
+      <Section title="Schools and FERPA">
+        <p>Remy isn't run by or for your school, and it doesn't get records from your school. Anything school-related in Remy, like a degree plan or a verified school email, is what you chose to add. If a school ever partners with Remy, that agreement will say how FERPA applies, and we'll update this page.</p>
+      </Section>
+      <Section title="Your privacy rights">
+        <p>Wherever you live, you can ask to see, correct, download or delete your information, and you can turn off analytics and emails. Most of this works instantly in Account. Some state laws, like those in Texas and California, give these rights by law; we give them to everyone. We won't treat you differently for using them. If we turn down a request, you can appeal by replying to our answer, and you can contact your state attorney general.</p>
+      </Section>
       <Section title="Questions and requests">
         <p>Remy is run by RemyAI LLC in Fort Worth, Texas. To ask what we hold about you, fix something, or have it deleted, use the tools in Account or email <a href="mailto:hello@remyai.org">hello@remyai.org</a>. We answer within 30 days. If we change this policy, we'll update the date at the top, and we'll tell you in the app before a big change to how your information is used.</p>
       </Section>
@@ -211,14 +221,42 @@ export function Policies() {
       </Section>
       <Section title="Using Remy">
         <ul className="stack-sm" style={{ paddingLeft: 18 }}>
-          <li>Remy is for college students looking for internships, jobs and career advice. It's free during beta{config?.beta?.open ? ", and anyone can sign up." : ", and invite-only: sign in with the same email you applied with."}</li>
+          <li>These terms are an agreement between you and RemyAI LLC, a Texas company. By using Remy, on the website or the phone app, you agree to them and to the privacy policy above. If you don't agree, please don't use Remy.</li>
+          <li>Remy is for college students looking for internships, jobs and career advice. You must be at least 16, and if you're under 18, a parent or guardian must agree to these terms with you. It's free during beta{config?.beta?.open ? ", and anyone can sign up." : ", and invite-only: sign in with the same email you applied with."}</li>
+          <li>Keep your account to yourself and tell us if you think someone else got into it.</li>
           <li>Be honest. You're responsible for what you put on your resume and send to employers. Remy only suggests; you decide.</li>
-          <li>Remy can be wrong. Check openings, deadlines and requirements with the employer before you apply. Remy can't promise any interview or job.</li>
           <li>Use contacts respectfully: one thoughtful email, no spam, and never share someone's information.</li>
-          <li>Don't misuse Remy: no fake accounts, no scraping, no trying to get around its limits or see other students' data. We may remove accounts that do.</li>
-          <li>You can stop using Remy and delete your account at any time from Account → Account & data.</li>
-          <li>We may change Remy and these terms as it grows. If we make a big change to how your information is used, we'll tell you in the app.</li>
-          <li>Remy is run by RemyAI LLC, a Texas company. Texas law governs these terms. Questions: <a href="mailto:hello@remyai.org">hello@remyai.org</a>.</li>
+          <li>Don't misuse Remy: no fake accounts, no scraping, no automated access, no uploading anything illegal, harmful or that you don't have the right to share, and no trying to get around its limits, break it or see other students' data. We may limit, suspend or remove accounts that do.</li>
+          <li>You can stop using Remy and delete your account at any time from Account → Account & data. We may change, pause or end Remy, or your access, at any time.</li>
+        </ul>
+      </Section>
+      <Section title="Your content and ours">
+        <p>What you add to Remy, like your resume and answers, stays yours. You give RemyAI LLC permission to store, copy and process it only to run Remy for you and as the privacy policy says. If you send us ideas or feedback, we can use them without owing you anything. Remy itself (its software, design, the Remy character and name) belongs to RemyAI LLC. Employer names and logos belong to their owners and are shown only to identify the employer.</p>
+      </Section>
+      <Section title="AI, job listings and advice">
+        <p>Remy is an AI, not a person. What it writes, scores and suggests can be wrong, incomplete or out of date, and job listings come from employers' own sites, which can change or close at any time. Check anything important with the employer or a qualified person before you rely on it. Remy doesn't guarantee any interview, job, offer or outcome, and it isn't legal, financial, immigration or professional advice.</p>
+      </Section>
+      <Section title="No warranties">
+        <p><b>REMY IS PROVIDED “AS IS” AND “AS AVAILABLE”. TO THE FULLEST EXTENT THE LAW ALLOWS, RemyAI LLC DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND NON-INFRINGEMENT, AND DOESN'T PROMISE THAT REMY WILL BE ERROR-FREE, SECURE OR ALWAYS AVAILABLE, OR THAT YOUR DATA WON'T BE LOST.</b></p>
+      </Section>
+      <Section title="Limits on liability">
+        <p><b>TO THE FULLEST EXTENT THE LAW ALLOWS, RemyAI LLC AND ITS OWNERS, TEAM AND PROVIDERS WON'T BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST OPPORTUNITIES, JOBS, WAGES, DATA OR GOODWILL, EVEN IF WE WERE TOLD THEY WERE POSSIBLE AND EVEN IF THE CLAIM IS BASED ON OUR OWN NEGLIGENCE. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT REMY IS LIMITED TO THE GREATER OF $50 OR WHAT YOU PAID US IN THE 12 MONTHS BEFORE THE CLAIM.</b> These limits don't apply where the law doesn't allow them, for example to gross negligence, intentional misconduct or rights you can't give up by law.</p>
+      </Section>
+      <Section title="Your responsibility to us">
+        <p>If someone makes a claim against RemyAI LLC because of content you added, how you used Remy, or your breaking these terms or the law, you'll cover our reasonable losses and costs from that claim, to the extent the law allows.</p>
+      </Section>
+      <Section title="Disputes and arbitration">
+        <p><b>Please read this carefully: it affects your rights.</b> If you have a problem with Remy, email <a href="mailto:hello@remyai.org">hello@remyai.org</a> first and give us 60 days to try to fix it.</p>
+        <p><b>If we can't, you and RemyAI LLC agree to settle any dispute about Remy or these terms by binding individual arbitration, not in court, and to bring claims only individually, never as part of a class, collective or representative action. You and RemyAI LLC both give up the right to a jury trial.</b> The arbitration is run by the American Arbitration Association under its Consumer Arbitration Rules, by video or in Tarrant County, Texas, and the Federal Arbitration Act governs this section. We'll pay the filing and arbitrator fees the rules assign to businesses. If 25 or more similar claims are filed by the same lawyers or at the same time, they'll be handled in batches. Either side can still use small claims court for an individual claim that qualifies, or ask a court to stop misuse of Remy or of someone's intellectual property.</p>
+        <p>You can opt out of arbitration by emailing <a href="mailto:hello@remyai.org">hello@remyai.org</a> within 30 days of first agreeing to these terms, with your name and the email on your account. If the class-action waiver is found unenforceable for a claim, that claim goes to court, not arbitration.</p>
+      </Section>
+      <Section title="Other terms">
+        <ul className="stack-sm" style={{ paddingLeft: 18 }}>
+          <li>Texas law governs these terms, without regard to conflict-of-law rules. Anything that isn't arbitrated goes to the state or federal courts in Tarrant County, Texas.</li>
+          <li>We may update these terms as Remy grows. We'll change the date at the top, and for a big change we'll ask you to agree again in the app. Using Remy after a change means you accept it.</li>
+          <li>If part of these terms can't be enforced, the rest still applies. Our not enforcing a term isn't a waiver. You can't transfer these terms; we can, for example if the company is sold. The parts that should last after you leave (like feedback, no warranties, limits on liability and disputes) still apply.</li>
+          <li>These terms, the beta terms you agreed to and the privacy policy are the whole agreement between you and RemyAI LLC about Remy.</li>
+          <li>Contact: RemyAI LLC, Fort Worth, Texas, <a href="mailto:hello@remyai.org">hello@remyai.org</a>.</li>
         </ul>
       </Section>
     </Page>
