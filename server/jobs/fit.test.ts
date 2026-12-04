@@ -792,3 +792,39 @@ test("explore for now: without a resume the match still works, and the line asks
   assert.equal(f.why, NO_RESUME_WHY);
   assert.equal(f.excluded, false);
 });
+
+// From scrolling a real sophomore finance + BIS student's feed card by card (Dec 4): 34 of 130 openings fit.
+const dec4 = () => student({ classYear: "Sophomore", graduation: "May 2029", major: "Finance & BIS with Fintech Certification", targetRoles: "Finance, Entrepreneurship, Accounting, Business & management", regions: "Fort Worth", opportunityTypes: "Internships", path: "four-year" });
+test("Dec 4 feed: remote postings that name a foreign place aren't in a Fort Worth student's area", () => {
+  const s = dec4();
+  for (const location of ["Rzeszów, Podkarpackie, Remote", "Lucknow, UP, Remote", "Almaty, Almaty Region, Remote", "Cham, ZG, Remote", "Remote (British Columbia, CA)", "Bangaluru, Karnataka, Remote", "Sheridan Elementary, Wabash Valley Online Application Consortium, IN"])
+    assert.equal(regionMatch(s, job({ location, format: /remote/i.test(location) ? "Remote" : "" })), false, location);
+  for (const location of ["Hybrid - Denver · Remote", "U.S Remote", "Remote · United States", "US - Remote", "Remote/Hybrid- New York, NY", "Fort Worth, TX, 76131"])
+    assert.equal(regionMatch(s, job({ location, format: /remote/i.test(location) ? "Remote" : "" })), true, location);
+});
+test("Dec 4 feed: business and BIS fields don't take software, design, trades or law titles", () => {
+  const s = dec4();
+  for (const title of ["Grinder Production (Machinist Intern) - 3rd Shift DSC", "Software Engineering Intern, iOS", "Summer 2027: Product Design Intern", "Java Web Development Intern", "Data Science Extern", "Construction Management Intern", "Student Intern - Flight Program", "Graphic Design + Brand Intern"])
+    assert.equal(fieldMatch(s, job({ title })), false, title);
+  for (const title of ["Accounting Summer Intern (Fort Worth, TX) 2027", "Corporate Audit Services (IT Audit) Summer Intern 2027", "Intern - Commercial Banking", "Product Management Intern", "Business Intelligence Intern", "Founders' Associate Intern", "Associate, Fund Administration (Intern)", "Strategic Sourcing Summer Intern"])
+    assert.equal(fieldMatch(s, job({ title })), true, title);
+});
+test("Dec 4 feed: law-school, SkillBridge and post-grad roles are ruled out for an undergraduate", () => {
+  const s = dec4();
+  const why = (j: Partial<Job>) => dealbreaker(s, job(j), fall2026);
+  assert.match(why({ title: "Summer 2027 SEC Scholars Legal Program- RO (1L, 2L, 3L, or LL.M.)" }), /law students/);
+  assert.match(why({ title: "Summer 2027 Legal Intern, Racial Justice Program", summary: "Open to law students who have completed at least one year of law school." }), /law students/);
+  assert.match(why({ title: "DoD Skillbridge Internship" }), /SkillBridge/);
+  assert.match(why({ title: "MDR Analyst Skillbridge Intern (Active Duty Military only)" }), /SkillBridge/);
+  assert.equal(dealbreaker(student({ ...dec4().profile, path: "military" }), job({ title: "DoD Skillbridge Internship" }), fall2026), "");
+  assert.match(why({ kind: "program", title: "Product Buyer-Launch | 2027 Early Career Program" }), /new graduates/);
+  assert.match(why({ kind: "program", title: "Institute Fellow – Medicare & Medicaid Policy", postingText: "A bachelor's degree is required." }), /finished bachelor's/);
+  assert.equal(why({ kind: "program", title: "2027 Investment Analyst – Sophomore Program" }), "");
+  assert.equal(why({ title: "Undergraduate Legal Affairs Intern", summary: "Great for students thinking about law school." }), "");
+});
+test("Dec 4 feed: \"Junior\" as a job level isn't a class-year rule", () => {
+  const s = dec4();
+  for (const title of ["Junior Digital Marketing Internship", "Junior Consultant | International Public Advisory"])
+    assert.notEqual(computeFit(s, job({ title }), "").eligibility, "unlikely", title);
+  assert.equal(computeFit(s, job({ title: "Summer Analyst", eligibility: ["Open to juniors only."] }), "").eligibility, "unlikely");
+});

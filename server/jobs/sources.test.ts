@@ -256,6 +256,9 @@ test("job kind: named programs are programs; jobs that mention 'program' or 'lau
   for (const t of ["Analyst Development Program", "2027 Rotational Leadership Program", "Diversity Fellowship", "EY Discovery Day", "Women in Finance Insight Week", "Pharmacy Residency", "Emerging Leaders Program", "Staff Accountant - Rotational Program", "Leadership Development Program"]) assert.equal(kindOf(t), "program", t);
   assert.equal(kindOf("Summer Analyst Intern"), "internship");
   assert.equal(kindOf("Programming Intern"), "internship");
+  // Dec 4: "International" isn't "intern", and a "Program Representative" is a job.
+  assert.equal(kindOf("Entry Level Tax Staff -International"), "job");
+  assert.equal(kindOf("Remote Entry-Level Benefits Program Representative – Training Provided"), "job");
   const { COUNTRY_IN_TEXT } = await import("./fit");
   for (const t of ["Africa Programs Intern", "Middle East Studies Fellow", "Sales Intern - Asia Pacific", "Intern, Lima Office"]) assert.equal(COUNTRY_IN_TEXT.test(t), false, t); // titles with regions stay
   assert.equal(COUNTRY_IN_TEXT.test("Financial Analyst - Germany"), true);

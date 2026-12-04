@@ -4129,6 +4129,8 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .job-sheet .job-top h3 { display: none; }
 .job-sheet .job-acts { position: sticky; bottom: 0; background: var(--surface); padding-top: 8px; }
 .modal:has(.job-sheet) > .row-between { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+/* A long title wrapped the close button onto its own line under it (calendar item, Dec 4): the X stays top right. */
+.modal > .modal-head { flex-wrap: nowrap; align-items: flex-start; } .modal > .modal-head h2 { min-width: 0; } .modal > .modal-head .icon-btn { flex: none; }
 .modal:has(.job-sheet) > .row-between h2 { flex: 1; min-width: 0; font-size: 1.2rem; line-height: 1.25; }
 .job-sheet .job-top { flex-direction: row; align-items: center !important; flex-wrap: wrap; row-gap: 8px; }
 /* The sheet is narrow: details take the full width and the due date goes under them, so "· June–August" never starts a line. */

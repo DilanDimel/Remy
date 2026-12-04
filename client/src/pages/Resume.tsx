@@ -1,6 +1,7 @@
 import { FitTextarea } from "../components/FitTextarea";
 import { QuickRate } from "../components/QuickRate";
 import { shortTitle } from "@shared/org";
+import { openingRanker } from "@shared/order";
 import { reviewResume } from "@shared/review";
 import { dropDates, skillGroupName } from "@shared/words";
 import { Fragment, useRef, useEffect, useMemo, useState } from "react";
@@ -366,7 +367,7 @@ function Tailor({ query }: { query: URLSearchParams }) {
   // or that are outside the places you chose are left out. Only the best few, so the tailoring panel stays in view.
   const notStarted = (jobs || [])
     .filter((j) => j.kind !== "event" && !w.applications.some((a) => a.jobId === j.id) && !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && !w.hiddenJobIds.includes(j.id))
-    .sort((x, y) => (fits[y.id]?.score ?? 0) - (fits[x.id]?.score ?? 0));
+    .sort(openingRanker(w, jobs || [], fits).compare()); // same order as Jobs and Home
   const shown = notStarted.slice(0, 8);
   const [picking, setPicking] = useState(false);
   const editor = (
