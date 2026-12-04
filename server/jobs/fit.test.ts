@@ -249,7 +249,9 @@ test("weekly digest: on the student's day, once, only with news, only when on", 
 test("recruiting season: matches the field and says whether it's open now", async () => {
   const { seasonFor } = await import("@shared/seasons");
   const fin = seasonFor("Finance, investment banking", new Date("2026-11-15T12:00:00"));
-  assert.deepEqual([fin?.label, fin?.open, fin?.monthsUntil], ["Finance", false, 2]);
+  assert.deepEqual([fin?.label, fin?.open], ["Banking and finance", true], "the same window owners see (it said January before)");
+  assert.match(seasonFor("Finance", new Date("2026-12-04T12:00:00"), 2)?.note || "", /Sophomores are the main audience/);
+  assert.equal(seasonFor("Finance", new Date("2026-12-04T12:00:00"))?.note, "Most open 18 to 21 months ahead of the summer they're for.");
   const tech = seasonFor("Computer Science", new Date("2026-11-15T12:00:00"));
   assert.deepEqual([tech?.label, tech?.open], ["Tech", true], "a window that wraps the new year");
   assert.equal(seasonFor("Underwater basket weaving"), null);

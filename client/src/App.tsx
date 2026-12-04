@@ -317,7 +317,8 @@ function Shell() {
   const nav = simple ? [...SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)), ...(extrasOn ? allNav.filter((n) => EXTRAS.includes(n.path)) : [])] : allNav;
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
-  const tabs = simple ? SIMPLE_NAV.filter((p) => p !== "/path") : TABS; // phones keep five tabs; My Path sits in More
+  // Phones keep five tabs. My Path is one of them for everyone (Dec 4 audit: owners had to hunt for it); Calendar sits in More.
+  const tabs = simple ? SIMPLE_NAV.filter((p) => p !== "/calendar") : TABS;
   const tabFor = simple ? (p: string) => p : tabOf;
   const t = useT();
   useDeviceLanguage();

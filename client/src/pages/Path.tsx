@@ -35,6 +35,8 @@ function GamePath({ query }: { query: URLSearchParams }) {
   const [busy, setBusy] = useState(false);
   // Same rule as the server: no path until Remy knows something about the student.
   const knows = !!(w.resume || w.profile.major.trim() || w.profile.targetRoles.trim());
+  // Skills & certifications works before any AI answer (Dec 4 audit: it was only a "Build my path" wall).
+  const fieldRoad = roadFor(w.profile.major, w.profile.path) || roadFor([w.profile.targetRoles, w.profile.interests].join(" "), w.profile.path);
   const ex = fieldExample(w.profile.major || w.profile.targetRoles);
   const generate = async () => {
     setBusy(true);
@@ -59,7 +61,7 @@ function GamePath({ query }: { query: URLSearchParams }) {
         <div>
           <span className="eyebrow">My Path</span>
           <h1><span className="title-slogan">Explore. Prepare. Pursue.</span><span className="title-plain">My Path</span></h1>
-          <p>Suggestions grounded in your background — with clear labels for what's sourced and what's illustrative.</p>
+          <p>Where your major can lead, and the steps to get there.</p>
         </div>
         {knows && <button className="btn btn-secondary" onClick={generate} disabled={busy || !config?.ai.available} data-testid="button-refresh-path">{busy ? <Spinner /> : w.plan ? <RotateCcw size={16} /> : <Sparkles size={16} />} {w.plan ? "Refresh suggestions" : "Build my path"}</button>}
       </div>}
@@ -73,7 +75,7 @@ function GamePath({ query }: { query: URLSearchParams }) {
         ))}
       </div>
       {busy && <div className="card card-pad row"><Remy size={40} mood="think" /><span className="muted">Building suggestions from your resume and answers…</span></div>}
-      {tab === "future" ? <Future /> : tab === "road" ? (stage4 ? <><RoadMap onPlay={() => go("/path?play=1")} /><MissionBoard w={w} /></> : <FieldRoad />) : !w.plan && !busy ? (
+      {tab === "future" ? <Future /> : tab === "road" ? (stage4 ? <><RoadMap onPlay={() => go("/path?play=1")} /><MissionBoard w={w} /></> : <FieldRoad />) : tab === "skills" && !w.plan && !busy && knows && fieldRoad ? <FieldSkills road={fieldRoad} onBuild={config?.ai.available ? generate : undefined} /> : tab === "career" && !w.plan && !busy && knows ? (config?.ai.available ? <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><button className="btn btn-secondary btn-sm" onClick={generate} data-testid="button-career-build"><Sparkles size={14} /> Suggest roles from my resume</button><span className="xs muted">Optional. Browse your major's jobs below anytime.</span></div> : null) : !w.plan && !busy ? (
         <div className="card">{knows
           ? stage4 ? (
             <div className="card-pad stack-sm" data-testid="path-empty-example">
@@ -521,6 +523,33 @@ function Explore() {
         </select>
       </div>
       </div>
+    </div>
+  );
+}
+
+/** The field's skills and certifications from the road data, shown until Remy's own suggestions exist. */
+function FieldSkills({ road, onBuild }: { road: NonNullable<ReturnType<typeof roadFor>>; onBuild?: () => void }) {
+  const certs = road.credentials.filter((c) => !/^No license needed/.test(c.name));
+  // Same fallback as the owners' My Path: business roads without their own list share the office basics.
+  const skills = road.skills?.length ? road.skills : /financ|account|business|econ|market|manag/i.test(road.key + road.label) ? ["Microsoft Excel", "PowerPoint"] : [];
+  return (
+    <div className="stack" data-testid="path-field-skills">
+      {!!skills.length && (
+        <section className="card card-pad stack-sm">
+          <h3>Skills {road.label.toLowerCase()} postings ask for</h3>
+          <ul className="stack-sm" style={{ paddingLeft: 18, margin: 0 }}>{skills.map((k) => <li key={k}>{k}</li>)}</ul>
+          {road.skillsSource && <a className="xs muted" href={road.skillsSource} target="_blank" rel="noreferrer">Source</a>}
+        </section>
+      )}
+      {!!certs.length && (
+        <section className="card card-pad stack-sm">
+          <h3>Certifications and exams</h3>
+          <ul className="stack-sm" style={{ paddingLeft: 18, margin: 0 }}>{certs.map((c) => (
+            <li key={c.name}><a href={c.source} target="_blank" rel="noreferrer"><b>{c.name}</b></a> <span className="muted small">· {NEED_LABEL[c.need]}. {c.when}</span></li>
+          ))}</ul>
+        </section>
+      )}
+      {onBuild && <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><button className="btn btn-secondary btn-sm" onClick={onBuild} data-testid="button-skills-build"><Sparkles size={14} /> Pick the ones for my resume</button><span className="xs muted">Optional: Remy checks your resume and picks what to learn first.</span></div>}
     </div>
   );
 }
