@@ -3803,10 +3803,12 @@ button.adm2-bar:hover span { text-decoration: underline; }
 .ac-set b { display: block; font-size: var(--text-sm); font-weight: 750; }
 .ac-set small { display: block; font-size: var(--text-xs); color: var(--muted-text); margin-top: 2px; }
 .ac-select { width: auto; max-width: 100%; }
-html.redesign-2 input.ac-sw, .ac-sw { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; border-radius: 99px; background: var(--line); position: relative; flex-shrink: 0; cursor: pointer; margin: 0; transition: background .15s; }
+/* Switch (Dilan, Dec 4: knob looked pushed to the top-right). The sitewide checkbox rule gave it a 1.5px border, which moved
+   the absolutely placed knob off centre; no border here, and the knob is centred with equal 3px inset on and off. */
+html.redesign-2 input.ac-sw, .ac-sw { appearance: none; -webkit-appearance: none; display: inline-block; width: 42px; height: 24px; min-width: 42px; min-height: 24px; padding: 0; border: 0; border-radius: 99px; background: var(--line); position: relative; flex-shrink: 0; cursor: pointer; margin: 0; vertical-align: middle; transition: background-color var(--dur-2) var(--ease-out); }
 html.redesign-2 input.ac-sw::before { content: none; }
-.ac-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); transition: left .15s; }
-html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); } .ac-sw:checked::after { left: 21px; }
+.ac-sw::after { content: ""; position: absolute; top: 50%; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); transform: translate(0, -50%); transition: transform var(--dur-2) var(--ease-out); }
+html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); border: 0; } .ac-sw:checked::after { transform: translate(18px, -50%); }
 .ac-sw:focus-visible { outline: 2px solid var(--fox); outline-offset: 2px; }
 .ac [data-testid="urgent-texts"] { border-top: 1px solid var(--line); padding-top: 11px; }
 /* Account & data */
