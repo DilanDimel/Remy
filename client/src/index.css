@@ -4534,8 +4534,6 @@ html[data-look] { --paper-hl-action: #e6defa; }
 }
 /* Night trial: "Hiding 17 openings…" is a quiet line under the filters, not a box. */
 html[data-look="night"] [data-testid="notice-filtered"] { background: none; border: 0; padding: 0 2px; font-size: var(--text-sm); color: var(--muted-text); }
-html[data-look="night"] [data-testid="notice-filtered"] > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
-html[data-look="night"] [data-testid="notice-filtered"] > div > div { display: contents; }
 html[data-look="night"] [data-testid="notice-filtered"] strong { color: var(--ink); }
 /* Quiet progress strip on Tracker (Night trial mockup). */
 .season-strip { display: flex; align-items: center; gap: 28px; padding: 16px 20px; }
@@ -4693,6 +4691,19 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
 .r1-more-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; display: flex; flex-direction: column; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .r1-more-list > button { text-align: left; padding: 8px 10px; border-radius: 8px; background: none; border: 0; color: var(--ink); font-size: var(--text-sm); cursor: pointer; }
 .r1-more-list > button:hover, .r1-more-list > button:focus-visible { background: var(--surface-2); }
+
+/* ---------- Polish pass (owners, Simpler Remy, Dec 4; Dilan approved the six-fix proposal) ----------
+   Research: 303 design video transcripts + 12 written guides, design-research-dec4 in the RemyAI folder.
+   Fix 1: boxes end where their content ends. The one-screen rule caps a list's height, it never stretches an
+   empty box to fill the window (Home "Coming up" was a 448 px box with one line in it). */
+@media (min-width: 1021px) {
+  html[data-look] .page:has(.home-lists) > .home-lists { flex: 0 1 auto; }
+  html[data-look] .home-lists > section { align-self: start; max-height: 100%; }
+}
+/* Fix 6: phone bug. "Hiding 8 openings… Show anyway" reads as one sentence (Night split it into flex pieces). */
+html[data-look] [data-testid="notice-filtered"] > div { display: block; line-height: 1.5; }
+html[data-look] [data-testid="notice-filtered"] > div > div { margin-top: 2px; }
+html[data-look] [data-testid="notice-filtered"] .btn-sm { display: inline-flex; vertical-align: baseline; min-height: 0; padding: 0 2px; }
 
 /* ---------- Motion (owner view, Dec 3: smooth on every device; lib/motion.ts sets html[data-motion]) ----------
    Rules: animate only transform and opacity (the GPU moves them without redrawing the page); no endless loops on
