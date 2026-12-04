@@ -169,3 +169,13 @@ test("short years count as dates and a summary isn't judged as bullets", () => {
   assert.ok(items.find((i) => /dates/.test(i.text) && /entr/.test(i.text))?.ok, "every entry has dates");
   assert.ok(!items.some((i) => !i.ok && i.examples?.some((x: string) => /seeking/.test(x))), "summary line not flagged");
 });
+
+test("postingSkills and skillsIn: cached answers match fresh ones", async () => {
+  const { postingSkills, skillsIn } = await import("@shared/requirements");
+  const reqs = [{ keyword: "Python programming", quote: "Experience with Python, Java or C++ and Excel." }, { keyword: "SQL", quote: "Working knowledge of SQL." }];
+  const first = postingSkills(reqs);
+  assert.equal(postingSkills(reqs), first); // same list, same answer, no second pass
+  assert.deepEqual(postingSkills(reqs.map((r) => ({ ...r }))), first); // a new list is read fresh and agrees
+  assert.deepEqual(skillsIn("Working knowledge of SQL."), skillsIn("Working knowledge of SQL."));
+  assert.ok(first.length > 0);
+});
