@@ -115,7 +115,7 @@ function SeasonTrack({ d }: { d: D }) {
           const label = !r ? rankOf(0, n).name : isOutfit ? OUTFITS[r.key].name : r.label;
           const body = <>
             <span className="ps-lv">{n}</span>
-            <span className="ps-art">{isOutfit ? <Remy size={46} outfit={r!.key} /> : r ? <OfficeThing k={r.key} /> : <Award size={28} />}</span>
+            <span className="ps-art">{isOutfit ? <Remy shape="full" size={42} outfit={r!.key} /> : r ? <OfficeThing k={r.key} /> : <Award size={28} />}</span>
             <b>{label}</b>
             {isOutfit && got && <small>{wearing === r!.key ? "Wearing" : "Tap to wear"}</small>}
           </>;
@@ -520,7 +520,7 @@ function Office({ d, onField }: { d: D; onField: (tab: SideTab, open?: string) =
                   <path className="ps-hem" d="M31 212C32 228 36 242 40 256L95 262L100 254L105 262L160 256C164 242 168 228 169 212Z" />
                   <path className="ps-hem-line" d="M100 222V253" /><circle className="ps-btn" cx="106" cy="230" r="3" /><circle className="ps-btn" cx="106" cy="243" r="3" />
                 </g>
-                <Remy size={200} mood={mood} outfit={wearing} className={fox.pose ? `o-${fox.pose}` : ""} />
+                <Remy shape="bust" size={200} mood={mood} outfit={wearing} className={fox.pose ? `o-${fox.pose}` : ""} />
                 <g className="ps-arms"><g className="ps-arm l"><path className="ps-sleeve-ol" d="M48 184Q35 212 36 244" /><path className="ps-sleeve" d="M48 184Q35 212 36 244" /><path className="ps-cuff" d="M28 245L44 246" /><ellipse className="ps-paw" cx="36" cy="255" rx="11" ry="10" /></g><g className="ps-arm r"><path className="ps-sleeve-ol" d="M152 184Q165 212 164 244" /><path className="ps-sleeve" d="M152 184Q165 212 164 244" /><path className="ps-cuff" d="M156 246L172 245" /><ellipse className="ps-paw" cx="164" cy="255" rx="11" ry="10" /></g></g>
               </g></g></g>
             </g>
@@ -815,7 +815,7 @@ function LevelUp({ d }: { d: D }) {
   return (
     <Modal title={`Level ${shown}: ${rankOf(0, shown).name}`} onClose={close}>
       <div className="pt-lvlup" data-testid="path-level-up">
-        <Remy size={120} mood="happy" outfit={fresh || undefined} />
+        <Remy shape="full" size={150} mood="happy" outfit={fresh || undefined} />
         <p>{fresh ? <>You unlocked <b>{OUTFITS[fresh].name}</b>. Want Remy to put it on?</> : <>Nice climbing. {after ? `Level ${after[1]} unlocks ${OUTFITS[after[0]].name}.` : ""}</>}</p>
         <div className="row">
           {fresh && <button className="btn btn-primary" onClick={() => { save("game", { ...d.g, bestRank: shown, outfit: fresh }).catch(() => {}); close(); }} data-testid="button-wear-outfit">Put it on</button>}
