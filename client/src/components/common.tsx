@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, Sparkles, X } from "lucide-react";
 import type { Label } from "@shared/types";
 import { unlockedOutfits } from "@shared/game";
 import { pinColor, topPins } from "@shared/pins";
@@ -93,12 +93,17 @@ export function Example({ children, testid }: { children: ReactNode; testid?: st
   return <div className="example" data-testid={testid}><span className="example-tag">Example</span>{children}</div>;
 }
 
-export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+/** Nothing here yet. Students: Remy, a title, a line, an action, centred. Owners in Simpler Remy (polish pass, Dec 4):
+ *  the same parts in one row, a coloured icon tile instead of Remy (index.css "Polish pass"). */
+export function Empty({ title, body, action, icon }: { title: string; body?: string; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="empty">
       <Remy size={44} />
-      <h3 style={{ color: "var(--ink)" }}>{title}</h3>
-      {body && <p className="small">{body}</p>}
+      <span className="empty-tile" aria-hidden="true">{icon ?? <Sparkles size={20} />}</span>
+      <div className="empty-text">
+        <h3 style={{ color: "var(--ink)" }}>{title}</h3>
+        {body && <p className="small">{body}</p>}
+      </div>
       {action}
     </div>
   );
