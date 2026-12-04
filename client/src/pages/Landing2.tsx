@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, ShieldCheck } from "lucide-react";
+import { Award, Check, ChevronDown, ShieldCheck } from "lucide-react";
 import { FIELD_GROUPS, fieldFor } from "@shared/fields";
 import { go } from "../lib/router";
 import { useOwnerView, useStore } from "../lib/store";
@@ -56,6 +56,8 @@ export function Careers() {
 
 // The light/dark "Try it now" look Dilan picked (Nov 22); its colours live in the .lk-try block of index.css.
 const PAGE = "lp2 lk lk-try";
+/** Four of the real achievements (shared/achievements.ts): [name, how, hue]. */
+const ACH: [string, string, string][] = [["Resume ready", "Confirm your resume", "var(--gem-sky)"], ["Made to fit", "Tailor your resume for an opening", "var(--gem-ruby)"], ["First application", "Send one and mark it Applied", "var(--gem-green)"], ["First offer", "Get an offer", "var(--gem-gold)"]];
 const YEARS = ["freshman", "sophomore", "junior", "senior"];
 type Occ = { title: string; change: number; wage: number | null };
 type Ex = { field: string; intern: [string, string]; grad: [string, string]; hidden: [string, string]; step: [string, string]; first?: [string, string] };
@@ -255,7 +257,8 @@ export default function Landing2() {
             </div>
             <figure className="lk-remy" aria-hidden>
               <span className="lk-bubble">Hi, I&rsquo;m Remy. Tell me your year and major and I&rsquo;ll show you what fits.</span>
-              <span className="lk-medal"><Remy shape="bust" size={250} mood="wave" /></span>
+              {/* No cut-off Remy (Dilan, Dec 4): just his head in a ring, never chest-up, and no full body here either. */}
+              <span className="lk-ring"><Remy size={176} mood="wave" /></span>
             </figure>
             </div>
             <div className="lk-ask">
@@ -289,31 +292,51 @@ export default function Landing2() {
       <section className="lp2-sec" id="what" aria-labelledby="what-h">
         <div className="lp2-w">
           <h2 id="what-h">What Remy does</h2>
-          <div className="lp2-three rv">
-            <div>
-              <span className="lk-num">01</span><h3>Openings you can actually get</h3><p>Remy checks 90,000+ employers&rsquo; own career sites and checks each posting against your year, field, location, start date and visa needs. Postings you can&rsquo;t apply to are hidden, and every opening says why it fits you.</p>
-              <div className="lp-shot" aria-hidden>
-                <div className="lp-job"><div><b>{ex.title}</b><span>{ex.where}</span></div><span className="chip chip-live">You qualify</span></div>
-                <p className="lp-why">It&rsquo;s open to {ex.years} in {ex.field}. You&rsquo;re a {year} in {ex.field}.</p>
-                <div className="lp-job lp-hidden"><div><b>{ex.hidden[0]}</b><span>Hidden: {ex.hidden[1]}</span></div></div>
+          <p className="lp2-sub">Four places, one coach. Each one does a single job well.</p>
+          <div className="lk-places rv">
+            <div className="lk-place" style={{ "--hue": "var(--gem-blue)" } as React.CSSProperties}>
+              <span className="lk-tag">Jobs</span><h3>Openings you can actually get</h3><p>Remy checks 90,000+ employers&rsquo; own career sites against your year, field, place and start date. Keep the ones you like, pass on the rest, and Remy learns.</p>
+              <div className="lk-mini" aria-hidden>
+                <div className="lk-job"><div><b>{ex.title}</b><span>{ex.where}</span></div><span className="lk-ok">You qualify</span></div>
+                <div className="lk-kp"><span className="lk-kp-pass">Not for me</span><span className="lk-kp-keep"><Check size={14} /> Keep</span></div>
               </div>
             </div>
-            <div>
-              <span className="lk-num">02</span><h3>A resume that fits each job and stays true</h3><p>Line-by-line suggestions for each opening. Anything your resume can&rsquo;t back up gets flagged, and you approve every word before it&rsquo;s used.</p>
-              <div className="lp-shot" aria-hidden>
+            <div className="lk-place" style={{ "--hue": "var(--fox)" } as React.CSSProperties}>
+              <span className="lk-tag">Resume</span><h3>A resume that stays true</h3><p>Line-by-line fixes for each opening. Anything your resume can&rsquo;t back up gets flagged, and you approve every word.</p>
+              <div className="lk-mini" aria-hidden>
                 <p className="lp-old">{ex.tryIt[0]}</p>
                 <p className="lp-new">{ex.tryIt[3].replace("{x}", ex.tryIt[2])}</p>
-                <div className="lp-flag"><ShieldCheck size={15} /><span><b>Flagged:</b> &ldquo;{ex.tryIt[2]}&rdquo; isn&rsquo;t on your resume yet, so Remy asks you first.</span></div>
+                <div className="lk-kp"><span className="lk-kp-pass">Edit</span><span className="lk-kp-keep"><Check size={14} /> Use it</span></div>
               </div>
             </div>
-            <div>
-              <span className="lk-num">03</span><h3>A plan for this week</h3><p>Deadlines and next steps become dated to-dos, in your Google Calendar if you like. Ask Remy anything; it knows your resume and your deadlines.</p>
-              <div className="lp-shot" aria-hidden>
+            <div className="lk-place" style={{ "--hue": "var(--gem-violet)" } as React.CSSProperties}>
+              <span className="lk-tag">Calendar</span><h3>A plan for this week</h3><p>Deadlines and next steps become dated to-dos, in your Google Calendar if you like.</p>
+              <div className="lk-mini" aria-hidden>
                 <div className="lp-todo"><span className="lp-box" /><span><b>Apply: {ex.short}</b><span className="xs muted"> &middot; {ex.due}</span></span></div>
-                <div className="lp-todo"><span className="lp-box" /><span><b>Ask your advisor for a reference</b></span></div>
                 <div className="lp-todo done"><span className="lp-box"><Check size={12} /></span><span>Add your LinkedIn</span></div>
               </div>
             </div>
+            <div className="lk-place" style={{ "--hue": "var(--gem-teal)" } as React.CSSProperties}>
+              <span className="lk-tag">Ask Remy</span><h3>A coach who knows you</h3><p>Ask anything, any time. Remy knows your resume and your deadlines, and answers face to face.</p>
+              <div className="lk-mini lk-chat" aria-hidden>
+                <p className="lk-me">Is this internship worth it for a {year}?</p>
+                <p className="lk-him"><span className="lk-ring lk-ring-xs"><Remy size={26} /></span><span>Yes. It takes {ex.years}, and it&rsquo;s due {ex.due.replace("due ", "")}. Want me to tailor your resume?</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp2-sec lk-meet" aria-labelledby="meet-h">
+        <div className="lp2-w">
+          <div className="lk-meet-in rv">
+            <div>
+              <h2 id="meet-h">Remy grows with you</h2>
+              <p className="lp2-sub">Real career steps earn achievements. A few big ones bring Remy a new outfit for his chat.</p>
+            </div>
+            <ul className="lk-ach">
+              {ACH.map(([n, how, h]) => <li key={n} style={{ "--hue": h } as React.CSSProperties}><span className="lk-ach-dot" aria-hidden><Award size={18} /></span><b>{n}</b><span>{how}</span></li>)}
+            </ul>
           </div>
         </div>
       </section>
@@ -322,7 +345,7 @@ export default function Landing2() {
         <div className="lp2-w">
           <h2 id="how-h">How it works</h2>
           <ol className="lk-steps rv">
-            <li><b>Add your resume.</b> Upload it, add your LinkedIn, or answer a few questions and Remy builds your first one.</li>
+            <li><b>Add your resume, or explore for now.</b> Upload it, add your LinkedIn, or tell Remy a story and it turns into your first bullets.</li>
             <li><b>Say what you want, or that you don&rsquo;t know yet.</b> Pick fields, places and dates, or let Remy show you where your major leads.</li>
             <li><b>Get openings and a plan.</b> Remy checks for new openings about once a day and turns what it finds into to-dos and deadlines.</li>
           </ol>
@@ -364,7 +387,7 @@ export default function Landing2() {
 
       <section className="lp2-sec lp2-end">
         <div className="lp2-w">
-          <span className="lk-medal lk-medal-sm"><Remy shape="bust" size={84} mood="wave" /></span>
+          <span className="lk-ring lk-ring-sm"><Remy size={72} mood="wave" /></span>
           <h2>Ready when you are.</h2>
           <p>Free during beta. About five minutes to set up.</p>
           <a className="lp2-btn lp2-btn-lg" href={start} {...ext}>{startLabel}</a>
