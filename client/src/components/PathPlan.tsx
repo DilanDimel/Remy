@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Award, Check, ChevronDown, Compass, Search, ThumbsDown, ThumbsUp } from "lucide-react";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
+import { skillProof } from "@shared/words";
 import type { Task } from "@shared/types";
 import { rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
@@ -38,9 +39,12 @@ export function PathPlan() {
   const topPay = Math.max(1, ...roles.slice(0, 5).map((o) => o.wage || 0));
   const skills = useMemo(() => {
     const list = road?.skills?.length ? road.skills : road && /financ|account|business|econ|market|manag/i.test(road.key + road.label) ? ["Microsoft Excel", "PowerPoint"] : [];
-    return list.slice(0, 4).map((k) => ({ name: k, has: resumeText.includes(k.toLowerCase()) }));
+    // "MS Excel", "Excel" and "Microsoft Excel" are one skill (Dilan, Dec 4: My Path said Excel wasn't on his resume).
+    return list.slice(0, 4).map((k) => ({ name: k, has: !!skillProof(k, [resumeText]) }));
   }, [road, resumeText]);
-  const cert = useMemo(() => starterCertsFor(road, about)[0], [road, about]);
+  // A certification the resume already lists isn't suggested ("Microsoft Office Specialist: Excel & PowerPoint").
+  const holds = (name: string) => { const [org, what] = name.split(":"); return !!skillProof(name, [resumeText]) || (!!what && resumeText.includes(org.trim().toLowerCase()) && !!skillProof(what.trim(), [resumeText])); };
+  const cert = useMemo(() => starterCertsFor(road, about).find((c) => !holds(c.name)), [road, about, resumeText]);
   const rec = recruitingFor(road?.label || about, year);
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
 
@@ -101,7 +105,7 @@ export function PathPlan() {
 
         <section className="mp-card" aria-labelledby="mp-jobs">
           <div className="mp-ch"><h2 id="mp-jobs">Jobs your major leads to</h2><span className="mp-meta">Pay and growth: US Bureau of Labor Statistics</span></div>
-          <p className="mp-lead">Tell Remy which sound like you. Your answers shape the openings Jobs shows you.</p>
+          <p className="mp-lead">Tell Remy which sound like you.</p>
           {!careers ? <div className="row" style={{ padding: "14px 0" }}><Spinner /> <span className="muted small">Loading jobs…</span></div> : (
             <ul className="mp-rows">{roles.slice(0, 5).map((o) => (
               <li key={o.soc} className="mp-row mp-job">
@@ -110,7 +114,7 @@ export function PathPlan() {
                 </div>
                 <div className="mp-pay" aria-hidden="true"><span><i style={{ width: `${((o.wage || 0) / topPay) * 100}%` }} /></span></div>
                 <div className="mp-act">
-                  <button className="mp-link" onClick={() => go(`/opportunities?q=${encodeURIComponent(o.title.replace(/s$/, ""))}`)} data-testid="button-path-openings">Openings</button>
+                  <button className="mp-link" onClick={() => go(`/opportunities?role=${encodeURIComponent(o.title)}`)} data-testid="button-path-openings">Openings</button>
                   <div className="mp-like" role="group" aria-label={`Does ${o.title} sound like you?`}>
                     <button className={like[o.soc] === "yes" ? "on" : ""} aria-pressed={like[o.soc] === "yes"} onClick={() => setLike((x) => ({ ...x, [o.soc]: "yes" }))} data-testid="button-path-like"><ThumbsUp /> Sounds like me</button>
                     <button className={like[o.soc] === "no" ? "off" : ""} aria-pressed={like[o.soc] === "no"} onClick={() => setLike((x) => ({ ...x, [o.soc]: "no" }))} data-testid="button-path-unlike"><ThumbsDown /> Not for me</button>

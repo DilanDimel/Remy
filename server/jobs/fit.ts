@@ -78,7 +78,8 @@ export function classYearOf(ws: Workspace, today = new Date()): Year | "Graduate
 /** Class years a posting is restricted to, if it says so. "Rising sophomores"
  * are current first-years. Credit-based standing is left to the student to judge. */
 function requiredYears(text: string): { years: Set<Year>; definite: boolean; byCredits: boolean } | null {
-  const t = text.toLowerCase();
+  // "Junior Consultant", "Junior Digital Marketing Internship": a job level, not third-year students (Dilan's feed, Dec 4).
+  const t = text.toLowerCase().replace(/\bjunior(?=[\s-]+(?!(?:or|and|students?|standing|years?|class|classification|undergrad\w*|status|level students|in college|at|year|,)\b)[a-z])/g, "jr");
   const years = new Set<Year>();
   const re = /\b(rising\s+)?(freshm[ae]n|first[- ]years?|sophomores?|juniors?|seniors?)\b/g;
   let m: RegExpExecArray | null;
@@ -113,9 +114,10 @@ const STATE = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA
 // Foreign countries and regions: always abroad. Cities that are also US town names (Dublin, Paris, Lima…) are in
 // AMBIGUOUS and lose to a US state ("Dublin, OH"). Codes that are only foreign come last ("Leeds, UK").
 const COUNTRIES = "deutschland|österreich|schweiz|españa|espana|italia|nederland|polska|sverige|danmark|norge|suomi|brasil|méxico|brazil|canada|india|united kingdom|england|scotland|wales|ireland|germany|france|spain|ital(?:y|ia)|poland|philippines|singapore|china|hong kong|japan|korea|taiwan|vietnam|australia|new zealand|morocco|guatemala|ukraine|russia|russian federation|belarus|turkey|türkiye|portugal|saudi arabia|saudi|emirates|uae|qatar|kuwait|bahrain|oman|netherlands|switzerland|sweden|finland|iceland|hungary|austria|greece|cyprus|malta|estonia|latvia|lithuania|slovakia|slovenia|croatia|serbia|bulgaria|costa rica|honduras|el salvador|nicaragua|dominican republic|jamaica|trinidad|argentina|colombia|chile|ecuador|venezuela|uruguay|paraguay|bolivia|israel|egypt|tunisia|algeria|nigeria|kenya|ghana|ethiopia|uganda|tanzania|rwanda|senegal|cameroon|south africa|zimbabwe|zambia|botswana|namibia|mauritius|romania|czech republic|czechia|belgium|denmark|norway|luxembourg|pakistan|bangladesh|sri lanka|nepal|indonesia|malaysia|thailand|cambodia|myanmar|kazakhstan|uzbekistan|armenia|azerbaijan";
-const REGIONS = "emea|apac|latam|europe|asia|africa|middle east";
+// Provinces and states that postings name without their country ("Remote (British Columbia, CA)", "Bangaluru, Karnataka").
+const REGIONS = "emea|apac|latam|europe|asia|africa|middle east|british columbia|qu[eé]bec|saskatchewan|nova scotia|karnataka|maharashtra|tamil nadu|uttar pradesh|telangana|kerala|gujarat|haryana|west bengal|wojew[oó]dztwo|bavaria|bayern|catalonia|catalu[nñ]a|lombardy|lombardia";
 const CITIES = "frankfurt|munich|hamburg|zurich|geneva|amsterdam|rotterdam|brussels|prague|budapest|bucharest|sofia|warsaw|krakow|stockholm|oslo|copenhagen|helsinki|lisbon|porto|barcelona|madrid|milan|milano|edinburgh|istanbul|moscow|kyiv|tel aviv|cairo|tunis|casablanca|lagos|nairobi|johannesburg|cape town|dubai|abu dhabi|riyadh|doha|karachi|lahore|dhaka|tokyo|osaka|seoul|shanghai|beijing|shenzhen|taipei|sydney|melbourne|brisbane|auckland|jakarta|kuala lumpur|bangkok|hanoi|ho chi minh|s[aã]o paulo|rio de janeiro|buenos aires|bogot[aá]|santiago|toronto|vancouver|montreal|ottawa|calgary|bengaluru|bangalore|hyderabad|mumbai|pune|chennai|delhi|new delhi|noida|gurgaon|gurugram|kolkata|taguig|manila|cebu";
-const AMBIGUOUS = "mexico|peru|lebanon|jordan|london|paris|berlin|dublin|lima|athens|rome|toledo|valencia|vienna|st\\.? petersburg|manchester|cambridge|birmingham|panama city|panama";
+const AMBIGUOUS = "ontario|alberta|manitoba|new brunswick|mexico|peru|lebanon|jordan|london|paris|berlin|dublin|lima|athens|rome|toledo|valencia|vienna|st\\.? petersburg|manchester|cambridge|birmingham|panama city|panama";
 const FOREIGN = new RegExp(`(?<![a-z])(${COUNTRIES}|${REGIONS}|${CITIES})(?![a-z])`, "i");
 const AMBIGUOUS_CITY = new RegExp(`\\b(${AMBIGUOUS})\\b`, "i");
 // Two-letter codes that are only foreign, after a comma and at the end of the place or before another comma.
@@ -135,7 +137,7 @@ export function abroad(location: string): boolean {
  *  catalog keeps only these; abroad() alone would let a vague "Hybrid" or an unlisted foreign city through). */
 export function inUS(location: string): boolean {
   // Workday sites often write "US-TX-MIDLAND-2065 MARKET STREET"
-  return !abroad(location) && (US_STATE_CODE.test(location) || US_STATE_NAME.test(location) || /\bremote\b/i.test(location) || /(?:^|[;,]\s*)US-[A-Z]{2}-/.test(location));
+  return !abroad(location) && (US_STATE_CODE.test(location) || US_STATE_NAME.test(location) || usRemote({ location, format: "" }) || /(?:^|[;,]\s*)US-[A-Z]{2}-/.test(location));
 }
 function abroadOne(place: string): boolean {
   const prefix = /^([A-Z]{2})\s?-\s/.exec(place);
@@ -150,6 +152,25 @@ function abroadOne(place: string): boolean {
   if (/\bberlin,\s*DE\b|\bparis,\s*FR\b|\blima,\s*PE\b|\bathens,\s*GR\b|\bvienna,\s*AT\b|\brome,\s*IT\b/i.test(loc)) return true;
   // Workday style "DE - FRANKFURT": a leading code that isn't a US state is a country.
   return !!(prefix && prefix[1] !== "US" && !new RegExp(`^(${STATE})$`).test(prefix[1]));
+}
+
+/** A remote posting open to someone in the US. Each place in the list counts on its own ("Hybrid - Denver · Remote"
+ *  has a remote option). A remote place that also names somewhere is US-only when that somewhere is in the US: Dilan's
+ *  feed (Dec 4) showed "Rzeszów, Podkarpackie, Remote", "Lucknow, UP, Remote" and "Almaty, Remote" as in his area,
+ *  because a word list can't name every foreign town. "Online" counts only on its own, so an "…Online Application
+ *  Consortium, IN" school isn't remote. */
+export function usRemote(job: Pick<Job, "location" | "format">): boolean {
+  const l = job.location || "";
+  if (abroad(l)) return false;
+  const parts = l.split(/\s*[·;|]\s*/).map((x) => x.trim()).filter(Boolean);
+  const unstated = !parts.length || parts.every((x) => /^not stated$/i.test(x));
+  if (unstated) return /\bremote\b/i.test(job.format || "");
+  return parts.some((x) => {
+    if (!/\b(remote|virtual)\b/i.test(x) && !/^\s*online\s*$/i.test(x)) return false;
+    if (abroad(x)) return false;
+    const place = x.replace(/\b(fully|100%|remote|virtual|online|hybrid|anywhere|work from home|wfh|job|global|united states( of america)?|usa|u\.s\.a?\.?|us|u\.s|nationwide|in|or|and)\b/gi, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    return !place || US_STATE_CODE.test(x) || US_STATE_NAME.test(x) || /\bU\.?S\.?A?\b/.test(x) || /(?:^|[;,]\s*)US-[A-Z]{2}-/.test(x);
+  });
 }
 
 /** true / false when the student named regions; null when they didn't (or "anywhere"). */
@@ -176,9 +197,8 @@ export function regionMatch(ws: Workspace, job: Job): boolean | null {
   // Picking both Dallas and Fort Worth means the area between them too (Irving, Arlington).
   if (wants.some((w) => w.includes("dallas")) && wants.some((w) => w.includes("fort worth"))) wants.push("dfw");
   const loc = ` ${job.location} ${job.format} `.toLowerCase();
-  // Virtual and remote postings can be done from anywhere, so they match every region.
-  // ...unless the posting names another country ("Virtual, BR", "Remote - Canada").
-  if (/remote|virtual|online/.test(loc) && !abroad(job.location)) return true;
+  // Virtual and remote postings can be done from anywhere in the US, so they match every region.
+  if (usRemote(job)) return true;
   // Texas metros: a posting that names only other states ("Arlington, VA", "Plano, IL") isn't in Texas.
   const states = [...` ${job.location} `.matchAll(new RegExp(`[,\\s](${STATE})(?=[\\s,;)]|$)`, "g"))].map((m) => m[1].toLowerCase());
   const elsewhere = states.length > 0 && !states.includes("tx") && !/texas/i.test(job.location);
@@ -203,18 +223,18 @@ export function regionMatch(ws: Workspace, job: Job): boolean | null {
 // Fields follow the National Career Clusters (Advance CTE, 2024), split where college students commonly go.
 // Each row: [what the student says (major, roles, interests), job titles that belong to it, Workday search word].
 const FIELDS: [RegExp, RegExp, string][] = [
-  [/financ|bank|invest|m&a|capital|fintech|account|econ|wealth|cpa/i, /financ|bank|invest|m&a|merger|capital|equity|credit|analyst|account|bookkeep|audit|(?<!non-)tax|assurance|advisory|treasury|fp&a|valuation|trading|risk|wealth|asset|corporate development|strategy|\bbusiness/i, "finance"],
+  [/financ|bank|invest|m&a|capital|fintech|account|econ|wealth|cpa/i, /financ|bank|invest|m&a|merger|capital|equity|credit|analyst|account|bookkeep|audit|(?<!non-)tax|assurance|advisory|treasury|fp&a|valuation|trading|risk|wealth|asset|\bfund\b|corporate development|strategy|\bbusiness/i, "finance"],
   [/quant|math|statistic|actuar|physics/i, /quant|research|trading|analyst|data|actuar|statistic|model/i, "quantitative"],
   // "marketing", not bare "market": "middle-market" and "capital markets" are finance words.
   [/marketing|market research|brand|advertis|social media|public relations|\bpr\b|strategic communication|\bseo\b|lead generation|digital media/i, /marketing|market research|brand|growth|content|social|communication|advertis|creative|public relations|\bpr\b|digital|campaign/i, "marketing"],
   [/sales|business development/i, /sales|business development|account (executive|manager)|partnerships|customer success/i, "sales"],
   [/customer service|customer support|call center|\bbpo\b|^\s*support\s*$|client services/i, /customer|support|service|call center|client|representative|help desk|success/i, "customer service"],
-  [/^\s*(?:business\s*(?:&|and)?\s*)?management\s*$|business\s*(?:&|and)?\s*management|management information|entrepreneur|business admin|\bbba\b|general business|startup|product manag/i, /business|operations|management|associate|analyst|strategy|project|program|leadership|rotational|marketing|financ|human resources|supply chain|sales|accounting|consult|brand|product/i, "business"],
+  [/^\s*(?:business\s*(?:&|and)?\s*)?management\s*$|business\s*(?:&|and)?\s*management|management information|entrepreneur|business admin|\bbba\b|general business|startup|product manag/i, /business|operations|(?<!(?:construction|property|emergency|case|waste|facilit(?:y|ies)|wildlife|land|forest|water|health|hotel|restaurant|nursing) )\bmanagement (?:intern|trainee|associate|analyst|program|consult)|associate|analyst|strateg|(?:project|program) (?:manag|coordinat)|leadership (?:development )?program|rotational|marketing|financ|human resources|supply chain|sales|accounting|consult|brand (?:manag|market|strateg|ambassador)|product (?:manag|owner|market|analyst|operations)|founder|entrepreneur|venture/i, "business"],
   [/consult/i, /consult|strategy|analyst|advisory/i, "consulting"],
   [/human resources|\bhr\b|people|talent|recruit/i, /human resources|\bhr\b|people|talent|recruit/i, "human resources"],
   [/data|analytic|statistic/i, /data|analytic|insight|intelligence|research|quant|machine learning|software|developer/i, "data"],
   // Business information systems sits between business and tech: analyst, IT and fintech roles, not engineering.
-  [/information systems|\bbis\b|\bmis\b|business analytics|fintech/i, /business analyst|systems analyst|information systems|\bit\b|information technology|technology|data analy\w*|data science|database|analytics|business intelligence|fintech|product|erp|\bsap\b|cyber|security analyst|digital|software|developer|web|help desk/i, "information systems"],
+  [/information systems|\bbis\b|\bmis\b|business analytics|fintech/i, /business analyst|systems analyst|information systems|\bit\b|information technology|technology (?:analyst|consult|risk|audit|intern|operations|services)|data analy\w*|database|analytics|business intelligence|fintech|product (?:manag|owner|analyst)|\berp\b|\bsap\b|cyber|security analyst|digital transformation|software (?:implementation|support|consult)|solutions analyst|\bcrm\b|salesforce|help desk/i, "information systems"],
   // "Engineer" only with software context, so petroleum, safety or field engineering isn't read as software.
   [/software|computer science|computer engineering|\bcs\b|developer|\btech\b|programming|information technology|cyber|\bjava\b|python|javascript|\.net|\bphp\b|node\.?js|golang|\bruby\b|flutter|\bc\+\+|scala|\brust\b|android|\bios\b|devops|\bqa\b|quality assurance|software testing|automation testing|^\s*testing\s*$|sysadmin|systems administrat|network (administrat|security|engineer)|blockchain|hadoop|\betl\b|\bsql\b|database|unity|game (design|develop)|security analyst|information security/i, /software|developer|programmer|(data|ml|machine learning|cloud|platform|back[- ]?end|front[- ]?end|full[- ]?stack|devops|security|network|systems|site reliability|qa|test|web|mobile|ai) engineer|machine learning|data|cyber|security|network|systems (analyst|administrator)|\bit\b|technology|cloud|technical|\bqa\b|quality assurance|tester|testing|devops|database|game|unity|android|ios/i, "software"],
   [/mechanical|civil|electrical|industrial|aerospace|chemical|biomedical|manufacturing|petroleum|structural|\bengineering\b/i, /^(?!.*software).*(engineer|engineering|manufacturing|design|process|quality|field|technician|project|mechanical|\bcad\b|prototyp)/i, "engineering"],
@@ -326,6 +346,13 @@ export function notEligible(ws: Workspace, job: Job, today = new Date()): string
     return `This posting is only for U.S. citizens: “${citizensOnly.trim().slice(0, 160)}”, and you told Remy you're ${auth === "resident" ? "a green card holder" : auth === "opt" ? "on F-1 / OPT" : "going to need sponsorship"}.`;
   if (classYearOf(ws, today) !== "Graduate student" && /\bMBA\b(?! or undergraduate)|(?:currently )?(?:enrolled in|pursuing) an? (?:master'?s|graduate|ph\.?d)/i.test(`${job.title} ${job.eligibility.join(" ")} ${job.summary} ${job.requirements.map((r) => `${r.keyword} ${r.quote}`).join(" ")}`))
     return "This one is for MBA or graduate students.";
+  // Law school roles ("Legal Intern" for 1L/2L/3L, "LL.M.") and DoD SkillBridge (service members in their last months of
+  // duty) were shown to an undergraduate business student (Dilan's feed, Dec 4).
+  const lawText = `${job.title} ${job.eligibility.join(" ")} ${job.summary} ${(job.postingText || "").slice(0, 3000)}`;
+  if (classYearOf(ws, today) !== "Graduate student" && (/\b[123]Ls?\b|\bLL\.?M\b/.test(`${job.title} ${job.eligibility.join(" ")}`) || /\blaw students?\b|\b(?:enrolled in|attending|currently in) (?:an? )?(?:accredited |ABA[- ]accredited )?law school\b|\bJ\.?D\.? (?:students?|candidates?|program)\b|\b(?:first|second|third)[- ]year law\b/i.test(lawText)))
+    return "This one is for law students.";
+  if (p.path !== "military" && /\bskill ?bridge\b|\bactive[- ]duty (?:military|service ?members?)? ?only\b|\btransitioning (?:service ?members?|military)\b/i.test(`${job.title} ${job.summary} ${(job.postingText || "").slice(0, 3000)}`))
+    return "This one is for service members leaving the military (DoD SkillBridge).";
   if (/\bhigh[- ]school\b/i.test(job.title) && p.path !== "high-school" && classYearOf(ws, today) !== "") return "This one is for high school students.";
   // Openings for college students, when the student isn't in college (trade school, apprenticeship, high school, working, military).
   // Community college counts as college, except where the posting asks for a bachelor's or four-year program.
@@ -344,10 +371,12 @@ export function notEligible(ws: Workspace, job: Job, today = new Date()): string
     !/\b(preferred|equivalent|a plus|in progress|pursuing|expected|candidate|currently enrolled|working toward)\b/i.test(x));
   const studentRole = /\b(intern|internship|co-?op|apprentice|summer|student|extern|fellow|campus)\b/i.test(job.title);
   const takesStudents = /\b(pursuing|currently enrolled|working toward)\b[^.]{0,40}\bbachelor/i.test(text);
-  if (job.kind === "job" && !studentRole && months > 12 && degreeNeeded && !takesStudents)
-    return `This job asks for a finished bachelor's degree, and you expect to finish in ${ws.profile.graduation || g!.y}.`;
+  // Fellowships and "early career programs" that need a finished degree are first jobs, not student programs.
+  const postGradProgram = job.kind === "program" && !/\b(intern|internship|co-?op|summer|students?|sophomores?|juniors?|freshm[ae]n|first[- ]year|undergrad\w*|insight|discovery|campus)\b/i.test(job.title);
+  if (((job.kind === "job" && !studentRole) || postGradProgram) && months > 12 && degreeNeeded && !takesStudents)
+    return `This ${job.kind === "program" ? "program" : "job"} asks for a finished bachelor's degree, and you expect to finish in ${ws.profile.graduation || g!.y}.`;
   // "New Grad RN Residency", "Recent Graduate Program": for people who've finished, not a sophomore (Dilan, Nov 23).
-  if (months > 12 && /\bnew[- ]grad(uate)?s?\b|\brecent (college )?grad(uate)?s?\b/i.test(job.title))
+  if (months > 12 && /\bnew[- ]grad(uate)?s?\b|\brecent (college )?grad(uate)?s?\b|\bearly[- ]career (?:program|development|rotation)/i.test(job.title) && !/\b(intern|internship|co-?op|students?)\b/i.test(job.title))
     return `This one is for new graduates, and you expect to finish in ${ws.profile.graduation || g!.y}.`;
   return "";
 }
@@ -394,7 +423,7 @@ export function relocateReason(ws: Workspace, title: string, company: string, lo
   return hit.length ? "the title is in your field" : "";
 }
 
-export const FIT_RULES_VERSION = 28; // 28: no resume yet says "Add your resume to see how your experience matches this role." (Julio's user testing, Nov 27). 27: an event's sign-up countdown ranks live (shared/order.ts eventTiming), not frozen in the saved fit; events use the resume field when none was chosen; "all majors" isn't early-student wording. 26: "Fort Worth" or "Dallas" alone is that city ("DFW area" is the metro); openings abroad are never "worth relocating for". 25: the resume's degree line and recent roles can make an opening match when the student chose no field (never hide). 24: events, conferences and competitions rank by the student's field words, a close sign-up date and early-student fit. 23: Nov 23 owners-first fit fixes reach students (New Grad titles, externships, "…or related field" lists, "management" alone); nearby fields for sports and aviation. 22: 22: fields from the 11,041-resume test: trades, imaging/respiratory/vet health, agriculture, humanities and languages, customer service, tech languages (Java, QA, DevOps); "X Management" majors aren't business; fire/EMS aren't legal; US metros everywhere (Census), not only Texas; plainer "why it fits" sentence. 21: field titles widened from the 1,000-resume test (Bookkeeper is accounting, PR is communications, a business major fits marketing/finance/HR/supply chain, criminal justice fits legal). 20: 20 (owners): a "…or related field" major list that shares nothing with the major is "check", not "You qualify"; "management" alone isn't a field word. 19: "New Grad" titles are for graduates; "externship" alone isn't nursing. 18: "degree conferred in 2025 or 2026" and "graduating in/by YYYY" are graduation rules. 17: out-of-area openings say why they're shown (relocation answer). 16: "Anywhere in Texas" means Texas, not anywhere (it switched location off). 15: "Microsoft Excel" is the resume's "Excel"; "Microsoft Office" is shown by its apps. 14: what a student enjoys never hides an opening, only fields they chose. 13: U.S.-citizens-only rule, license/major cautions, legal notices aren't skills. 12: avoid list matches whole words and required skills. 11: titles naming the student's own field words rank first. 10: jobs abroad aren't local, US towns with foreign names are. 9: "You qualify" only for a rule Remy checked; college-only and finished-degree rules; hidden-by-preference is its own line. 8: skills are the posting's own words ("Excel", not "Software Skills"). 7: skills match by word family, not their first 5 letters ("pivot tables" isn't Tableau). 6: "Arlington, VA" isn't DFW
+export const FIT_RULES_VERSION = 29; // 29: from scrolling Dilan's own feed (Dec 4): a remote posting that names a foreign place ("Rzeszów, Remote") isn't local; law-school and SkillBridge roles are ruled out; business and BIS titles no longer take "Program", "Production", "Brand", software or design jobs; "Junior Consultant" is a job level, not a class year; one readable skill isn't a full match; in-city beats remote. 28: no resume yet says "Add your resume to see how your experience matches this role." (Julio's user testing, Nov 27). 27: an event's sign-up countdown ranks live (shared/order.ts eventTiming), not frozen in the saved fit; events use the resume field when none was chosen; "all majors" isn't early-student wording. 26: "Fort Worth" or "Dallas" alone is that city ("DFW area" is the metro); openings abroad are never "worth relocating for". 25: the resume's degree line and recent roles can make an opening match when the student chose no field (never hide). 24: events, conferences and competitions rank by the student's field words, a close sign-up date and early-student fit. 23: Nov 23 owners-first fit fixes reach students (New Grad titles, externships, "…or related field" lists, "management" alone); nearby fields for sports and aviation. 22: 22: fields from the 11,041-resume test: trades, imaging/respiratory/vet health, agriculture, humanities and languages, customer service, tech languages (Java, QA, DevOps); "X Management" majors aren't business; fire/EMS aren't legal; US metros everywhere (Census), not only Texas; plainer "why it fits" sentence. 21: field titles widened from the 1,000-resume test (Bookkeeper is accounting, PR is communications, a business major fits marketing/finance/HR/supply chain, criminal justice fits legal). 20: 20 (owners): a "…or related field" major list that shares nothing with the major is "check", not "You qualify"; "management" alone isn't a field word. 19: "New Grad" titles are for graduates; "externship" alone isn't nursing. 18: "degree conferred in 2025 or 2026" and "graduating in/by YYYY" are graduation rules. 17: out-of-area openings say why they're shown (relocation answer). 16: "Anywhere in Texas" means Texas, not anywhere (it switched location off). 15: "Microsoft Excel" is the resume's "Excel"; "Microsoft Office" is shown by its apps. 14: what a student enjoys never hides an opening, only fields they chose. 13: U.S.-citizens-only rule, license/major cautions, legal notices aren't skills. 12: avoid list matches whole words and required skills. 11: titles naming the student's own field words rank first. 10: jobs abroad aren't local, US towns with foreign names are. 9: "You qualify" only for a rule Remy checked; college-only and finished-degree rules; hidden-by-preference is its own line. 8: skills are the posting's own words ("Excel", not "Software Skills"). 7: skills match by word family, not their first 5 letters ("pivot tables" isn't Tableau). 6: "Arlington, VA" isn't DFW
 /** The version a verdict is saved under: owner view runs owners-only rules, so its verdicts are kept apart from students'. */
 /** Events, conferences and competitions have no skills list or class-year rule, so they used to share one flat score.
  *  This ranks them by what Remy can check: the student's own field words (or, when they chose none, their resume's
@@ -537,7 +566,9 @@ export function computeFit(ws: Workspace, job: Job, evidence: string): JobFit {
   let hidden = "";
   if (!studentAdded(job)) hidden = field === false ? "This isn't in the fields you chose." : type === false ? "This isn't the kind of opportunity you chose." : notWanted(ws, job);
   if (hidden) excluded = true;
-  const req = skills.length || 1;
+  // One readable skill matched used to count as a perfect match (a Product Design intern ranked with "1 of 1"), so a
+  // posting needs three skills Remy can read before its skill score can be full (Dilan's feed, Dec 4).
+  const req = Math.max(3, skills.length);
   // Field first: a title with the student's own words (major, target roles: "Mechanical", "Investment Banking",
   // "Economic Research") ranks well above one that only fits their broad field ("Hardware Engineer").
   const own = [...families(`${ws.profile.major} ${ws.profile.targetRoles}`)].filter((f) => f.length >= 4 && !GENERIC_TITLE_WORDS.has(f));
@@ -549,6 +580,8 @@ export function computeFit(ws: Workspace, job: Job, evidence: string): JobFit {
     ({ likely: 40, check: 22, unknown: 18, unlikely: 0 } as const)[eligibility] +
       30 * (matched.length / req) +
       (region === true ? 15 : region === false ? -15 : 0) +
+      // In the student's own city beats remote-from-anywhere: Fort Worth matches sat below remote ones (Dilan, Dec 4).
+      (region === true && ws.profile.regions && !usRemote(job) ? 8 : 0) +
       (type === true ? 10 : type === false ? -10 : 0) +
       (job.label === "Live" ? 5 : 0) +
       // Discovery days and insight programs are built for first-years and sophomores (NABA: EY, PwC).

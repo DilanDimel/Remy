@@ -2710,7 +2710,9 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     const mark = (what: string) => lap.push([what, Date.now()]);
     let changed = false;
     // Openings saved before the "program" label was tightened ("Launch Engineer", "Program Manager") become jobs again.
-    for (const j of ctx.ws.jobs) if (j.kind === "program" && j.origin === "imported" && kindOf(j.title) === "job") { j.kind = "job"; delete ctx.ws.fits[j.id]; changed = true; }
+    // Dec 4: "International Tax Staff" was read as an internship ("intern" inside "International") and "Program
+    // Representative" as a program; saved openings are re-read the same way.
+    for (const j of ctx.ws.jobs) if ((j.kind === "program" || j.kind === "internship") && j.origin === "imported" && kindOf(j.title) === "job") { j.kind = "job"; delete ctx.ws.fits[j.id]; changed = true; }
     const jobs = allJobs(ctx.ws).map((j) => {
       const f = ctx.ws.fits[j.id];
       if (!f || (f.by === "rules" && f.score === undefined) || f.v !== fitVersion()) {
