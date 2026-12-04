@@ -11,12 +11,13 @@ import { YEARS, yearNumber } from "@shared/roads";
 import { Office } from "@/components/Office";
 import { GuideBanner, useOfficeGuide } from "@/components/OfficeGuide";
 import { PlanStepSheet, type PlanStop } from "@/components/PlanStepSheet";
-import { Button, Group, Icon, Loading, Remy, Row, Screen, Sect, T, success, tap, type IconName } from "@/components/ui";
+import { Button, Group, Icon, Loading, PageHead, Remy, Row, Screen, Sect, T, success, tap, type IconName } from "@/components/ui";
+import { PathPlan } from "@/components/PathPlan";
 import { OUTFIT_NAME, type Outfit } from "@/components/scholarSvg";
 import { api } from "@/lib/api";
 import { useConfig } from "@/lib/config";
 import { askRemy, go, openResumeFix } from "@/lib/nav";
-import { useRefreshAll, useSession } from "@/lib/session";
+import { useAccess, useRefreshAll, useSession } from "@/lib/session";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
@@ -37,10 +38,15 @@ export default function PathTab() {
   const [err, setErr] = useState("");
   const [stop, setStop] = useState<Stop | null>(null);
   const guide = useOfficeGuide();
+  const onRefreshPlain = async () => { setRefreshing(true); await refresh(); setRefreshing(false); };
   const { config } = useConfig();
   const [building, setBuilding] = useState(false);
   const [buildErr, setBuildErr] = useState("");
+  const simple = useAccess()("simple") === "open";
   if (!ws) return <Loading />;
+  // Simpler Remy (Dec 4): My Path is one plan, like the website's PathPlan. The office, season and quests stay for
+  // anyone without Simpler Remy.
+  if (simple) return <Screen refreshing={refreshing} onRefresh={onRefreshPlain}><PathPlan /></Screen>;
   const g = ws.game || { weeks: {} };
   const saveGame = async (game: Workspace["game"]) => setWs(await api<Workspace>("PUT", "/api/ws/game", { value: game }));
   const onRefresh = async () => { setRefreshing(true); await refresh(); setRefreshing(false); };
@@ -105,7 +111,7 @@ export default function PathTab() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      <T kind="display" style={{ marginTop: 8 }}>My Path</T>
+      <PageHead title="My Path" area="path" />
       <T kind="muted"><Text style={{ fontFamily: font.bold }}>Every step anywhere in Remy earns XP.</Text> Every level gives you something new.</T>
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 8 }}>{err}</T>}
 

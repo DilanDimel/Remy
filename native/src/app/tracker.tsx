@@ -7,9 +7,10 @@ import { api } from "@/lib/api";
 import { go } from "@/lib/nav";
 import { useRefreshAll, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
-import { TrackDetail } from "../progress";
+import { TrackDetail } from "./progress";
 
-/** Simpler Remy (owners first, Dec 3): applications get their own tab, like the website's Tracker table. Each row shows
+/** Tracker (owners while it's "Not tested yet"; students see Coming soon): the website's Tracker table, opened from
+ *  You. It was a tab (Dec 3); with Tracker locked for students it is a sheet, so the tabs are the five places. Each row shows
  *  the stage and the one next step (shared/trackerTable.ts); tap a row to change it. Hidden otherwise. */
 export default function TrackerTab() {
   const { ws, setWs } = useSession();
@@ -25,8 +26,7 @@ export default function TrackerTab() {
   const save = async (value: TrackItem[]) => { try { setWs(await api<Workspace>("PUT", "/api/ws/tracker", { value })); return true; } catch { return false; } };
   const item = open ? ws.tracker.find((t) => t.id === open) : undefined;
   return (
-    <Screen refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }}>
-      <T kind="display" style={{ marginTop: 8 }}>Tracker</T>
+    <Screen sheet refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }}>
       <T kind="muted">Every application, its stage and the next step.</T>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
         <Pill testID="tracker-filter-all" label={`All · ${rows.length}`} on={only === "all"} onPress={() => setOnly("all")} />

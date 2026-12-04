@@ -11,6 +11,7 @@ import Svg, { Circle, Path, SvgXml } from "react-native-svg";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { brand, light as lightTokens, radius } from "@/lib/tokens";
 import { useRefreshAll, useSession } from "@/lib/session";
+import { router } from "expo-router";
 import { OUTFITS, SCHOLAR_ICON, type Outfit } from "./scholarSvg";
 
 export const tap = () => { if (Platform.OS !== "web") Haptics.selectionAsync().catch(() => {}); };
@@ -24,24 +25,25 @@ export const MAX_W_WIDE = 1200;
 /** From this width a screen has room for a list beside its detail: open foldables, iPhone Duo inside, tablets. */
 export const TWO_PANE_W = 768;
 
-export function Screen({ children, refreshing, onRefresh, scroll = true, style, wide }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; scroll?: boolean; style?: StyleProp<ViewStyle>; wide?: boolean }) {
+/** `sheet`: inside a modal sheet that has its own header, so no status-bar room on top and no tab bar below. */
+export function Screen({ children, refreshing, onRefresh, scroll = true, style, wide, sheet, testID }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; scroll?: boolean; style?: StyleProp<ViewStyle>; wide?: boolean; sheet?: boolean; testID?: string }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   // Just enough room at the end for the last row to clear the floating fox. iPhone pages scroll under the glass tab bar;
   // Android's tab bar sits below the page, so it needs only the fox's height (180 left a screen of blank paper there).
   // Side insets keep cards out of iPhone Duo's side rail and Android camera cutouts when sideways; on open foldables the
   // column stays a readable width in the middle instead of stretching across both pages.
-  const pad = { paddingTop: insets.top + 8, paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: Platform.OS === "ios" ? insets.bottom + 126 : 76, width: "100%" as const, maxWidth: (wide ? MAX_W_WIDE : MAX_W) + insets.left + insets.right, alignSelf: "center" as const };
+  const pad = sheet ? { paddingTop: 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: insets.bottom + 32, width: "100%" as const, maxWidth: MAX_W + insets.left + insets.right, alignSelf: "center" as const } : { paddingTop: insets.top + 8, paddingLeft: insets.left + 16, paddingRight: insets.right + 16, paddingBottom: Platform.OS === "ios" ? insets.bottom + 126 : 76, width: "100%" as const, maxWidth: (wide ? MAX_W_WIDE : MAX_W) + insets.left + insets.right, alignSelf: "center" as const };
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8, paddingLeft: insets.left, paddingRight: insets.right }, style]}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {/* Gesture-handler's ScrollView, so on Android a vertical drag wins over a card's sideways swipe (Jobs). */}
-      <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[pad, style]} contentInsetAdjustmentBehavior="never"
+      <ScrollView testID={testID} style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={[pad, style]} contentInsetAdjustmentBehavior="never"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.fox} /> : undefined}>
         {children}
       </ScrollView>
       {/* Content scrolls under a paper-coloured band, not under the bare clock and battery. */}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.bg }} />
+      {!sheet && <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: c.bg }} />}
     </View>
   );
 }
@@ -113,15 +115,26 @@ export function RichText({ text, style, boldStyle }: { text: string; style?: Sty
   return <Text selectable style={style}>{parts.map((p, i) => (i % 2 ? <Text key={i} style={[{ fontFamily: font.bold }, boldStyle]}>{p}</Text> : p))}</Text>;
 }
 
-/** Scholar Remy, the same fox as the website, in the outfit the student picked on Rewards (saved in `game.outfit`).
- *  `size` is his width; `icon` draws the round head-only icon instead (small avatars, the floating button). */
-export function Remy({ size = 64, icon, outfit, alive }: { size?: number; icon?: boolean; outfit?: Outfit; alive?: boolean }) {
+/** Scholar Remy, the same fox as the website. Head only by default, like the website's <Remy> (Dilan, Dec 4: "head
+ *  only, never full body, never cut off"). `body` draws him chest-up in the outfit the student picked (saved in
+ *  `game.outfit`): only inside a round frame (RemyRing: the Ask Remy button and his chat face) or the old office. */
+export function Remy({ size = 64, icon, outfit, alive, body }: { size?: number; icon?: boolean; outfit?: Outfit; alive?: boolean; body?: boolean }) {
   const { ws } = useSession();
-  if (icon) return <SvgXml xml={SCHOLAR_ICON} width={size} height={size} accessibilityLabel="Remy" />;
+  if (!body || icon) return alive ? <LiveRemy xml={SCHOLAR_ICON} size={size} square /> : <SvgXml xml={SCHOLAR_ICON} width={size} height={size} accessibilityLabel="Remy" />;
   const saved = ws?.game?.outfit as Outfit | undefined;
   const xml = OUTFITS[outfit || (saved && saved in OUTFITS ? saved : "suit")];
   if (alive) return <LiveRemy xml={xml} size={size} />;
   return <SvgXml xml={xml} width={size} height={size * 222 / 200} accessibilityLabel="Remy the fox, your career coach" />;
+}
+
+/** Remy's head in a soft tinted circle: the website's loading screen and Coming soon face (index.html .rs-face). */
+export function RemyFace({ size = 88, alive }: { size?: number; alive?: boolean }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: mix(c.fox, 0.12, c.bg), alignItems: "center", justifyContent: "center" }}>
+      <Remy size={size * 0.72} alive={alive} />
+    </View>
+  );
 }
 
 /** Remy in a round frame, the same at every size and as the website's circles (index.css): head and shoulders at 84%
@@ -131,18 +144,18 @@ export function RemyRing({ size, bg }: { size: number; bg?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", alignItems: "center", backgroundColor: bg ?? c.foxSoft }}>
-      <View style={{ marginTop: size * 0.06 }}><Remy size={size * 0.84} /></View>
+      <View style={{ marginTop: size * 0.06 }}><Remy size={size * 0.84} body /></View>
     </View>
   );
 }
 
 // Closed eyes: the pupils (ry 7) go flat and the catchlights (r 1.8) go away. Those values only appear on the eyes.
-export const blinkXml = (xml: string) => xml.replace(/ry="7"/g, 'ry="0.9"').replace(/r="1\.8"/g, 'r="0"');
+export const blinkXml = (xml: string) => xml.replace(/ry="7(\.5)?"/g, 'ry="0.9"').replace(/r="1\.8"/g, 'r="0"');
 
 /** The website homepage's moving Remy (index.css .fox.wave): hops hello, then bobs, blinks and now and then hops or
  *  tilts his head. shortcut: moves the whole drawing, not ears/arms like the web's per-part CSS; upgrade with layered SVG. */
-function LiveRemy({ xml, size }: { xml: string; size: number }) {
-  const h = size * 222 / 200;
+function LiveRemy({ xml, size, square }: { xml: string; size: number; square?: boolean }) {
+  const h = square ? size : size * 222 / 200;
   const bob = useRef(new Animated.Value(0)).current, hop = useRef(new Animated.Value(0)).current, tilt = useRef(new Animated.Value(0)).current;
   const [shut, setShut] = useState(false);
   useEffect(() => {
@@ -198,25 +211,48 @@ const initials = (name: string) => name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s
 /** How long a first load may spin before Remy says so (the website's boot and the app's web sheets use 25 s too, #526/#528). */
 const STUCK_MS = 25_000;
 
-/** The spinner while the account or the feature releases load. After 25 s it says the page isn't loading, with Try
- *  again (asks for both again), instead of spinning for good when the server is slow or a first call failed. */
+const LOAD_LINES = ["Pulling up your plan…", "Checking for new openings…", "Getting your notes ready…"];
+/** The loading screen while the account or the feature releases load: the website's calm one (index.html #splash),
+ *  Remy's head in a soft circle, his name and one line at a time. Nothing shows for the first 0.3 s, so a fast load
+ *  doesn't flash. After 25 s it says the page isn't loading, with Try again (asks for both again). */
 export function Loading() {
   const { c } = useTheme();
   const refreshAll = useRefreshAll();
   const [stuck, setStuck] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setStuck(true), STUCK_MS); return () => clearTimeout(t); }, []);
+  const [shown, setShown] = useState(false);
+  const [line, setLine] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => setStuck(true), STUCK_MS), s = setTimeout(() => setShown(true), 300), l = setInterval(() => setLine((n) => (n + 1) % LOAD_LINES.length), 2200);
+    return () => { clearTimeout(t); clearTimeout(s); clearInterval(l); };
+  }, []);
   const retry = async () => { setBusy(true); await refreshAll().catch(() => {}); setBusy(false); };
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg, padding: 24, gap: 12 }}>
+    <View testID="loading-screen" accessibilityRole="progressbar" accessibilityLabel="Loading Remy" style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.bg, padding: 24 }}>
       {stuck ? <View testID="boot-stuck" style={{ alignItems: "center", gap: 10, maxWidth: 340 }}>
-        <Remy size={64} />
-        <T kind="h2" style={{ textAlign: "center" }}>This page isn't loading</T>
+        <RemyFace size={88} />
+        <T kind="h2" style={{ textAlign: "center", marginTop: 6 }}>This page isn't loading</T>
         <T kind="muted" style={{ textAlign: "center" }}>Remy's page is taking longer than it should. Check your connection, then try again.</T>
-        <Button testID="button-boot-retry" label="Try again" onPress={retry} busy={busy} style={{ alignSelf: "center", paddingHorizontal: 28 }} />
-      </View> : <ActivityIndicator color={c.fox} />}
+        <Button testID="button-boot-retry" label="Try again" onPress={retry} busy={busy} style={{ alignSelf: "center", paddingHorizontal: 28, marginTop: 6 }} />
+      </View> : shown ? <View style={{ alignItems: "center", gap: 10 }}>
+        <RemyFace size={88} alive />
+        <Text style={{ marginTop: 6, fontFamily: font.display, fontSize: 22, letterSpacing: -0.6, color: c.ink }}>Remy</Text>
+        <Text style={{ fontFamily: font.body, fontSize: 14, color: c.mutedText }}>{LOAD_LINES[line]}</Text>
+        <View style={{ width: 120, height: 3, borderRadius: 2, marginTop: 6, overflow: "hidden", backgroundColor: mix(c.fox, 0.18, c.bg) }}><LoadBar /></View>
+      </View> : null}
     </View>
   );
+}
+/** The thin bar under the loading line: a short orange piece sliding across, still for reduced motion. */
+function LoadBar() {
+  const { c } = useTheme();
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let loop: Animated.CompositeAnimation | undefined;
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => { if (r) return; loop = Animated.loop(Animated.timing(x, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.quad), useNativeDriver: true })); loop.start(); }).catch(() => {});
+    return () => loop?.stop();
+  }, [x]);
+  return <Animated.View style={{ width: 48, height: 3, borderRadius: 2, backgroundColor: c.fox, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-48, 120] }) }] }} />;
 }
 
 export function Sect({ title, right }: { title: string; right?: ReactNode }) {
@@ -289,20 +325,70 @@ export function Segmented<K extends string>({ options, value, onChange, testID }
   );
 }
 
-/** A locked feature (Admin → Beta → Feature releases says "locked"): the website's ComingSoon card, with the same words
- *  (label and teaser from shared/features.ts) and a way on to openings meanwhile. */
+/** A locked feature (Admin → Feature releases says "locked"): the website's Coming soon card (ComingSoon.tsx, Dec 4),
+ *  one calm card with Remy's head (no full body), the "Coming soon" kicker the menu uses, the teaser from
+ *  shared/features.ts, the reassurance that saved work stays, and a way on to openings so the tap never dead-ends. */
 export function ComingSoon({ label, teaser, featureKey, onFind }: { label: string; teaser: string; featureKey: string; onFind: () => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ backgroundColor: c.surface, borderRadius: radius.sheet, borderWidth: 1, borderColor: c.line, padding: 22, alignItems: "center", gap: 10 }} testID={`card-soon-${featureKey}`}>
-      <View>
-        <Remy size={64} icon />
-        <View style={{ position: "absolute", right: -4, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: c.surface }}><Icon name="lock" size={13} color={c.onInk} strokeWidth={2.4} /></View>
+    <View style={{ backgroundColor: c.surface, borderRadius: 24, borderWidth: 1, borderColor: c.line, paddingVertical: 28, paddingHorizontal: 22, alignItems: "center", gap: 12 }} testID={`card-soon-${featureKey}`}>
+      <RemyFace size={96} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: c.foxSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginTop: 4 }}>
+        <Icon name="lock" size={12} color={c.foxDeep} strokeWidth={2.4} />
+        <Text style={{ fontFamily: font.bold, fontSize: 12, letterSpacing: 0.7, textTransform: "uppercase", color: c.foxDeep }}>Coming soon</Text>
       </View>
-      <T kind="label">Coming in a future update</T>
       <T kind="title" style={{ textAlign: "center" }}>{label}</T>
-      <T kind="muted" style={{ textAlign: "center" }}>{teaser}</T>
+      <T kind="muted" style={{ textAlign: "center", maxWidth: 320 }}>{teaser}</T>
+      <T kind="small" style={{ textAlign: "center" }}>We're testing it now. Anything you've saved is still here.</T>
       <Button testID={`button-soon-${featureKey}`} label="Find openings meanwhile" icon="arrow" onPress={onFind} style={{ marginTop: 6 }} flex />
+    </View>
+  );
+}
+
+/** a mixed with b: the website's color-mix(in oklab, a pct, b), done in plain RGB (close enough at 12-20%). */
+export function mix(a: string, pct: number, b: string) {
+  const n = (h: string) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map((ch) => ch + ch).join("") : x.slice(0, 6); return [0, 2, 4].map((i) => parseInt(f.slice(i, i + 2), 16)); };
+  const [p, q] = [n(a), n(b)];
+  return "#" + p.map((v, i) => Math.round(v * pct + q[i]! * (1 - pct)).toString(16).padStart(2, "0")).join("");
+}
+
+/** Each place's own hue, the website's --hue-* (index.css, Dec 4 polish): a small tinted tile, never a big block. */
+export type Area = "home" | "jobs" | "resume" | "track" | "cal" | "path" | "int" | "people";
+export function useHue(area: Area) {
+  const { c } = useTheme();
+  return ({ home: c.fox, jobs: c.gemBlue, resume: c.fox, track: c.gemGreen, cal: c.gemViolet, path: c.gemGold, int: c.gemTeal, people: c.gemPink } as Record<Area, string>)[area];
+}
+/** A rounded square in the place's hue at 12%, with its icon in the full hue (the website's .mp-tile / area tiles). */
+export function IconTile({ area, icon, size = 36 }: { area: Area; icon: IconName; size?: number }) {
+  const { c } = useTheme();
+  const h = useHue(area);
+  return <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: mix(h, 0.14, c.surface), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={size * 0.55} color={h} strokeWidth={2.1} /></View>;
+}
+
+/** The student's own initial in a circle, top right of every tab (the iOS and Google pattern for your account): opens
+ *  You, where Account, Achievements, What's new and the Coming soon places live. A dot when there's news not seen. */
+export function YouButton() {
+  const { c } = useTheme();
+  const { ws, me } = useSession();
+  const name = (ws?.profile.preferredName || ws?.profile.name || me?.email || "?").trim();
+  return (
+    <Pressable testID="button-you" accessibilityRole="button" accessibilityLabel="You: account, achievements and settings" hitSlop={8} onPress={() => { tap(); router.push("/you" as any); }}
+      style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, backgroundColor: c.ink, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      <Text style={{ fontFamily: font.bold, fontSize: 16, color: c.onInk }}>{name[0]?.toUpperCase()}</Text>
+    </Pressable>
+  );
+}
+
+/** A tab's head: the page's big title (and one quiet line under it) with You on the right. Same on every tab, so the
+ *  five places read as one app (research: consistency was the most repeated advice). */
+export function PageHead({ title, sub, area, right }: { title: string; sub?: string; area?: Area; right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: 8, marginBottom: 4 }}>
+      <View style={{ flex: 1 }}>
+        <T kind="display" numberOfLines={2}>{title}</T>
+        {!!sub && <T kind="muted" style={{ marginTop: 4 }} numberOfLines={2}>{sub}</T>}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 }}>{right}<YouButton /></View>
     </View>
   );
 }

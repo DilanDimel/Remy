@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { Button, Remy, T } from "@/components/ui";
-import { useOwnersOnly, useOwnerView, useSession } from "@/lib/session";
+import { useAccess, useOwnersOnly, useOwnerView, useSession } from "@/lib/session";
 import { font, useTheme } from "@/lib/theme";
 
 /** The update's name, as on the website (client/src/components/Beta2Welcome.tsx). */
@@ -13,6 +13,13 @@ const NEW: [string, string][] = [
   ["Rewards for every step", "My Path is now Remy's office, and the new Rewards page shows every pin, level and outfit you can earn."],
   ["Openings that fit", "Each opening is checked against your major, year and resume, with the reason why."],
 ];
+/** Simpler Remy (released Dec 4), as on the website's SIMPLE_NEW. */
+const SIMPLE_NEW: [string, string][] = [
+  ["Five places, calmer pages", "Home, My Path, Resume, Jobs and Calendar. Everything else is out of your way."],
+  ["Fix your resume a line at a time", "Remy shows what's weak and suggests a fix. Nothing changes until you tap Use it."],
+  ["Openings that fit", "Each opening is checked against your major, year and resume, with the reason why."],
+  ["More on the way", "Tracker, Interview and Community are coming soon, once we finish testing them. Your saved work is all still here."],
+];
 
 /** The website's one-time welcome (Beta2Welcome), for the app: the first time a student opens Remy after owners release
  *  the redesign, Remy says what changed, once. It shares `settings.beta2Seen` with the website, so it shows once in all
@@ -20,6 +27,7 @@ const NEW: [string, string][] = [
 export function BigUpgrade() {
   const { ws, saveSettings } = useSession();
   const released = useOwnerView(), owner = useOwnersOnly();
+  const items = useAccess()("simple") === "open" ? SIMPLE_NEW : NEW;
   const { c } = useTheme();
   const [done, setDone] = useState(false);
   const want = released && !owner && !!ws?.onboarding.done && !ws.settings.beta2Seen && !done;
@@ -37,7 +45,7 @@ export function BigUpgrade() {
             <Text style={{ fontFamily: font.bold, fontSize: 12.5, color: c.fox, letterSpacing: 0.4 }}>NEW UPDATE · {UPDATE_NAME.toUpperCase()}</Text>
             <T kind="title" style={{ textAlign: "center" }}>Remy just got his biggest update yet</T>
           </View>
-          {NEW.map(([t, d]) => (
+          {items.map(([t, d]) => (
             <View key={t} style={{ gap: 2 }}>
               <Text style={{ fontFamily: font.bold, fontSize: 15, color: c.ink }}>{t}</Text>
               <T kind="muted">{d}</T>
