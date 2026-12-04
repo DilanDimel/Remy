@@ -129,7 +129,7 @@ const uploadFile = (req: Request, res: Response, next: NextFunction) =>
     res.status(tooBig ? 413 : 400).json({ message: tooBig ? "That file is over 5 MB. Export a smaller PDF, or upload a Word (.docx) file." : "That upload didn't come through. Please try again." });
   });
 
-type Ctx = { me: Me; ws: Workspace; save: () => Promise<void>; ip: string };
+type Ctx = { me: Me; ws: Workspace; save: () => Promise<void>; ip: string; touched?: Set<string> };
 /** Real owners in owner view (not students, even after the redesign is released): features Dilan hasn't released yet. */
 type H = (req: Request, res: Response, ctx: Ctx) => Promise<unknown> | unknown;
 
@@ -152,9 +152,11 @@ function serially<T>(userId: string, fn: () => Promise<T>): Promise<T> {
  *  stored workspace and write back only the sections this request changed, so a slow request never erases edits
  *  saved meanwhile by another one.
  *  shortcut: merges per top-level section; two requests editing the same section still last-write-wins. */
-function sectionSaver(me: Me, ws: Workspace): () => Promise<void> {
+function sectionSaver(me: Me, ws: Workspace): (() => Promise<void>) & { touched: Set<string> } {
   const before = new Map(Object.entries(ws).map(([k, v]) => [k, JSON.stringify(v)]));
-  return async () => {
+  // Sections that differ from what this request loaded: its own changes plus any another tab saved meanwhile.
+  const touched = new Set<string>();
+  return Object.assign(async () => {
     const mine = ws as unknown as Record<string, unknown>;
     const changed: Record<string, unknown> = {};
     for (const k of Object.keys(mine)) if (k !== "updatedAt" && JSON.stringify(mine[k]) !== before.get(k)) changed[k] = mine[k];
@@ -166,8 +168,8 @@ function sectionSaver(me: Me, ws: Workspace): () => Promise<void> {
       const id = me.id;
       gcal.connected(id).then((on) => on && gcal.syncSoon(id, async () => (await loadWorkspace(id)).calendar)).catch(() => {});
     }
-    for (const [k, v] of Object.entries(fresh)) before.set(k, JSON.stringify(v));
-  };
+    for (const [k, v] of Object.entries(fresh)) { const s = JSON.stringify(v); if (s !== before.get(k)) touched.add(k); before.set(k, s); }
+  }, { touched });
 }
 
 function route(fn: H, opts: { create?: boolean; serial?: boolean } = {}): (req: Request, res: Response, next: NextFunction) => Promise<unknown> {
@@ -187,7 +189,8 @@ function route(fn: H, opts: { create?: boolean; serial?: boolean } = {}): (req: 
       }
       if (opts.serial) { const id = me.id; return await serially(id, () => route(fn)(req, res, next)); }
       const ws = await loadWorkspace(me.id);
-      const ctx: Ctx = { me, ws, ip, save: sectionSaver(me, ws) };
+      const save = sectionSaver(me, ws);
+      const ctx: Ctx = { me, ws, ip, save, touched: save.touched };
       // Owners in owner view run the AI setup being trialled (OR_AI_CHAIN_OWNERS); students keep OR_AI_CHAIN.
       // Everyone gets the redesign's server side (inOwnerView()) once owners release it (shared/features.ts).
       const trial = !!me.owner && ws.settings.ownerView !== false;
@@ -1423,6 +1426,9 @@ export async function registerRoutes(_server: Server, app: Express) {
       (ctx.ws as any)[section] = value;
     }
     await ctx.save();
+    // The website asks for just the sections that changed (the whole account is ~450 KB, and sending it back on every
+    // save was most of a save's cost in the Dec 4 load test); the app and older pages still get the whole workspace.
+    if (req.query.only === "changed") return res.json({ patch: Object.fromEntries([...new Set([section, ...(ctx.touched || [])])].map((k) => [k, (ctx.ws as any)[k]])) });
     res.json(ctx.ws);
   }));
 
