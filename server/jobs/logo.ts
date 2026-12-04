@@ -10,7 +10,7 @@
 import { baseDomain, domainFits, logoDomain, nameWords } from "@shared/logos";
 export { baseDomain, domainFits, nameWords };
 import { orgKey } from "@shared/org";
-import { knownDomain } from "@shared/logos";
+import { faviconUrl, knownDomain } from "@shared/logos";
 const KNOWN = (c: string) => !!knownDomain(c);
 
 const UA = "Mozilla/5.0 (compatible; RemyBot/1.0; student career assistant)";
@@ -93,7 +93,7 @@ async function isImage(src: string): Promise<boolean> {
     return r.ok && /^(image\/|application\/octet-stream)/.test(r.headers.get("content-type") || "") && Number(r.headers.get("content-length") || 1000) > 200;
   } catch { return false; }
 }
-export const iconUrl = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+export const iconUrl = faviconUrl;
 
 /** A link on the board page that is clearly the employer's own site. */
 export function siteFromBoard(html: string, company: string): string {
@@ -187,6 +187,7 @@ const LOGO_URLS: [RegExp, RegExp][] = [
   [/^app\.ashbyhq\.com$/, /^\/api\/images\//],
   [/^[a-z0-9]+\.cloudfront\.net$/, /^\/accounts\/[0-9a-f-]+\/192x192\//i],
   [/^s3\.amazonaws\.com$/, /^\/resumator\/customer_[^/]+\/logos\//],
+  [/^thumb\.wikimedia\.org$/, /^\/wikipedia\/commons\/thumb\//], // shared/logos.ts SHARP
 ];
 export function logoHostAllowed(raw: string): boolean {
   try {

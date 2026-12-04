@@ -32,7 +32,8 @@ test("the employer's site from its board page, and the name check on a guessed s
 });
 
 test("logoSrc asks the server only when no domain is known", () => {
-  assert.match(logoSrc("Deloitte LLP").src, /favicons\?domain=deloitte\.com/);
+  assert.match(logoSrc("Deloitte LLP").src, /favicons\?domain=deloitte\.com&sz=256$/); // biggest icon the site has
+  assert.match(logoSrc("Cisco").src, /^\/api\/logo\/img\?src=https%3A%2F%2Fthumb\.wikimedia\.org%2Fwikipedia%2Fcommons%2Fthumb%2F.+Cisco/); // site icon is 16 px
   assert.equal(logoSrc("OpenSesame", "https://boards.greenhouse.io/opensesame/jobs/1", "https://remyai.org").src, "https://remyai.org/api/logo?company=OpenSesame&url=https%3A%2F%2Fboards.greenhouse.io%2Fopensesame%2Fjobs%2F1");
   assert.equal(logoSrc("").src, "");
 });
@@ -65,6 +66,8 @@ test("logo image proxy only fetches Remy's own logo hosts", async () => {
   assert.equal(logoHostAllowed("https://www.google.com/s2/favicons?domain=amplify.com&sz=64"), true);
   assert.equal(logoHostAllowed("https://t3.gstatic.com/faviconV2?url=http://amplify.com"), true);
   assert.equal(logoHostAllowed("https://recruiting.cdn.greenhouse.io/external_greenhouse_job_boards/logos/x.png"), true);
+  assert.equal(logoHostAllowed("https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Cisco_logo_blue_2016.svg/330px-Cisco_logo_blue_2016.svg.png"), true);
+  assert.equal(logoHostAllowed("https://thumb.wikimedia.org/w/index.php"), false);
   assert.equal(logoHostAllowed("http://www.google.com/s2/favicons"), false);
   assert.equal(logoHostAllowed("https://169.254.169.254/latest"), false);
   assert.equal(logoHostAllowed("https://www.google.com:8443/x"), false);
