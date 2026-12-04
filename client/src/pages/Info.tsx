@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Remy } from "../components/common";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { useAccess } from "../components/ComingSoon";
 import { useOwnerView, useStore } from "../lib/store";
 import { BETA_TERMS_LEAD, termsFor } from "@shared/beta";
 
 const CONTACT = "hello@remyai.org";
-const UPDATED = "November 26, 2026";
+const UPDATED = "December 4, 2026";
 
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -99,6 +100,7 @@ export const useTeam = () => { const owner = useOwnerView(); return TEAM.filter(
 export function About() {
   const config = useStore()?.config;
   const team = useTeam();
+  const rewards = useAccess()("rewards") === "open";
   return (
     <Page title="About Remy" lead={`Remy is an AI career coach for college students: he maps out your path, finds real openings that fit you and helps you apply honestly. ${config?.beta?.open ? "Remy is free during beta, and anyone can sign up and start right away." : "Remy is free during beta, and invite-only for now."}`}>
       <Section title="Why we built it">
@@ -106,13 +108,13 @@ export function About() {
       </Section>
       <Section title="What Remy does">
         <ul className="stack-sm" style={{ paddingLeft: 18 }}>
-          <li><b>Shows you the road ahead.</b> My Path maps your field year by year: the roles, skills and exams that matter, when internship season opens, and a short daily round of real steps. Remy works on it with you from his office.</li>
+          <li><b>Shows you the road ahead.</b> My Path maps your field year by year: the roles, skills and exams that matter, when internship season opens. Remy works on it with you from his office.</li>
           <li><b>Reads your resume, or builds one with you.</b> No resume yet? Remy builds one from a few taps and short answers, using only what you say.</li>
           <li><b>Fixes your resume himself, honestly.</b> Remy rewrites weak lines using facts already on your resume and shows each one next to the original, for you to accept, edit or skip. If a fact is missing, he asks you. He never invents numbers, titles or experience.</li>
           <li><b>Finds real openings.</b> Remy reads employers' own career sites and shows openings that fit your major, year and where you want to work, and says whether you qualify and why.</li>
           <li><b>Does things for you, and shows you what he did.</b> Ask Remy in chat to add a to-do, save an opening or update your plan, and he does it. Every action is listed so you can undo it. He also reaches out first with reminders and what to do next.</li>
           <li><b>Helps you reach out.</b> Remy helps write the first email to people you've met. You approve every word and send it yourself from your own email.</li>
-          <li><b>Keeps you on track, and makes it fun.</b> A plan, deadlines, a calendar and an application tracker in one place. Rewards add XP, a streak, pins to collect and items for Remy's office as you make progress.</li>
+          <li><b>{rewards ? "Keeps you on track, and makes it fun." : "Keeps you on track."}</b> A plan, deadlines, a calendar and an application tracker in one place.{rewards ? " Rewards add XP, a streak, pins to collect and items for Remy's office as you make progress." : ""}</li>
           <li><b>Coming soon:</b> interview practice built from real postings, and Community for alumni connections.</li>
         </ul>
       </Section>
@@ -163,7 +165,7 @@ export function Policies() {
           <li><b>Your work authorization</b>, only if you choose to answer (it's optional, and you can pick “Rather not say”). Remy uses it only to skip openings you can't take, and you can still open those.</li>
           <li><b>Your phone number</b>, saved only when you turn on texts for urgent deadlines in Account. If you turn texts off, the number stays until you remove it or delete your account.</li>
           <li><b>That you agreed to the beta terms</b>, with the version and the time.</li>
-          <li><b>A sign-in cookie</b> that keeps you signed in. Remy uses your network address to stop abuse (like too many requests at once). It keeps only a scrambled code made from it, never the address itself, and deletes that within about two hours. Our hosting providers (Cloudflare and Render) see the address too and may keep it briefly in their own logs.</li>
+          <li><b>A sign-in cookie</b> that keeps you signed in. Remy uses your network address to stop abuse (like too many requests at once). It keeps only a scrambled code made from it, never the address itself, and deletes that within about two hours. Our hosting providers (DigitalOcean and Cloudflare) see the address too and may keep it briefly in their own logs.</li>
         </ul>
       </Section>
       <Section title="What Remy doesn't do">
@@ -179,6 +181,7 @@ export function Policies() {
         <p>Only to run Remy for you: building your profile, finding openings that fit, tailoring applications, drafting emails, and planning your next steps.</p>
         <p>Some of this uses AI. When it does, Remy sends only the text that task needs (for example, your resume and a job posting) to an AI provider through OpenRouter: currently Anthropic's Claude models (run on Amazon Bedrock), with Google's Gemini or OpenAI's models as a backup when Claude is unavailable. For writing other people will read, like an email to a contact or your pitch, Remy leaves out your GPA, work authorization, worries and limits. Remy turns on OpenRouter's zero-data-retention setting, so requests go only to providers that say they don't keep your text after answering or train on it. Those providers' and OpenRouter's own terms and privacy policies apply. Remy checks what the AI writes against your own words before showing it to you.</p>
         <p>If you practice an interview answer out loud, your browser's own speech recognition turns your voice into text (in Chrome, Google handles this). Remy receives only the text, never a recording.</p>
+        <p>When Remy speaks out loud, his voice comes from ElevenLabs, a voice provider in the United States. For students he only plays lines recorded ahead of time (like his tour and setup lines), so nothing from your account is sent to ElevenLabs.</p>
         <p>Some of Remy's work happens while you're away. About once a day he looks for new openings that fit your profile, every few days he checks whether your saved openings are still open, and he sends the reminders you've turned on. This uses your saved preferences inside Remy; it doesn't send anything for you or share your information with employers.</p>
         <p>Remy emails you 6-digit sign-in codes and, unless you turn them off in Account → Appearance & alerts, deadline reminders and a weekly digest, from remy@mail.remyai.org. These emails are sent through our email provider, Resend (with a Gmail account as a backup only if Resend fails), and replies go to hello@remyai.org. If you turn on deadline texts, they're sent through our text provider, Twilio.</p>
         <p>The team's dashboard mostly shows counts across students (for example, how many applications got an answer, or how many students opened a page). To answer you and fix problems, Remy's owners (the founders who run it) can also read what you send them: feedback with your email and any screenshot you attach, problem reports linked to your account, and, if you join Beta Insider, your join and check-in answers with your name, email, school and how many days you've used Remy. The dashboard doesn't show your resume, chats, applications or AI memory. We may keep combined statistics that can't identify anyone to improve Remy.</p>
