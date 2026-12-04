@@ -90,8 +90,8 @@ export const TEAM: { name: string; role: string; photo: string; email?: string; 
   { name: "Dilan Desman", role: "Co-founder & CEO", photo: "/team/dilan.jpg", email: "d.desman@remyai.org" },
   { name: "Ashton Wisecarver", role: "Co-founder & CGO", photo: "" },
   { name: "Lincoln Yoo", role: "Co-founder & COO", photo: "/team/lincoln.jpg", email: "l.yoo@remyai.org" },
-  { name: "Demetre Dondoladze", role: "Co-founder, app & database", photo: "/team/demetre.jpg", email: "d.dondoladze@remyai.org", owners: true },
-  { name: "Julio Renovato", role: "Co-founder, job matching", photo: "", email: "j.renovato@remyai.org", owners: true },
+  { name: "Demetre Dondoladze", role: "Co-founder, app\u00a0&\u00a0database", photo: "/team/demetre.jpg", email: "d.dondoladze@remyai.org", owners: true },
+  { name: "Julio Renovato", role: "Co-founder, job\u00a0matching", photo: "", email: "j.renovato@remyai.org", owners: true },
 ];
 // Demetre and Julio show only in owner view until the lawyer clears work authorization (Nov 24); Ashton public since Dec 4 (Dilan). Roles from the Nov 27 roles draft.
 export const useTeam = () => { const owner = useOwnerView(); return TEAM.filter((m) => owner || !m.owners); };
