@@ -8,7 +8,8 @@ import { payLine, payOf, withPay } from "@shared/pay";
 import { topSkills } from "@shared/requirements";
 import { uid } from "../platform/ids";
 import { abroad, COUNTRY_IN_TEXT, FIELD_SEARCH, FIELD_TITLES, regionMatch, chosenFieldText, relocateReason, typeMatch, duties } from "./fit";
-import { q, q1 } from "../platform/sql";
+import { displayCompany } from "@shared/org";
+import { jsonSafe, q, q1 } from "../platform/sql";
 import { r2Get, r2Put } from "../platform/r2";
 import { interestEnabled, preferenceAdjustment } from "./ranking";
 
@@ -69,10 +70,13 @@ export const DEFAULT_BOARDS: Board[] = EMPLOYERS.length ? EMPLOYERS : [
 ];
 
 // The last words are first jobs in fields whose titles carry no student word: aviation and sports (the 11,000-resume test found none).
-const EARLY = /\b(junior|trainee|(?:teaching|research|marketing|legal|administrative) assistant|intern(ship)?s?|co-?op|new grad(uate)?|early career|entry[- ]level|campus|university|student|summer analyst|analyst program|rotational|apprentice|fellow(ship)?|insight|cadets?|recruits?|extern(ship)?s?|nurse residen\w*|graduate nurse|nurse intern|new grad rn|freshm[ae]n|sophomores?|first[- ]year|discover\w*|explore|launch|ambassadors?|leadership program|diversity program|pathways|recent graduate|trainee|flight attendants?|ramp agents?|first officers?|(?:certified )?flight instructors?|ticket sales (?:representative|associate|consultant|executive|account executive)s?|game ?day crew|grounds crew|aircraft (?:maintenance )?(?:technician|mechanic)s?|a&p (?:technician|mechanic)s?|line (?:maintenance )?technicians?|aviation maintenance technicians?)\b/i;
+const EARLY = /\b(junior|trainee|part[- ]?time|student (?:worker|assistant|employee)|work[- ]study|(?:teaching|research|marketing|legal|administrative) assistant|intern(ship)?s?|co-?op|new grad(uate)?|early career|entry[- ]level|campus|university|student|summer analyst|analyst program|rotational|apprentice|fellow(ship)?|insight|cadets?|recruits?|extern(ship)?s?|nurse residen\w*|graduate nurse|nurse intern|new grad rn|freshm[ae]n|sophomores?|first[- ]year|discover\w*|explore|launch|ambassadors?|leadership program|diversity program|pathways|recent graduate|trainee|flight attendants?|ramp agents?|first officers?|(?:certified )?flight instructors?|ticket sales (?:representative|associate|consultant|executive|account executive)s?|game ?day crew|grounds crew|aircraft (?:maintenance )?(?:technician|mechanic)s?|a&p (?:technician|mechanic)s?|line (?:maintenance )?technicians?|aviation maintenance technicians?)\b/i;
 const SENIOR = /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|vp|vice president|professor|ii|iii|iv)\b/i;
 /** A title a student could hold: early-career words, and not senior unless it's an internship, co-op or new-grad role. */
 export const studentTitle = (title: string) => EARLY.test(title) && !(SENIOR.test(title) && !/intern|co-?op|new grad|student/i.test(title));
+/** Ad-style spam ("_ URGENT HIRING | ENTRY-LEVEL REMOTE ROLE") and German-language listings ("(m/w/d)", "Werkstudent"):
+ *  46 of 2,530 top cards in the Dec 4 300-account test, never something a student here can use. */
+export const junkTitle = (title: string) => /^\s*_|urgent(?:ly)? hiring|get hired fast|start(?:s)? immediately|immediate start|now hiring|no experience (?:needed|required)|work from home|online work|\b[mwfd]\/[mwfd]\/[dxi]\b|werkstudent|praktikant|\bim bereich\b|\bstellenangebot/i.test(title);
 // What the job itself involves: `duties` (fit.ts, which also reads it for generic titles).
 export { duties };
 // Roles meant for graduate students, skipped for undergraduates.
@@ -505,7 +509,7 @@ export async function cachedBoard(b: Board, field: string, region: string, fetch
   try {
     const raws = await fetch(b, field, region);
     // Empty answers aren't saved (a site under maintenance often answers with nothing); huge boards aren't either.
-    const slim = JSON.stringify(slimForCache(raws));
+    const slim = JSON.stringify(slimForCache(raws), jsonSafe);
     if (raws.length && slim.length < 3_000_000)
       // Kept here too, so the next read doesn't download what this server just wrote.
       await q1("INSERT INTO board_cache (key, raws) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET raws = EXCLUDED.raws, fetched_at = now() RETURNING fetched_at, fetched_at::text AS at", [key, slim])
@@ -626,11 +630,11 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
       // Each place checked once (the catalog is thousands of postings; a sort would check each one many times).
       const ordered = raws.map((r) => ({ r, out: outsideAt(r.location) })).sort((a, z) => Number(a.out) - Number(z.out)).map((x) => x.r);
       for (const r of ordered) {
-        if (!r.url || known.has(r.url) || (!r.student && !studentTitle(r.title))) continue;
+        if (!r.url || known.has(r.url) || (!r.student && !studentTitle(r.title)) || junkTitle(r.title)) continue;
         if (undergrad && GRAD_LEVEL.test(r.title)) continue;
         // Not the kind they asked for (an internship for someone who wants a full-time job): computeFit would hide it,
         // so it mustn't take one of the 25 places a kind they want could have had.
-        if (typeMatch(ws, { kind: kindOf(r.title), title: r.title } as Job) === false) continue;
+        if (typeMatch(ws, { kind: kindOf(r.title), title: r.title, postingText: r.text } as Job) === false) continue;
         // A country in the title ("Key Account Trainee – Iberia (España y Portugal)") means abroad, even when the location is vague.
         if (COUNTRY_IN_TEXT.test(r.title)) continue; // a country in the title ("Analyst - Germany"); regions and cities don't count
         // A title in another field is skipped; a generic one ("Summer Intern") is judged by its duties below.
@@ -667,7 +671,7 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
           + 3 * specific.filter((w) => w.test(r.title)).length;
         const ats = r.ats || b.ats;
         const job: Job = {
-          id: uid("j"), kind: kindOf(r.title), title: r.title, company: r.company || b.company, location: tidyLocation(r.location) || "Not stated",
+          id: uid("j"), kind: kindOf(r.title), title: r.title, company: displayCompany(r.company || b.company), location: tidyLocation(r.location) || "Not stated",
           format: /remote/i.test(r.location) ? "Remote" : "", dates: "", deadline: r.deadline || "", deadlineText: r.deadline ? `Closes ${r.deadline}` : "Not stated on the board — check the posting",
           // Filled in only for the openings kept below: reading requirements is the slow part, and the catalog passes thousands.
           eligibility: [], requirements: [], summary: "",

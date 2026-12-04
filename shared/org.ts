@@ -39,3 +39,16 @@ export function sameEmployer(dream: string, company: string): boolean {
   const words = company.toLowerCase().replace(/&/g, " and ").split(/[^a-z0-9]+/).filter((w) => w && !/^(inc|llc|llp|ltd|corp|corporation|company|co|the)$/.test(w));
   return key.length >= 2 && words.some((_, k) => words.slice(0, k + 1).join("") === key);
 }
+
+/** The employer's name as a card shows it. Board lists often give only the board's slug ("amplify", "collinear-ai")
+ *  or a page title ("Apply Now | Careers at Acme", "ACLU - Internships"): 491 of 2,530 top cards in the Dec 4
+ *  300-account test showed a lowercase slug. */
+const UPPER = new Set(["ai", "io", "hq", "us", "usa", "ml", "hr", "it", "ibm", "aws", "llc", "uk", "nyc", "dc"]);
+export function displayCompany(name: string): string {
+  let s = (name || "").trim().replace(/\s+/g, " ");
+  s = s.replace(/^(?:apply now\s*[|:–-]\s*)?careers? at\s+/i, "").replace(/^apply now\s*[|:–-]\s*/i, "");
+  s = s.replace(/\s*[-–|:]\s*(?:internships?|careers?|jobs|job board|careers? site)$/i, "").replace(/\s+(?:careers?|jobs)$/i, "") || s;
+  if (/^[a-z0-9][a-z0-9-]*$/.test(s) && /[a-z]/.test(s))
+    s = s.split("-").filter(Boolean).map((w) => (UPPER.has(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(" ");
+  return s.length >= 3 ? s : (name || "").trim();
+}
