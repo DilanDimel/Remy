@@ -38,7 +38,9 @@
 .fox.scholar .s-hop, .fox.scholar .s-breathe { transform-origin: 100px 214px; }
 .fox.scholar .s-breathe { animation: sch-breathe 3.6s ease-in-out infinite; }
 .fox.scholar .s-head { transform-origin: 100px 156px; transform: rotate(calc(var(--lx, 0) * 4deg)) translateX(calc(var(--lx, 0) * 2px)); transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
-.fox.scholar .s-bob { animation: sch-bob 3.6s ease-in-out infinite; }
+/* Living portrait (Dilan, Dec 4: a head that never moves "looks creepy"): at every size his head sways and tilts a
+   little, like someone listening. One transform on one group, paused off screen and on low-power devices (index.css). */
+.fox.scholar .s-bob { transform-origin: 100px 150px; animation: sch-sway 6.4s ease-in-out infinite; }
 .fox.scholar .s-look { transform: translate(calc(var(--lx, 0) * 4px), calc(var(--ly, 0) * 3.5px)); transition: transform .18s ease-out; }
 .fox.scholar .s-pupil { transform-box: fill-box; transform-origin: center; animation: sch-blink 5.2s infinite; }
 .fox.scholar .s-ear-l { transform-origin: 72px 80px; animation: sch-ear-l 7s ease-in-out infinite; }
@@ -117,7 +119,7 @@
 .fox.scholar.act-change .s-spark { animation: sch-spark 1s ease-out; }
 
 @keyframes sch-breathe { 50% { transform: scaleY(1.012); } }
-@keyframes sch-bob { 50% { transform: translateY(-1.6px); } }
+@keyframes sch-sway { 0%, 100% { transform: none; } 25% { transform: rotate(-5deg) translateY(-2px); } 50% { transform: translateY(.5px); } 75% { transform: rotate(4.5deg) translateY(-2px); } }
 @keyframes sch-blink { 0%, 93%, 97%, 100% { transform: none; } 95% { transform: scaleY(.1); } }
 @keyframes sch-ear-l { 0%, 58%, 66%, 100% { transform: none; } 62% { transform: rotate(-12deg); } }
 @keyframes sch-ear-r { 0%, 58%, 66%, 100% { transform: none; } 62% { transform: rotate(12deg); } }

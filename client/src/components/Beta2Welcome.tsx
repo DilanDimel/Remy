@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Award, FileCheck2, Sparkles, Target, X, type LucideIcon } from "lucide-react";
 import { useSimple } from "./ComingSoon";
+import { Remy } from "./common";
 import { tourAgain, tourOn } from "./Tour";
 import { useMomentTurn } from "../lib/moments";
 import { useOwnersOnly, useOwnerView, useStore } from "../lib/store";
@@ -44,7 +45,7 @@ export function Beta2Welcome() {
       <div className="modal b2" role="dialog" aria-modal="true" aria-labelledby="b2-title" data-testid="beta2-welcome">
         <button className="icon-btn b2-x" onClick={close} aria-label="Close" data-testid="button-beta2-x"><X size={18} /></button>
         <header className="b2-head">
-          <div className="asst-avatar b2-face"><img src="/favicon.svg" alt="" width={58} height={58} /></div>
+          <div className="asst-avatar b2-face"><Remy size={58} mood="wave" /></div>
           <div>
             <span className="b2-kicker">New update · {UPDATE_NAME}</span>
             <h2 id="b2-title">Remy just got his biggest update yet</h2>
