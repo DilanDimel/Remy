@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Check, ChevronDown, ChevronUp, Inbox, ListChecks, Mail, Plus, Trash2, Wand2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Inbox, ListChecks, Mail, Plus, Trash2, Wand2, BarChart3 } from "lucide-react";
 import type { HoursEntry, Job, Suggestion, Task, TrackItem, TrackStatus, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { useJobs } from "../lib/jobs";
 import { useCompleting } from "../lib/completing";
 import { go, useRoute } from "../lib/router";
-import { DueChip, Empty, Modal, Remy, Spinner, StatusChip } from "../components/common";
+import { DueChip, Empty, Modal, Remy, Spinner, StatusChip, AreaTile } from "../components/common";
 import { MIN_FOR_RATE, keptUntracked, replyStats } from "@shared/progress";
 import { scoreInterview } from "@shared/interview";
 import { OrgLogo } from "../components/OrgLogo";
@@ -44,7 +44,7 @@ export default function Progress() {
       <div className="page-head">
         <div>
           <span className="eyebrow">{name}</span>
-          <h1><span className="title-slogan">Follow through, without the spreadsheet.</span><span className="title-plain">{name}</span></h1>
+          <h1><span className="title-slogan">Follow through, without the spreadsheet.</span><AreaTile hue="track"><BarChart3 /></AreaTile><span className="title-plain">{name}</span></h1>
           {/* Simpler Remy: a plain line here, so Remy's note above stays the page's one note. */}
           {name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">Every application in one table. Edit any cell.</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>}
         </div>
@@ -649,6 +649,7 @@ function zoneName(tz: string): string {
 /** Quiet progress (Night trial mockup, owners, Dec 3): the season at a glance, a weeks-in-a-row count, and one surprise
  *  that's coming (Remy's next outfit), with no levels, points or menus. The XP still counts underneath (shared/game.ts). */
 function SeasonStrip({ w }: { w: Workspace }) {
+  const { game } = useSimple(); // streak and gift are a game: shown only when Extras is on (research: games stay opt-in)
   const g = w.game || { weeks: {} }, xp = xpOf(w, g as never), rank = rankOf(xp, g.bestRank || 0), run = streak(g as never, weekKey()).weeks;
   const n = (...st: TrackStatus[]) => w.tracker.filter((t) => st.includes(t.status)).length;
   const steps: [string, number][] = [["Saved", n("Saved")], ["Applied", n("Applied", "Received", "Heard back", "No reply")], ["Interview", n("Interview")], ["Offer", n("Offer")]];
@@ -659,10 +660,10 @@ function SeasonStrip({ w }: { w: Workspace }) {
       <div className="ss-steps">
         {steps.map(([label, c], k) => <div key={label} className={"ss-step" + (k <= reached ? " on" : "")}><b>{c}</b><span>{label}</span></div>)}
       </div>
-      <div className="ss-side">
+      {game && <div className="ss-side">
         <div><b>{run ? `${run} week${run > 1 ? "s" : ""} in a row` : "Start a streak this week"}</b><span>with at least one real step</span></div>
         {gift && <div className="ss-gift"><span><b>Something new for Remy soon</b><i className="ss-bar"><i style={{ width: `${Math.round(toGo * 100)}%` }} /></i></span></div>}
-      </div>
+      </div>}
     </section>
   );
 }

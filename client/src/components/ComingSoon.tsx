@@ -33,7 +33,7 @@ export function ComingSoon({ feature, children }: { feature: string; children: R
     <div className="soon" data-testid={`coming-soon-${f.key}`}>
       <div className="soon-behind" aria-hidden="true" {...{ inert: "" }}>{children}</div>
       <div className="soon-card" role="region" aria-label={`${f.label} is coming soon`}>
-        <span className="soon-face"><img src="/remy-scholar.svg" alt="" width={64} height={64} /><span className="soon-lock"><Lock size={14} /></span></span>
+        <span className="soon-face"><img src="/favicon.svg" alt="" width={64} height={64} /><span className="soon-lock"><Lock size={14} /></span></span>
         <span className="soon-kicker">Coming in a future update</span>
         <h2>{f.label}</h2>
         <p>{f.teaser}</p>

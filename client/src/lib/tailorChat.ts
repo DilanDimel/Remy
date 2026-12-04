@@ -235,6 +235,12 @@ export async function answer(text: string, deps: Deps) {
   emit();
 }
 
+// Simpler Remy (owners, Dec 4: two fix paths felt like competing bots): a chat "fix my resume" opens the walk on the
+// resume page itself instead of a second, wordy walk in chat. The page picks the request up when it mounts.
+let walkAsked = false;
+export function askWalk() { walkAsked = true; window.dispatchEvent(new Event("remy-walk")); }
+export function takeWalk() { const w = walkAsked; walkAsked = false; return w; }
+
 /** Owners, from chat ("fix my base resume"): Remy goes through the weak lines one at a time, asks what really happened,
  *  drafts the line from the answer (the same checked draft as Resume → Review) and saves it only on "Use it". */
 export function startResumeFix(ws: Workspace, deps: Deps) {
@@ -253,7 +259,7 @@ export function startResumeFix(ws: Workspace, deps: Deps) {
     session.stage = "done";
     say(`Your lines already read strong: action verbs and real details.${other.length ? ` Still worth doing on this page: ${other.join("; ")}.` : ""}`);
   } else {
-    say(`Let's make your resume stronger together. I found ${lines.length} line${lines.length > 1 ? "s" : ""} worth fixing. I'll rewrite them one at a time using only what's already on your resume. Tap "Use it", "Edit" or skip. Nothing changes until you say so.`);
+    say(`${lines.length} line${lines.length > 1 ? "s" : ""} to fix, one at a time. Nothing changes until you tap "Use it".`);
     askLine(session);
   }
   emit();
@@ -267,12 +273,12 @@ async function askLine(s: TailorSession) {
   emit();
   const own = await api<{ draft: string }>("POST", "/api/resume/bullet-draft", { kind: l.kind, text: l.text, answer: "" }).then((r) => r.draft, () => "");
   if (session !== s) return;
-  const head = `Line ${f.at + 1} of ${f.lines.length} (${l.where}): "${l.text}"`;
+  const head = `Line ${f.at + 1} of ${f.lines.length}\nNow: "${l.text}"`;
   if (own) {
     f.draft = own;
-    s.qs = [...s.qs, { key: "ok", q: `${head}\nHere's a stronger version, using only what's already on your resume:\n"${own}"${l.kind === "numbers" ? "\nKnow a real number for it (people, hours, percent)? Type it and I'll work it in." : ""}`, options: ["Use it", "Edit"], pick: "Skip this line" }];
+    s.qs = [...s.qs, { key: "ok", q: `${head}\nBetter: "${own}"${l.kind === "numbers" ? "\nHave a real number? Type it." : ""}`, options: ["Use it", "Edit"], pick: "Skip this line" }];
   } else {
-    s.qs = [...s.qs, { key: "line", q: `${head}\n${l.kind === "numbers" ? "Is there a real number here? How many people, events, dollars, hours or percent. Only if you know it." : "I can't tell your part from this line alone, so I won't guess. What did you do here? A few words is enough."}`, pick: "Skip this line" }];
+    s.qs = [...s.qs, { key: "line", q: `${head}\n${l.kind === "numbers" ? "A real number for this? Only if you know it." : "What was your part here? A few words is enough."}`, pick: "Skip this line" }];
   }
   s.idx = s.qs.length - 1;
   s.stage = "asking";

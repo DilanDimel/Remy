@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type { Workspace } from "@shared/types";
 import { reloadJobs } from "./jobs";
 import { go } from "./router";
-import { openRemy, startResumeFix } from "./tailorChat";
+import { askWalk, openRemy, startResumeFix } from "./tailorChat";
 import { api, useStore } from "./store";
 import { tourAgain } from "../components/Tour";
 
@@ -31,7 +31,7 @@ export function useRemyDoes(on: boolean) {
     if (!act) return;
     if (act.kind === "start" && act.ref === "tour") { void tourAgain(save); return; }
     if (act.link) go(act.link);
-    if (act.kind === "start" && act.ref === "resumeFix") startResumeFix(ws as Workspace, { setWs, run, simple });
+    if (act.kind === "start" && act.ref === "resumeFix") { if (simple) askWalk(); else startResumeFix(ws as Workspace, { setWs, run, simple }); }
   }, [on, last?.id]);
 }
 

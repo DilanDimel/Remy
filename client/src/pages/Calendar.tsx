@@ -1,11 +1,11 @@
 import { GoogleCalendarCard } from "../components/GoogleCalendar";
 import { useMemo, useState } from "react";
-import { CalendarPlus, Check, ChevronLeft, ChevronRight, Download, ExternalLink, Flag, Mail, Mic, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, Check, ChevronLeft, ChevronRight, Download, ExternalLink, Flag, Mail, Mic, Plus, Trash2, CalendarDays } from "lucide-react";
 import { calendarPlan, type CalSuggestion } from "@shared/calendarPlan";
 import { go } from "../lib/router";
 import type { CalItem } from "@shared/types";
 import { download, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
-import { Modal, Remy, StatusChip } from "../components/common";
+import { Modal, Remy, StatusChip, AreaTile } from "../components/common";
 import { CareerTime, careerItems } from "../components/CareerTime";
 import { useJobs } from "../lib/jobs";
 import { useIsMobile } from "../hooks/use-mobile";
@@ -182,7 +182,7 @@ export default function CalendarPage() {
       <div className="page-head">
         <div>
           <span className="eyebrow">Calendar</span>
-          <h1><span className="title-slogan">Deadlines, events and prep — in one place.</span><span className="title-plain">Calendar</span></h1>
+          <h1><span className="title-slogan">Deadlines, events and prep — in one place.</span><AreaTile hue="cal"><CalendarDays /></AreaTile><span className="title-plain">Calendar</span></h1>
           {owner ? <div className="hide-phone"><CalLine upcoming={upcoming} today={today} /></div> : <p>Items you approve live here. Export them to your own calendar whenever you like.</p>}
         </div>
         <div className="row">
