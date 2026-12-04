@@ -100,7 +100,7 @@ function NewsPanel({ items, seen, onClose }: { items: NewsItem[]; seen?: string;
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal wn" data-view={detail ? "detail" : "list"} role="dialog" aria-modal="true" aria-label="What's new in Remy">
         <aside className="wn-left">
-          <div className="wn-head">
+          <div className="wn-head">{/* the one Remy face in this modal (Dilan, Dec 4: one face per screen) */}
             <img src="/favicon.svg" alt="" width={40} height={40} />
             <div><h2>What’s new</h2><p className="xs muted">{!seen ? `${items.length} updates so far` : newCount ? `${newCount} new since you last looked` : "You’re all caught up"}</p></div>
             <button className="icon-btn wn-x-phone" onClick={onClose} aria-label="Close" data-testid="button-close-news-list"><X size={18} /></button>
@@ -182,7 +182,6 @@ function NewsOverview({ items, fresh, onPick, onClose }: { items: NewsItem[]; fr
         <button className="icon-btn" onClick={onClose} aria-label="Close" data-testid="button-close-modal"><X size={18} /></button>
       </div>
       <section className="wn-hero">
-        <img src="/favicon.svg" alt="" width={96} height={96} />{/* fox head: no cut-off Remy (Dilan, Dec 4) */}
         <div className="wn-hero-text">
           <span className="wn-tag"><Sparkles size={13} />Latest · {dayName(hero.date)}</span>
           <h2 className="wn-title">{hero.title}</h2>

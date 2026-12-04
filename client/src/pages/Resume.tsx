@@ -139,7 +139,7 @@ function BaseResume({ subParam }: { subParam: string | null }) {
   if (!w.resume || !doc)
     return (
       <div className="card card-pad stack">
-        <div className="row" style={{ flexWrap: "nowrap", gap: 14 }}><Remy size={46} /><div><h2>Start with the resume you already have</h2><p className="small muted">Remy reads it, then you confirm every line. Nothing is invented.</p></div></div>
+        <div><h2>Start with the resume you already have</h2><p className="small muted">Remy reads it, then you confirm every line. Nothing is invented.</p></div>
         <ResumeUpload />
         <div><button className="btn btn-secondary btn-sm" onClick={() => setBuilding(true)} data-testid="button-build-resume">{w.builder ? "Continue building your resume with Remy" : "No resume yet? Build one with Remy (about 10 minutes)"}</button></div>
       </div>
@@ -583,9 +583,9 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
         {a.generatedAt && <p className="xs muted" style={{ marginTop: 10 }}>Draft made {fmtDate(a.generatedAt)} · {a.versions.length ? `approved v${a.versions.length} on ${fmtDate(a.versions[a.versions.length - 1].at)}` : "not yet approved"}</p>}
       </div>
 
-      {mine?.stage === "reading" && <div className="card card-pad row" style={{ flexWrap: "nowrap" }}><Remy size={40} mood="think" /><span className="small"><b>Remy is reading the posting.</b> He'll tell you what {job.company} does and why you fit, then ask a few quick questions in the chat.</span></div>}
-      {mine?.stage === "asking" && <div className="card card-pad row" style={{ flexWrap: "nowrap" }} data-testid="tailor-asking"><Remy size={40} mood="wave" /><span className="small">{mine.drafted ? <><b>Your draft is below.</b> Remy has a few optional questions in the chat that would make it stronger.</> : <><b>Remy is asking you a few questions in the chat.</b> Answer there (or type "skip") and he'll tailor as soon as you're done.</>}</span></div>}
-      {mine?.stage === "working" && <div className="card card-pad stack"><div className="row"><Remy size={40} mood="think" /><span className="muted">Remy is matching your experience to {job.company}'s requirements. This usually takes about a minute.</span></div>{[1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 70 }} />)}</div>}
+      {mine?.stage === "reading" && <div className="card card-pad row" style={{ flexWrap: "nowrap" }}><span className="small"><b>Remy is reading the posting.</b> He'll tell you what {job.company} does and why you fit, then ask a few quick questions in the chat.</span></div>}
+      {mine?.stage === "asking" && <div className="card card-pad row" style={{ flexWrap: "nowrap" }} data-testid="tailor-asking"><span className="small">{mine.drafted ? <><b>Your draft is below.</b> Remy has a few optional questions in the chat that would make it stronger.</> : <><b>Remy is asking you a few questions in the chat.</b> Answer there (or type "skip") and he'll tailor as soon as you're done.</>}</span></div>}
+      {mine?.stage === "working" && <div className="card card-pad stack"><div className="row"><span className="muted">Remy is matching your experience to {job.company}'s requirements. This usually takes about a minute.</span></div>{[1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 70 }} />)}</div>}
 
       {a.generatedAt && mine?.stage !== "working" && (
         <>

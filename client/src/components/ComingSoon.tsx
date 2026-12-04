@@ -1,12 +1,11 @@
 // Feature releases (shared/features.ts): a locked feature shows students its real page, blurred and out of reach,
-// behind a "Coming soon" card with today's Remy (the Scholar fox, head only), even in the student view. Owners in owner view always get the working page.
+// behind a "Coming soon" card with no Remy face of its own (his chat button is the one face on the page, Dilan Dec 4), even in the student view. Owners in owner view always get the working page.
 import type { ReactNode } from "react";
 import { Lock } from "lucide-react";
 import { accessOf, featureAt, FEATURES, releasesOf } from "@shared/features";
 import { go } from "../lib/router";
 import { useOwnersOnly, useStore } from "../lib/store";
 import { useT } from "../lib/i18n";
-import { Remy } from "./common";
 
 /** "open", "locked" or "hidden" for this person right now. */
 export function useAccess() {
@@ -29,7 +28,7 @@ export function useCanGo() {
 }
 
 /** The locked screen (Dilan, Dec 4: "before when you clicked on it, it showed you something"): the real page blurred
- *  behind one calm card, with Remy's head (Dilan, Dec 4: no full body here), the same "Coming soon" words the menu and the
+ *  behind one calm card, with no extra Remy face (one face per screen, Dilan Dec 4), the same "Coming soon" words the menu and the
  *  update card use, and a way on to Jobs so the click never dead-ends. */
 export function ComingSoon({ feature, children }: { feature: string; children: ReactNode }) {
   const f = FEATURES.find((x) => x.key === feature)!;
@@ -38,7 +37,6 @@ export function ComingSoon({ feature, children }: { feature: string; children: R
     <div className="soon" data-testid={`coming-soon-${f.key}`}>
       <div className="soon-behind" aria-hidden="true" {...{ inert: "" }}>{children}</div>
       <div className="soon-card fade-up" role="region" aria-label={`${f.label} is coming soon`}>
-        <span className="soon-remy"><Remy size={88} mood="wave" /></span>
         <div className="soon-text">
           <span className="soon-kicker"><Lock size={12} aria-hidden="true" />{t("Coming soon")}</span>
           <h2>{t(f.label)}</h2>
