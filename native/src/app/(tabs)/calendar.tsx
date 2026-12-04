@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CalItem, Workspace } from "@shared/types";
-import { Button, Card, Icon, Pill, Sect, T, success, tap } from "@/components/ui";
+import { Button, Card, Icon, PageHead, Pill, Screen, Sect, T, success, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { shareFromServer } from "@/lib/files";
 import { go } from "@/lib/nav";
@@ -59,7 +59,6 @@ function gcalLink(c: CalItem) {
 export default function Calendar() {
   const { ws, setWs } = useSession();
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d; });
   const [day, setDay] = useState("");
   const [sel, setSel] = useState<CalItem | null>(null);
@@ -101,8 +100,9 @@ export default function Calendar() {
     );
   };
   return (
-    <ScrollView testID="calendar-screen" style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
-      <Text testID="calendar-line" style={{ fontFamily: font.body, fontSize: 15, lineHeight: 21, color: c.ink, marginHorizontal: 4 }}>
+    <Screen testID="calendar-screen">
+      <PageHead title="Calendar" area="cal" />
+      <Text testID="calendar-line" style={{ fontFamily: font.body, fontSize: 15, lineHeight: 21, color: c.ink, marginTop: 8 }}>
         <Text style={{ fontFamily: font.bold }}>{big ? `${big.title} is ${when(daysTo(big.date, today))}.` : upcoming[0] ? `Next: ${upcoming[0].title.replace(/\.$/, "")}, ${when(daysTo(upcoming[0].date, today))}.` : "Nothing coming up yet."}</Text>
         {week ? ` ${week} thing${week === 1 ? "" : "s"} on your calendar this week.` : " A quiet week: a good time to add a coffee chat."}
       </Text>
@@ -160,7 +160,7 @@ export default function Calendar() {
         if (await save(exists ? ws.calendar.map((x) => (x.id === it.id ? it : x)) : [...ws.calendar, it])) { success(); setEdit(null); setDay(it.date); setMonth(new Date(Number(it.date.slice(0, 4)), Number(it.date.slice(5, 7)) - 1, 1)); return ""; }
         return "That didn't save. Please try again.";
       }} />}
-    </ScrollView>
+    </Screen>
   );
 }
 

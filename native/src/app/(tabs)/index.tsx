@@ -10,7 +10,7 @@ import { gettingStarted } from "@shared/progress";
 import { offerFor, remyOffers } from "@shared/remyOffers";
 import { ApplyNudge } from "@/components/ApplyNudge";
 import { InsiderCard } from "@/components/Insider";
-import { Button, Group, Icon, Loading, Logo, Remy, Row, Screen, Sect, T, success, tap } from "@/components/ui";
+import { Button, Group, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, success, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { askRemy, go, openJobs, openResumeFix } from "@/lib/nav";
@@ -81,7 +81,6 @@ export default function Home() {
   // New openings only: one already kept or passed is in Jobs, not "for you" again. Most matched skills first, like the website.
   const fresh = visibleJobs(ws, jobs, fits).filter((j) => !ws.savedJobIds.includes(j.id) && !ws.jobFeedback?.[j.id]);
   const top = [...fresh].sort((a, b) => (fits[b.id]?.matched?.length || 0) - (fits[a.id]?.matched?.length || 0)).slice(0, 3);
-  const rated = Object.values(ws.jobFeedback || {}).filter((f) => f.createdAt && dayKey(new Date(f.createdAt)) === today).length;
 
   const onRefresh = async () => { setRefreshing(true); await Promise.all([refreshAll(), reload()]); setRefreshing(false); };
   const run = async (f: () => Promise<void>) => { setErr(""); try { await f(); } catch (e: any) { setErr(e.message); } };
@@ -99,7 +98,7 @@ export default function Home() {
       ["Test your setup: link, camera, mic, quiet spot", "Or plan your route and arrive 10 minutes early if it's in person."],
     ].filter(([t]) => !ws.tasks.some((x) => x.title === t)).map(([title, why]) => ({ id: "t" + Math.random().toString(36).slice(2, 10), title, why, due: iv.date, category: "Prepare" as const, done: false, source: "Interview prep" }));
     if (prep.length) { setWs(await api<Workspace>("PUT", "/api/ws/tasks", { value: [...prep, ...ws.tasks] })); success(); }
-    go("/progress?tab=todos", "Progress");
+    router.navigate("/calendar"); // to-dos with a date show on Calendar
   });
   const openNext = () => {
     if (next.interview) return addPrep();
@@ -154,11 +153,10 @@ export default function Home() {
         </View>
       )}
 
-      <T kind="display" style={{ marginTop: offer ? 8 : 12 }}>{greeting()}{name ? `, ${name}` : ""}.</T>
-      {!simple && <T kind="muted" style={{ marginTop: 6, fontSize: 17, lineHeight: 24 }} numberOfLines={2}>{line}</T>}
+      <PageHead title={`${greeting()}${name ? `, ${name}` : ""}.`} sub={simple ? undefined : line} />
 
       {/* The streak: flame (orange once today's round is done), the number, the last seven days, and today's round. */}
-      {(!simple || !!ws.settings.extras) && <Pressable testID="row-streak" onPress={() => { tap(); router.navigate("/path"); }} style={{ marginTop: 16, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, paddingVertical: 12, paddingHorizontal: 14 }}>
+      {!simple && <Pressable testID="row-streak" onPress={() => { tap(); router.navigate("/path"); }} style={{ marginTop: 16, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, paddingVertical: 12, paddingHorizontal: 14 }}>
         <Icon name="flame" size={26} color={roundDone ? c.fox : c.faint} />
         <View style={{ flex: 1, gap: 5 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 15, color: c.ink }}>{streak.days ? `${streak.days} day streak` : "Start a streak today"}<Text style={{ fontFamily: font.body, color: c.mutedText }}>{streak.days && streak.days >= streak.best ? " · your best yet" : streak.best ? ` · best ${streak.best}` : ""}</Text></Text>
@@ -169,16 +167,12 @@ export default function Home() {
         <Button testID="button-todays-round" kind={roundDone ? "ghost" : "ink"} label={roundDone ? "Done for today" : "Today's round"} onPress={() => go("/path?play=1", "Today's round")} style={[{ height: 38, paddingHorizontal: 12 }, narrow && { flexBasis: "100%" }]} />
       </Pressable>}
 
-      {/* Remy's one thing: the page's one peach card. Remy beside his speech bubble, the button full width for the thumb. */}
-      <View testID="card-one-thing" style={{ backgroundColor: c.foxSoft, borderRadius: radius.bubble, padding: 16, marginTop: 14 }}>
-        <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-end" }}>
-          <View pointerEvents="none" style={{ marginBottom: -4 }}><Remy size={72} /></View>
-          <View style={{ flex: 1, backgroundColor: c.surface, borderRadius: radius.bubble, borderBottomLeftRadius: 6, padding: 12 }}>
-            <T kind="label">Remy says: your one thing right now</T>
-            <T kind="h2" style={{ marginTop: 6 }}>{next.title}</T>
-            {!!next.why && <T kind="small" style={{ marginTop: 4 }}>{next.why}</T>}
-          </View>
-        </View>
+      {/* Remy's one thing: the page's one peach card, with the button full width for the thumb. No face here: the Ask
+          Remy button is the screen's one Remy (Dec 4). */}
+      <View testID="card-one-thing" style={{ backgroundColor: c.foxSoft, borderRadius: radius.card, padding: 16, marginTop: 16 }}>
+        <T kind="label">Remy says: your one thing right now</T>
+        <T kind="title" style={{ marginTop: 8 }}>{next.title}</T>
+        {!!next.why && <T kind="muted" style={{ marginTop: 6, color: c.ink }}>{next.why}</T>}
         <Button testID="button-next-action" label={next.cta} icon="arrow" onPress={openNext} style={{ marginTop: 14 }} flex />
         {!!etaFor(next.link, !!next.interview) && <T kind="small" style={{ textAlign: "center", marginTop: 8 }}>{etaFor(next.link, !!next.interview)}</T>}
       </View>
@@ -194,14 +188,10 @@ export default function Home() {
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 10 }}>{err}</T>}
       <InsiderCard />
 
-      <Sect title="Coming up" right={<Pressable testID="button-all-todos" hitSlop={8} onPress={() => { tap(); go("/progress?tab=todos", "Progress"); }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.foxDeep }}>All to-dos</Text></Pressable>} />
+      <Sect title="Coming up" right={<Pressable testID="button-all-todos" hitSlop={8} onPress={() => { tap(); router.navigate("/calendar"); }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.foxDeep }}>Calendar</Text></Pressable>} />
       <Group>
         {todos.length ? todos.map((t, i) => <Row key={t.id} first={i === 0} title={t.title} sub={t.why || t.category} left={check(t)} right={t.due ? dueChip(t.due) : undefined} onPress={t.link ? () => go(t.link!, t.title) : undefined} testID="row-task" />)
-          : <>
-            {/* No to-dos: today's quests from My Path instead of an empty card (the website's owners' Home). */}
-            <Row first title="Keep or pass 3 openings" sub={`${Math.min(3, rated)}/3 today · counts toward your season`} onPress={() => openJobs("new")} testID="button-home-quest" />
-            <Row title="Decode one job" sub={`${ws.game?.days?.[today]?.includes("role") ? "1/1" : "0/1"} today · counts toward your season`} onPress={() => go("/path?play=1", "Today's round")} testID="button-home-quest" />
-          </>}
+          : <Row first title="Nothing due yet" sub="Deadlines and interviews you add show up here" subLines={2} left={<IconTile area="cal" icon="book" size={32} />} onPress={() => router.navigate("/calendar")} testID="button-home-quest" />}
       </Group>
 
       {top.length > 0 && <>

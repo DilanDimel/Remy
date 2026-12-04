@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, Vie
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Workspace } from "@shared/types";
 import { INSIDER_SURVEY, insiderEligible, insiderSurveyDue } from "@shared/beta";
-import { Button, Remy, T, success, tap } from "@/components/ui";
+import { Button, T, success, tap, IconTile } from "@/components/ui";
 import { Chips, Input } from "@/components/setup/common";
 import { api } from "@/lib/api";
 import { useConfig } from "@/lib/config";
@@ -14,7 +14,7 @@ import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
 // Beta Insider on Home (handoff P2.6; the website's components/Insider.tsx): after a few days of use Remy invites the
-// student to be one of his closest testers (a secret pin), and insiders get three quick questions every two weeks.
+// student to be one of his closest testers, and insiders get three quick questions every two weeks.
 // "Not now" hides it for a week on this phone.
 
 const WEEK = 7 * 864e5;
@@ -37,23 +37,17 @@ export function InsiderCard() {
   if (!ws || !(owner || config?.beta?.open)) return null;
   const today = config?.today || new Date().toISOString().slice(0, 10);
   const due = insiderSurveyDue(ws, today);
-  if (joined) return (
-    <View testID="insider-joined" style={{ marginTop: 14, flexDirection: "row", gap: 12, alignItems: "center", backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 14 }}>
-      <Remy size={40} icon />
-      <T style={{ flex: 1 }}>You're a Beta Insider. Your secret pin is on Rewards.</T>
-      <Button testID="button-insider-see-pin" kind="ghost" label="See it" onPress={() => go("/rewards")} style={{ height: 40, paddingHorizontal: 14 }} />
-    </View>
-  );
+  if (joined) return null; // pins are gone (Achievements, Dec 4); the website shows nothing once joined
   if (hidden || !(insiderEligible(ws) || due)) return null;
   const later = () => { tap(); try { const f = laterFile(); if (!f.exists) f.create(); void f.write(String(Date.now())).catch(() => {}); } catch { /* still hidden for now */ } setHidden(true); };
   return (
     <View testID="insider-card" style={{ marginTop: 14, gap: 10, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 14 }}>
       <View style={{ flexDirection: "row", gap: 12 }}>
-        <Remy size={40} icon />
+        <IconTile area="int" icon="flag" size={40} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 15.5, color: c.ink }}>{due ? "Two minutes for Remy?" : "Want to shape what Remy builds next?"}</Text>
           <T kind="small">{due ? "Three quick questions about the last two weeks. The team reads every answer."
-            : "You've been using Remy for a few days. Join Beta Insider: a secret pin, a real say in what the team builds next, and three quick questions every two weeks."}</T>
+            : "You've been using Remy for a few days. Join Beta Insider: a real say in what the team builds next, and three quick questions every two weeks."}</T>
         </View>
       </View>
       <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
@@ -104,7 +98,7 @@ function Join({ onClose }: { onClose: (joined: boolean) => void }) {
         <T style={{ fontFamily: font.bold }}>How did you hear about Remy?</T>
         <Chips options={SOURCES} value={a.source ? [a.source] : []} onChange={(v) => setA({ ...a, source: v[0] || "" })} multi={false} testID="insider-source" />
       </View>
-      <T kind="small">Insiders get a secret pin and three quick questions every two weeks. Only the Remy team sees your answers.</T>
+      <T kind="small">Insiders get three quick questions every two weeks. Only the Remy team sees your answers.</T>
       {!!err && <T kind="small" style={{ color: c.error }}>{err}</T>}
       <Button testID="button-insider-join-confirm" label="Join" onPress={join} busy={busy} flex />
       <Button testID="button-insider-join-cancel" kind="ghost" label="Not now" onPress={() => onClose(false)} flex />
