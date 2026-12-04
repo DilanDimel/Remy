@@ -3,7 +3,7 @@
 // time with Remy's take and Try again), Mock interviews (today's room and scorecard). Students can jump to any step;
 // Remy always says what's next. Proposal + mockups: project files interview-coach-nov27/interview-coach.html.
 import { useState } from "react";
-import { Check, Volume2 } from "lucide-react";
+import { Check, Volume2, Mic } from "lucide-react";
 import type { Workspace } from "@shared/types";
 import { drillsLeft, pickProfile, practiced, STAR_PARTS, starParts, WEEKLY_DRILLS, type Drill } from "@shared/interview";
 import { jobQuestions } from "@shared/jobInterview";
@@ -13,7 +13,7 @@ import { CHECKS, COMMON, coachDone, coverage, interviewPlan, isReady, KINDS, loc
 import { api, useOwnersOnly, useStore } from "../lib/store";
 import { go, useRoute } from "../lib/router";
 import { hush, say } from "../lib/voice";
-import { Remy } from "./common";
+import { Remy, AreaTile } from "./common";
 import { RemyAskInline } from "./RemyAskInline";
 import { firstName } from "@shared/names";
 import { StoryDeck } from "./StoryDeck";
@@ -34,7 +34,7 @@ export function InterviewCoach() {
   if (step === "mock") return <MockInterview top={<><Stepper step="mock" done={done} open={open} /><PlanCard /></>} />;
   return (
     <div className="ivc ivco" data-testid="interview-coach">
-      <div className="ivc-head"><div style={{ minWidth: 0 }}><h1>Interview</h1><p className="ivc-say" data-testid="interview-line">{line(step, done, w)}</p></div></div>
+      <div className="ivc-head"><div style={{ minWidth: 0 }}><h1><AreaTile hue="int"><Mic /></AreaTile>Interview</h1><p className="ivc-say" data-testid="interview-line">{line(step, done, w)}</p></div></div>
       <Stepper step={step} done={done} open={open} />
       {!step && <Home done={done} open={open} learned={learned.length} ready={ready} drills={drills} mocks={mocks} />}
       {step === "learn" && <Learn learned={learned} next={() => open("build")} />}

@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, Copy, Sparkles, X } from "lucide-react";
@@ -91,6 +92,11 @@ export function Busy({ busy, children }: { busy: boolean; children: ReactNode })
 /** A labelled sample of what a feature makes, shown in place of a paragraph before the student has their own (owners first, Nov 22, 2026). */
 export function Example({ children, testid }: { children: ReactNode; testid?: string }) {
   return <div className="example" data-testid={testid}><span className="example-tag">Example</span>{children}</div>;
+}
+
+/** The page's area tile next to its title (owners in Simpler Remy; hidden otherwise by index.css). */
+export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" | "cal" | "path" | "int"; children: ReactNode }) {
+  return <span className="area-tile" style={{ "--h": `var(--hue-${hue})` } as React.CSSProperties} aria-hidden="true">{children}</span>;
 }
 
 /** Nothing here yet. Students: Remy, a title, a line, an action, centred. Owners in Simpler Remy (polish pass, Dec 4):

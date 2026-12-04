@@ -9,7 +9,7 @@ import { reviewResume, type BulletRef } from "@shared/review";
 import { X, ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import { BulletFix } from "./ResumeReview";
 import { Remy } from "./common";
-import { closeRemy } from "../lib/tailorChat";
+import { closeRemy, takeWalk } from "../lib/tailorChat";
 import { CATS, explain, fixLines, issues, ranges, toolsRegex, type Cat, type FixLine } from "@shared/markup";
 import { PHONE_QUERY } from "../hooks/use-mobile";
 export { CATS, explain, issues, ranges, toolsRegex, type Cat, type Range } from "@shared/markup";
@@ -121,6 +121,11 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd,
     closeRemy(); // Remy is on the resume now, so his side panel makes room (Demetre, Nov 24)
     setWalk({ list, i: Math.max(0, list.findIndex((x) => sq(line).includes(sq(x.b.text).slice(0, 40)))) });
   };
+  useEffect(() => { // a "fix my resume" from chat (Simpler Remy) starts this walk, once
+    if (!upd) return;
+    const on = () => { if (takeWalk()) startWalk(); };
+    on(); window.addEventListener("remy-walk", on); return () => window.removeEventListener("remy-walk", on);
+  }, [upd]);
   const cur = walk?.list[walk.i];
   const scrolledTo = useRef("");
   useEffect(() => {
