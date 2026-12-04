@@ -95,7 +95,7 @@ export default function Onboarding() {
   return (
     <div className="ob">
       <div className="row-between" style={{ width: "100%", maxWidth: 740 }}>
-        <span className="logo"><Remy size={26} /><span>Remy<b>.</b></span><BetaBadge /></span>
+        <span className="logo"><span>Remy<b>.</b></span><BetaBadge /></span>
         <ThemeToggle />
       </div>
       {!welcomeBack && (

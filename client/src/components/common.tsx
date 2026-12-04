@@ -13,7 +13,7 @@ export type RemyMood = "idle" | "wave" | "think" | "happy";
 /** Remy, the fox coach: the Scholar fox everywhere, signed in or not, so the old fox never flashes while the account loads.
  *  NO CUT-OFF REMY (Dilan, Dec 4): only ever his head. Never the full body (Dilan: "I don't like his full body at all")
  *  and never chest-up. The "bust" shape is only for the office/places scenes and the two places Dilan kept (the round
- *  chat button, Welcome medals); script/contract.ts allows it nowhere else. */
+ *  chat button, homepage hero portrait + Welcome medals); script/contract.ts allows it nowhere else. */
 export function Remy({ size = 56, mood = "idle", className = "", outfit, shape = "head" }: { size?: number; mood?: RemyMood; className?: string; outfit?: string; shape?: "head" | "bust" }) {
   return <ScholarRemy size={size} mood={mood} className={className} outfit={outfit} head={shape === "head"} />;
 }

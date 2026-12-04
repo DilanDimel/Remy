@@ -84,7 +84,7 @@ export default function Admin() {
   return (
     <div className="adm">
       <aside className="adm-nav">
-        <span className="logo"><Remy size={26} /><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
+        <span className="logo"><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
         <span className="xs muted adm-role">Owners</span>
         <nav>
           {NAV_GROUPS.map(([group, keys]) => (
@@ -763,7 +763,7 @@ function OverviewTab() {
         {showOne && one ? (
           <section className="adm2-one" data-testid="admin-hero">
             <div className="grow">
-              <span className="adm2-who"><Remy size={22} /> Remy says: one thing right now</span>
+              <span className="adm2-who">Remy says: one thing right now</span>
               <h2>{one.title}</h2>
               <p>{one.body}</p>
               <div className="row">
@@ -776,7 +776,7 @@ function OverviewTab() {
         ) : (
           <section className="adm2-one" data-testid="admin-hero">
             <div className="grow">
-              <span className="adm2-who"><Remy size={22} /> North star this week</span>
+              <span className="adm2-who">North star this week</span>
               <h2>{plural(d.northWeek, "student")} took a career step.</h2>
               <p>{step > 0 ? `${step} more than last week` : step < 0 ? `${-step} fewer than last week` : "Same as last week"}. Real students only; counts, never anything a student wrote.</p>
             </div>
