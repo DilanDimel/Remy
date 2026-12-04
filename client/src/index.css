@@ -5105,12 +5105,12 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   html.redesign-2 .topbar .me-btn { width: 44px; height: 44px; }
   /* Tab bar (Material 3 / Apple): equal tabs, 52px tall, one soft pill behind the active icon in every look and theme. */
   html.redesign-2 .mobile-nav { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)) !important; }
-  html.redesign-2 .mobile-nav a { min-height: 54px; justify-content: center; gap: 3px; padding: 4px 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; font-size: 11px; letter-spacing: 0; white-space: nowrap; }
+  html.redesign-2 .mobile-nav a { min-height: 54px; justify-content: center; gap: 3px; padding: 4px 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; letter-spacing: 0; white-space: nowrap; }
   html.redesign-2 .mobile-nav a svg { box-sizing: content-box; padding: 4px 18px; border-radius: 999px; transition: background-color var(--dur-2, .18s) ease; }
   html.redesign-2 .mobile-nav a[aria-current="page"] { color: var(--ink) !important; font-weight: 800; background: none !important; box-shadow: none !important; }
   html.redesign-2 .mobile-nav a[aria-current="page"] svg { color: var(--fox) !important; background: color-mix(in oklab, var(--fox) 16%, transparent); }
   /* Home's big card: one inset, not a box inside a padded box inside a card (50px of padding each side before). */
-  html.redesign-2[data-look] .main .page > .hero2 { padding: 20px 18px; border-radius: 20px; }
+  html.redesign-2[data-look] .main .page > .hero2 { padding: 20px 18px; border-radius: 16px; }
   html.redesign-2[data-look] .main .hero2.has-track .hero2-bubble { padding: 0; }
   html.redesign-2[data-look] .main .hero2-track { border: 0; padding: 14px 14px 10px; }
   /* Account: Remy's nudge stacks (its icon column was left over and squeezed the words to one per line). */
@@ -5123,8 +5123,8 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   html[data-look] :is(.tabs, .seg.opp-types, .seg.ac-filter) { -webkit-mask-image: linear-gradient(to right, var(--black) calc(100% - 28px), transparent); mask-image: linear-gradient(to right, var(--black) calc(100% - 28px), transparent); scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
   html[data-look] :is(.tabs > .tab, .seg.opp-types > button) { scroll-snap-align: start; }
   /* Resume's Base / Tailor switch: one segmented control, both halves the same size (it had become a scrolling row). */
-  html.redesign-2[data-look] .page .res-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; overflow: visible; -webkit-mask-image: none; mask-image: none; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-  html.redesign-2[data-look] .page .res-tabs > .tab { border-radius: 11px; min-height: 40px; justify-content: center; padding: 0 10px; border: 0; }
+  html.redesign-2[data-look] .page .res-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; overflow: visible; -webkit-mask-image: none; mask-image: none; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  html.redesign-2[data-look] .page .res-tabs > .tab { border-radius: 8px; min-height: 40px; justify-content: center; padding: 0 10px; border: 0; }
   /* My Path "When?": the label on its own line, then three choices in one row (they wrapped into a ragged column). */
   .mp-when { display: grid; grid-template-columns: repeat(3, max-content); column-gap: 18px; row-gap: 0; }
   .mp-when > span { grid-column: 1 / -1; }
