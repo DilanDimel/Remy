@@ -3836,15 +3836,36 @@ html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); bo
   .ac-me { flex-wrap: wrap; }
 }
 /* Students tab (owners' dashboard v2): release switches up top, everyone in one list. */
-.adm2-release { flex-direction: row; gap: 20px; align-items: stretch; }
-.adm2-access { flex: 0 0 260px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding-right: 20px; border-right: 1px solid var(--line); }
+/* Dec 4 redesign: sign-ups on the left, big features still in play on the right, one calm row each with a three-way switch. */
+.adm2-release { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.adm2-access { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 18px 20px; background: var(--bg); border-right: 1px solid var(--line); }
 .adm2-access .btn { margin-top: auto; }
-.adm2-release > .adm-card { flex: 1; min-width: 0; border: 0; padding: 0; background: none; box-shadow: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; align-content: start; }
-.adm2-release > .adm-card > h3 { grid-column: 1 / -1; font-size: var(--text-base); margin: 0; }
-.adm2-release > .adm-card > span.small.muted { display: none; }
-.adm2-release .feat-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0; border: 0; font-size: var(--text-sm); min-width: 0; }
-.adm2-release .feat-row > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adm2-release .feat-row .select { width: 190px !important; flex: none; }
+.rel-panel { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; min-width: 0; }
+.rel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rel-head h3 { font-size: var(--text-base); font-weight: 800; letter-spacing: -0.01em; margin: 0; }
+.rel-group { font-size: var(--text-xs); font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 6px; }
+.rel-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.rel-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.rel-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rel-name b { font-size: var(--text-sm); }
+.rel-name span { font-size: var(--text-xs); color: var(--muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rel-seg { flex: none; }
+.rel-seg button { min-width: 64px; }
+.rel-seg button[aria-pressed="true"].rel-owners { color: var(--fox-deep); }
+.rel-seg button[aria-pressed="true"].rel-locked { color: var(--amber); }
+.rel-seg button[aria-pressed="true"].rel-released { color: var(--sage); }
+@media (max-width: 1180px) { .rel-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .adm2-release { grid-template-columns: minmax(0, 1fr); }
+  .adm2-access { border-right: 0; border-bottom: 1px solid var(--line); }
+  .adm2-access .btn { margin-top: 4px; }
+}
+@media (max-width: 690px) {
+  .adm2-access, .rel-panel { padding: 14px 16px; }
+  .rel-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .rel-seg { display: flex; }
+  .rel-seg button { flex: 1; min-width: 0; padding: 8px 6px; }
+}
 button.adm2-stu { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); font: inherit; color: inherit; text-align: left; cursor: pointer; }
 button.adm2-stu:hover b { text-decoration: underline; }
 .adm2-pill { flex: none; font-size: var(--text-xs); font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--lav); color: var(--muted-text); white-space: nowrap; }
@@ -3855,21 +3876,13 @@ button.adm2-stu:hover b { text-decoration: underline; }
 .adm2-steps span { font-size: var(--text-xs); font-weight: 700; }
 .adm2-steps em { font-style: normal; font-size: var(--text-xs); color: var(--muted-text); }
 @media (max-width: 900px) {
-  .adm2-release { flex-direction: column; }
-  .adm2-access { flex: none; padding: 0 0 12px; border-right: 0; border-bottom: 1px solid var(--line); }
-  .adm2-release > .adm-card { grid-template-columns: minmax(0, 1fr); }
   .adm2-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   [data-testid="students-list"] .adm2-scroll, [data-testid="insider-checkins"] .adm2-scroll { max-height: 60vh; }
 }
-.adm2-release .feat-row { flex-wrap: nowrap; }
-.adm2-release .feat-row > div { flex: 1 1 auto; }
 .adm2-steps > div { padding: 8px; min-width: 0; }
 .adm2-steps span, .adm2-steps em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adm2-release .feat-row > div { white-space: normal; line-height: 1.25; }
-.adm2-release .feat-row .select { width: 215px !important; }
 @media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
   .adm-head:has(.adm2-headbtns) { flex-direction: column; align-items: flex-start; }
-  .adm2-release .feat-row .select { width: 150px !important; }
 }
 
 /* Students tab colour (Nov 24, "more soul"): one tone per stage, used by the initials, the pill and the release rows. */
@@ -3882,10 +3895,6 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .adm2-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 2px; vertical-align: 1px; }
 .adm2-dot.sage { background: var(--sage); box-shadow: 0 0 0 4px var(--sage-bg); }
 .adm2-dot.amber { background: var(--amber); box-shadow: 0 0 0 4px var(--amber-bg); }
-.adm2-release .feat-row { border-left: 3px solid var(--line); padding-left: 10px; border-radius: 2px; }
-.adm2-release .feat-row.rel-released { border-left-color: var(--sage); }
-.adm2-release .feat-row.rel-locked { border-left-color: var(--amber); }
-.adm2-release .feat-row.rel-owners { border-left-color: var(--fox); }
 .adm2-steps > div { position: relative; overflow: hidden; padding-bottom: 12px; }
 .adm2-steps > div > b { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--sage); border-radius: 0 4px 4px 0; }
 .adm2-steps > div.last { background: var(--sage-bg); }
@@ -4749,11 +4758,7 @@ html[data-look] .cal-grid:not(:has(.cal-ev)) .cal-cell { min-height: 54px; }
   html[data-look] .adm2-fixed > .adm2-row > * { max-height: 100%; }
   html[data-look] .adm2-fixed > .adm2-row > .adm2-board { align-self: stretch; }
 }
-html[data-look] .adm2-release .feat-row { border-left: 0; padding-left: 0; }
 @media (max-width: 690px) {
-  html[data-look] .adm2-release .feat-row { flex-wrap: wrap; gap: 6px; }
-  html[data-look] .adm2-release .feat-row > div { flex-basis: 100%; }
-  html[data-look] .adm2-release .feat-row .select { width: 100% !important; }
   html[data-look] .adm2-clock .input { flex: 1 1 100%; }
   html[data-look] .hero2-art { display: none; }
   html[data-look] .tab[aria-selected="true"], html.redesign-2[data-look] .res-tabs .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
@@ -4948,3 +4953,19 @@ html.redesign-2[data-motion="lite"] :is(.topbar, .signup-bar) { backdrop-filter:
 html.redesign-2[data-motion="lite"] .assistant > :not(.panel-resize),
 html.redesign-2[data-motion="lite"] .sidebar :is(.nav-label, .count, .logo-text, .side-foot-text) { animation: none; }
 html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { display: none; }
+
+/* Remy's hello (Simpler Remy, Dec 4 preview; Dilan: the Muse-style panel "felt closer"): before the first message his face
+   sits in a ring at the top with his name and status; the icons stay in the corner. Once you talk it's the slim row again,
+   and each of his messages carries his small face, like a person texting back. */
+.asst-top.asst-hello { position: relative; flex-direction: column; justify-content: center; gap: 8px; padding: 24px 16px 16px; border-bottom: 0; text-align: center; }
+.asst-top.asst-hello .asst-who { align-items: center; }
+.asst-top.asst-hello .asst-who > b { font-size: 1.3125rem; }
+.asst-top.asst-hello .asst-acts { position: absolute; top: 8px; right: 8px; }
+.asst-hello-face { width: 84px; height: 84px; }
+.asst-hello-face > svg.fox { width: 84%; }
+.ai-line { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
+.ai-line-face { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: start center; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1.5px var(--fox); }
+.ai-line-face > svg.fox { width: 90%; height: auto; margin-top: 8%; }
+.ai-line > .bubble { min-width: 0; }
+.ai-line-face.ghost { visibility: hidden; } /* his face sits by the last message of a run, like a texting app */
+.asst-hello .of-pop { top: 96px; left: 50%; transform: translateX(-50%); text-align: left; } /* picker opens under the big face */

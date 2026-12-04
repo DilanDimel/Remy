@@ -18,7 +18,7 @@ type Tab = "academic" | "career" | "skills" | "future" | "road";
 
 export default function PathPage({ query }: { query: URLSearchParams }) {
   const { simple, game } = useSimple();
-  return simple && !game ? <PathPlanPage /> : <GamePath query={query} />;
+  return simple ? <PathPlanPage /> : <GamePath query={query} />; // Dec 4: Remy's office is gone; everyone gets the plan
 }
 
 function GamePath({ query }: { query: URLSearchParams }) {

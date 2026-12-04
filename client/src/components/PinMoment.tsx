@@ -1,74 +1,46 @@
-// Owners (Nov 23): the moment a career pin (or a higher tier) is earned, anywhere in Remy, he says so once. The first
-// time this runs it only records the pins the student already has, so nobody gets a pile of pop-ups for old steps.
+// "New achievement" pop-up (Dec 4 2026, replaces the new-pin modal). Small, in the bottom corner, gone after 6 seconds
+// (paused while hovered or focused), announced politely to screen readers, one at a time. The first time it runs it only
+// records what the student already has. A first interview or offer still gets its own bigger moment.
 import { useEffect, useState } from "react";
-import { useCanGo } from "./ComingSoon";
-import { TIER_NAME, newPins, pinsSeen, type PinState } from "@shared/pins";
+import { X } from "lucide-react";
+import { achievementsSeen, newAchievements, type AchievementState } from "@shared/achievements";
 import { useStore } from "../lib/store";
 import { go } from "../lib/router";
-import { Modal, Remy } from "./common";
 import { tourOn } from "./Tour";
 import { useMomentTurn } from "../lib/moments";
-import { PinArt } from "../pages/Rewards";
-import type { Workspace } from "@shared/types";
+import { Badge } from "../pages/Rewards";
+import { OUTFITS } from "./scholar";
 
+const shownCount = { n: 0 };
 export function PinMoment() {
   const { ws, save } = useStore();
-  const [shown, setShown] = useState<PinState[]>([]);
-  const fresh = ws ? newPins(ws) : [];
+  const [queue, setQueue] = useState<AchievementState[]>([]);
+  const fresh = ws ? newAchievements(ws) : [];
   const first = !!ws && !ws.game?.pins;
-  const sig = fresh.map((p) => p.id + p.tier).join(",") + (first ? "+first" : "");
-  // Never on top of the tour (tester, Nov 25): a pin earned mid-tour waits, unseen, until the tour ends.
+  const sig = fresh.map((a) => a.id).join(",") + (first ? "+first" : "");
   const touring = !!ws && tourOn(ws);
   useEffect(() => {
     if (!ws || touring || (!fresh.length && !first)) return;
-    save("game", { ...(ws.game || { weeks: {} }), pins: { ...(ws.game?.pins || {}), ...pinsSeen(ws) } }).catch(() => {});
-    if (!first) setShown(fresh);
+    save("game", { ...(ws.game || { weeks: {} }), pins: { ...(ws.game?.pins || {}), ...achievementsSeen(ws) } }).catch(() => {});
+    // At most two pop-ups a visit; the rest are on the Achievements page (research: more turns into noise).
+    if (!first) setQueue((q) => [...q, ...fresh].slice(0, Math.max(0, 2 - shownCount.n)));
   }, [sig, touring]); // eslint-disable-line react-hooks/exhaustive-deps
-  const turn = useMomentTurn("pin", shown.length > 0);
-  if (!turn) return null;
-  // A first interview or first offer is the big one: its own celebration, ahead of any other new pins.
-  const big = shown.find((x) => x.id === "offer") || shown.find((x) => x.id === "interview");
-  if (big && ws) return <BigMoment kind={big.id as "offer" | "interview"} company={companyFor(ws, big.id === "offer" ? "Offer" : "Interview")} onClose={() => setShown([])} />;
-  const p = shown[0], more = shown.length - 1, close = () => setShown([]);
-  const tier = p.tiers.length > 1 ? ` (${TIER_NAME[p.tier - 1].toLowerCase()})` : "";
+  const a = queue[0], next = () => { shownCount.n++; setQueue((q) => q.slice(1)); };
+  const turn = useMomentTurn("pin", !!a);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { if (!a || !turn || hold) return; const t = setTimeout(next, 6000); return () => clearTimeout(t); }, [a?.id, turn, hold]);
+  if (!a || !turn) return null;
+  const gift = a.outfit ? OUTFITS[a.outfit].name.toLowerCase() : "";
   return (
-    <Modal title={`New pin: ${p.name}${tier}`} onClose={close}>
-      <div className="rw-detail" data-testid="pin-moment">
-        <div className="rw-moment"><Remy size={96} mood="happy" /><PinArt p={p} size={72} /></div>
-        <p><b>Earned for:</b> {p.how.charAt(0).toLowerCase() + p.how.slice(1)}. {p.xp[p.tier - 1] ? `That's +${p.xp[p.tier - 1]} XP.` : ""}{more > 0 ? ` And ${more} more new pin${more === 1 ? "" : "s"}.` : ""}</p>
-        <div className="row">
-          <button className="btn btn-primary" onClick={() => { close(); go("/rewards"); }} data-testid="button-pin-moment-rewards">See all rewards</button>
-          <button className="btn btn-ghost" onClick={close} data-testid="button-pin-moment-close">Nice</button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-/** The company of the student's first interview (or offer), from Progress: the earliest such event, or the row's status. */
-function companyFor(w: Workspace, status: "Interview" | "Offer") {
-  const ok = (st: string) => st === status || (status === "Interview" && st === "Offer");
-  const first = (t: Workspace["tracker"][number]) => t.events.filter((e) => ok(e.status)).map((e) => e.at).sort()[0] || (ok(t.status) ? "~" : "");
-  return w.tracker.filter(first).sort((a, b) => first(a).localeCompare(first(b)))[0]?.company || "";
-}
-
-/** Owners (Rewards, Nov 24): a first interview or a first offer gets Remy in his graduation gown, confetti and the
- *  one next step that matters, instead of the small pin card. */
-function BigMoment({ kind, company, onClose }: { kind: "offer" | "interview"; company: string; onClose: () => void }) {
-  const offer = kind === "offer", at = company ? ` ${offer ? "from" : "at"} ${company}` : "";
-  const practice = useCanGo()("/interview"); // locked for students until Interview is released
-  return (
-    <Modal title={offer ? `Your first offer${at}!` : `Your first interview${at}!`} onClose={onClose}>
-      <div className="rw-big-moment" data-testid={`big-moment-${kind}`}>
-        <div className="rw-confetti" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ["--a" as string]: `${i * 20}deg`, ["--d" as string]: `${(i % 3) * 0.12}s` }} />)}</div>
-        <Remy size={150} mood="happy" outfit="gown" />
-        <p>{offer ? <>You did this. Every resume line, every application and every interview led here. Take a breath, then ask me anything about the offer before you answer them.</>
-          : <>That's what all the work was for. You earned the <b>First interview</b> pin.{practice ? " Want to practice the questions they'll likely ask?" : " Add the date in Progress and Remy turns Home into a prep plan the two days before."}</>}</p>
-        <div className="row">
-          <button className="btn btn-primary" onClick={() => { onClose(); go(offer || !practice ? "/progress" : "/interview"); }} data-testid={`button-big-moment-${kind}`}>{offer ? "Look at the offer" : practice ? "Practice with Remy" : "Add the date"}</button>
-          <button className="btn btn-ghost" onClick={() => { onClose(); go("/rewards"); }} data-testid="button-big-moment-rewards">See my pins</button>
-        </div>
-      </div>
-    </Modal>
+    <div className="ach-toast" role="status" aria-live="polite" data-testid="achievement-toast" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
+      <span className="ach-art"><Badge a={a} size={52} /><img src="/favicon.svg" alt="" /></span>
+      <span className="ach-txt"><span className="achv-kicker">New achievement</span><b>{a.name}</b>
+        <small>{a.did}{gift ? <> Remy's {gift} is unlocked.</> : null}{queue.length > 1 ? ` (+${queue.length - 1} more)` : ""}</small></span>
+      <span className="ach-acts">
+        <button className="btn btn-secondary btn-sm" onClick={() => { next(); go("/rewards"); }} data-testid="button-achievement-see">See</button>
+        <button className="ach-x" onClick={next} aria-label="Close" data-testid="button-achievement-close"><X size={16} /></button>
+      </span>
+      <i className="ach-bar" aria-hidden="true" />
+    </div>
   );
 }

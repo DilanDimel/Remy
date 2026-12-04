@@ -47,6 +47,7 @@ import CalendarPage from "./pages/Calendar";
 import Progress from "./pages/Progress";
 import Rewards from "./pages/Rewards";
 import { PinMoment } from "./components/PinMoment";
+import { OutfitPicker } from "./components/OutfitPicker";
 import Interview from "./pages/Interview";
 import Accounts from "./pages/Accounts";
 import { About, Policies } from "./pages/Info";
@@ -67,7 +68,7 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
   { path: "/", label: "Home", icon: HomeIcon },
   { path: "/path", label: "My Path", icon: Compass },
   // Owners (Nov 23): every reward in one place, so nobody has to find titles and pins inside My Path (Dilan).
-  { path: "/rewards", label: "Rewards", icon: Award, feature: "rewards" },
+  { path: "/rewards", label: "Achievements", icon: Award, feature: "rewards" },
   { path: "/resume", label: "Resume/CV", icon: FileText },
   { path: "/opportunities", label: "Opportunities", icon: Briefcase },
   { path: "/interview", label: "Interview", icon: Mic, feature: "interview" },
@@ -78,13 +79,12 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
 /** The phone tab bar, like the phone app (Dilan, Nov 25); every other page is a tile in More. */
 const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
- *  Rewards is the one Extra, shown only when Account → Extras is on. */
+ *  Achievements live in Account (Dilan, Dec 4), so there is no Extras group any more. */
 const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/calendar", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
 /** Dilan (Dec 4): in the main menu but marked locked until he has tested them. Owners can still open them to test. */
 const UNTESTED = ["/progress", "/interview", "/community"];
 const SIMPLE_TABS = ["/", "/path", "/resume", "/opportunities", "/calendar"];
 const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
-const EXTRAS = ["/rewards"];
 /** The tab a page lives under on phones: Progress is Jobs → Applied. */
 const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path);
 const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunities: "Jobs", Progress: "Jobs" };
@@ -313,11 +313,10 @@ function Shell() {
   const collapsed = mid ? !midOpen : w.settings.navCollapsed;
   const simple = access("simple") === "open";
   const locked = (n: { feature?: string; path?: string }) => (!!n.feature && access(n.feature) === "locked") || (simple && !!n.path && UNTESTED.includes(n.path));
-  const extrasOn = simple && !!w.settings.extras;
   const sizing = simple && ownerView && !mid && !isMobile; // owners on desktop can drag the menu and Remy's panel wider or narrower
   const panels = usePanelWidths(sizing);
   const allNav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden").map((n) => (simple && SIMPLE_NAME[n.path] ? { ...n, label: SIMPLE_NAME[n.path] } : n));
-  const nav = simple ? [...SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)), ...(extrasOn ? allNav.filter((n) => EXTRAS.includes(n.path)) : [])] : allNav;
+  const nav = simple ? SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)) : allNav;
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
   // Phones keep five tabs. My Path is one of them for everyone (Dec 4 audit: owners had to hunt for it); Calendar sits in More.
@@ -325,6 +324,7 @@ function Shell() {
   const tabFor = simple ? (p: string) => p : tabOf;
   const t = useT();
   useDeviceLanguage();
+  useEffect(() => { if (simple && path.startsWith("/rewards")) replaceRoute("/accounts?tab=achievements"); }, [simple, path]);
   const current = path.startsWith("/accounts") ? ACCOUNTS : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
   const pendingReview = w.applications.reduce((s, a) => s + a.changes.filter((c) => c.status === "pending").length, 0);
   const openSuggestions = w.suggestions.filter((s) => s.state === "open").length;
@@ -336,7 +336,8 @@ function Shell() {
       case "/community": return <Community />;
       case "/calendar": return <CalendarPage />;
       case "/progress": return <Progress />;
-      case "/rewards": return <Rewards query={query} />;
+      // Simpler Remy: Achievements is a tab in Account (Dilan, Dec 4); old /rewards links land there.
+      case "/rewards": return simple ? <Accounts query={new URLSearchParams("tab=achievements")} /> : <Rewards query={query} />;
       case "/interview": return <Interview />;
       case "/accounts": return <Accounts query={query} />;
       default: return path === "/" || NAV.some((n) => n.path !== "/" && path.startsWith(n.path)) ? <Home />
@@ -359,8 +360,7 @@ function Shell() {
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
         </div>
-        {nav.map((n, i) => (<Fragment key={n.path}>
-          {extrasOn && n.path === nav.find((x) => EXTRAS.includes(x.path))?.path && i > 0 && <div className="nav-group" data-testid="nav-extras-label">{t("Extras")}</div>}
+        {nav.map((n) => (<Fragment key={n.path}>
           {simple && n.path === UNTESTED.find((p) => nav.some((x) => x.path === p)) && <div className="nav-group" data-testid="nav-untested-label">{t("Not tested yet")}</div>}
           <a href={n.path} className="nav-item" aria-current={current.path === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
             <n.icon size={19} />
@@ -371,7 +371,7 @@ function Shell() {
           </a>
         </Fragment>))}
         {/* Career quest: owners only while it's tested (Dilan, Nov 19); a big release later. */}
-        {CAREER_QUEST_ON && ownerView && (!simple || extrasOn) && ws && <GameSidebar w={ws} />}
+        {CAREER_QUEST_ON && ownerView && !simple && ws && <GameSidebar w={ws} />}
         {/* Open access (Nov 24): feedback one click away on every page, not only in the account menu (phones: More). */}
         <div className="side-news">{(ownerView || config?.beta?.open) && <button className="nav-item" onClick={() => setFeedback(true)} title="Tell the Remy team what's confusing or broken" data-testid="nav-feedback"><MessageSquare size={19} /><span className="nav-label">{t("Send feedback")}</span></button>}<WhatsNew /><a className="nav-item" href="/welcome" title="Remy's homepage" data-testid="nav-homepage"><Info size={19} /><span className="nav-label">{t("Remy homepage")}</span></a></div>
         <OwnerTools />
@@ -379,7 +379,7 @@ function Shell() {
       </aside>
 
       <Celebrate />
-      {ownerView && (!simple || extrasOn) && <PinMoment />}
+      {access("rewards") === "open" && <PinMoment />}
       <Beta2Welcome />
       <FirstLanguage />
       <RemyTour />
@@ -565,6 +565,7 @@ const STARTERS: Record<string, string[]> = {
 function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () => void; flyIn: boolean }) {
   const { ws, setWs, run, save, config, theme, setTheme, toast } = useStore();
   const stage2 = useOwnerView(); // redesign stage 2: streaming, Activity, Today's news, owners first
+  const simple = useAccess()("simple") === "open"; // Simpler Remy: the closer hello header (Dec 4 preview)
   const today = useToday();
   const phone = useIsMobile(); // phones: "Remy noticed" is his message in the chat, not a card squeezing it (Dilan, Nov 25)
   const pg = stage2 && page === "Account" ? "Accounts" : page; // owners: Account had Home's intro (the nav label is "Account")
@@ -660,6 +661,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
     return run(() => save("profile", { ...ws!.profile, targetRoles: [...roles, a.title].join(", ") }), `Remy will look for ${a.title} openings too`);
   };
   const [view, setView] = useState<"chat" | "activity">("chat");
+  const hello = simple && view === "chat" && chat.length === 0 && !tailor && !busy && !pending;
   const starters = [...(!shut && STARTERS[pg] || STARTERS.Home), LOOKING];
   const [clearing, setClearing] = useState(false); // two taps: Clear chat, then Yes, clear it
   const clearChat = async () => {
@@ -677,8 +679,10 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
   return (
     <>
       {/* One slim row for everyone (Nov 27, Dilan: "I don't know where to look"): Remy, then small icons. */}
-      <div className="asst-top">
-        <span className="asst-face"><Remy size={40} mood={mood} className={flyIn ? "fly-in" : ""} /></span>
+      {/* Simpler Remy (Dec 4, Dilan: the Muse-style panel "felt closer"): before the first message Remy greets you face to
+          face in a ring, then the header folds back to the slim row so the conversation gets the room. */}
+      <div className={"asst-top" + (hello ? " asst-hello" : "")}>
+        <OutfitPicker mood={mood} big={hello} className={flyIn ? "fly-in" : ""} />
         <div className="asst-who"><b>Remy</b><span className={"xs asst-status" + (config?.ai.available ? " on" : "")}><i />{config?.ai.available ? "Here for you" : "AI off on this server"}</span></div>
         <div className="asst-acts">
           {view === "chat" && chat.length > 0 && <button className="asst-icon" onClick={() => setClearing(true)} aria-label="Clear chat" title="Clear chat" data-testid="button-clear-chat"><Trash2 size={16} /></button>}
@@ -697,9 +701,10 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
             <AskChips asks={starters.slice(0, 2)} more={starters.slice(2)} send={send} />
           </div>
         )}
-        {chat.slice(-30).map((m) => (
+        {chat.slice(-30).map((m, i, all) => (
           <div key={m.id} className="stack-sm" style={{ alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
-            <div className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>{m.role === "user" ? m.text : <Rich text={m.text} />}</div>
+            {m.role === "user" || !simple ? <div className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>{m.role === "user" ? m.text : <Rich text={m.text} />}</div>
+              : <div className="ai-line"><span className={"ai-line-face" + (all[i + 1]?.role === "assistant" ? " ghost" : "")} aria-hidden="true"><Remy size={26} mood="idle" /></span><div className="bubble bubble-ai"><Rich text={m.text} /></div></div>}
             {m.resumeProposal && ws!.resume && (() => {
               // A resume change drafted from this message (stage 3): before → after, saved only on "Use this".
               const p = m.resumeProposal;
