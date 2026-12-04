@@ -17,3 +17,5 @@ What changed (bug fixes and improvements, straight to students and owners):
   - the phone hero is tighter (20/18 padding).
   - sheets (More, job) get a grab handle and `overscroll-behavior: contain`.
   - body scroll locks while the chat is open.
+
+Follow-up (Dilan, Dec 4 11:13 AM CT: "I dont like how remy is top and not smiling and why is ask remy on the side when the button is already there... if I scroll down, doesnt it come down with me?"): at ≤690px the topbar `.remy-dock` is fixed bottom right above the tab bar (56px face, no "Ask Remy" pill), and the dock face uses mood="happy" everywhere.

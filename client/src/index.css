@@ -5101,7 +5101,11 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   /* Signed-out pages (homepage, sign-in, About) clear the status bar when Remy is opened from the home screen. */
   #root > :not(.shell) { padding-top: env(safe-area-inset-top); }
   /* Top bar: 44px targets for Ask Remy and the account button. */
-  html.redesign-2 .topbar .remy-dock { min-height: 44px; }
+  /* Remy floats bottom right above the tab bar, smiling, and stays with you as you scroll (Dilan, Dec 4: "why is ask remy on the side when the button is already there"). */
+  html.redesign-2 .topbar .remy-dock { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(78px + env(safe-area-inset-bottom)); z-index: 40; gap: 0; padding: 0; }
+  html.redesign-2 .topbar .remy-dock .remy-dock-name { display: none; }
+  html.redesign-2 .topbar .remy-dock .remy-dock-face { width: 56px; height: 56px; box-shadow: 0 0 0 2px var(--fox), var(--sh-2); }
+  html.redesign-2 .shell:not(.asst-open) .page { padding-bottom: 72px; }
   html.redesign-2 .topbar .me-btn { width: 44px; height: 44px; }
   /* Tab bar (Material 3 / Apple): equal tabs, 52px tall, one soft pill behind the active icon in every look and theme. */
   html.redesign-2 .mobile-nav { display: grid !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; padding: 4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left)) !important; }
