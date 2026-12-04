@@ -17,7 +17,7 @@ import { activityDays, dayOf, didToday, todayBrief } from "@shared/activity";
 import { useJobs } from "./lib/jobs";
 import { go, replaceRoute, useRoute } from "./lib/router";
 const PUBLIC = new Set(["/", "/signin", "/welcome", "/about", "/policies", "/privacy", "/terms"]);
-import { BetaBadge, Modal, Remy, Rich, Spinner } from "./components/common";
+import { BetaBadge, Empty, Modal, Remy, Rich, Spinner } from "./components/common";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { QuickRate } from "./components/QuickRate";
 import { WhatsNew } from "./components/WhatsNew";
@@ -335,7 +335,9 @@ function Shell() {
       case "/rewards": return <Rewards query={query} />;
       case "/interview": return <Interview />;
       case "/accounts": return <Accounts query={query} />;
-      default: return <Home />;
+      default: return path === "/" || NAV.some((n) => n.path !== "/" && path.startsWith(n.path)) ? <Home />
+        // An old or mistyped link used to show Home quietly, with the wrong address still in the bar.
+        : <Empty title={t("That page doesn't exist")} body={t("The link may be old or mistyped. Everything is still in the menu.")} action={<button className="btn btn-primary" onClick={() => go("/")} data-testid="button-notfound-home">{t("Go to Home")}</button>} />;
     }
   })();
   const soon = locked(current) ? current.feature! : "";

@@ -1,7 +1,7 @@
 // School-district postings from Frontline AppliTrack's listing script. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applitrackPostings, CAREERONESTOP, fetchBoard, perEmployer, taleoDescription, usFacet } from "./sources";
+import { applitrackPostings, CAREERONESTOP, fetchBoard, perEmployer, taleoDescription, usFacet, workdayCompany } from "./sources";
 
 const posting = (id: number, title: string, closing: string) =>
   `<ul class=\\'postingsList\\' id=\\'p${id}_\\'><table class=\\'title\\'><tr><td id=\\'wrapword\\' style=\\'width: 950px;\\'>${title}</td><td> JobID: ${id} </td></tr></table>` +
@@ -354,4 +354,10 @@ test("Catalog: students see the first 12 roles of each employer, in order", () =
   assert.equal(kept.length, 13);
   assert.equal(kept[11].title, "Intern 11");
   assert.equal(kept[12].company, "Target");
+});
+
+test("a Workday posting's own Company line names the real employer (the Fed site posts for all 12 banks)", () => {
+  assert.equal(workdayCompany("Company \nFederal Reserve Bank of Atlanta \nAs an employee of the Atlanta Fed..."), "Federal Reserve Bank of Atlanta");
+  assert.equal(workdayCompany("Summer Analyst\nCompany: we are great"), undefined);
+  assert.equal(workdayCompany(""), undefined);
 });
