@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { Me, Workspace } from "@shared/types";
+import { deletePosthogPerson } from "./posthog";
 import { q, q1, tx } from "./sql";
 import { r2Delete, r2Get, r2Put, r2Ready } from "./r2";
 import { SizedCache } from "./sizedCache";
@@ -356,6 +357,8 @@ export async function deleteAccount(userId: string) {
     // So a restore from an older backup deletes this account again (backup.ts deleteAgain).
     await run("INSERT INTO deleted_accounts (id_hash) VALUES ($1) ON CONFLICT DO NOTHING", [idHash(userId)]);
   });
+  // Their analytics too (events and masked replays in PostHog), as the Privacy page promises.
+  void deletePosthogPerson([userId]);
 }
 /** One-way hash of an account id: what deleted_accounts keeps instead of the id. */
 export const idHash = (userId: string) => crypto.createHash("sha256").update(userId).digest("hex");
