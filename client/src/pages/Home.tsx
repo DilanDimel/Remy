@@ -13,7 +13,7 @@ import { CAREER_QUEST_ON } from "@shared/game";
 import { useCompleting } from "../lib/completing";
 import { go } from "../lib/router";
 import { kindLabel, shortPlace, useJobs } from "../lib/jobs";
-import { DueChip, Remy, StatusChip } from "../components/common";
+import { DueChip, Empty, Remy, StatusChip } from "../components/common";
 import { firstName } from "@shared/names";
 import { gettingStarted } from "@shared/progress";
 import { many, remyLine } from "@shared/homeLine";
@@ -125,7 +125,10 @@ export default function Home() {
   );
   // Owners (Nov 23 review): an empty "This week" card was dead space, so it offers today's My Path quests instead.
   const rated = Object.values(w.jobFeedback || {}).filter((f) => f.createdAt && dayKey(new Date(f.createdAt)) === dayKey()).length;
-  const noTodos = !game ? <p className="muted small" style={{ padding: "14px 0" }} data-testid="home-no-todos">{t("No to-dos yet. Save an opening and Remy adds its deadline here, or add your own in Calendar.")}</p> : !ownerView ? <p className="muted small" style={{ padding: "14px 0" }}>No open to-dos. Your plan in My Path can suggest a few.</p> : (
+  const noTodos = !game ? (simple && ownerView
+    // Polish pass (Dec 4): the shared empty state, one line and one next step.
+    ? <div data-testid="home-no-todos" style={{ "--h": "var(--hue-cal)" } as React.CSSProperties}><Empty icon={<CalendarCheck size={20} />} title={t("Nothing due this week")} body={t("Save an opening and its deadline lands here.")} action={<button className="btn btn-secondary btn-sm" onClick={() => go("/opportunities")} data-testid="button-home-find">{t("Find openings")}</button>} /></div>
+    : <p className="muted small" style={{ padding: "14px 0" }} data-testid="home-no-todos">{t("No to-dos yet. Save an opening and Remy adds its deadline here, or add your own in Calendar.")}</p>) : !ownerView ? <p className="muted small" style={{ padding: "14px 0" }}>No open to-dos. Your plan in My Path can suggest a few.</p> : (
     <div data-testid="home-quests">
       <p className="muted small" style={{ margin: "10px 0 2px" }}>{t("No to-dos yet. Today's quests from My Path:")}</p>
       {([[t("Keep or pass 3 openings"), `${Math.min(3, rated)}/3`, "/opportunities"], [t("Decode one job"), w.game?.days?.[dayKey()]?.includes("role") ? "1/1" : "0/1", "/path?play=1"]] as const).map(([q, n, link]) => (

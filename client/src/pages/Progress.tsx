@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, ChevronUp, Inbox, Mail, Plus, Trash2, Wand2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Inbox, ListChecks, Mail, Plus, Trash2, Wand2 } from "lucide-react";
 import type { HoursEntry, Job, Suggestion, Task, TrackItem, TrackStatus, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { useJobs } from "../lib/jobs";
@@ -204,7 +204,24 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
             </table>
             {!shown.length && <p className="muted small tt-none">Nothing needs a step right now.</p>}
           </div>
-        ) : <div className="card card-pad"><Empty title="Nothing tracked yet" body="Approving tailored materials adds the opening here automatically. You can also add a row by hand." /></div>}
+        ) : (
+          <div className="card tt-card" data-testid="tracker-empty">
+            {/* Polish pass (Dec 4): the table's header and three faded example rows show what will appear here. */}
+            <table className="tt tt-ghost-table" aria-hidden="true">
+              <thead><tr><th>Company</th><th>Role</th><th>Stage</th><th>Applied</th><th>Next step</th></tr></thead>
+              <tbody className="tt-ghost">
+                {([["--gem-blue", "Applied", 45], ["--gem-gold", "Interview", 35], ["--gem-green", "Offer", 55]] as const).map(([h, stage, w]) => (
+                  <tr key={stage}><td><span className="bar" style={{ width: `${w}%` }} /></td><td><span className="bar" style={{ width: `${w + 30}%` }} /></td>
+                    <td><span className="pill" style={{ "--h": `var(${h})` } as React.CSSProperties}>{stage}</span></td><td><span className="bar" style={{ width: "50%" }} /></td><td><span className="bar" style={{ width: `${w + 20}%` }} /></td></tr>
+                ))}
+              </tbody>
+            </table>
+            <div style={{ padding: "0 14px", "--h": "var(--hue-track)" } as React.CSSProperties}>
+              <Empty icon={<ListChecks size={20} />} title="Your applications will live here" body="Tailor a resume for an opening and Remy adds the row for you. Or add one you sent on your own."
+                action={<button className="btn btn-secondary btn-sm" onClick={() => go("/opportunities")} data-testid="button-tracker-find">Find an opening</button>} />
+            </div>
+          </div>
+        )}
         <p className="muted xs">Applications you send through Remy fill in by themselves. Email updates wait for you to confirm.</p>
         {adding && (
           <Modal title="Add a row" onClose={() => setAdding(false)}>
