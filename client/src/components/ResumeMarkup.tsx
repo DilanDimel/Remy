@@ -96,7 +96,8 @@ export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd,
       const col = el.getBoundingClientRect().width / zoomOf(host);
       el.style.zoom = String(Math.min(1.25, col / PAGE_W));
     };
-    fit();
+    // No separate first fit(): the observer's first call lands before the first paint anyway, and each fit() forces a
+    // page layout twice (zoom reset, then measure), which doubled the Resume page's opening cost on slow laptops.
     const ro = new ResizeObserver(fit);
     ro.observe(host);
     ro.observe(el); // its column narrows when Remy's card moves beside it (open foldables)

@@ -57,7 +57,17 @@ const NOTICE = /\b(?:EEOC?|equal (?:employment )?opportunity|know your rights|e-
 export const withoutNotices = (text: string) => text.slice(0, 20000).split(/(?<=[.;\n])/).filter((piece) => !NOTICE.test(piece)).join("");
 
 /** Known skills and tools a piece of text names, in the order it names them ("Python, Java or C++" stays one choice). */
+// Same text, same answer: a job list asks this for every card on every render (≈40 ms per Jobs visit on a slow laptop).
+const skillsSeen = new Map<string, string[]>();
 export function skillsIn(text: string): string[] {
+  const seen = skillsSeen.get(text);
+  if (seen) return seen;
+  const out = skillsFound(text);
+  if (skillsSeen.size >= 4000) skillsSeen.clear(); // bounded: the server reads thousands of postings
+  skillsSeen.set(text, out);
+  return out;
+}
+function skillsFound(text: string): string[] {
   const t = plainEnglish(text);
   const hits = TERMS.map((x) => { const m = x.re.exec(t); return m ? { t: x.t, at: m.index, end: m.index + m[0].length } : null; })
     .filter((x): x is { t: string; at: number; end: number } => !!x).sort((a, b) => a.at - b.at);
@@ -79,7 +89,14 @@ const fams = (s: string) => [...families(s)].filter((f) => !/^(skill|and|or|of|i
 /** The skills a posting really asks for, in its own words: each requirement's label when the posting's
  *  sentence says it, plus every known skill or tool its sentence names. Category labels ("Software Skills"),
  *  eligibility ("Degree Program", "Driver's License") and majors in a degree sentence are left out. */
+// Requirements lists are never changed in place (a posting gets a new list), so the list itself is the cache key.
+const skillsOf = new WeakMap<object, string[]>();
 export function postingSkills(requirements: { keyword: string; quote: string }[]): string[] {
+  let found = skillsOf.get(requirements);
+  if (!found) { found = skillsAsked(requirements); skillsOf.set(requirements, found); }
+  return found;
+}
+function skillsAsked(requirements: { keyword: string; quote: string }[]): string[] {
   const out: string[] = [];
   const covered = new Set<string>();
   const take = (k: string) => {
