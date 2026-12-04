@@ -1,0 +1,1 @@
+What's new hero (Dec 4, Dilan via coordinator, for everyone): NewsOverview in WhatsNew.tsx features the newest non-Fixed note ("Latest · <day>") instead of the Nov 24 Big Upgrade release note; the panel's two half-body <Remy> uses are /favicon.svg (fox head), matching the design thread's no-cut-off-Remy rule (#686).
