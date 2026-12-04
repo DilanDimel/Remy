@@ -13,13 +13,13 @@ export const GOAL_DAYS = 3;
 
 // First part of the page address → the name people know. Website and app paths both land here.
 const AREAS: Record<string, string> = {
-  "": "Home", index: "Home", path: "My Path", resume: "Resume", tailor: "Resume", opportunities: "Jobs", jobs: "Jobs", job: "Jobs", progress: "Progress",
-  community: "Community", calendar: "Calendar", rewards: "Rewards", interview: "Interview", round: "Interview", remy: "Remy chat", accounts: "Account",
-  account: "Account", profile: "Account", sources: "Account", news: "What's new", admin: "Owners' dashboard", hours: "Progress", more: "Account",
+  "": "Home", index: "Home", path: "My Path", resume: "Resume", tailor: "Resume", opportunities: "Jobs", jobs: "Jobs", job: "Jobs", progress: "Tracker",
+  community: "Community", calendar: "Calendar", rewards: "Achievements", interview: "Interview", round: "Interview", remy: "Remy chat", accounts: "Account",
+  account: "Account", profile: "Account", sources: "Account", news: "What's new", admin: "Owners' dashboard", hours: "Tracker", more: "Account",
 };
 export const DASHBOARD = "Owners' dashboard";
 /** Areas a student can open, for "not opened in 30 days". */
-const STUDENT_AREAS = ["Home", "My Path", "Resume", "Jobs", "Interview", "Remy chat", "Community", "Calendar", "Rewards", "Progress"];
+const STUDENT_AREAS = ["Home", "My Path", "Resume", "Jobs", "Interview", "Remy chat", "Community", "Calendar", "Achievements", "Tracker"];
 export const areaOf = (path: unknown) => AREAS[String(path || "").replace(/^\/+/, "").split(/[/?#]/)[0].toLowerCase()] || "Other";
 
 // Route pattern → what it means. Only these show under "Did this week"; everything else still counts as use.
