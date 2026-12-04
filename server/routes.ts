@@ -103,7 +103,7 @@ import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
 import { pageGuide } from "./ai/pageGuide";
-import { posthogConfig } from "./platform/posthog";
+import { capture, momentsOf, personFacts, posthogConfig, progressOf, signinEvent } from "./platform/posthog";
 import { aiKeyMe, AI_ME } from "./platform/aiKey";
 import * as library from "./platform/library";
 import { talkLanguage } from "./coach/language";
@@ -174,11 +174,13 @@ function sectionSaver(me: Me, ws: Workspace): (() => Promise<void>) & { touched:
 
 function route(fn: H, opts: { create?: boolean; serial?: boolean } = {}): (req: Request, res: Response, next: NextFunction) => Promise<unknown> {
   return async (req: Request, res: Response, next: NextFunction) => {
+    let who = "";
     try {
       const ip = clientIp(req);
       const ai = aiKeyMe(req.header("authorization"), req.method, req.path);
       if (ai === "denied") return res.status(403).json({ message: "The lead AI's key only reads the owners' board." });
       let me = ai || (await identify(req));
+      if (me && me.kind !== "guest" && me.kind !== "visitor" && !ai) who = me.id;
       // Founding Cohort beta: only accepted emails and the team get past here; no new guest workspaces.
       if (me && !ai && !(await beta.meAllowed(me))) return res.status(403).json({ message: beta.betaError(me.email).message, code: "beta" });
       if (!me) {
@@ -196,12 +198,18 @@ function route(fn: H, opts: { create?: boolean; serial?: boolean } = {}): (req: 
       const trial = !!me.owner && ws.settings.ownerView !== false;
       // PostHog AI cost per feature (numbers only): signed-in accounts, not with Do Not Track / Global Privacy Control.
       const track = me.kind === "guest" || me.kind === "visitor" || req.header("dnt") === "1" || req.header("sec-gpc") === "1" ? null : { distinctId: me.id, feature: `${req.method} ${req.route?.path || req.path}` };
+      const before = track && progressOf(ws);
       await runAiAs(trial || redesignOut(await features.releases()), () => fn(req, res, ctx) as Promise<unknown>, trial, track);
+      // Named moments for PostHog funnels (job_save, setup_complete…), with broad facts about the student, never content.
+      if (track && before && res.statusCode < 400) for (const m of momentsOf(req.method, String(req.route?.path || ""), before, ws, { section: String(req.params?.section || "") }))
+        capture({ event: m.event, distinct_id: me.id, properties: { ...m.properties, $set: personFacts(ws, !!me.owner) } });
       // Owners only: what they did, for Team & hours → Using Remy (route pattern only, never content).
       if (me.owner && req.method !== "GET" && res.statusCode < 400) presence.action(me, req.method, String(req.route?.path || req.path)).catch(() => {});
     } catch (e: any) {
       if (e instanceof AiUnavailable) return res.status(503).json({ message: e.message, code: "ai-unavailable" });
       const status = e?.status || 500;
+      // A daily cap or rate limit a signed-in student ran into: where Remy stops people.
+      if (status === 429 && who && req.header("dnt") !== "1" && req.header("sec-gpc") !== "1") capture({ event: "limit_hit", distinct_id: who, properties: { route: `${req.method} ${req.route?.path || req.path}` } });
       if (status >= 500) { console.error("route error", e?.message); recordError("server", `${req.method} ${req.path}`, String(e?.message || e), String(e?.code || "")); }
       // Errors we raised on purpose carry a status and a user-facing message; anything else stays generic.
       const message = e?.status ? e.message : "Something went wrong. Please try again.";
@@ -1110,6 +1118,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const prev = await identify(req);
       const me = await verifyGoogle(String(req.body?.credential || ""));
       if (!(await beta.emailAllowed(me.email))) throw beta.betaError(me.email);
+      capture(signinEvent(me.id, !(await hasWorkspace(me.id)), "google", { dnt: req.header("dnt"), gpc: req.header("sec-gpc") }));
       await ensureUser(me);
       // carry an in-progress demo workspace into a brand-new Google account
       if (!(await hasWorkspace(me.id)) && prev && prev.id !== me.id && (await hasWorkspace(prev.id))) {
@@ -1130,9 +1139,10 @@ export async function registerRoutes(_server: Server, app: Express) {
   });
 
   // Signs a verified account in: a guest workspace in progress moves into a brand-new account.
-  async function openAccount(req: Request, res: Response, me: Me) {
+  async function openAccount(req: Request, res: Response, me: Me, method: string) {
     if (!(await beta.emailAllowed(me.email))) throw beta.betaError(me.email); // before any account or session is made
     const prev = await identify(req);
+    capture(signinEvent(me.id, !(await hasWorkspace(me.id)), method, { dnt: req.header("dnt"), gpc: req.header("sec-gpc") }));
     await ensureUser(me);
     if (!(await hasWorkspace(me.id)) && prev && prev.id !== me.id && (await hasWorkspace(prev.id))) await saveWorkspace(me.id, await loadWorkspace(prev.id));
     const ws = await loadWorkspace(me.id);
@@ -1145,8 +1155,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     await startSession(res, me.id);
     return ws;
   }
-  async function signIn(req: Request, res: Response, me: Me) {
-    const ws = await openAccount(req, res, me);
+  async function signIn(req: Request, res: Response, me: Me, method: string) {
+    const ws = await openAccount(req, res, me, method);
     // Owners get the owner flag right away (as /api/me gives it), so setup opens in owner view without a reload.
     res.json({ me: (await admin.isOwner(me)) ? { ...me, owner: true } : me, workspace: ws });
   }
@@ -1202,7 +1212,7 @@ export async function registerRoutes(_server: Server, app: Express) {
         if (st.app.handoff) q.state = st.app.handoff;
         return res.send(appReturnPage(q, /android/i.test(String(req.headers["user-agent"] || ""))));
       }
-      await openAccount(req, res, me);
+      await openAccount(req, res, me, p);
       res.redirect(302, "/");
     } catch (e: any) {
       if (st.app) return appFail(e?.message || "Sign-in failed.");
@@ -1214,7 +1224,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     try {
       const me = redeemTicket(String(req.body?.code || ""), String(req.body?.verifier || ""));
       if (!me) throw Object.assign(new Error("Sign-in didn't finish. Please try again."), { status: 401 });
-      await signIn(req, res, me);
+      await signIn(req, res, me, "app");
     } catch (e: any) {
       res.status(e?.status || 401).json({ message: e?.message || "Sign-in failed.", code: e?.code });
     }
@@ -1257,7 +1267,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       if (r === "wrong") return res.status(400).json({ message: "That code doesn't match. Check the newest email from Remy." });
       if (r !== "ok") return res.status(400).json({ message: "That code has expired. Ask for a new one.", code: "expired" });
       const me = (await userByEmail(email)) || { id: "sb:em-" + crypto.randomUUID(), kind: "supabase" as const, email, name: "", picture: "" };
-      await signIn(req, res, me);
+      await signIn(req, res, me, "email_code");
     } catch (e: any) {
       res.status(e?.status || 500).json({ message: e?.message || "Sign-in failed.", code: e?.code });
     }
