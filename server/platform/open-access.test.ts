@@ -62,43 +62,22 @@ test("open access: owners flip it, anyone signs in, terms and insider follow, an
   assert.equal((await call(student, "POST", "/api/beta/agree", { version: BETA_TERMS_VERSION })).status, 409);
   assert.equal((await call(student, "POST", "/api/beta/agree", { version: OPEN_TERMS_VERSION })).data.betaAgreed.version, OPEN_TERMS_VERSION);
 
-  // Old beta testers are Beta Insiders (Nov 24): someone on the tester list joins on their next visit, no form, no 3 days.
+  // Beta Insider is off (Dec 4): a list tester doesn't auto-join, a regular can't join, no survey is ever due.
   assert.equal((await call(boss, "POST", "/api/admin/beta", { emails: "tester@open.test", note: "Cohort 1" })).status, 200);
   const tester = await account("sb:open-tester", "tester@open.test");
-  const visit = (await call(tester, "GET", "/api/me")).data.workspace;
-  assert.ok(visit.insider?.joinedAt);
-  assert.equal(pinsOf(visit).find((p) => p.id === "insider")?.earned, true);
-  assert.equal((await call(tester, "GET", "/api/me")).data.workspace.insider.joinedAt, visit.insider.joinedAt); // joins once
-
-  // Beta Insider: a newcomer must use Remy on 3 days first; a regular joins and gets the secret pin.
-  const newcomer = await account("sb:open-new", "newcomer@open.test", ["2026-11-22"]);
-  assert.equal((await call(newcomer, "GET", "/api/me")).data.workspace.insider, undefined); // not on the list: invited after 3 days
-  assert.equal((await call(newcomer, "POST", "/api/insider")).status, 400);
-  const joined = await call(student, "POST", "/api/insider", { answers: { goal: "A finance internship", stuck: "Networking", tools: "LinkedIn", source: "A friend" } });
-  assert.equal(joined.status, 200);
-  // Joining replaces the old form: the answers show up for owners on the Students tab, one row per email.
+  assert.equal((await call(tester, "GET", "/api/me")).data.workspace.insider, undefined);
+  assert.equal((await call(student, "POST", "/api/insider", { answers: { goal: "A finance internship" } })).status, 400);
+  assert.equal(insiderSurveyDue({ insider: { joinedAt: "2026-01-01" } }, "2026-12-04"), false);
+  // Saved insider status stays readable for owners on the Students tab, one row per email.
+  await saveInsider("kid@open.test", { name: "Kid", school: "TCU", major: "", classYear: "" }, { goal: "A finance internship" });
   assert.equal((await call(student, "GET", "/api/admin/students")).status, 403);
   const kid = (await call(boss, "GET", "/api/admin/students")).data.people.filter((r: any) => r.email === "kid@open.test");
-  assert.equal(kid.length, 1);
-  assert.deepEqual([kid[0].goal, kid[0].source, kid[0].cohort, kid[0].days, !!kid[0].insider], ["A finance internship", "A friend", "Beta Insider", 3, true]);
-  // A second save (or a Founding Cohort row) keeps what is already there and only fills blanks.
-  await saveInsider("kid@open.test", { name: "Kid", school: "TCU", major: "", classYear: "" }, { goal: "Something else" });
-  const again = (await call(boss, "GET", "/api/admin/students")).data.people.find((r: any) => r.email === "kid@open.test");
-  assert.deepEqual([again.goal, again.school, again.cohort], ["A finance internship", "TCU", "Beta Insider"]);
-  assert.ok(joined.data.insider.joinedAt);
-  assert.equal(pinsOf(joined.data).find((p) => p.id === "insider")?.earned, true);
-  assert.equal((await call(student, "POST", "/api/insider/survey", { answers: ["5"] })).data.insider.surveyAt, undefined); // not due on day one
-  const ws = (await loadWorkspace("sb:open-student"))!;
-  ws.insider = { joinedAt: "2026-01-01" };
-  await saveWorkspace("sb:open-student", ws);
-  const answered = await call(student, "POST", "/api/insider/survey", { answers: ["4", "Tailoring was slow", "Help with networking"] });
-  assert.ok(answered.data.insider.surveyAt);
+  assert.deepEqual([kid.length, kid[0].goal, kid[0].school], [1, "A finance internship", "TCU"]);
 
   // Back to invite-only: the stranger's new account is stopped again.
   const closed = await call(boss, "POST", "/api/admin/beta/open", { open: false });
   assert.deepEqual([closed.data.on, closed.data.open], [true, false]);
   assert.equal((await call("", "POST", "/api/auth/email/verify", { email: "x@open.test", code: await newSigninCode("x@open.test") })).data.code, "beta");
-  assert.equal((await call(newcomer, "POST", "/api/insider")).status, 403);
 });
 
 test("tailoring has its own daily cap; other AI calls don't count toward it", async () => {
@@ -123,9 +102,7 @@ test("open terms and the insider survey schedule", () => {
   assert.equal(termsFor(true).terms.length, termsFor(false).terms.length);
   assert.match(termsFor(true).terms[1], /free during the beta/);
   assert.doesNotMatch(termsFor(true).terms.join(" "), /invite-only/);
-  assert.equal(insiderSurveyDue({ insider: { joinedAt: "2026-11-20" } }, "2026-11-26"), false);
-  assert.equal(insiderSurveyDue({ insider: { joinedAt: "2026-11-20" } }, "2026-11-27"), true);
-  assert.equal(insiderSurveyDue({ insider: { joinedAt: "2026-11-01", surveyAt: "2026-11-20" } }, "2026-12-03"), false);
-  assert.equal(insiderSurveyDue({ insider: { joinedAt: "2026-11-01", surveyAt: "2026-11-20" } }, "2026-12-04"), true);
+  // Beta Insider is off (Dec 4): nothing is ever due, however long ago they joined.
+  assert.equal(insiderSurveyDue({ insider: { joinedAt: "2026-11-01", surveyAt: "2026-11-20" } }, "2026-12-04"), false);
   assert.equal(insiderSurveyDue({}, "2026-12-04"), false);
 });

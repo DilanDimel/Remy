@@ -3914,6 +3914,19 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .adm2-bubbles { display: flex; flex-direction: column; gap: 8px; }
 .adm2-bubble { background: var(--bg); border-radius: 14px 14px 14px 4px; padding: 8px 12px; }
 .adm2-bubble p { margin: 0 0 2px; font-size: var(--text-sm); }
+.adm2-danger { color: var(--error); }
+.adm2-confirm { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; background: var(--bg); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.adm2-legend { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted-text); }
+.adm2-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.wk-sign { background: var(--blue); }
+.wk-act { background: var(--fox); }
+.adm2-weeks { flex: 1; min-height: 110px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 6px; padding-top: 16px; }
+.adm2-week { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; min-width: 0; }
+.adm2-wkbars { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1px solid var(--line); }
+.adm2-wkbars span { position: relative; width: min(14px, 40%); min-height: 0; border-radius: 4px 4px 0 0; }
+.adm2-wkbars em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 10px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.adm2-week > .xs { white-space: nowrap; font-size: 10px; }
 /* Owners' Calendar (Dilan, Nov 24): Remy's plan for the week fills the side column; the month's days grow to fill the screen height. */
 .cal-plan { display: grid; gap: 10px; }
 .cal-plan-head { display: flex; align-items: center; gap: 8px; }

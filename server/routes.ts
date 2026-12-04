@@ -11,7 +11,7 @@ import { z } from "zod";
 import type {
   Application, AppConfig, BulletChange, ChatAction, ClaimFlag, Job, JobCheck, JobFit, Me, MemoryFact, ResumeDoc, ResumeLook, ResumeStyle, Suggestion, TrackStatus, Workspace, Story, StoryPart } from "@shared/types";
 import { PATHS } from "@shared/types";
-import { INSIDER_AFTER_DAYS, INSIDER_SURVEY, insiderEligible, insiderSurveyDue, termsFor } from "@shared/beta";
+import { INSIDER_AFTER_DAYS, INSIDER_ON, INSIDER_SURVEY, insiderEligible, insiderSurveyDue, termsFor } from "@shared/beta";
 import { TRANSCRIPT_WINDOW, isScanned, numbersPrinted, readerSystem, transcriptGrounded, transcriptText } from "./resume/transcript";
 import { NAME_CHECK, firstName, fullerName, knownName, nameUnsure, sameName } from "@shared/names";
 import { PROFILE_CHECK_FIELDS, remyAsks } from "@shared/remyAsks";
@@ -1046,6 +1046,20 @@ export async function registerRoutes(_server: Server, app: Express) {
     await admin.logAction(me, "beta: removed", "1 email");
     res.json({ list: await beta.list() });
   }));
+  // "Delete account" on Admin → Students (Dec 4): taking an email off the sign-in list did nothing once Remy opened to
+  // everyone, so the person stayed. This deletes every account for the email exactly like the student's own "Delete
+  // everything" (calendar, workspace, files, sessions, application, list row). The team can't be deleted here.
+  app.delete("/api/admin/students/:email", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    const email = beta.normEmail(String(req.params.email));
+    if (!email.includes("@")) bad("That isn't an email.");
+    if (await admin.isOwner({ kind: "google", email })) bad("That's someone on the team. Remove them in Team & hours instead.");
+    const ids = await beta.accountIds(email);
+    for (const id of ids) { await gcal.disconnect(id).catch(() => false); await deleteAccount(id); }
+    await beta.forgetEmail(email);
+    await admin.logAction(me, "students: deleted account", ids.length ? `${ids.length} account(s)` : "application only");
+    res.json({ deleted: ids.length, ...(await beta.students()) });
+  }));
   app.post("/api/admin/members", route(async (req, res, ctx) => { const me = owner(ctx); await admin.addMember(me, req.body || {}); res.json(await admin.team(me)); }));
   app.delete("/api/admin/members/:email", route(async (req, res, ctx) => { const me = owner(ctx); await admin.removeMember(me, String(req.params.email)); res.json(await admin.team(me)); }));
   app.post("/api/admin/errors/fix", route(async (req, res, ctx) => { const me = owner(ctx); await admin.fixError(me, String(req.body?.message || ""), String(req.body?.kind || "")); res.json(await admin.errors()); }));
@@ -1076,7 +1090,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       // Days the student opened Remy (Central dates, kept 120), so owners can see who comes back. Counts only.
       const today = centralToday();
       // Beta testers are Beta Insiders now (Nov 24): anyone on the old tester list joins on their next visit, no form.
-      const join = !ws.insider && (await beta.onList(me.email || ""));
+      const join = INSIDER_ON && !ws.insider && (await beta.onList(me.email || ""));
       if (join || !(ws.visits || []).includes(today)) {
         ws = await saveSections(me.id, { visits: [...new Set([...(ws.visits || []), today])].slice(-120), ...(join ? { insider: { joinedAt: today } } : {}) } as any);
       }
@@ -1319,6 +1333,7 @@ export async function registerRoutes(_server: Server, app: Express) {
   // Joining asks the old form's questions (what they want, where they're stuck, tools, how they heard) and files the
   // answers with the Founding Cohort applications (beta.saveInsider), so the form is no longer needed.
   app.post("/api/insider", route(async (req, res, ctx) => {
+    if (!INSIDER_ON) bad("Beta Insider is paused.");
     if (!ctx.me.owner && !(await beta.openAccess())) bad("Beta Insider isn't open yet.", 403);
     if (!ctx.ws.insider) {
       if (!insiderEligible(ctx.ws) && !ctx.me.owner) bad(`Use Remy on ${INSIDER_AFTER_DAYS} different days first.`);
