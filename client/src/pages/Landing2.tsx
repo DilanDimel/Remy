@@ -257,8 +257,8 @@ export default function Landing2() {
             </div>
             <figure className="lk-remy" aria-hidden>
               <span className="lk-bubble">Hi, I&rsquo;m Remy. Tell me your year and major and I&rsquo;ll show you what fits.</span>
-              {/* No cut-off Remy (Dilan, Dec 4): just his head in a ring, never chest-up, and no full body here either. */}
-              <span className="lk-ring"><Remy size={176} mood="wave" /></span>
+              {/* Dilan (Dec 4): the portrait medal stays on the homepage; it reads as a framed portrait, not a cut-off Remy. */}
+              <span className="lk-medal"><Remy shape="bust" size={250} mood="wave" /></span>
             </figure>
             </div>
             <div className="lk-ask">
@@ -320,7 +320,7 @@ export default function Landing2() {
               <span className="lk-tag">Ask Remy</span><h3>A coach who knows you</h3><p>Ask anything, any time. Remy knows your resume and your deadlines, and answers face to face.</p>
               <div className="lk-mini lk-chat" aria-hidden>
                 <p className="lk-me">Is this internship worth it for a {year}?</p>
-                <p className="lk-him"><span className="lk-ring lk-ring-xs"><Remy size={26} /></span><span>Yes. It takes {ex.years}, and it&rsquo;s due {ex.due.replace("due ", "")}. Want me to tailor your resume?</span></p>
+                <p className="lk-him"><span>Yes. It takes {ex.years}, and it&rsquo;s due {ex.due.replace("due ", "")}. Want me to tailor your resume?</span></p>
               </div>
             </div>
           </div>
@@ -387,7 +387,7 @@ export default function Landing2() {
 
       <section className="lp2-sec lp2-end">
         <div className="lp2-w">
-          <span className="lk-ring lk-ring-sm"><Remy size={72} mood="wave" /></span>
+          <span className="lk-medal lk-medal-sm"><Remy shape="bust" size={84} mood="wave" /></span>
           <h2>Ready when you are.</h2>
           <p>Free during beta. About five minutes to set up.</p>
           <a className="lp2-btn lp2-btn-lg" href={start} {...ext}>{startLabel}</a>
