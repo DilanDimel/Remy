@@ -60,6 +60,7 @@ export function ApplyNudge({ w }: { w: Workspace }) {
 /** After an interview: one tap first (Dilan, Nov 19: boxes that ask for effort and give nothing back get ignored), and
  *  each answer does something: a thank-you to-do, a story to build, or the new date if it moved. Notes are optional. */
 function Debrief({ w, c }: { w: Workspace; c: CalItem }) {
+  const canPaste = useCanGo()("/progress"); // the email paste lives on the Tracker, locked for students for now
   const { save, run } = useStore();
   const [how, setHow] = useState("");
   const [text, setText] = useState("");
@@ -93,7 +94,7 @@ function Debrief({ w, c }: { w: Workspace; c: CalItem }) {
       ) : how === "It didn't happen" ? (
         <div className="stack-sm">
           <span className="small">Was it moved? Paste the new email and Remy updates your calendar.</span>
-          <div className="row"><button className="btn btn-primary btn-sm" onClick={async () => { if (await finish("It was moved")) go("/progress?tab=email"); }}>Paste the new email</button><button className="btn btn-ghost btn-sm" onClick={() => finish("It was canceled")}>It was canceled</button></div>
+          <div className="row"><button className="btn btn-primary btn-sm" onClick={async () => { if (await finish("It was moved") && canPaste) go("/progress?tab=email"); }}>{canPaste ? "Paste the new email" : "It was moved"}</button><button className="btn btn-ghost btn-sm" onClick={() => finish("It was canceled")}>It was canceled</button></div>
         </div>
       ) : (
         <div className="stack-sm">

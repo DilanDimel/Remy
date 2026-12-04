@@ -18,7 +18,7 @@ const fmtDay = (d: string) => { const dt = new Date(d.length === 10 ? d + "T12:0
 export const interviewSoon = (w: Pick<Workspace, "calendar">, now = new Date()) =>
   w.calendar.find((c) => { const n = daysFrom(c.date, now); return c.kind === "Interview" && n !== null && n >= 0 && n <= 2; });
 
-export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: Record<string, JobFit | undefined>, o: { ownerView: boolean; now?: Date; /** false while Interview is locked for this person: prep points to Calendar instead. */ interviewOpen?: boolean }): NextAction {
+export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: Record<string, JobFit | undefined>, o: { ownerView: boolean; now?: Date; /** false while Interview is locked for this person: prep points to Calendar instead. */ interviewOpen?: boolean; /** false while the Tracker is locked: plan to-dos without their own link aren't the next step. */ trackerOpen?: boolean }): NextAction {
   const now = o.now || new Date();
   const until = (d: string) => daysFrom(d, now);
   const interview = interviewSoon(w, now);
@@ -48,7 +48,7 @@ export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: R
   };
   const moved = w.tracker.filter((t) => t.status !== "Saved").map((t) => t.company.toLowerCase());
   // The student's own plan comes first: its first to-do they haven't done (they can cross it off), then the plan's written next step.
-  const planTodo = w.tasks.find((t) => !t.done && t.source === "AI plan (review)" && !blocked(t.title));
+  const planTodo = w.tasks.find((t) => !t.done && t.source === "AI plan (review)" && !blocked(t.title) && (t.link || o.trackerOpen !== false));
   if (planTodo) return { title: planTodo.title, why: planTodo.why, link: planTodo.link || "/progress?tab=todos", cta: "Open" };
   if (w.plan && !blocked(w.plan.nextAction.title) && !moved.some((c) => c && w.plan!.nextAction.title.toLowerCase().includes(c))) return { ...w.plan.nextAction, cta: "Open" };
   if (!w.applications.length && jobs?.length) {

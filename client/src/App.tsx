@@ -73,7 +73,7 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
   { path: "/interview", label: "Interview", icon: Mic, feature: "interview" },
   { path: "/community", label: "Community", icon: Users, feature: "community" },
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
-  { path: "/progress", label: "Progress", icon: BarChart3 },
+  { path: "/progress", label: "Progress", icon: BarChart3, feature: "tracker" },
 ];
 /** The phone tab bar, like the phone app (Dilan, Nov 25); every other page is a tile in More. */
 const TABS = ["/", "/path", "/resume", "/opportunities"];
