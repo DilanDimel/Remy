@@ -7,7 +7,7 @@ import type { Job, JobCheck } from "@shared/types";
 import { FIELD_MAJORS } from "@shared/fields";
 import { roadFor } from "@shared/roads";
 import { orgKey } from "@shared/org";
-import { q } from "../platform/sql";
+import { jsonSafe, q } from "../platform/sql";
 
 export const keepDays = () => {
   const n = Number(process.env.OPENINGS_KEEP_DAYS);
@@ -71,7 +71,7 @@ export async function recordFound(jobs: Job[], boardFieldsByCompany: Record<stri
        ON CONFLICT (url) DO UPDATE SET title = EXCLUDED.title, company = EXCLUDED.company, company_key = EXCLUDED.company_key,
          kind = EXCLUDED.kind, location = EXCLUDED.location, industry = EXCLUDED.industry, career_path = EXCLUDED.career_path,
          source_name = EXCLUDED.source_name, deadline = EXCLUDED.deadline, last_seen = now(), times_seen = checked_openings.times_seen + 1`,
-      [JSON.stringify(vals, (_k, v) => (typeof v === "string" ? v.replace(/\u0000/g, "") : v))],
+      [JSON.stringify(vals, jsonSafe)],
     );
   return rows.length;
 }

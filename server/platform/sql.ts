@@ -121,3 +121,8 @@ export async function closeDb() {
   await (client.end?.() ?? client.close?.());
   client = null; ready = null;
 }
+
+/** JSON.stringify replacer for anything stored as json: Postgres rejects \u0000 and a lone surrogate (half an emoji,
+ *  left when text is cut at a length), and one such character failed a whole search with 22P02 (Dec 4 test). */
+const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g;
+export const jsonSafe = (_k: string, v: unknown) => (typeof v === "string" ? v.replace(/\u0000/g, "").replace(LONE, "") : v);

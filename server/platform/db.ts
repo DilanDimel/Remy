@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import type { Me, Workspace } from "@shared/types";
 import { deletePosthogPerson } from "./posthog";
-import { q, q1, tx } from "./sql";
+import { jsonSafe, q, q1, tx } from "./sql";
 import { r2Delete, r2Get, r2Put, r2Ready } from "./r2";
 import { SizedCache } from "./sizedCache";
 import { copyAll, deleteCopy, forgetCopy, jobsFromTable, jobsMode, primeJobs, syncJobs, type Written } from "./studentJobs";
@@ -237,7 +237,7 @@ export async function hasWorkspace(userId: string) {
   return !!(await q1("SELECT 1 FROM workspaces WHERE user_id=$1", [userId]));
 }
 // Postgres can't store the NUL character in JSON, and pasted or uploaded text sometimes contains it.
-const noNul = (_k: string, v: unknown) => (typeof v === "string" && v.includes("\u0000") ? v.replace(/\u0000/g, "") : v);
+const noNul = jsonSafe;
 function trimForSave(ws: Partial<Workspace>) {
   if (ws.aiLog && ws.aiLog.length > 300) ws.aiLog = ws.aiLog.slice(-300);
   if (ws.chat && ws.chat.length > 200) ws.chat = ws.chat.slice(-200);

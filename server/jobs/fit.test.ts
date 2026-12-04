@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Job, Workspace } from "@shared/types";
 import { abroad, chosenFieldText, classYearOf, computeFit, dealbreaker, FIELD_TITLES, fieldMatch, gradDate, NO_RESUME_WHY, planJobs, regionMatch, typeMatch } from "./fit";
-import { dreamWithoutOpenings } from "../../shared/org";
+import { displayCompany, dreamWithoutOpenings } from "../../shared/org";
+import { jsonSafe } from "../platform/sql";
 import { FIELD_GROUPS } from "@shared/fields";
 import { runAiAs } from "../ai/ai";
 
@@ -827,4 +828,32 @@ test("Dec 4 feed: \"Junior\" as a job level isn't a class-year rule", () => {
   for (const title of ["Junior Digital Marketing Internship", "Junior Consultant | International Public Advisory"])
     assert.notEqual(computeFit(s, job({ title }), "").eligibility, "unlikely", title);
   assert.equal(computeFit(s, job({ title: "Summer Analyst", eligibility: ["Open to juniors only."] }), "").eligibility, "unlikely");
+});
+test("Dec 4 batch: part-time and student-worker jobs are what part-time seekers want, not full-time", () => {
+  const pt = { ...dec4(), profile: { ...dec4().profile, opportunityTypes: "Part-time / campus jobs" } } as Workspace;
+  const ft = { ...dec4(), profile: { ...dec4().profile, opportunityTypes: "Full-time jobs" } } as Workspace;
+  for (const title of ["Part-Time Sales Associate", "Student Worker - Library", "Barista (Part Time)"]) {
+    assert.equal(typeMatch(pt, job({ kind: "job", title })), true, title);
+    assert.equal(typeMatch(ft, job({ kind: "job", title })), false, title);
+  }
+  assert.equal(typeMatch(pt, job({ kind: "job", title: "Financial Analyst" })), false);
+  assert.equal(typeMatch(ft, job({ kind: "job", title: "Financial Analyst" })), true);
+});
+test("Dec 4 batch: employer names from board slugs and page titles read as names", () => {
+  assert.equal(displayCompany("amplify"), "Amplify");
+  assert.equal(displayCompany("collinear-ai"), "Collinear AI");
+  assert.equal(displayCompany("ACLU - Internships"), "ACLU");
+  assert.equal(displayCompany("Apply Now | Careers at Acme Bank"), "Acme Bank");
+  assert.equal(displayCompany("BNSF Railway"), "BNSF Railway");
+  assert.equal(displayCompany("Us Careers"), "Us Careers");
+});
+test("Dec 4 batch: text cut mid-emoji still saves as json", () => {
+  const s = JSON.stringify({ t: "Join us 🎉".slice(0, 9) + "\u0000" }, jsonSafe);
+  assert.equal(JSON.parse(s).t, "Join us ");
+});
+test("Dec 4 batch: postdoc, clinical and licensure-track roles, veterans-only and tribal-only roles aren't for an undergrad", () => {
+  const s = dec4();
+  for (const title of ["Postdoctoral Fellowship in Psychology", "Clinical Fellow Speech Language Pathologist", "Registered Clinical Social Work Intern (RCSWI) - Remote", "CAE Technical Fellow, Software Architect", "Software Development Engineer Apprentice - Military Vet", "STEP-Finance Apprentice (Must be a Nisqually Tribal Member)"])
+    assert.notEqual(dealbreaker(s, job({ title })), "", title);
+  assert.equal(dealbreaker(s, job({ title: "Veterinary Assistant Intern" })), "");
 });
