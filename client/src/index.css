@@ -3804,10 +3804,12 @@ button.adm2-bar:hover span { text-decoration: underline; }
 .ac-set b { display: block; font-size: var(--text-sm); font-weight: 750; }
 .ac-set small { display: block; font-size: var(--text-xs); color: var(--muted-text); margin-top: 2px; }
 .ac-select { width: auto; max-width: 100%; }
-html.redesign-2 input.ac-sw, .ac-sw { appearance: none; -webkit-appearance: none; width: 42px; height: 24px; border-radius: 99px; background: var(--line); position: relative; flex-shrink: 0; cursor: pointer; margin: 0; transition: background .15s; }
+/* Switch (Dilan, Dec 4: knob looked pushed to the top-right). The sitewide checkbox rule gave it a 1.5px border, which moved
+   the absolutely placed knob off centre; no border here, and the knob is centred with equal 3px inset on and off. */
+html.redesign-2 input.ac-sw, .ac-sw { appearance: none; -webkit-appearance: none; display: inline-block; width: 42px; height: 24px; min-width: 42px; min-height: 24px; padding: 0; border: 0; border-radius: 99px; background: var(--line); position: relative; flex-shrink: 0; cursor: pointer; margin: 0; vertical-align: middle; transition: background-color var(--dur-2) var(--ease-out); }
 html.redesign-2 input.ac-sw::before { content: none; }
-.ac-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); transition: left .15s; }
-html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); } .ac-sw:checked::after { left: 21px; }
+.ac-sw::after { content: ""; position: absolute; top: 50%; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); transform: translate(0, -50%); transition: transform var(--dur-2) var(--ease-out); }
+html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); border: 0; } .ac-sw:checked::after { transform: translate(18px, -50%); }
 .ac-sw:focus-visible { outline: 2px solid var(--fox); outline-offset: 2px; }
 .ac [data-testid="urgent-texts"] { border-top: 1px solid var(--line); padding-top: 11px; }
 /* Account & data */
@@ -4952,3 +4954,19 @@ html.redesign-2[data-motion="lite"] :is(.topbar, .signup-bar) { backdrop-filter:
 html.redesign-2[data-motion="lite"] .assistant > :not(.panel-resize),
 html.redesign-2[data-motion="lite"] .sidebar :is(.nav-label, .count, .logo-text, .side-foot-text) { animation: none; }
 html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { display: none; }
+
+/* Remy's hello (Simpler Remy, Dec 4 preview; Dilan: the Muse-style panel "felt closer"): before the first message his face
+   sits in a ring at the top with his name and status; the icons stay in the corner. Once you talk it's the slim row again,
+   and each of his messages carries his small face, like a person texting back. */
+.asst-top.asst-hello { position: relative; flex-direction: column; justify-content: center; gap: 8px; padding: 24px 16px 16px; border-bottom: 0; text-align: center; }
+.asst-top.asst-hello .asst-who { align-items: center; }
+.asst-top.asst-hello .asst-who > b { font-size: 1.3125rem; }
+.asst-top.asst-hello .asst-acts { position: absolute; top: 8px; right: 8px; }
+.asst-hello-face { width: 84px; height: 84px; }
+.asst-hello-face > svg.fox { width: 84%; }
+.ai-line { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
+.ai-line-face { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: start center; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1.5px var(--fox); }
+.ai-line-face > svg.fox { width: 90%; height: auto; margin-top: 8%; }
+.ai-line > .bubble { min-width: 0; }
+.ai-line-face.ghost { visibility: hidden; } /* his face sits by the last message of a run, like a texting app */
+.asst-hello .of-pop { top: 96px; left: 50%; transform: translateX(-50%); text-align: left; } /* picker opens under the big face */

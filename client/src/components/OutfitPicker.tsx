@@ -16,7 +16,7 @@ export function OutfitFace({ outfit, size = 40, mood = "idle" }: { outfit?: stri
   return <span className="of-face" style={{ width: size, height: size }}><Remy shape="full" size={Math.round(size * 0.8)} outfit={outfit} mood={mood} /></span>;
 }
 
-export function OutfitPicker({ mood, className = "" }: { mood: RemyMood; className?: string }) {
+export function OutfitPicker({ mood, className = "", big = false }: { mood: RemyMood; className?: string; /** Simpler Remy's hello: his face big in a ring */ big?: boolean }) {
   const { ws, save } = useStore();
   const [open, setOpen] = useState(false);
   const pop = useRef<HTMLDivElement>(null);
@@ -31,8 +31,8 @@ export function OutfitPicker({ mood, className = "" }: { mood: RemyMood; classNa
   const wear = (o: string) => save("game", { ...(ws.game || { weeks: {} }), outfit: o }).catch(() => {});
   return (
     <span className="of-wrap">
-      <button className={"of-btn asst-face " + className} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Change Remy's outfit" title="Change Remy's outfit" data-testid="button-remy-outfit">
-        <Remy shape="bust" size={40} mood={mood} /><span className="of-hint" aria-hidden="true"><Shirt size={10} /></span>
+      <button className={"of-btn " + (big ? "asst-avatar asst-hello-face " : "asst-face ") + className} onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Change Remy's outfit" title="Change Remy's outfit" data-testid="button-remy-outfit">
+        <Remy shape="bust" size={big ? 72 : 40} mood={mood} /><span className="of-hint" aria-hidden="true"><Shirt size={10} /></span>
       </button>
       {open && <div className="of-pop" ref={pop} role="dialog" aria-label="Remy's outfit" data-testid="outfit-picker">
         <h3>Remy's outfit</h3>
