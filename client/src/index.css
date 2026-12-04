@@ -873,7 +873,6 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 
 /* Remy the fox */
 .fox { display: inline-block; overflow: visible; }
-.fox-full { display: inline-block; overflow: visible; max-height: 100%; width: auto; } /* head-to-shoes Remy (common.tsx): shrinks into small tiles instead of being cut off */
 .fox .fox-body { transform-box: fill-box; transform-origin: 50% 100%; animation: fox-bob 3.4s ease-in-out infinite; }
 .fox .fox-eye { transform-box: fill-box; transform-origin: center; animation: fox-blink 4.8s infinite; }
 .fox .fox-ear { transform-box: fill-box; }
@@ -3451,14 +3450,14 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .soon-card { position: absolute; top: clamp(16px, 8vh, 88px); left: 50%; transform: translateX(-50%); width: min(440px, calc(100% - 24px)); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 24px 28px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); }
 .soon-card.fade-up { animation-name: soon-in; }
 @keyframes soon-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-.soon-remy { display: flex; justify-content: center; height: 150px; }
+.soon-remy { display: flex; justify-content: center; height: 110px; }
 html.redesign-2 .main .soon-remy svg.fox { display: block; }
 .soon-text { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .soon-card h2 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); letter-spacing: -0.02em; color: var(--ink); }
 .soon-card p { margin: 0; max-width: 34ch; font-size: var(--text-sm); color: var(--muted-text); line-height: 1.5; }
 .soon-card p.soon-note { font-size: var(--text-xs); margin-bottom: 8px; }
 .soon-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fox-deep); background: var(--fox-soft); padding: 4px 12px; border-radius: 999px; }
-@media (max-width: 690px) { .soon-card { padding: 20px 20px 24px; } .soon-remy { height: 128px; } }
+@media (max-width: 690px) { .soon-card { padding: 20px 20px 24px; } .soon-remy { height: 96px; } }
 @media (prefers-reduced-motion: reduce) { .soon-card.fade-up { animation: none; } }
 .feat-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
 .feat-row:first-of-type { border-top: 0; }

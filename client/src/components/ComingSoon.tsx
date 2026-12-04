@@ -29,7 +29,7 @@ export function useCanGo() {
 }
 
 /** The locked screen (Dilan, Dec 4: "before when you clicked on it, it showed you something"): the real page blurred
- *  behind one calm card, with Remy standing head to shoe (never cut off), the same "Coming soon" words the menu and the
+ *  behind one calm card, with Remy's head (head only, never full body or cut off), the same "Coming soon" words the menu and the
  *  update card use, and a way on to Jobs so the click never dead-ends. */
 export function ComingSoon({ feature, children }: { feature: string; children: ReactNode }) {
   const f = FEATURES.find((x) => x.key === feature)!;
@@ -38,7 +38,7 @@ export function ComingSoon({ feature, children }: { feature: string; children: R
     <div className="soon" data-testid={`coming-soon-${f.key}`}>
       <div className="soon-behind" aria-hidden="true" {...{ inert: "" }}>{children}</div>
       <div className="soon-card fade-up" role="region" aria-label={`${f.label} is coming soon`}>
-        <span className="soon-remy"><Remy shape="full" size={150} mood="wave" /></span>
+        <span className="soon-remy"><Remy size={110} mood="wave" /></span>
         <div className="soon-text">
           <span className="soon-kicker"><Lock size={12} aria-hidden="true" />{t("Coming soon")}</span>
           <h2>{t(f.label)}</h2>
