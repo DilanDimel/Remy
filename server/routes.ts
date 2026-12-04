@@ -1,3 +1,4 @@
+import { displayCompany } from "@shared/org";
 import { postingSkills } from "@shared/requirements";
 import { payOf } from "@shared/pay";
 import type { Express, NextFunction, Request, Response } from "express";
@@ -2713,6 +2714,8 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     // Dec 4: "International Tax Staff" was read as an internship ("intern" inside "International") and "Program
     // Representative" as a program; saved openings are re-read the same way.
     for (const j of ctx.ws.jobs) if ((j.kind === "program" || j.kind === "internship") && j.origin === "imported" && kindOf(j.title) === "job") { j.kind = "job"; delete ctx.ws.fits[j.id]; changed = true; }
+    // Dec 4 (300-account test): board slugs ("amplify") and page titles shown as employer names; tidied the same way.
+    for (const j of ctx.ws.jobs) if (j.origin === "imported" && displayCompany(j.company) !== j.company) { j.company = displayCompany(j.company); changed = true; }
     const jobs = allJobs(ctx.ws).map((j) => {
       const f = ctx.ws.fits[j.id];
       if (!f || (f.by === "rules" && f.score === undefined) || f.v !== fitVersion()) {

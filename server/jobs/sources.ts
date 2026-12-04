@@ -8,7 +8,8 @@ import { payLine, payOf, withPay } from "@shared/pay";
 import { topSkills } from "@shared/requirements";
 import { uid } from "../platform/ids";
 import { abroad, COUNTRY_IN_TEXT, FIELD_SEARCH, FIELD_TITLES, regionMatch, chosenFieldText, relocateReason, typeMatch, duties } from "./fit";
-import { q, q1 } from "../platform/sql";
+import { displayCompany } from "@shared/org";
+import { jsonSafe, q, q1 } from "../platform/sql";
 import { r2Get, r2Put } from "../platform/r2";
 import { interestEnabled, preferenceAdjustment } from "./ranking";
 
@@ -505,7 +506,7 @@ export async function cachedBoard(b: Board, field: string, region: string, fetch
   try {
     const raws = await fetch(b, field, region);
     // Empty answers aren't saved (a site under maintenance often answers with nothing); huge boards aren't either.
-    const slim = JSON.stringify(slimForCache(raws));
+    const slim = JSON.stringify(slimForCache(raws), jsonSafe);
     if (raws.length && slim.length < 3_000_000)
       // Kept here too, so the next read doesn't download what this server just wrote.
       await q1("INSERT INTO board_cache (key, raws) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET raws = EXCLUDED.raws, fetched_at = now() RETURNING fetched_at, fetched_at::text AS at", [key, slim])
@@ -630,7 +631,7 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
         if (undergrad && GRAD_LEVEL.test(r.title)) continue;
         // Not the kind they asked for (an internship for someone who wants a full-time job): computeFit would hide it,
         // so it mustn't take one of the 25 places a kind they want could have had.
-        if (typeMatch(ws, { kind: kindOf(r.title), title: r.title } as Job) === false) continue;
+        if (typeMatch(ws, { kind: kindOf(r.title), title: r.title, postingText: r.text } as Job) === false) continue;
         // A country in the title ("Key Account Trainee – Iberia (España y Portugal)") means abroad, even when the location is vague.
         if (COUNTRY_IN_TEXT.test(r.title)) continue; // a country in the title ("Analyst - Germany"); regions and cities don't count
         // A title in another field is skipped; a generic one ("Summer Intern") is judged by its duties below.
@@ -667,7 +668,7 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
           + 3 * specific.filter((w) => w.test(r.title)).length;
         const ats = r.ats || b.ats;
         const job: Job = {
-          id: uid("j"), kind: kindOf(r.title), title: r.title, company: r.company || b.company, location: tidyLocation(r.location) || "Not stated",
+          id: uid("j"), kind: kindOf(r.title), title: r.title, company: displayCompany(r.company || b.company), location: tidyLocation(r.location) || "Not stated",
           format: /remote/i.test(r.location) ? "Remote" : "", dates: "", deadline: r.deadline || "", deadlineText: r.deadline ? `Closes ${r.deadline}` : "Not stated on the board — check the posting",
           // Filled in only for the openings kept below: reading requirements is the slow part, and the catalog passes thousands.
           eligibility: [], requirements: [], summary: "",
