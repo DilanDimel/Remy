@@ -2066,7 +2066,7 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
   .lp2-shot img { width: 170%; max-width: none; }
   .lp2-sec { padding: 60px 0; }
   .lp2-three { grid-template-columns: 1fr; gap: 30px; margin-top: 30px; }
-  .lp2-team { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .lp2-team { grid-template-columns: repeat(2, 1fr); gap: 20px 14px; }
   .lp2-social { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .lp2-btn, .lp2-social a { transition: none; } .lp2-btn:hover { transform: none; } }
