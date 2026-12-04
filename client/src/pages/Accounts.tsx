@@ -337,7 +337,7 @@ function OwnerProfile() {
           </div>
         </div>
         {missing && !editing
-          ? <div className="ac-nudge"><img src="/remy-scholar.svg" alt="" /><div><span className="ac-kick">Remy's nudge</span><b>Add {NUDGE[missing]}.</b><span>It helps me pick openings that fit you.</span></div><button className="btn btn-primary btn-sm" onClick={() => setEditing(true)} data-testid="button-profile-nudge">Add it</button></div>
+          ? <div className="ac-nudge"><div><span className="ac-kick">Remy's nudge</span><b>Add {NUDGE[missing]}.</b><span>It helps me pick openings that fit you.</span></div><button className="btn btn-primary btn-sm" onClick={() => setEditing(true)} data-testid="button-profile-nudge">Add it</button></div>
           : <div className="card card-pad ac-photo"><p className="small muted" style={{ margin: 0 }}><b>Your profile is complete.</b> Keep it current when your plans change, and Remy's picks follow.</p></div>}
       </div>
       {editing ? (
@@ -373,7 +373,7 @@ function OwnerSources() {
   return (
     <div className="ac-grid ac-grid-src">
       <div className="stack">
-        {!w.resume && <div className="ac-nudge"><img src="/remy-scholar.svg" alt="" /><div><span className="ac-kick">Remy's nudge</span><b>Add your resume first.</b><span>Every rewrite and fit score starts from it.</span></div><button className="btn btn-primary btn-sm" onClick={() => go("/resume")} data-testid="button-sources-resume"><Upload size={14} /> Upload resume</button></div>}
+        {!w.resume && <div className="ac-nudge"><div><span className="ac-kick">Remy's nudge</span><b>Add your resume first.</b><span>Every rewrite and fit score starts from it.</span></div><button className="btn btn-primary btn-sm" onClick={() => go("/resume")} data-testid="button-sources-resume"><Upload size={14} /> Upload resume</button></div>}
         <div className="ac-srcs">
           <div className={"ac-src" + (w.resume ? "" : " off")} data-testid="row-source">
             <div className="top"><span className="ac-mono a">CV</span><div><b>Resume</b><small>{w.resume ? `${w.resume.fileName} · ${fmtDate(w.resume.uploadedAt)}` : "Not uploaded yet"}</small></div><span className={"ac-st " + (w.resume ? "on" : "no")}>{w.resume ? "Added" : "Not added"}</span></div>
@@ -434,12 +434,12 @@ function OwnerMemory() {
         {asks.length > 0 ? (
           // Nov 24: nothing to sort here by hand. Remy asks these where the student is; they can answer here too.
           <div className="ac-nudge ac-nudge-list" data-testid="memory-asks">
-            <div className="row" style={{ gap: 10 }}><img src="/remy-scholar.svg" alt="" /><div><span className="ac-kick">Remy is asking you these · {asks.length}</span><b>Answer here now, or later when he asks on My Path.</b></div></div>
+            <div className="row" style={{ gap: 10 }}><div><span className="ac-kick">Remy is asking you these · {asks.length}</span><b>Answer here now, or later when he asks on My Path.</b></div></div>
             <div className="ac-wait">{asks.map((a) => <div key={a.id}><AskCard ask={a} kicker={false} /></div>)}</div>
           </div>
         ) : suggested.length > 0 && (
           <div className="ac-nudge ac-nudge-list" data-testid="memory-waiting">
-            <div className="row" style={{ gap: 10 }}><img src="/remy-scholar.svg" alt="" /><div><span className="ac-kick">Waiting for your OK · {suggested.length}</span><b>Keep what's true, delete the rest.</b></div></div>
+            <div className="row" style={{ gap: 10 }}><div><span className="ac-kick">Waiting for your OK · {suggested.length}</span><b>Keep what's true, delete the rest.</b></div></div>
             <div className="ac-wait">
               {suggested.map((m) => (
                 <div key={m.id}>

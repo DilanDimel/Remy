@@ -400,7 +400,7 @@ function Shell() {
           </div>
         </div>
         {/* Simpler Remy: one Remy note per page; Home already has "your one thing right now". */}
-        {ownerView && !(simple && current.path === "/") && <RemyOffer />}
+        {ownerView && !(simple && (current.path === "/" || current.path === "/resume")) && <RemyOffer />}
         <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}{shownPage}</ErrorBoundary></div>
       </main>
 
@@ -759,7 +759,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
                   {taps.map((o) => (
                     <button key={o} className={`btn ${o === q.pick ? "btn-ghost" : "btn-secondary"} btn-sm`} style={tapStyle} onClick={() => send(o)} data-testid="tailor-option">{o}</button>
                   ))}
-                  {extra && <button className="btn btn-secondary btn-sm" style={tapStyle} onClick={() => { const el = document.querySelector<HTMLTextAreaElement>('[data-testid="input-chat"]'); el?.focus(); el?.setAttribute("placeholder", "Write your own answer…"); }} data-testid="tailor-other">Other (write your own)</button>}
+                  {extra && !q?.options?.includes("Edit") && <button className="btn btn-secondary btn-sm" style={tapStyle} onClick={() => { const el = document.querySelector<HTMLTextAreaElement>('[data-testid="input-chat"]'); el?.focus(); el?.setAttribute("placeholder", "Write your own answer…"); }} data-testid="tailor-other">Other (write your own)</button>}
                   {extra && <button className="btn btn-ghost btn-sm" style={tapStyle} onClick={() => send("Skip the rest")} data-testid="tailor-skip-rest">Skip the rest</button>}
                 </div>
               );

@@ -15,7 +15,7 @@ import { ResumeOnePage } from "../components/ResumeOnePage";
 import { FormatCard, FormatPicker, FormatStrip } from "../components/FormatCheck";
 import { go, replaceRoute } from "../lib/router";
 import { useJobs } from "../lib/jobs";
-import { AiUnavailableNote, Empty, Modal, Remy, Spinner, StatusChip, WorkingSteps } from "../components/common";
+import { AiUnavailableNote, Empty, Modal, Remy, Spinner, StatusChip, WorkingSteps, AreaTile } from "../components/common";
 import { resumeDiff, wordDiff } from "@shared/resumeDiff";
 import { StoryEntry } from "../components/StoryEntry";
 import { ResumeBuilder } from "../components/ResumeBuilder";
@@ -53,7 +53,7 @@ export default function Resume({ query }: { query: URLSearchParams }) {
       <div className="page-head">
         <div>
           <span className="eyebrow">Resume/CV</span>
-          <h1><span className="title-slogan">Your experience, clearly expressed.</span><span className="title-plain">Resume &amp; CV</span></h1>
+          <h1><span className="title-slogan">Your experience, clearly expressed.</span><AreaTile hue="resume"><FileText /></AreaTile><span className="title-plain">Resume &amp; CV</span></h1>
           {simple ? null : ownerTabs
             ? <p className="op-say hide-phone"><b>Your resume, kept true.</b> Every tailored change shows what the posting asks for and the line of yours that backs it.</p>
             : <p className="hide-phone">Every tailored change shows the posting requirement behind it and the evidence from your own resume.</p>}

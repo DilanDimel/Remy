@@ -6,7 +6,7 @@ import { dreamWithoutOpenings } from "@shared/org";
 import { decodeEntities, eligibilityRules, postingField, postingLines, postingUrl, quotesBySentence } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
 import { authKind } from "@shared/workAuth";
-import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, ThumbsDown, ThumbsUp, Trash2, Briefcase } from "lucide-react";
 import { openingRanker, reasonLine } from "@shared/order";
 import type { Job, JobCheck, JobFit, JobInterestReason, JobRanking, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
@@ -18,7 +18,7 @@ import { shortTitle } from "@shared/org";
 import { screeningFor } from "@shared/screening";
 import { postingSkills, skillsIn } from "@shared/requirements";
 import { isRoleOpening } from "@shared/roleMatch";
-import { Empty, Modal, Remy, Spinner, StatusChip, WorkingSteps } from "../components/common";
+import { Empty, Modal, Remy, Spinner, StatusChip, WorkingSteps, AreaTile } from "../components/common";
 import { MID_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
 import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
@@ -144,7 +144,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
       <div className="page-head">
         <div>
           <span className="eyebrow">{pageName}</span>
-          <h1><span className="title-slogan">Openings worth your time.</span><span className="title-plain">{pageName}</span></h1>
+          <h1><span className="title-slogan">Openings worth your time.</span><AreaTile hue="jobs"><Briefcase /></AreaTile><span className="title-plain">{pageName}</span></h1>
           {owner ? <OppLine visible={list} any={visible.length > 0} fits={fits} /> : <p className="hide-phone">Ranked for you: openings you're eligible for and that match your background come first.</p>}
           {(() => {
             // A quiet status line instead of a button to press: when Remy last looked, and what's new this week.
@@ -455,7 +455,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       <div className="row-between job-top" style={{ alignItems: "flex-start" }}>
         <OrgLogo company={j.company} url={j.applyUrl} />
         <div className="stack-sm" style={{ minWidth: 0, flex: 1 }}>
-          <div className="row"><span className="xs muted">{j.company}{byType ? "" : ` · ${kindLabel[j.kind]}`}</span>{byType && <span className="op-type" title={type.why ? `Remy: ${type.why}` : undefined} data-testid="job-type">{opLabel(type.type)}{type.why && <em> · {type.why}</em>}</span>}<StatusChip label={j.label} />{roughChip}{eligChip(fit)}</div>
+          <div className="row"><span className="xs muted">{j.company}{byType ? "" : ` · ${kindLabel[j.kind]}`}</span>{byType && <span className="op-type" data-kind={type.type} title={type.why ? `Remy: ${type.why}` : undefined} data-testid="job-type">{opLabel(type.type)}{type.why && <em> · {type.why}</em>}</span>}<StatusChip label={j.label} />{roughChip}{eligChip(fit)}</div>
           <h3 title={shortTitle(j.title, j.company) !== j.title ? j.title : undefined}>{shortTitle(j.title, j.company)}</h3>
           <div className="row small muted"><span className="row" style={{ gap: 4 }} title={j.location}><MapPin size={14} style={{ flex: "none" }} />{keepPass ? shortPlace(j.location) : j.location || "Location not stated"}</span>{j.dates && <span>· {j.dates}</span>}{j.kind !== "event" && <span data-testid="job-pay" style={pay ? { color: "var(--ink)", fontWeight: 700 } : undefined}>· {pay ? `Pay: ${pay}` : "Pay not listed"}</span>}</div>
         </div>
