@@ -9,7 +9,7 @@ export type Feature = { key: string; label: string; path: string; release: Relea
 export const FEATURES: Feature[] = [
   // The whole owner redesign (html.redesign-2 and every useOwnerView() gate), released to students in one step (Nov 24).
   // It has no page, so "locked" means the same as owners-only here.
-  { key: "redesign", label: "The Big Upgrade: the new Remy and Rewards (whole app)", path: "", release: "released", teaser: "" },
+  { key: "redesign", label: "The Big Upgrade: the new Remy and Rewards (whole app)", path: "", release: "owners", teaser: "" },
   { key: "interview", label: "Interview", path: "/interview", release: "locked", teaser: "Practice a real mock interview with Remy for the jobs you want, out loud, with feedback on every answer." },
   { key: "community", label: "Community", path: "/community", release: "locked", teaser: "Keep track of everyone you meet, and Remy tells you what to say, when to follow up and how to stay in touch." },
   // The phone app (native/), released to students on its own (Dilan, Nov 24). No page; until "released" students who sign
@@ -29,7 +29,7 @@ export const FEATURES: Feature[] = [
   // Simpler Remy (Dec 3, Dilan: "Build this in owners view only, all the stuff fixes we be doing, will only be on owners
   // view"): the "Is this you?" degree check, search chips on Jobs, five places, a quieter Remy, the tracker table and
   // recruiting windows (from Julio's user testing). Every part of it, fixes included, stays owners-only until released. No page.
-  { key: "simple", label: "Simpler Remy: five places, tracker, recruiting dates, quieter Remy", path: "", release: "released", teaser: "" },
+  { key: "simple", label: "Simpler Remy: five places, tracker, recruiting dates, quieter Remy", path: "", release: "owners", teaser: "" },
   // Explore for now (Nov 28, Julio's user testing): a student without their resume handy finishes setup with their major,
   // year and city and sees rough matches; Home and Opportunities ask for the resume to show how their experience fits. No page.
   { key: "explore", label: "Explore for now: start without a resume (rough matches)", path: "", release: "released", teaser: "" },
