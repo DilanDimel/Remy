@@ -3797,8 +3797,10 @@ button.adm2-bar:hover span { text-decoration: underline; }
 .ac-set { display: flex; flex-direction: column; }
 .ac-set > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
 /* a wide control (a long dropdown option in any language) moves under its label instead of squeezing it to one word per line */
-.ac-set > div:has(> .ac-select) { display: flex; flex-wrap: wrap; justify-content: space-between; }
-.ac-set > div:has(> .ac-select) > :first-child { flex: 1 1 180px; min-width: 0; }
+/* A choice row (a dropdown or a segmented choice) wraps under its label on phones instead of squeezing the label to
+   one letter per line (Look and Job details did, Dec 4 sweep). */
+.ac-set > div:has(> :is(.ac-select, .seg)) { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.ac-set > div:has(> :is(.ac-select, .seg)) > :first-child { flex: 1 1 180px; min-width: 0; }
 .ac-set > div:first-child { border-top: 0; }
 .ac-set b { display: block; font-size: var(--text-sm); font-weight: 750; }
 .ac-set small { display: block; font-size: var(--text-xs); color: var(--muted-text); margin-top: 2px; }
