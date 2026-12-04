@@ -210,31 +210,50 @@ function Applications({ emailReady, onList }: { emailReady: boolean; onList: (li
 }
 
 const RELEASE_NAME: Record<Release, string> = { owners: "Owners only", locked: "Locked: coming soon", released: "Released to everyone" };
+const RELEASE_SHORT: Record<Release, string> = { owners: "Owners", locked: "Locked", released: "Everyone" };
+// Dec 4 (Dilan): the panel lists only big features still in play. These shipped to everyone or are gone (the office
+// guide), so their switches stay readable in shared/features.ts but leave the panel.
+const RETIRED = ["places", "guide", "competitions", "languages", "explore"];
+const FEATURE_SHOWN: Record<string, [string, string]> = {
+  redesign: ["The Big Upgrade", "New look and Achievements, whole site"],
+  simple: ["Simpler Remy", "Five places, quieter Remy, recruiting dates"],
+  app: ["Phone app", "iPhone and Android"],
+};
 /** Feature releases (shared/features.ts): every new feature starts owners-only; one change here releases it, no deploy. */
 function Releases() {
   const { config, run, refresh } = useStore();
   const r = releasesOf(config?.features);
+  const shown = (f: (typeof FEATURES)[number]) => FEATURE_SHOWN[f.key] || [f.label, f.path];
   const set = async (key: string, state: Release) => {
     const f = FEATURES.find((x) => x.key === key)!;
-    const ask = f.path ? `Release ${f.label} to every student? They get the full working page right away.`
+    const name = shown(f)[0];
+    const ask = f.path ? `Release ${name} to every student? They get the full working page right away.`
       : f.key === "app" ? `Release the phone app to every student? Students who sign in to the app get in right away instead of seeing "The new app is almost here".`
-      : `Release ${f.label} to every student? Everyone gets the new design and features right away. Owners-only features below stay with owners.`;
+      : `Release ${name} to every student? Everyone gets it right away.`;
     if (state === "released" && !confirm(ask)) return;
-    if (await run(() => api("POST", "/api/admin/features", { key, state }), `${f.label}: ${RELEASE_NAME[state]}`)) await refresh();
+    if (await run(() => api("POST", "/api/admin/features", { key, state }), `${name}: ${RELEASE_NAME[state]}`)) await refresh();
+  };
+  const list = FEATURES.filter((f) => !f.follows && !RETIRED.includes(f.key)); // Achievements (rewards) rides with The Big Upgrade
+  const rolling = list.filter((f) => r[f.key] !== "released"), out = list.filter((f) => r[f.key] === "released");
+  const row = (f: (typeof FEATURES)[number]) => {
+    const [name, sub] = shown(f);
+    return (
+      <li key={f.key} className="rel-row">
+        <div className="rel-name"><b>{name}</b><span>{sub}</span></div>
+        <div className="adm2-seg rel-seg" role="group" aria-label={`${name} release`} data-testid={`select-release-${f.key}`}>
+          {RELEASES.filter((st) => f.path || st !== "locked").map((st) => (
+            <button key={st} className={"rel-" + st} aria-pressed={r[f.key] === st} title={RELEASE_NAME[st]} onClick={() => r[f.key] !== st && set(f.key, st)} data-testid={`release-${f.key}-${st}`}>{RELEASE_SHORT[st]}</button>
+          ))}
+        </div>
+      </li>
+    );
   };
   return (
-    <section className="adm-card stack-sm" data-testid="feature-releases">
-      <h3>Feature releases</h3>
-      <span className="small muted">New features are built for owners first. Lock one to show students it's coming, or release it to everyone. Changes reach students within a minute, with no deploy. Switch to student view to preview.</span>
-      {FEATURES.filter((f) => !f.follows).map((f) => ( // Rewards rides with The Big Upgrade
-        <div key={f.key} className={"feat-row rel-" + r[f.key]}>
-          <div><b>{f.label}</b> <span className="small muted">{f.path || (f.key === "app" ? "iPhone and Android" : "every page")}</span></div>
-          <select className="select" style={{ width: 260, maxWidth: "100%" }} value={r[f.key]} onChange={(e) => set(f.key, e.target.value as Release)} aria-label={`${f.label} release`} data-testid={`select-release-${f.key}`}>
-            {RELEASES.filter((st) => f.path || st !== "locked").map((st) => <option key={st} value={st}>{RELEASE_NAME[st]}</option>)}
-          </select>
-        </div>
-      ))}
-    </section>
+    <div className="rel-panel" data-testid="feature-releases">
+      <div className="rel-head"><h3>Feature releases</h3><span className="xs muted">Reaches students within a minute, no deploy</span></div>
+      {rolling.length > 0 && <><span className="rel-group">Rolling out</span><ul className="rel-list">{rolling.map(row)}</ul></>}
+      {out.length > 0 && <><span className="rel-group">Out to everyone</span><ul className="rel-list">{out.map(row)}</ul></>}
+    </div>
   );
 }
 
@@ -299,13 +318,12 @@ function BetaTab() {
   const k = st?.counts;
   const shown = (view === "everyone" ? everyone : view === "insiders" ? insiders : applied)
     .filter((p) => !find || `${p.name} ${p.email} ${p.school} ${p.major}`.toLowerCase().includes(find.toLowerCase()));
-  const signedIn = insiders.filter((p) => p.signedUpAt).length;
   const rates = (st?.surveys || []).filter((x) => /^[1-5]$/.test(x.answer)).map((x) => Number(x.answer));
   const words = (st?.surveys || []).filter((x) => !/^[1-5]$/.test(x.answer));
   return (
     <div className="adm2 adm2-full adm2-fixed">
       <div className="adm-head">
-        <div><h1 className="adm-hello">Students</h1><p className="adm2-say">{k ? <><b>{plural(k.total, "student profile")}.</b> {k.today} new today, {k.week} this week. </> : null}{plural(insiders.length, "Beta Insider")}{applied.length ? `, ${plural(applied.length, "application")} waiting for a decision.` : `, ${signedIn} signed in.`}</p></div>
+        <div><h1 className="adm-hello">Students</h1><p className="adm2-say">{k ? <><b>{plural(k.total, "student")}.</b> {k.week} new this week, </> : null}{plural(insiders.length, "Beta Insider")}{applied.length ? `, ${plural(applied.length, "application")} to review.` : "."}</p></div>
         <div className="row adm2-headbtns" style={{ gap: 6, flexWrap: "wrap" }}>
           <button className="btn btn-secondary btn-sm" onClick={() => setPanel("apps")} data-testid="button-open-applications">Applications{applied.length ? ` (${applied.length})` : ""}</button>
           <button className="btn btn-ghost btn-sm" onClick={() => setPanel("add")} data-testid="button-open-add-emails"><Plus size={14} /> Add by email</button>
@@ -314,8 +332,9 @@ function BetaTab() {
       </div>
       <section className="adm2-card adm2-release" data-testid="beta-status">
         <div className="adm2-access">
-          <span className="row" style={{ gap: 10 }}><Remy size={34} mood={d.open ? "happy" : undefined} /><span className="adm2-tl"><i className={"adm2-dot " + (d.open || !d.on ? "sage" : "amber")} /> {d.open ? "Open to everyone" : d.on ? "Invite-only" : "Anyone can sign in"}</span></span>
-          <span className="xs muted">{d.open ? "Anyone can sign in. Tailoring capped at 5 a day; Insider invites after 3 days of use." : d.on ? "Students apply, then sign in. Opening adds a daily tailoring cap and Insider invites." : "Beta-only mode is off on this server (OR_BETA_ONLY isn't true)."}</span>
+          <span className="rel-group">Sign-ups</span>
+          <span className="adm2-tl"><i className={"adm2-dot " + (d.open || !d.on ? "sage" : "amber")} /> {d.open ? "Open to everyone" : d.on ? "Invite-only" : "Anyone can sign in"}</span>
+          <span className="xs muted">{d.open ? "Tailoring capped at 5 a day. Insider invites after 3 days of use." : d.on ? "Students apply, then sign in. Opening adds a daily tailoring cap and Insider invites." : "Beta-only mode is off on this server (OR_BETA_ONLY isn't true)."}</span>
           <button className={"btn btn-sm " + (d.open ? "btn-secondary" : "btn-primary")} onClick={flip} data-testid="button-beta-open-toggle">{d.open ? "Back to invite-only" : "Let everyone in"}</button>
         </div>
         <Releases />
