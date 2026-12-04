@@ -74,13 +74,13 @@ function Proposal({ m }: { m: ChatMsg }) {
 }
 
 // Calmer chat (Dilan, Nov 27, "I don't know where to look"): one opener, two taps, and "Something else".
-const QUICK = ["What should I do today?", "Which opening fits me best?"];
+const QUICK = ["What should I do today?", "Which opening fits me best?", "Fix one line on my resume"];
 
 /** Two taps under Remy's words (the first in orange) and "Something else", which opens the box. */
-function Chips({ asks, send, more }: { asks: string[]; send: (q: string) => void; more: () => void }) {
+function Chips({ asks, send, more, center }: { asks: string[]; send: (q: string) => void; more: () => void; center?: boolean }) {
   const { c } = useTheme();
   return (
-    <View testID="remy-chips" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 4, maxWidth: "92%" }}>
+    <View testID="remy-chips" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, paddingTop: 4, maxWidth: center ? "100%" : "92%", justifyContent: center ? "center" : "flex-start" }}>
       {asks.map((q, i) => (
         <Pressable key={q} testID="button-quick-reply" accessibilityRole="button" onPress={() => send(q)}
           style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, justifyContent: "center", borderWidth: 1, borderColor: i ? c.line : c.fox, backgroundColor: i ? (pressed ? c.surface2 : c.surface) : c.fox, opacity: pressed ? 0.85 : 1 })}>
@@ -219,8 +219,9 @@ export default function RemyChat() {
     const me = m.role === "user";
     return (
       <View style={{ marginBottom: 8 }}>
-        <View style={{ maxWidth: "84%", alignSelf: me ? "flex-end" : "flex-start", backgroundColor: me ? c.ink : c.surface, borderRadius: 20, borderBottomRightRadius: me ? 6 : 20, borderBottomLeftRadius: me ? 20 : 6, paddingHorizontal: 15, paddingVertical: 11, borderWidth: me ? 0 : 1, borderColor: c.line }}>
-          <RichText text={m.text} style={{ fontFamily: font.body, fontSize: 15.5, lineHeight: 22, color: me ? c.onInk : c.ink }} />
+        {/* Dec 4 (chat research): the student's words in a bubble on the right, Remy's replies as plain full-width text. */}
+        <View style={me ? { maxWidth: "84%", alignSelf: "flex-end", backgroundColor: c.ink, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 15, paddingVertical: 11 } : { alignSelf: "stretch", paddingHorizontal: 2, paddingVertical: 6 }}>
+          <RichText text={m.text} style={{ fontFamily: font.body, fontSize: me ? 15.5 : 16, lineHeight: me ? 22 : 24, color: me ? c.onInk : c.ink }} />
         </View>
         {!me && m.id !== "live" && <View style={{ paddingLeft: 6, paddingTop: 2 }}><HearIt text={m.text} testID="button-chat-hear-it" /></View>}
         <Proposal m={m} />
@@ -257,8 +258,9 @@ export default function RemyChat() {
     <View style={{ flex: 1, backgroundColor: c.bg, paddingBottom: Platform.OS === "ios" ? kbH : 0 }}>
       {/* A sheet on iOS (no status bar to clear, room for the grabber); full screen on Android. */}
       <View style={{ paddingTop: Platform.OS === "ios" ? 14 : insets.top + 8, paddingHorizontal: 16, paddingBottom: 10, flexDirection: "row", alignItems: "center", gap: 10, borderBottomWidth: 1, borderColor: c.line }}>
-        <RemyRing size={44} />
-        <View style={{ flex: 1 }}><Text style={{ fontFamily: font.display, fontSize: 18, color: c.ink }}>Remy</Text><T kind="small">Here for you</T></View>
+        {/* Before the first message his face is in the middle of the page; once talking, a slim header carries it. One face either way. */}
+        {ws.chat.length > 0 ? <RemyRing size={34} /> : null}
+        <View style={{ flex: 1 }}>{ws.chat.length > 0 && <><Text style={{ fontFamily: font.display, fontSize: 17, color: c.ink }}>Remy</Text><T kind="small">Your career coach · AI</T></>}</View>
         {ws.chat.length > 0 && !busy && (
           <Pressable testID="button-clear-chat" accessibilityRole="button" accessibilityLabel="Clear chat" hitSlop={10} onPress={() => { tap(); clearChat(); }}
             style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, justifyContent: "center" }}>
@@ -273,11 +275,11 @@ export default function RemyChat() {
       {/* The inverted list already flips its empty view back (scale -1 on Android, scaleY -1 on iOS). A transform here replaces that, which mirrored this text on Android. */}
       <FlatList ref={list} inverted data={msgs} keyExtractor={(m) => m.id} renderItem={({ item }) => bubble(item)} contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12 }} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" onTouchStart={() => Keyboard.dismiss()} style={{ flex: 1 }}
         ListHeaderComponent={busy && !shown ? <TypingDots color={c.mutedText} bg={c.surface} line={c.line} /> : undefined}
-        ListEmptyComponent={<View testID="remy-empty" style={{ paddingTop: 12, gap: 10 }}>
-          <View style={{ maxWidth: "84%", alignSelf: "flex-start", backgroundColor: c.surface, borderRadius: 20, borderBottomLeftRadius: 6, paddingHorizontal: 15, paddingVertical: 11, borderWidth: 1, borderColor: c.line }}>
-            <Text style={{ fontFamily: font.body, fontSize: 15.5, lineHeight: 22, color: c.ink }}>Hi, I'm Remy. I can find openings, fix your resume or get you ready for an interview. What do you want help with?</Text>
-          </View>
-          {!text && !busy && <Chips asks={QUICK} send={send} more={() => input.current?.focus()} />}
+        ListEmptyComponent={<View testID="remy-empty" style={{ paddingTop: 40, paddingBottom: 12, alignItems: "center", gap: 10 }}>
+          <RemyRing size={96} />
+          <Text style={{ fontFamily: font.display, fontSize: 26, color: c.ink, marginTop: 6 }}>Remy</Text>
+          <T kind="muted" style={{ textAlign: "center", maxWidth: 300 }}>Your career coach (AI). I can find openings, fix your resume or plan your semester. What do you want help with?</T>
+          {!text && !busy && <View style={{ alignSelf: "stretch", marginTop: 10 }}><Chips center asks={QUICK} send={send} more={() => input.current?.focus()} /></View>}
         </View>} />
       {!!err && <T kind="small" style={{ color: c.error, paddingHorizontal: 18, paddingBottom: 6 }}>{err}</T>}
       {!ws.chat.length && <T kind="small" style={{ textAlign: "center", paddingHorizontal: 18, paddingBottom: 2 }}>Remy only uses your approved profile and never sends anything for you.</T>}

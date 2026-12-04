@@ -7,7 +7,7 @@ import type { Job, JobFit } from "@shared/types";
 import { shortTitle } from "@shared/org";
 import { searchFor } from "@shared/searchFor";
 import { OP_TYPES, opLabel, opType, type OpType } from "@shared/opportunityType";
-import { Button, Chip, FitBadge, Icon, Loading, Logo, Pill, Screen, Sect, T, TWO_PANE_W, success, tap } from "@/components/ui";
+import { Button, Chip, FitBadge, Icon, Loading, Logo, Pill, Screen, Sect, T, TWO_PANE_W, success, tap, PageHead } from "@/components/ui";
 import { JobView } from "../job";
 import { useJobs } from "@/lib/jobs";
 import { Tracker } from "../progress";
@@ -175,7 +175,7 @@ export default function Jobs() {
   return (
     <View style={{ flex: 1 }}>
     <Screen refreshing={refreshing} onRefresh={onRefresh} wide={two}>
-      <T kind="display" style={{ marginTop: 8 }}>{simple ? "Jobs" : "Opportunities"}</T>
+      <PageHead title={simple ? "Jobs" : "Opportunities"} />
       {!!line && <T kind="muted" style={{ marginTop: 4 }}>{line}</T>}
       <SearchFor />
       {filters}

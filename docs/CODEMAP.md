@@ -187,10 +187,12 @@ Imported by the website, the server and the app (`@shared/*`, `../shared` in nat
 Owned by Demetre (`docs/ai/owners.json`); read `docs/ai/status/demetre.md` before changing it. Details in `native/README.md`.
 
 ```
-native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Jobs, Tracker (Simpler Remy only), More;
-                         plus sign-in, setup, job, tailor, interview, prep, round, progress, calendar,
-                         community, rewards, account, profile, news, feedback, remy (chat), admin-* screens
-native/src/components/   native components (Remy's office, setup steps, cards, steppers)
+native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Jobs, Calendar (the website's five places);
+                         you (opened from the initial top right: Achievements, Account, What's new, Coming soon),
+                         plus sign-in, setup, job, tailor, interview, prep, round, progress, tracker, soon,
+                         community, rewards (Achievements), account, profile, news, feedback, remy (chat), admin-*
+native/src/components/   native components (PathPlan, Achievements badges and outfit swatches, the "New achievement"
+                         pop-up in Moments, Remy's office, setup steps, cards, steppers)
 native/src/lib/          API client, session, jobs provider, tokens (generated from client/src/index.css), rules
 app.json, eas.json       Expo app config and EAS build profiles (preview, production)
 ```
