@@ -96,7 +96,8 @@ function WeekStrip({ items, today, onOpen }: { items: CalItem[]; today: string; 
   return (
     <section className="card card-pad cal-week-strip" data-testid="calendar-week-strip">
       <div className="row-between">
-        <h2>{d0.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h2>
+        {/* The picked day's month: a week starting Nov 29 showed "November" on Dec 4. */}
+        <h2>{new Date(day + "T12:00").toLocaleDateString("en-US", { month: "long", year: "numeric" })}</h2>
         <div className="row">
           <button className="icon-btn" onClick={() => shift(-7)} aria-label="Previous week" data-testid="button-week-prev"><ChevronLeft size={18} /></button>
           <button className="btn btn-ghost btn-sm" onClick={() => setDay(today)} data-testid="button-week-today">Today</button>

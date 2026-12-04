@@ -22,7 +22,7 @@ export function personalTimeline(o: { year: number; graduation?: string; field: 
   const gradYear = gm ? Number(gm[1]) : academicEnd + (4 - Math.min(4, Math.max(1, o.year)));
   const gradMonth = MONTHS.find((x) => new RegExp(x.slice(0, 3), "i").test(o.graduation || "")) || "May";
   // The field's next recruiting window, with its real month and year.
-  const s = seasonFor(o.field, now);
+  const s = seasonFor(o.field, now, o.year);
   if (s) {
     const start = s.open ? now : new Date(y, m - 1 + s.monthsUntil, 1);
     const end = s.window.split(" to ")[1];

@@ -14,6 +14,7 @@ const fmt = (d: string) => new Date(d + "T12:00").toLocaleDateString("en-US", { 
 export function WhatsNew({ className = "nav-item", label = true }: { className?: string; label?: boolean }) {
   const { ws, save } = useStore();
   const [open, setOpen] = useState(false);
+  const [older, setOlder] = useState(false); // students saw ~1,500 lines at once (Dec 4 audit): the last 3 days first
   const [seenAtOpen, setSeenAtOpen] = useState<string | undefined>();
   const redesign = useOwnerView(); // the new What's new panel: owners, and everyone once the redesign is released
   const owner = useOwnersOnly(); // owner-only notes stay with owners after the release
@@ -36,7 +37,7 @@ export function WhatsNew({ className = "nav-item", label = true }: { className?:
       {open && !redesign && (
         <Modal title="What's new in Remy" onClose={() => setOpen(false)}>
           <div className="stack" data-testid="whats-new-list">
-            {days.map((d) => (
+            {(older ? days : days.slice(0, 3)).map((d) => (
               <section key={d} className="stack-sm">
                 <h3 className="xs muted" style={{ textTransform: "none" }}>{fmt(d)}</h3>
                 {items.filter((n) => n.date === d).map((n) => (
@@ -47,6 +48,7 @@ export function WhatsNew({ className = "nav-item", label = true }: { className?:
                 ))}
               </section>
             ))}
+            {!older && days.length > 3 && <button className="btn btn-ghost btn-sm" onClick={() => setOlder(true)} data-testid="button-news-older">Show older updates</button>}
           </div>
         </Modal>
       )}
