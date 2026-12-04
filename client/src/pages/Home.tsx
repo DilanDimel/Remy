@@ -56,10 +56,11 @@ export default function Home() {
   const soon = w.calendar.filter((c) => c.kind === "Deadline" && (daysUntil(c.date) ?? -1) >= 0 && (daysUntil(c.date) ?? 99) <= 7).length;
   const mine = new Set([...w.savedJobIds, ...w.applications.map((a) => a.jobId)]);
   const closedSince = w.jobs.filter((j) => { const c = j.checks?.[0]; return mine.has(j.id) && !!c && c.at > from && (c.result === "closed-signal" || c.httpStatus === 404 || c.httpStatus === 410); }).length;
+  const canGo = useCanGo();
   const sinceRows: [string, string, string][] = [
     // These open the Openings page with the cards they count first (it shows 10 at a time).
     ...(newJobs ? [[`New openings for you`, String(newJobs), `/opportunities?show=new&since=${encodeURIComponent(from)}`] as [string, string, string]] : []),
-    ...(updates ? [[`Application updates`, String(updates), "/progress"] as [string, string, string]] : []),
+    ...(updates && canGo("/progress") ? [[`Application updates`, String(updates), "/progress"] as [string, string, string]] : []),
     // Saved or applied-to openings Remy's background check found closed since the last visit.
     ...(closedSince ? [[`Saved openings that closed`, String(closedSince), `/opportunities?show=closed&since=${encodeURIComponent(from)}`] as [string, string, string]] : []),
     ...(soon ? [[`Deadlines in the next 7 days`, String(soon), "/calendar"] as [string, string, string]] : []),
@@ -77,12 +78,11 @@ export default function Home() {
       ["Test your setup: link, camera, mic, quiet spot", "Or plan your route and arrive 10 minutes early if it's in person."],
     ].filter(([t]) => !w.tasks.some((x) => x.title === t)).map(([title, why]) => ({ id: rid("t"), title, why, due: interview!.date, category: "Prepare" as const, done: false, source: "Interview prep" }));
     if (prep.length) await run(() => save("tasks", [...prep, ...w.tasks]), "Added 3 prep steps to your to-dos");
-    go("/progress?tab=todos");
+    if (canGo("/progress")) go("/progress?tab=todos"); // Tracker locked: the steps show in Coming up on Home
   };
   // The rules live in shared/nextAction.ts, so the phone app suggests the same one thing.
-  const canGo = useCanGo();
-  const interviewOpen = canGo("/interview");
-  const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen }), [w, jobs, fits, ownerView, interviewOpen]);
+  const interviewOpen = canGo("/interview"), trackerOpen = canGo("/progress");
+  const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen, trackerOpen }), [w, jobs, fits, ownerView, interviewOpen, trackerOpen]);
 
   // Steps on a locked page (Interview, Community for students) are left out, so the card can always be finished.
   const starting = gettingStarted(w).filter((x) => canGo(x.link));
@@ -103,7 +103,7 @@ export default function Home() {
   const events = active.filter((j) => j.kind === "event").slice(0, 3);
   const opps = active.filter((j) => j.kind !== "event").sort((a, b) => (fits[b.id]?.matched.length || 0) - (fits[a.id]?.matched.length || 0)).slice(0, ownerView ? 6 : 3);
   const toggleTask = (t: Task) => { if (!t.done) mark(t.id); return run(() => api<Workspace>("PATCH", `/api/tasks/${t.id}`, { done: !t.done }).then(setWs)); };
-  const moreLink = tab === "todos" ? "/progress?tab=todos" : tab === "events" ? "/opportunities?kind=event" : "/opportunities?kind=jobs";
+  const moreLink = tab === "todos" ? (trackerOpen ? "/progress?tab=todos" : "")  : tab === "events" ? "/opportunities?kind=event" : "/opportunities?kind=jobs";
 
   const todoRow = (t: Task) => (
     <div key={t.id} className={"item todo-row" + (t.done ? " completing" : "") + (open === t.id ? " open" : "")}>
@@ -240,7 +240,7 @@ export default function Home() {
         // Look polish A (owners first, Nov 22): this week's to-dos and the best openings side by side, nothing behind tabs.
         <div className="home-lists" data-testid="home-lists">
           <section aria-labelledby="h-week">
-            <div className="home-list-head"><h2 id="h-week">{t("Coming up")}</h2>{/* Nov 23 PM review: it listed December to-dos under "This week" */}<a href="/progress?tab=todos" className="btn btn-ghost btn-sm">{t("All to-dos")} <ArrowUpRight size={14} /></a></div>
+            <div className="home-list-head"><h2 id="h-week">{t("Coming up")}</h2>{/* Nov 23 PM review: it listed December to-dos under "This week" */}{trackerOpen && <a href="/progress?tab=todos" className="btn btn-ghost btn-sm">{t("All to-dos")} <ArrowUpRight size={14} /></a>}</div>
             {todos.length ? todos.map((t, i) => more(i, todoRow(t), t.id)) : noTodos}
           </section>
           <section aria-labelledby="h-opps">
@@ -313,7 +313,7 @@ function JobRow({ j, why, open, onToggle, mono, matched, top }: { j: Job; why?: 
 function CoverGlance({ w, jobs }: { w: Workspace; jobs: Job[] }) {
   const t = useT();
   const { game } = useSimple();
-  const on = useMedia("(max-width: 760px) and (max-height: 560px)") && useOwnersOnly();
+  const on = useMedia("(max-width: 760px) and (max-height: 560px)") && useOwnerView();
   if (!on) return null;
   const today = dayKey();
   // The soonest date that matters: a calendar entry or a saved opening's deadline, today or later.

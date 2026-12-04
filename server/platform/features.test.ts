@@ -1,4 +1,4 @@
-// Feature releases (Nov 24): Interview and Community are locked for students with a teaser, Rewards is owners-only,
+// Feature releases (Nov 24): Interview and Community are locked for students with a teaser; The Big Upgrade and Rewards are released (Dec 4)
 // and owners release a feature from Admin → Beta without a deploy. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import { accessOf, appOut, featureAt, redesignOut, releasesOf } from "../../shar
 process.env.OWNER_EMAILS = "boss@release.test";
 
 test("releases: defaults, a bad saved value, and what owners and students see", () => {
-  const r = releasesOf({ interview: "nonsense", community: "released" });
+  const r = releasesOf({ redesign: "owners", interview: "nonsense", community: "released" }); // The Big Upgrade released by default from Dec 4; held back here to test the owners-only path
   assert.deepEqual([r.interview, r.community, r.rewards], ["locked", "released", "owners"]);
   assert.equal(accessOf(r, "interview", false), "locked");
   assert.equal(accessOf(r, "interview", true), "open");
@@ -26,7 +26,7 @@ test("releases: defaults, a bad saved value, and what owners and students see", 
   assert.equal(redesignOut(r), false);
   assert.equal(redesignOut(releasesOf({ redesign: "released" })), true);
   assert.equal(releasesOf({ redesign: "released" }).rewards, "released"); // Rewards rides with The Big Upgrade (Dilan, Nov 24)
-  assert.equal(releasesOf({ rewards: "released" }).rewards, "owners"); // and never on its own
+  assert.equal(releasesOf({ redesign: "owners", rewards: "released" }).rewards, "owners"); // and never on its own
   // The phone app has its own switch: owners-only by default, and releasing the redesign doesn't release it.
   assert.equal(appOut(r), false);
   assert.equal(appOut(releasesOf({ redesign: "released" })), false);
@@ -55,7 +55,7 @@ test("releases: owners flip a feature, students can't, and locked interviews are
   const boss = await account("sb:rel-boss", "boss@release.test");
   const kid = await account("sb:rel-kid", "kid@release.test");
 
-  assert.deepEqual((await call("", "GET", "/api/config")).data.features, { redesign: "owners", interview: "locked", community: "locked", app: "owners", places: "owners", guide: "released", competitions: "owners", rewards: "owners", languages: "owners", explore: "released", simple: "owners" });
+  assert.deepEqual((await call("", "GET", "/api/config")).data.features, { redesign: "released", interview: "locked", community: "locked", app: "owners", places: "owners", guide: "released", competitions: "owners", rewards: "released", languages: "owners", explore: "released", simple: "released", tracker: "locked" });
   assert.equal((await call(kid, "POST", "/api/admin/features", { key: "interview", state: "released" })).status, 403);
   assert.equal((await call(boss, "POST", "/api/admin/features", { key: "nope", state: "released" })).status, 400);
   assert.equal((await call(boss, "POST", "/api/admin/features", { key: "interview", state: "yes" })).status, 400);

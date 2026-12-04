@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { featureAt } from "@shared/features";
-import { useAccess } from "./ComingSoon";
+import { useAccess, useSimple } from "./ComingSoon";
 import { ArrowLeft, ArrowRight, Volume2, VolumeX, X } from "lucide-react";
 import { hush, useNarration } from "../lib/voice";
 import type { Workspace } from "@shared/types";
@@ -50,7 +50,7 @@ const OWNER_STEPS: Step[] = [
   { path: "/interview", spot: "[data-testid=button-start-mock]", title: "Practice the real interview", text: "I play the interviewer for your top opening and ask the questions its posting points to. Answer out loud, then see how you did." },
   { path: "/calendar", spot: "[data-testid=calendar-week], [data-testid=button-add-event]", title: "Every date in one place", text: "Deadlines, interviews and to-dos land here by themselves. Connect Google Calendar and they show up there too." },
   { ...STEPS[8], text: "Track where each one stands. Got an interview invite? Paste it under Email updates and I'll move it along and add it to your calendar." },
-  { path: "/progress", spot: PANEL, title: "And I'm always here", text: "Ask me anything, or tell me to do it: \"fix my resume\", \"add a coffee chat Friday\", \"call me Dee\"." },
+  { path: "/calendar", spot: PANEL, title: "And I'm always here", text: "Ask me anything, or tell me to do it: \"fix my resume\", \"add a coffee chat Friday\", \"call me Dee\"." },
   { path: "/path", spot: "[data-testid=path-season]", title: "Your season", text: "Everything you do in Remy earns XP here, and every level adds something to my office. Come in, I'll show you around." },
 ];
 /** The tour's last button on My Path: Remy's office walk-through takes over (PathBoard listens). */
@@ -81,8 +81,9 @@ export function RemyTour() {
   const w = ws!;
   const owner = useOwnerView();
   const access = useAccess();
+  const { game } = useSimple(); // Simpler Remy without Extras has no season to show
   // A locked or owners-only page (shared/features.ts) has nothing to show yet, so the tour skips it.
-  const steps = (owner ? OWNER_STEPS : STEPS).filter((s) => { const f = featureAt(s.path); return !f || access(f.key) === "open"; });
+  const steps = (owner ? OWNER_STEPS : STEPS).filter((s) => { const f = featureAt(s.path); return (!f || access(f.key) === "open") && (game || s.spot !== "[data-testid=path-season]"); });
   // Owners: the spot shows only once it has stopped moving, so it never flashes on the wrong thing while a page loads.
   const [settled, setSettled] = useState("");
   // The step lives here and moves right away; the server copy follows. So a slow or failed save can't freeze the
