@@ -4,3 +4,5 @@ App redesign after Simpler Remy (Dec 4, Dilan: "make the latest app with very go
 - Chat: head in a ring + name + "career coach (AI)" + 3 suggestions before the first message; slim header after; Remy's replies plain text, the student's in bubbles.
 - Rewards → Achievements (`app/rewards.tsx` reads `shared/achievements.ts`; outfits as `OutfitSwatch`); `components/Moments.tsx` is now the corner "New achievement" card (max 2 a visit, 6 s, `game.pins`); `PinArt.tsx` removed. Insider card: no face, no pin wording. BigUpgrade uses the website's SIMPLE_NEW list.
 - `ui.tsx`: `RemyFace`, `Loading` (calm head + lines, Try again after 25 s), `ComingSoon`, `IconTile`/`useHue`, `YouButton`, `PageHead`, `Screen sheet`/`testID`. `lib/nav.ts`: `/calendar` and `/resume` navigate to their tabs.
+
+- Dec 4 17:40 UTC: Ask Remy button in the app is now one round smiling Remy (matches phone website #710). Added .github/workflows/native-apk.yml: builds the native app as an APK without Expo login (tag native-v*), published as a GitHub prerelease.

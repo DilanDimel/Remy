@@ -1,0 +1,54 @@
+name: Native app APK
+# Builds the real native app (native/, Expo) as an Android APK, with no Expo account needed, and publishes it as a
+# GitHub release. Push a tag like native-v1.0.0-test1, or run it by hand (Actions → Native app APK → Run workflow).
+on:
+  push:
+    tags: ["native-v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - name: Make the Android project
+        run: npx expo prebuild --platform android --clean --no-install
+      # The APK runs the app built into it; it doesn't pull over-the-air updates from Expo (no channel is set without EAS).
+      - name: Turn off over-the-air updates
+        run: sed -i 's/expo.modules.updates.ENABLED" android:value="true"/expo.modules.updates.ENABLED" android:value="false"/' android/app/src/main/AndroidManifest.xml && grep -n "updates.ENABLED" android/app/src/main/AndroidManifest.xml || true
+      - name: Build APK
+        working-directory: native/android
+        # shortcut: signed with the template's debug key (test installs only); the Play Store build goes through EAS.
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          TAG="${GITHUB_REF_NAME}"; case "$TAG" in native-v*) ;; *) TAG="native-v${VERSION}-$(date -u +%Y%m%d%H%M)";; esac
+          APK="Remy-native-${TAG#native-v}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          sha256sum "$APK" > "$APK.sha256"
+          cat > notes.md <<NOTES
+          Test build of the real Remy phone app (the native app, not the website in a frame).
+
+          **Install:** open this page on your Android phone, tap **${APK}** below, then open the download. If Android asks, allow installs from your browser ("Install unknown apps").
+
+          If an older Remy test build (app-v0.1.x) is on the phone, uninstall it first: both use the name org.remyai.app but are signed differently, so Android won't install one over the other.
+
+          Needs Android 7.0 or newer. Sign in with your normal Remy account.
+          NOTES
+          gh release create "$TAG" "$APK" "$APK.sha256" --title "Remy native app ${TAG#native-v} (Android test build)" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
