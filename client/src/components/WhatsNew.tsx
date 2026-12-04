@@ -5,7 +5,7 @@ import { newsLink, showsNews, type NewsItem } from "@shared/news";
 import { NEWS, latestNewsId, unseenNews } from "../lib/news";
 import { go } from "../lib/router";
 import { useOwnerView, useOwnersOnly, useStore } from "../lib/store";
-import { Modal } from "./common";
+import { Modal, Remy } from "./common";
 
 const KIND: Record<string, string> = { New: "chip-live", Improved: "chip-student", Fixed: "chip-plain", Changed: "chip-demo" };
 const fmt = (d: string) => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
@@ -101,7 +101,7 @@ function NewsPanel({ items, seen, onClose }: { items: NewsItem[]; seen?: string;
       <div className="modal wn" data-view={detail ? "detail" : "list"} role="dialog" aria-modal="true" aria-label="What's new in Remy">
         <aside className="wn-left">
           <div className="wn-head">{/* the one Remy face in this modal (Dilan, Dec 4: one face per screen) */}
-            <img src="/favicon.svg" alt="" width={40} height={40} />
+            <Remy size={40} />
             <div><h2>What’s new</h2><p className="xs muted">{!seen ? `${items.length} updates so far` : newCount ? `${newCount} new since you last looked` : "You’re all caught up"}</p></div>
             <button className="icon-btn wn-x-phone" onClick={onClose} aria-label="Close" data-testid="button-close-news-list"><X size={18} /></button>
           </div>
