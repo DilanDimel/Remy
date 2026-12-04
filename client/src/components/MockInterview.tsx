@@ -182,7 +182,7 @@ function Room({ iv, view, setView }: { iv: Interview; view: NonNullable<View>; s
   const { ws, setWs, run } = useStore();
   // Tabletop (brand-new, owners first, Nov 28): a foldable half-open on a desk, fold across the middle. Chrome on Galaxy Z
   // Fold and Pixel Fold reports it; the question goes on the standing half, the answer on the flat half.
-  const tabletop = useMedia("(device-posture: folded) and (vertical-viewport-segments: 2)") && useOwnersOnly();
+  const tabletop = useMedia("(device-posture: folded) and (vertical-viewport-segments: 2)");
   const n = iv.questions.length;
   if (view.qi < 0) view = { ...view, qi: 0 };
   if (view.qi >= n) return <Scorecard iv={iv} again={() => setView(null)} practice={(qi, fb) => setView({ id: iv.id, qi, fb: !!fb })} />;
