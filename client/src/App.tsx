@@ -565,6 +565,7 @@ const STARTERS: Record<string, string[]> = {
 function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () => void; flyIn: boolean }) {
   const { ws, setWs, run, save, config, theme, setTheme, toast } = useStore();
   const stage2 = useOwnerView(); // redesign stage 2: streaming, Activity, Today's news, owners first
+  const simple = useAccess()("simple") === "open"; // Simpler Remy: the closer hello header (Dec 4 preview)
   const today = useToday();
   const phone = useIsMobile(); // phones: "Remy noticed" is his message in the chat, not a card squeezing it (Dilan, Nov 25)
   const pg = stage2 && page === "Account" ? "Accounts" : page; // owners: Account had Home's intro (the nav label is "Account")
@@ -660,6 +661,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
     return run(() => save("profile", { ...ws!.profile, targetRoles: [...roles, a.title].join(", ") }), `Remy will look for ${a.title} openings too`);
   };
   const [view, setView] = useState<"chat" | "activity">("chat");
+  const hello = simple && view === "chat" && chat.length === 0 && !tailor && !busy && !pending;
   const starters = [...(!shut && STARTERS[pg] || STARTERS.Home), LOOKING];
   const [clearing, setClearing] = useState(false); // two taps: Clear chat, then Yes, clear it
   const clearChat = async () => {
@@ -677,8 +679,10 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
   return (
     <>
       {/* One slim row for everyone (Nov 27, Dilan: "I don't know where to look"): Remy, then small icons. */}
-      <div className="asst-top">
-        <OutfitPicker mood={mood} className={flyIn ? "fly-in" : ""} />
+      {/* Simpler Remy (Dec 4, Dilan: the Muse-style panel "felt closer"): before the first message Remy greets you face to
+          face in a ring, then the header folds back to the slim row so the conversation gets the room. */}
+      <div className={"asst-top" + (hello ? " asst-hello" : "")}>
+        <OutfitPicker mood={mood} big={hello} className={flyIn ? "fly-in" : ""} />
         <div className="asst-who"><b>Remy</b><span className={"xs asst-status" + (config?.ai.available ? " on" : "")}><i />{config?.ai.available ? "Here for you" : "AI off on this server"}</span></div>
         <div className="asst-acts">
           {view === "chat" && chat.length > 0 && <button className="asst-icon" onClick={() => setClearing(true)} aria-label="Clear chat" title="Clear chat" data-testid="button-clear-chat"><Trash2 size={16} /></button>}
@@ -697,9 +701,10 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
             <AskChips asks={starters.slice(0, 2)} more={starters.slice(2)} send={send} />
           </div>
         )}
-        {chat.slice(-30).map((m) => (
+        {chat.slice(-30).map((m, i, all) => (
           <div key={m.id} className="stack-sm" style={{ alignItems: m.role === "user" ? "flex-end" : "flex-start" }}>
-            <div className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>{m.role === "user" ? m.text : <Rich text={m.text} />}</div>
+            {m.role === "user" || !simple ? <div className={`bubble ${m.role === "user" ? "bubble-user" : "bubble-ai"}`}>{m.role === "user" ? m.text : <Rich text={m.text} />}</div>
+              : <div className="ai-line"><span className={"ai-line-face" + (all[i + 1]?.role === "assistant" ? " ghost" : "")} aria-hidden="true"><Remy size={26} mood="idle" /></span><div className="bubble bubble-ai"><Rich text={m.text} /></div></div>}
             {m.resumeProposal && ws!.resume && (() => {
               // A resume change drafted from this message (stage 3): before → after, saved only on "Use this".
               const p = m.resumeProposal;

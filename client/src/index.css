@@ -4951,3 +4951,19 @@ html.redesign-2[data-motion="lite"] :is(.topbar, .signup-bar) { backdrop-filter:
 html.redesign-2[data-motion="lite"] .assistant > :not(.panel-resize),
 html.redesign-2[data-motion="lite"] .sidebar :is(.nav-label, .count, .logo-text, .side-foot-text) { animation: none; }
 html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { display: none; }
+
+/* Remy's hello (Simpler Remy, Dec 4 preview; Dilan: the Muse-style panel "felt closer"): before the first message his face
+   sits in a ring at the top with his name and status; the icons stay in the corner. Once you talk it's the slim row again,
+   and each of his messages carries his small face, like a person texting back. */
+.asst-top.asst-hello { position: relative; flex-direction: column; justify-content: center; gap: 8px; padding: 24px 16px 16px; border-bottom: 0; text-align: center; }
+.asst-top.asst-hello .asst-who { align-items: center; }
+.asst-top.asst-hello .asst-who > b { font-size: 1.3125rem; }
+.asst-top.asst-hello .asst-acts { position: absolute; top: 8px; right: 8px; }
+.asst-hello-face { width: 84px; height: 84px; }
+.asst-hello-face > svg.fox { width: 84%; }
+.ai-line { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
+.ai-line-face { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: start center; overflow: hidden; background: var(--surface-2); box-shadow: 0 0 0 1.5px var(--fox); }
+.ai-line-face > svg.fox { width: 90%; height: auto; margin-top: 8%; }
+.ai-line > .bubble { min-width: 0; }
+.ai-line-face.ghost { visibility: hidden; } /* his face sits by the last message of a run, like a texting app */
+.asst-hello .of-pop { top: 96px; left: 50%; transform: translateX(-50%); text-align: left; } /* picker opens under the big face */
