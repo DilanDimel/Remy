@@ -22,6 +22,7 @@ import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
 import { OrgLogo } from "../components/OrgLogo";
 import { useCanGo, useSimple } from "../components/ComingSoon";
 import { greetingFor } from "@shared/greeting";
+import { openingRanker } from "@shared/order";
 
 type Tab = "todos" | "events" | "opps";
 
@@ -101,7 +102,8 @@ export default function Home() {
   // Same rules as the Opportunities page: nothing it hides (not eligible, not in their fields, closed) shows here either.
   const active = (jobs || []).filter((j) => !w.hiddenJobIds.includes(j.id) && !fits[j.id]?.excluded && !fits[j.id]?.closed && fits[j.id]?.regionMatch !== false && (!j.deadline || (daysUntil(j.deadline) ?? 0) >= 0));
   const events = active.filter((j) => j.kind === "event").slice(0, 3);
-  const opps = active.filter((j) => j.kind !== "event").sort((a, b) => (fits[b.id]?.matched.length || 0) - (fits[a.id]?.matched.length || 0)).slice(0, ownerView ? 6 : 3);
+  // Same order as Jobs and Resume (shared/order.ts): Home, Jobs and Resume each ranked openings their own way (Dec 4).
+  const opps = active.filter((j) => j.kind !== "event").sort(openingRanker(w, jobs || [], fits).compare()).slice(0, ownerView ? 6 : 3);
   const toggleTask = (t: Task) => { if (!t.done) mark(t.id); return run(() => api<Workspace>("PATCH", `/api/tasks/${t.id}`, { done: !t.done }).then(setWs)); };
   const moreLink = tab === "todos" ? (trackerOpen ? "/progress?tab=todos" : "")  : tab === "events" ? "/opportunities?kind=event" : "/opportunities?kind=jobs";
 

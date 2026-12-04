@@ -96,8 +96,9 @@ function eligibilityFrom(text: string) {
 /** Internship, early-career program or job, from the title. A program is a named student/early-career program,
  *  not a job whose title merely contains "program" or "launch" ("Program Manager", "Launch Engineer", "Resident Engineer"). */
 export function kindOf(title: string): Job["kind"] {
-  if (/intern|extern|co-?op|summer analyst/i.test(title)) return "internship";
-  const program = /\b(program|programme)\b(?!\s*(manager|management|coordinator|analyst|specialist|director|assistant|officer|lead|administrator|associate|engineer))|fellowship|\bfellows?\b(?!\s*engineer)|insight (day|week|program|series)|discovery (day|program|days)|\blaunch program\b|emerging leaders|summit|early id|rotational|residency/i;
+  // Whole words: "International Tax Staff" isn't an internship (Dilan's feed, Dec 4).
+  if (/\b(intern(s|ship|ships)?|extern(s|ship|ships)?|co-?op|summer analyst)\b/i.test(title)) return "internship";
+  const program = /\b(program|programme)\b(?!\s*(manager|management|coordinator|analyst|specialist|director|assistant|officer|lead|administrator|associate|engineer|representative|rep|supervisor|support|advisor|consultant))|fellowship|\bfellows?\b(?!\s*engineer)|insight (day|week|program|series)|discovery (day|program|days)|\blaunch program\b|emerging leaders|summit|early id|rotational|residency/i;
   return program.test(title) ? "program" : "job";
 }
 

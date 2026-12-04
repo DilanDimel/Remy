@@ -132,8 +132,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const rest = list; // Dilan Nov 22: no "Remy's pick" card on owner Opportunities, it was doing too much
   const pageJob = pageId ? (jobs || []).find((j) => j.id === pageId) : undefined;
   if (pageJob) return <JobPage j={pageJob} fit={fits[pageJob.id]} moved={interest[pageJob.id]} canRate={interestEnabled} />;
-  const panel: Panel | null = jobView ? { mode: jobView, id: panelId, set: setPanelId, next: (id) => { const i = rest.findIndex((j) => j.id === id); return rest[i + 1]?.id ?? null; } } : null;
-  const panelJob = panel?.mode === "panel" && panelId ? (jobs || []).find((j) => j.id === panelId) : undefined;
+  const panel: Panel | null = jobView ? { mode: jobView, id: panelId && rest.some((j) => j.id === panelId) ? panelId : null, set: setPanelId, next: (id) => { const i = rest.findIndex((j) => j.id === id); return rest[i + 1]?.id ?? null; } } : null;
+  // Only a job still in the list: switching tabs, "Hide them" or "Kept only" left the panel open on one that had gone (Dec 4).
+  const panelJob = panel?.mode === "panel" && panelId ? rest.find((j) => j.id === panelId) : undefined;
   return (
     <>
       {needsProfile && <div className="notice" data-testid="needs-profile">{needsProfile}</div>}

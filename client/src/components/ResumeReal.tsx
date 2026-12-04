@@ -237,9 +237,10 @@ export function OwnPdfColoured({ doc, on, onFail, changed, onOver }: { doc: Resu
             const ends = bulletsOf(doc).find((b) => k.length > 6 && norm(b).endsWith(k));
             const probs = ends ? issues(ends, doc) : [];
             if (probs.length) {
-              // One tag per line, after the line when it fits, else in the left margin, so it never covers words.
+              // One tag per line, after the line when it fits, else in the left margin, so it never covers words. The margin
+              // spot clears the bullet too: 8px from the text sat on top of "•" (Dilan's resume, Dec 4).
               const flag = probs.join(" · "), need = flag.length * 8.5 + 24;
-              const left = x + w + 8 + need < vp.width - 8 ? x + w + 8 : x - 8 - need > 4 ? x - 8 - need : Math.max(4, vp.width - need - 8);
+              const left = x + w + 8 + need < vp.width - 8 ? x + w + 8 : x - 22 - need > 4 ? x - 22 - need : Math.max(4, vp.width - need - 8);
               boxes.push({ left, top: y - h * 0.95, width: 0, height: h * 1.2, flag, line: ends }); // line: lets Remy's walk find it
             }
           }
