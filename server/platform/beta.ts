@@ -2,7 +2,7 @@
 // Admin page) and Remy's owners/team can sign in or keep using Remy; guest workspaces are off. Students apply with the
 // team's form (OR_BETA_FORM_URL). Off by default, so nothing changes until the switch is set on a server.
 import type { Me } from "@shared/types";
-import { isOwner, studentsOnly } from "./admin";
+import { isOwner, studentsOnly, visitedSql } from "./admin";
 import { q, q1 } from "./sql";
 
 // Instant access (Nov 24, Julio's friends didn't want to apply first): one owner switch on the Admin page lets anyone sign
@@ -177,6 +177,21 @@ export async function deleteDeclined() {
 }
 
 // ---------- Beta Insider replaces the form (Nov 24) ----------
+/** Every account an owner's "Delete account" reaches for this email: Google and email sign-ins, and an account whose
+ *  verified school email it is. */
+export async function accountIds(email: string) {
+  const e = normEmail(email);
+  if (!e) return [];
+  return (await q("SELECT id FROM users WHERE lower(email) = $1 OR lower(coalesce(school_email, '')) = $1", [e])).map((r) => String(r.id));
+}
+/** What's left of a person with no account (an applicant or a list row): their application and place on the list. */
+export async function forgetEmail(email: string) {
+  const e = normEmail(email);
+  await q("DELETE FROM beta_applications WHERE lower(email) = $1", [e]);
+  await q("DELETE FROM beta_list WHERE lower(email) = $1", [e]);
+  clearBetaCache();
+}
+
 // Joining in the app asks the form's questions; the answers go in the same table, so form applicants and insiders are
 // one list. A Founding Cohort row keeps its decision and cohort and only gains answers it was missing.
 export type InsiderAnswers = { goal: string; stuck: string; tools: string; source: string };
@@ -212,24 +227,41 @@ export async function students() {
   const surveys = await q("SELECT message, detail, at FROM error_reports WHERE place = 'insider-survey' ORDER BY at DESC LIMIT 200");
   // Profile counts, one per email (a Google and an email sign-in for the same person count once), team left out.
   const c = (await q1(
-    `WITH s AS (SELECT lower(u.email) AS email, MIN(u.created_at) AS created_at, MAX(w.updated_at) AS seen,
+    `WITH s AS (SELECT lower(u.email) AS email, MIN(u.created_at) AS created_at, bool_or(${visitedSql(1)}) AS seen_today, bool_or(${visitedSql(7)}) AS seen_week,
                        bool_or(COALESCE((w.data->'onboarding'->>'done')::boolean, false)) AS set_up,
-                       bool_or(w.data->'resume' IS NOT NULL AND w.data->'resume' <> 'null'::jsonb) AS resume
+                       bool_or(w.data->'resume' IS NOT NULL AND w.data->'resume' <> 'null'::jsonb) AS resume,
+                       MAX(jsonb_array_length(COALESCE(w.data->'visits', '[]'::jsonb))) AS days
                 FROM users u LEFT JOIN workspaces w ON w.user_id = u.id WHERE ${await studentsOnly()} AND u.email <> '' GROUP BY 1)
      SELECT COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'America/Chicago') AT TIME ZONE 'America/Chicago')::int AS today,
             COUNT(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS week,
             COUNT(*) FILTER (WHERE created_at > now() - interval '30 days')::int AS month,
-            COUNT(*) FILTER (WHERE seen > now() - interval '1 day')::int AS active_today,
-            COUNT(*) FILTER (WHERE seen > now() - interval '7 days')::int AS active_week,
+            COUNT(*) FILTER (WHERE seen_today)::int AS active_today, COUNT(*) FILTER (WHERE seen_week)::int AS active_week,
             COUNT(*) FILTER (WHERE set_up)::int AS set_up, COUNT(*) FILTER (WHERE resume)::int AS resume,
+            COUNT(*) FILTER (WHERE days >= 2)::int AS came_back,
             (SELECT COUNT(DISTINCT lower(email))::int FROM users WHERE kind IN ('google','supabase') AND email <> '') AS accounts
      FROM s`,
   )) || {};
   const n = (k: string) => Number(c[k] || 0);
+  // Sign-ups and weekly users, last 8 weeks (Mon-Sun, Central time), team left out: the numbers accelerator forms ask for.
+  // Active = used Remy on at least one day that week (workspace visit days, one per email).
+  const weeks = await q(
+    `WITH wk AS (SELECT generate_series(date_trunc('week', (now() AT TIME ZONE 'America/Chicago')::date) - interval '7 weeks',
+                                        date_trunc('week', (now() AT TIME ZONE 'America/Chicago')::date), interval '1 week')::date AS start),
+          s AS (SELECT lower(u.email) AS email, MIN(u.created_at AT TIME ZONE 'America/Chicago')::date AS joined,
+                       array_agg(DISTINCT v.day) FILTER (WHERE v.day IS NOT NULL) AS days
+                FROM users u LEFT JOIN workspaces w ON w.user_id = u.id
+                LEFT JOIN LATERAL jsonb_array_elements_text(CASE WHEN jsonb_typeof(w.data->'visits') = 'array' THEN w.data->'visits' ELSE '[]'::jsonb END) v(day) ON true
+                WHERE ${await studentsOnly()} AND u.email <> '' GROUP BY 1)
+     SELECT to_char(wk.start, 'YYYY-MM-DD') AS start,
+            (SELECT COUNT(*) FROM s WHERE s.joined >= wk.start AND s.joined < wk.start + 7)::int AS signups,
+            (SELECT COUNT(*) FROM s WHERE s.joined < wk.start + 7)::int AS total,
+            (SELECT COUNT(*) FROM s WHERE EXISTS (SELECT 1 FROM unnest(s.days) d WHERE d >= to_char(wk.start, 'YYYY-MM-DD') AND d < to_char(wk.start + 7, 'YYYY-MM-DD')))::int AS active
+     FROM wk ORDER BY wk.start`,
+  );
   const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
   return {
-    counts: { total: n("total"), today: n("today"), week: n("week"), month: n("month"), activeToday: n("active_today"), activeWeek: n("active_week"), setUp: n("set_up"), resume: n("resume"), team: Math.max(0, n("accounts") - n("total")) },
+    counts: { total: n("total"), today: n("today"), week: n("week"), month: n("month"), activeToday: n("active_today"), activeWeek: n("active_week"), setUp: n("set_up"), resume: n("resume"), cameBack: n("came_back"), team: Math.max(0, n("accounts") - n("total")) },
     people: people.map((r) => ({
       email: String(r.email), name: String(r.name || r.profile_name || ""), school: String(r.school || r.profile_school || ""), major: String(r.major || ""), classYear: String(r.class_year || ""),
       goal: String(r.goal || ""), stuck: String(r.stuck || ""), tools: String(r.tools || ""), source: String(r.source || ""),
@@ -237,6 +269,7 @@ export async function students() {
       appliedAt: iso(r.received_at), signedUpAt: iso(r.signed_up), days: Number(r.days || 0), lastDay: r.last_day ? String(r.last_day) : null,
       insider: (r.insider as { joinedAt: string; surveyAt?: string } | null) || null,
     })),
+    weeks: weeks.map((r) => ({ start: String(r.start), signups: Number(r.signups), total: Number(r.total), active: Number(r.active) })),
     surveys: surveys.map((r) => ({ question: String(r.message).split(" — ")[0], answer: String(r.message).split(" — ").slice(1).join(" — "), email: String(r.detail), at: iso(r.at)! })),
   };
 }
