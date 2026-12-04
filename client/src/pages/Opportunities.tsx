@@ -44,7 +44,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const w = ws!;
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const pageName = useAccess()("simple") === "open" ? "Jobs" : "Opportunities"; // Simpler Remy: same name as the menu
-  const byType = useOwnersOnly(); // tabs per kind of opening (Nov 27): brand-new, owners in owner view only
+  const byType = useOwnerView(); // tabs per kind of opening (Nov 27): brand-new, owners in owner view only
   const { jobs, fits, interest, interestEnabled, needsProfile, refreshing, fieldEmployers } = useJobs();
   // Explore for now (owners first): without a resume, matches are rough (major, year, places), and say so.
   const rough = useAccess()("explore") === "open" && !w.resume;
@@ -257,11 +257,12 @@ export function JobsSeg({ at, onSaved }: { at: "for" | "saved" | "applied"; onSa
   const w = useStore().ws!;
   // Simpler Remy: applications have their own Tracker tab, so Jobs holds only For you and Saved.
   const simple = useAccess()("simple") === "open";
+  const trackerOpen = useCanGo()("/progress");
   if (simple && at === "applied") return null;
   const pick = (k: "for" | "saved" | "applied") => k === "applied" ? go("/progress") : onSaved ? onSaved(k === "saved") : go(`/opportunities?kept=${k === "saved" ? 1 : 0}`);
   return (
     <div className="seg jobs-seg" role="group" aria-label="Openings">
-      {([["for", "For you", 0], ["saved", "Saved", w.savedJobIds.length], ["applied", "Applied", w.tracker.length]] as const).filter(([k]) => !(simple && k === "applied")).map(([k, l, n]) => (
+      {([["for", "For you", 0], ["saved", "Saved", w.savedJobIds.length], ["applied", "Applied", w.tracker.length]] as const).filter(([k]) => !((simple || !trackerOpen) && k === "applied")).map(([k, l, n]) => (
         <button key={k} aria-pressed={at === k} onClick={() => pick(k)} data-testid={`jobs-seg-${k}`}>{l}{n ? <em className="op-n">{n}</em> : null}</button>
       ))}
     </div>
@@ -289,6 +290,7 @@ function OppLine({ visible, any, fits }: { visible: Job[]; any: boolean; fits: R
 
 /** Owners: where their search stands and the deadlines coming up, beside the list. */
 function OppRail({ jobs }: { jobs: Job[] }) {
+  const canGo = useCanGo();
   const { ws } = useStore();
   const w = ws!;
   const sent = w.tracker.filter((t) => !["Saved", "Withdrawn"].includes(t.status));
@@ -299,7 +301,7 @@ function OppRail({ jobs }: { jobs: Job[] }) {
   return (
     <aside className="op-rail" data-testid="opp-rail">
       <div className="op-card">
-        <div className="op-ch"><h3>Your search</h3><button className="op-link" onClick={() => go("/progress")} data-testid="button-rail-progress">Progress →</button></div>
+        <div className="op-ch"><h3>Your search</h3>{canGo("/progress") && <button className="op-link" onClick={() => go("/progress")} data-testid="button-rail-progress">Progress →</button>}</div>
         <div className="op-stats" data-testid="opp-search-line">{tiles.map(([l, n]) => <span key={l}><b>{n}</b>{l}</span>)}</div>
       </div>
       <div className="op-card">
@@ -371,7 +373,7 @@ function eligChip(f?: JobFit) {
 /** The posting as readable lines, "Label: value" lines as a small table, long text behind "Show more". */
 export function PostingText({ text }: { text: string }) {
   const [all, setAll] = useState(false);
-  const tidy = useOwnersOnly(); // owners first (Dilan, Dec 3): a lone link reads as a link, not a "Label: value" row
+  const tidy = useOwnerView(); // owners first (Dilan, Dec 3): a lone link reads as a link, not a "Label: value" row
   const lines = postingLines(text);
   const shown = all ? lines : lines.slice(0, 6);
   if (!lines.length) return null;
@@ -390,7 +392,7 @@ export function PostingText({ text }: { text: string }) {
 
 function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; fit?: JobFit; moved?: JobRanking; canRate: boolean; defaultOpen: boolean; showPassed: boolean }) {
   const keepPass = useOwnerView(); // redesign stage 3, owners first
-  const byType = useOwnersOnly(); // kind tag (Nov 27), owners first
+  const byType = useOwnerView(); // kind tag (Nov 27), owners first
   const practice = useCanGo()("/interview"); // Interview is locked for students until it's released
   const { ws, save, setWs, run, config } = useStore();
   const w = ws!;
