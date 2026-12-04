@@ -179,6 +179,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const meRef = useRef<Me | null>(null); // callbacks made once still see the current account
   meRef.current = me;
   const [ws, setWsState] = useState<Workspace | null>(null);
+  const wsRef = useRef<Workspace | null>(null); // the workspace as last shown, for save() to hand back
+  wsRef.current = ws;
   const [loading, setLoading] = useState(true);
   const [bootError, setBootError] = useState("");
   const [betaBlocked, setBetaBlocked] = useState<string | null>(null);
@@ -306,8 +308,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveSeq.current++;
     savingNow.current++;
     try {
-      const w = await api<Workspace>("PUT", `/api/ws/${section}`, { value });
-      setWsState((prev) => keepNewerJobFeedback(prev, w, meRef.current?.id || null, meRef.current?.id || null)); // a slow save can't undo a newer like
+      // Only the sections that changed come back (the whole account is ~450 KB); they're laid over the workspace on screen.
+      const { patch } = await api<{ patch: Partial<Workspace> }>("PUT", `/api/ws/${section}?only=changed`, { value });
+      const id = meRef.current?.id || null;
+      setWsState((prev) => (prev ? keepNewerJobFeedback(prev, { ...prev, ...patch }, id, id) : prev)); // a slow save can't undo a newer like
+      const w = { ...wsRef.current, ...patch } as Workspace;
       setFailed((f) => (f?.section === section ? null : f));
       return w;
     } catch (e) {
