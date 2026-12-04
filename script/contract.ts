@@ -138,6 +138,22 @@ errors.push(...effectErrors);
     if (/remy-scholar\.svg/.test(src)) errors.push(`${rel}  uses remy-scholar.svg, the chest-up Remy: use <Remy> (head)`);
   }
 }
+// One scale (design research fix 5, Dec 4): owner-look rules (selectors starting html[data-look]) use the type,
+// corner and shadow scale, so the 30+ one-off sizes can't come back. Values go through the --t-*, --r-*, --sh-* tokens.
+{
+  const css = fs.readFileSync(path.join(root, "client/src/index.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  const okFont = /^(var\(--(t|text)-[\w-]+\)|inherit|1em|12px|13px|15px|17px|21px|28px|40px)$/;
+  const okRadius = /^(0|inherit|50%|999px|var\(--r-\d+\)|8px|12px|16px)$/;
+  const okShadow = /^(none|var\(--sh-[12]\)|var\(--shadow\)|inset 0 0 0 1px .+|0 0 0 1px .+)$/;
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/(^|,)\s*html[.\w-]*\[data-look/.test(m[1].trim())) continue;
+    const at = `client/src/index.css:${css.slice(0, m.index).split("\n").length + (m[1].match(/^\s*\n/g)?.length || 0)}`;
+    for (const [, prop, val] of m[2].matchAll(/(?:^|;)\s*(font-size|border-radius|box-shadow)\s*:\s*([^;!]+)/g)) {
+      const v = val.trim(), ok = prop === "font-size" ? okFont : prop === "border-radius" ? okRadius : okShadow;
+      if (!ok.test(v)) errors.push(`${at}  ${prop}: ${v} is off the owner scale (type 12/13/15/17/21/28/40, corners 8/12/16, shadows --sh-1/--sh-2)`);
+    }
+  }
+}
 if (errors.length) {
   console.error(`\ncontract FAILED (${errors.length}):`);
   for (const e of errors) console.error("  " + e);
