@@ -119,7 +119,7 @@ errors.push(...effectErrors);
 // (the round chat button, Welcome medals). Nothing else may draw the bust: not a new shape="bust", not the bust
 // markup (scholarMarkup), not the old chest-up image (remy-scholar.svg).
 {
-  const BUST_OK: Record<string, number> = { "client/src/components/PathBoard.tsx": 1, "client/src/components/Places.tsx": 1, "client/src/App.tsx": 2, "client/src/components/OutfitPicker.tsx": 1 };
+  const BUST_OK: Record<string, number> = { "client/src/components/PathBoard.tsx": 1, "client/src/components/Places.tsx": 1, "client/src/App.tsx": 2, "client/src/components/OutfitPicker.tsx": 1, "client/src/pages/Landing2.tsx": 2 };
   const MARKUP_OK = new Set(["client/src/components/common.tsx", "client/src/components/scholar.ts"]);
   for (const f of [...walk(path.join(root, "client/src")), ...walk(path.join(root, "server"))]) {
     const rel = path.relative(root, f), src = fs.readFileSync(f, "utf8");
