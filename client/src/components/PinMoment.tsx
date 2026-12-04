@@ -10,6 +10,7 @@ import { tourOn } from "./Tour";
 import { useMomentTurn } from "../lib/moments";
 import { Badge } from "../pages/Rewards";
 import { OUTFITS } from "./scholar";
+import { Remy } from "./common";
 
 const shownCount = { n: 0 };
 export function PinMoment() {
@@ -33,7 +34,7 @@ export function PinMoment() {
   const gift = a.outfit ? OUTFITS[a.outfit].name.toLowerCase() : "";
   return (
     <div className="ach-toast" role="status" aria-live="polite" data-testid="achievement-toast" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
-      <span className="ach-art"><Badge a={a} size={52} /><img src="/favicon.svg" alt="" /></span>
+      <span className="ach-art"><Badge a={a} size={52} /><Remy size={30} mood="happy" /></span>
       <span className="ach-txt"><span className="achv-kicker">New achievement</span><b>{a.name}</b>
         <small>{a.did}{gift ? <> Remy's {gift} is unlocked.</> : null}{queue.length > 1 ? ` (+${queue.length - 1} more)` : ""}</small></span>
       <span className="ach-acts">
