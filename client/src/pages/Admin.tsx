@@ -322,7 +322,7 @@ function BetaTab() {
       </section>
       <div className="adm2-row adm2-row-sys">
         <section className="adm2-card" data-testid="students-list">
-          <div className="adm2-h"><h3>Who's in</h3>
+          <div className="adm2-h"><h3>Who's in</h3>{k && k.team > 0 && <span className="xs muted">Includes the team ({k.team})</span>}
             <div className="adm2-seg" role="group" aria-label="Show">
               {([["everyone", `Everyone ${everyone.length}`], ["insiders", `Insiders ${insiders.length}`], ["applied", `Applied ${applied.length}`]] as const).map(([k, l]) => <button key={k} aria-pressed={view === k} onClick={() => setView(k)} data-testid={`students-view-${k}`}>{l}</button>)}
             </div>
