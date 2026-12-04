@@ -1,0 +1,3 @@
+# Feature releases panel redesign (Dec 4)
+
+Dilan: the Admin → Students header and Feature releases panel were cluttered and still listed the gone office guide. Admin.tsx now hides retired switches (`RETIRED`: places, guide, competitions, languages, explore; their keys stay in shared/features.ts so saved choices and gates keep working) and shows the rest as two groups, "Rolling out" and "Out to everyone", one row each with a three-way Owners / Locked / Everyone switch (Locked only for features with a page). Short names via `FEATURE_SHOWN`. Sign-ups sits in a tinted left column. Header line shortened. Old `.adm2-release .feat-row` CSS replaced by `.rel-*`. Owners-only page; nothing changes for students.
