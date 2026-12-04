@@ -78,10 +78,13 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
 /** The phone tab bar, like the phone app (Dilan, Nov 25); every other page is a tile in More. */
 const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
- *  My Path, Rewards, Interview and Community are Extras, shown only when Account → Extras is on. */
-const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/progress", "/calendar"]; // My Path back, remade simple (Dilan, Dec 3)
+ *  Rewards is the one Extra, shown only when Account → Extras is on. */
+const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/calendar", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
+/** Dilan (Dec 4): in the main menu but marked locked until he has tested them. Owners can still open them to test. */
+const UNTESTED = ["/progress", "/interview", "/community"];
+const SIMPLE_TABS = ["/", "/path", "/resume", "/opportunities", "/calendar"];
 const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
-const EXTRAS = ["/rewards", "/interview", "/community"];
+const EXTRAS = ["/rewards"];
 /** The tab a page lives under on phones: Progress is Jobs → Applied. */
 const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path);
 const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunities: "Jobs", Progress: "Jobs" };
@@ -308,8 +311,8 @@ function Shell() {
   const [midOpen, setMidOpen] = useState(false);
   const access = useAccess();
   const collapsed = mid ? !midOpen : w.settings.navCollapsed;
-  const locked = (n: { feature?: string }) => !!n.feature && access(n.feature) === "locked";
   const simple = access("simple") === "open";
+  const locked = (n: { feature?: string; path?: string }) => (!!n.feature && access(n.feature) === "locked") || (simple && !!n.path && UNTESTED.includes(n.path));
   const extrasOn = simple && !!w.settings.extras;
   const sizing = simple && ownerView && !mid && !isMobile; // owners on desktop can drag the menu and Remy's panel wider or narrower
   const panels = usePanelWidths(sizing);
@@ -318,7 +321,7 @@ function Shell() {
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
   // Phones keep five tabs. My Path is one of them for everyone (Dec 4 audit: owners had to hunt for it); Calendar sits in More.
-  const tabs = simple ? SIMPLE_NAV.filter((p) => p !== "/calendar") : TABS;
+  const tabs = simple ? SIMPLE_TABS : TABS;
   const tabFor = simple ? (p: string) => p : tabOf;
   const t = useT();
   useDeviceLanguage();
@@ -341,7 +344,7 @@ function Shell() {
         : <Empty title={t("That page doesn't exist")} body={t("The link may be old or mistyped. Everything is still in the menu.")} action={<button className="btn btn-primary" onClick={() => go("/")} data-testid="button-notfound-home">{t("Go to Home")}</button>} />;
     }
   })();
-  const soon = locked(current) ? current.feature! : "";
+  const soon = current.feature && access(current.feature) === "locked" ? current.feature : "";
   const shownPage = soon ? <ComingSoon feature={soon}>{page}</ComingSoon> : page;
   const initials = (w.profile.preferredName || knownName(w) || "S").split(/\s+/).map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 
@@ -358,6 +361,7 @@ function Shell() {
         </div>
         {nav.map((n, i) => (<Fragment key={n.path}>
           {extrasOn && n.path === nav.find((x) => EXTRAS.includes(x.path))?.path && i > 0 && <div className="nav-group" data-testid="nav-extras-label">{t("Extras")}</div>}
+          {simple && n.path === UNTESTED.find((p) => nav.some((x) => x.path === p)) && <div className="nav-group" data-testid="nav-untested-label">{t("Not tested yet")}</div>}
           <a href={n.path} className="nav-item" aria-current={current.path === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
             <n.icon size={19} />
             <span className="nav-label">{t(n.label)}</span>
