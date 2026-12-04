@@ -1639,7 +1639,6 @@ ul[class] > li, ol[class] > li { max-width: none; }
    16px icon stays at its own size so it isn't blurred. */
 .org-logo:is(.org-logo, .mono, .job-mono) { background: var(--white); box-shadow: inset 0 0 0 1px var(--line); } /* logo tiles stay white on any card, dark mode too */
 .org-logo img { width: 66%; height: 66%; object-fit: contain; }
-.org-logo-sm img { width: 16px; height: 16px; }
 /* A logo with its own background fills the tile (OrgLogo edgesFill, owners). */
 html.redesign-2 .org-logo-fill { box-shadow: none; overflow: hidden; }
 html.redesign-2 .org-logo-fill img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }

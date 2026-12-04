@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { edgesFill, logoSrc } from "@shared/logos";
+import { edgesFill, logoSrc, SHARP_RATIO } from "@shared/logos";
 import { orgInitials } from "../lib/jobs";
 
 // Logos that bring their own coloured background (a square app-style icon) fill the whole tile instead of sitting
@@ -7,7 +7,7 @@ import { orgInitials } from "../lib/jobs";
 // (/api/logo/img, /api/logo?raw=1) because the logo hosts don't allow pages to read pixels. Owner view only for now.
 const fills = new Map<string, Promise<boolean>>();
 function ownCopy(src: string): string {
-  return src.includes("/api/logo?") ? src + "&raw=1" : `/api/logo/img?src=${encodeURIComponent(src)}`;
+  return src.includes("/api/logo/img?") ? src : src.includes("/api/logo?") ? src + "&raw=1" : `/api/logo/img?src=${encodeURIComponent(src)}`;
 }
 function fillsTile(src: string): Promise<boolean> {
   let p = fills.get(src);
@@ -30,25 +30,31 @@ function fillsTile(src: string): Promise<boolean> {
   return p;
 }
 
-/** A company's tile on opening cards: its logo for everyone (like the app), its initials until the logo loads,
- *  and whenever there's none. `url` is the posting link, used when the company isn't one Remy already knows. */
+/** A company's tile on opening cards: its logo for everyone (like the app), its initials until the logo loads, and
+ *  whenever there's none or it's too small to look sharp (Dilan, Dec 4): the image must have at least SHARP_RATIO
+ *  pixels per CSS pixel it's drawn at (66% of the tile, or the whole tile when it fills). `url` is the posting link,
+ *  used when the company isn't one Remy already knows. */
 export function OrgLogo({ company, url, className = "job-mono", text }: { company: string; url?: string; className?: string; text?: string }) {
-  const { src, sure } = logoSrc(company, url);
-  const [size, setSize] = useState(0); // the loaded image's width; -1 = no logo
+  const { src } = logoSrc(company, url);
+  const [dims, setDims] = useState<[number, number] | null>(null); // the loaded image's [longer, shorter] side; [0, 0] = none
   const [fill, setFill] = useState(false);
-  const show = !!src && size > 0;
+  const [tile, setTile] = useState(36);
+  // Contained, the longer side spans 66% of the tile; filling, the shorter side covers all of it.
+  const show = !!src && !!dims && dims[0] >= tile * 0.66 * SHARP_RATIO;
+  const canFill = show && dims![1] >= tile * SHARP_RATIO;
   useEffect(() => {
     setFill(false);
-    if (!show || !document.documentElement.classList.contains("redesign-2")) return;
+    if (!canFill || !document.documentElement.classList.contains("redesign-2")) return;
     let live = true;
     fillsTile(src).then((f) => live && setFill(f));
     return () => { live = false; };
-  }, [show, src]);
+  }, [canFill, src]);
   return (
-    <span className={className + (show ? " org-logo" + (fill ? " org-logo-fill" : size < 32 ? " org-logo-sm" : "") : "")} aria-hidden="true">
+    <span ref={(el) => { if (el && el.clientWidth && el.clientWidth !== tile) setTile(el.clientWidth); }}
+      className={className + (show ? " org-logo" + (fill ? " org-logo-fill" : "") : "")} aria-hidden="true">
       {!show && (text ?? orgInitials(company || "?"))}
-      {src && size >= 0 && <img src={src} alt="" hidden={!show} decoding="async" referrerPolicy="no-referrer"
-        onLoad={(e) => { const w = e.currentTarget.naturalWidth; setSize(w > 16 || (sure && w) ? w : -1); }} onError={() => setSize(-1)} />}
+      {src && (!dims || show) && <img src={src} alt="" hidden={!show} decoding="async" referrerPolicy="no-referrer"
+        onLoad={(e) => { const { naturalWidth: w, naturalHeight: h } = e.currentTarget; setDims([Math.max(w, h), Math.min(w, h)]); }} onError={() => setDims([0, 0])} />}
     </span>
   );
 }

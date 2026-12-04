@@ -238,12 +238,31 @@ export function logoDomain(company: string, url = ""): string {
 }
 
 /** The logo image for a company ("" means show initials). For a domain it doesn't know, the favicon service answers
- *  with a 16px globe (status 404, which browsers still load), so `sure` is false when the domain came from the posting
- *  link and callers should treat a 16px image as no logo. Listed employers were checked, so their 16px icons are real. */
+ *  with a 16px globe (status 404, which browsers still load); OrgLogo shows letters for any image too small to be sharp. */
 export function logoFor(company: string, url = ""): { src: string; sure: boolean } {
   const known = !!DOMAINS[orgKey(company || "")], d = logoDomain(company, url);
-  return { src: d ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=64` : "", sure: known };
+  return { src: SHARP[d] || (d ? faviconUrl(d) : ""), sure: known };
 }
+/** The favicon service's biggest icon for a domain (sz=256: it answers with the largest the site has, often 48 to 256 px). */
+export const faviconUrl = (domain: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=256`;
+/** Smallest logo picture, in device pixels per CSS pixel drawn, that still looks sharp (Dilan, Dec 4: "low quality pictures
+ *  should never exist"). OrgLogo shows letters instead of anything smaller. */
+export const SHARP_RATIO = 2;
+// Listed employers whose site icon is only 16 to 32 px, but whose own square logo is on Wikimedia Commons (330 px PNG,
+// checked Dec 4, 2026). Wide wordmarks (Accenture, CVS...) are left out: in a square tile they shrink to an unreadable line.
+const SHARP: Record<string, string> = {
+  "homedepot.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/The_Home_Depot_logo.svg/330px-The_Home_Depot_logo.svg.png",
+  "hp.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/HP_logo_2025.svg/330px-HP_logo_2025.svg.png",
+  "cisco.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Cisco_logo_blue_2016.svg/330px-Cisco_logo_blue_2016.svg.png",
+  "salesforce.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/Salesforce.com_logo.svg/330px-Salesforce.com_logo.svg.png",
+  "fiserv.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Fiserv_Logo.svg/330px-Fiserv_Logo.svg.png",
+  "marriott.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Marriott_hotels_logo14.svg/330px-Marriott_hotels_logo14.svg.png",
+  "colliers.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Colliers_logo.svg/330px-Colliers_logo.svg.png",
+  "protiviti.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Protiviti_logo.svg/330px-Protiviti_logo.svg.png",
+  "dart.org": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Dallas_Area_Rapid_Transit_logo.svg/330px-Dallas_Area_Rapid_Transit_logo.svg.png",
+  "wfaa.com": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/WFAA_logo.svg/330px-WFAA_logo.svg.png",
+  "newyorkfed.org": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/FRBNY_logo.png/330px-FRBNY_logo.png",
+};
 
 /** The words of a company name that matter ("Cain Watters & Associates, LLC" → ["cain", "watters"]). */
 export function nameWords(company: string): string[] {
@@ -275,6 +294,8 @@ export const knownDomain = (company: string) => DOMAINS[orgKey(company || "")] |
  *  the server's origin for the phone app ("" on the website). */
 export function logoSrc(company: string, url = "", apiBase = ""): { src: string; sure: boolean } {
   const own = logoFor(company, url);
+  // Wikimedia logos come through Remy's own copy (GET /api/logo/img): Commons asks apps not to hotlink, and it's cached a week.
+  if (own.src.startsWith("https://thumb.wikimedia.org/")) return { src: `${apiBase}/api/logo/img?src=${encodeURIComponent(own.src)}`, sure: true };
   // Only a listed employer or a posting site named like the company loads straight away; anything else (a job board
   // Remy doesn't know, a staffing agency's site) goes through the server, so a card never wears another company's logo.
   if (!(company || "").trim() || own.sure || (own.src && domainFits(logoDomain(company, url), company))) return own;
