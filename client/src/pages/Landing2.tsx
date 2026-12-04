@@ -255,7 +255,7 @@ export default function Landing2() {
             </div>
             <figure className="lk-remy" aria-hidden>
               <span className="lk-bubble">Hi, I&rsquo;m Remy. Tell me your year and major and I&rsquo;ll show you what fits.</span>
-              <span className="lk-medal"><Remy size={250} mood="wave" /></span>
+              <span className="lk-medal"><Remy shape="bust" size={250} mood="wave" /></span>
             </figure>
             </div>
             <div className="lk-ask">
@@ -364,7 +364,7 @@ export default function Landing2() {
 
       <section className="lp2-sec lp2-end">
         <div className="lp2-w">
-          <span className="lk-medal lk-medal-sm"><Remy size={84} mood="wave" /></span>
+          <span className="lk-medal lk-medal-sm"><Remy shape="bust" size={84} mood="wave" /></span>
           <h2>Ready when you are.</h2>
           <p>Free during beta. About five minutes to set up.</p>
           <a className="lp2-btn lp2-btn-lg" href={start} {...ext}>{startLabel}</a>

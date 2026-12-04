@@ -114,6 +114,21 @@ errors.push(...effectErrors);
   }
   for (const f of found) if (!allow.has(f.color)) errors.push(`${f.where}  new raw colour ${f.color}: use a token from client/src/index.css :root (e.g. var(--stage), var(--fox)) instead`);
 }
+// NO CUT-OFF REMY (Dilan, Dec 4, asked many times): <Remy> is his head unless a page asks for shape="full" (head to
+// shoes). The "bust" shape (chest-up) only where a scene adds his legs and arms (office, places) or where Dilan kept it
+// (the round chat button, Welcome medals). Nothing else may draw the bust: not a new shape="bust", not the bust
+// markup (scholarMarkup), not the old chest-up image (remy-scholar.svg).
+{
+  const BUST_OK: Record<string, number> = { "client/src/components/PathBoard.tsx": 1, "client/src/components/Places.tsx": 1, "client/src/App.tsx": 2, "client/src/components/OutfitPicker.tsx": 1, "client/src/pages/Landing2.tsx": 2 };
+  const MARKUP_OK = new Set(["client/src/components/common.tsx", "client/src/components/scholar.ts"]);
+  for (const f of [...walk(path.join(root, "client/src")), ...walk(path.join(root, "server"))]) {
+    const rel = path.relative(root, f), src = fs.readFileSync(f, "utf8");
+    const busts = src.match(/shape="bust"/g)?.length || 0;
+    if (busts > (BUST_OK[rel] || 0)) errors.push(`${rel}  ${busts} × <Remy shape="bust"> (allowed ${BUST_OK[rel] || 0}): no cut-off Remy. Use the default head or shape="full"`);
+    if (!MARKUP_OK.has(rel) && /\bscholarMarkup\(/.test(src)) errors.push(`${rel}  draws Remy's bust markup directly: use <Remy> (head) or <Remy shape="full">`);
+    if (/remy-scholar\.svg/.test(src)) errors.push(`${rel}  uses remy-scholar.svg, the chest-up Remy: use <Remy> (head) or <Remy shape="full">`);
+  }
+}
 if (errors.length) {
   console.error(`\ncontract FAILED (${errors.length}):`);
   for (const e of errors) console.error("  " + e);

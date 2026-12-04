@@ -72,7 +72,7 @@ export function brandEmail(o: { host: string; preheader: string; heading: string
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(o.preheader)}${"&#8199;&#65279;&#847; ".repeat(30)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="rm-bg" style="background:#f5f5f3"><tr><td align="center" style="padding:20px 12px 28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;font-family:${FONT}">
-<tr><td style="padding:0 4px 12px"><a href="${site}" style="text-decoration:none"><img src="${site}/email/remy-smile.png" width="44" height="44" alt="" style="vertical-align:middle;border:0;display:inline-block"><span class="rm-ink" style="font-size:22px;font-weight:800;letter-spacing:-.5px;color:#161616;vertical-align:middle;margin-left:8px">Remy</span></a></td></tr>
+<tr><td style="padding:0 4px 12px"><a href="${site}" style="text-decoration:none"><img src="${site}/email/remy-smile.png?v=head" width="44" height="44" alt="" style="vertical-align:middle;border:0;display:inline-block"><span class="rm-ink" style="font-size:22px;font-weight:800;letter-spacing:-.5px;color:#161616;vertical-align:middle;margin-left:8px">Remy</span></a></td></tr>
 <tr><td class="rm-card rm-pad" style="background:#ffffff;border-radius:20px;padding:28px 32px 24px">
 <h1 class="rm-ink rm-h1" style="margin:0 0 14px;font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-.4px;color:#161616">${esc(o.heading)}</h1>
 ${o.name ? para(`Hi ${o.name},`) : ""}${o.blocks.join("\n")}
