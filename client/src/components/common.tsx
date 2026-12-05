@@ -129,19 +129,20 @@ export function PageHead({ hue, icon, title, line, actions, context, testid }: {
 /** Remy's next step (one design, Dec 5): the one place Remy suggests something, right under the header on every tab.
  *  A title, an orange "Why" line, one main button and Not now; a count on the right. No face here: the Ask Remy
  *  button in the corner is Remy's face on every tab. */
-export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "remy-next" }: { title: ReactNode; why?: ReactNode; label: string; onDo: () => void; onNotNow?: () => void; count?: { n: ReactNode; of: string }; testid?: string }) {
+export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "remy-next", ids = {}, alt }: { title: ReactNode; why?: ReactNode; label: ReactNode; onDo: () => void; onNotNow?: () => void; count?: { n: ReactNode; of: string }; testid?: string; ids?: { title?: string; button?: string; count?: string }; alt?: { label: string; run: () => void; testid: string } }) {
   return (
     <section className="remy-next" aria-label="Remy's next step" data-testid={testid}>
       <div className="remy-next-text">
         <span className="remy-next-k"><Sparkles aria-hidden="true" /> Remy's next step</span>
-        <h2>{title}</h2>
+        <h2 data-testid={ids.title}>{title}</h2>
         {why && <p className="why-line"><b>Why</b> {why}</p>}
       </div>
       <div className="remy-next-acts">
-        <button className="btn btn-primary" onClick={onDo} data-testid={`button-${testid}`}>{label}</button>
+        <button className="btn btn-primary" onClick={onDo} data-testid={ids.button || `button-${testid}`}>{label}</button>
+        {alt && <button className="btn btn-secondary" onClick={alt.run} data-testid={alt.testid}>{alt.label}</button>}
         {onNotNow && <button className="btn btn-ghost" onClick={onNotNow} data-testid={`button-${testid}-not-now`}>Not now</button>}
       </div>
-      {count && <div className="remy-next-count"><b>{count.n}</b>{count.of}</div>}
+      {count && <div className="remy-next-count" data-testid={ids.count}><b>{count.n}</b>{count.of}</div>}
     </section>
   );
 }
