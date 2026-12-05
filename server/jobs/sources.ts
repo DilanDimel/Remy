@@ -591,15 +591,19 @@ export function refillEmpty(jobs: Job[], found: Job[]): Job[] {
 }
 /** Given opening titles, returns the indexes in the student's fields (null when it can't tell). */
 export type FieldCheck = (openings: { title: string; company: string }[]) => Promise<Set<number> | null>;
-export const FIELD_CHECK_SYSTEM = "You check which job openings are in a college student's chosen fields. Judge by the title and employer only.";
+export const FIELD_CHECK_SYSTEM = "You check which job openings suit a college student: in their chosen fields and open to someone at their stage. Judge by the title and employer only.";
 const FIELD_CHECK_HEAD = 40; // enough to fill 25 slots at 4 per employer after rejections
 /** The AI prompt for the field check: titles only, so it's cheap (about $0.0002 a search). */
 export function fieldCheckPrompt(ws: Workspace, openings: { title: string; company: string }[]) {
   const p = ws.profile;
-  return `A college student studies ${p.major || "(major not given)"} and chose these fields: ${chosenFieldText(p) || p.targetRoles}.
-For each opening, is it work in one of those fields, or one a student with that major commonly goes into? Judge only the field, not level, place or kind.
+  const level = [p.classYear, p.path === "community-college" ? "community college student" : "", p.graduation ? `graduating ${p.graduation}` : ""].filter(Boolean).join(", ");
+  return `A college student (${level || "year not given"}) studies ${p.major || "(major not given)"} and chose these fields: ${chosenFieldText(p) || p.targetRoles}.
+Keep an opening only if both hold:
+1. Field: it is work in one of those fields, or one a student with that major commonly goes into. Sales, customer service, admin or ambassador roles count only if the student chose that kind of work.
+2. Level: a student at their stage could be hired for it. Not senior, lead, manager, director or staff roles, and not ones that need a degree, license or bar admission they won't have yet (graduate or PhD programs, attorney, faculty, postdoc, MTS or research scientist).
+Ignore place and job type.
 ${openings.map((o, i) => `${i + 1}. ${o.title} | ${o.company}`).join("\n")}
-Return {"in":[numbers of openings that fit]}`;
+Return {"in":[numbers of openings to keep]}`;
 }
 /** The AI's reply as 0-based indexes; anything unreadable is null. */
 export function fieldCheckReply(out: any, n: number): Set<number> | null {
@@ -709,9 +713,18 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
   // rejected ones give their slot to the next. Any failure, or a reply keeping none, leaves the word rules' choice.
   let pool = found;
   if (fieldCheck && (fields.length || titleFits.length) && found.length) {
-    const head = found.slice(0, FIELD_CHECK_HEAD);
-    const keep = await fieldCheck(head.map((f) => ({ title: f.job.title, company: f.job.company }))).catch(() => null);
-    if (keep?.size) pool = found.filter((f, k) => k >= head.length || keep.has(k));
+    // In rounds of 40 until the slots can fill (at most 3 calls): with many rejected, unchecked ones used to fill them.
+    const kept: typeof found = [];
+    let at = 0;
+    for (let round = 0; round < 3 && at < found.length && kept.length < limit; round++) {
+      const chunk = found.slice(at, at + FIELD_CHECK_HEAD);
+      const keep = await fieldCheck(chunk.map((f) => ({ title: f.job.title, company: f.job.company }))).catch(() => null);
+      // A failed call, or a first reply keeping none (more likely a bad reply than 40 misses), leaves the rest as is.
+      if (!keep || (!keep.size && round === 0)) break;
+      kept.push(...chunk.filter((_, k) => keep.has(k)));
+      at += chunk.length;
+    }
+    pool = [...kept, ...found.slice(at)];
   }
   const perCompany = new Map<string, number>();
   const jobs: Job[] = [];

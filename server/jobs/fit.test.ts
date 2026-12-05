@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Job, Workspace } from "@shared/types";
-import { abroad, chosenFieldText, classYearOf, computeFit, dealbreaker, FIELD_TITLES, fieldMatch, gradDate, NO_RESUME_WHY, planJobs, regionMatch, typeMatch } from "./fit";
+import { abroad, chosenFieldText, classYearOf, computeFit, dealbreaker, FIELD_TITLES, fieldMatch, gradDate, NO_RESUME_WHY, planJobs, regionMatch, typeMatch, usRemote } from "./fit";
 import { displayCompany, dreamWithoutOpenings } from "../../shared/org";
 import { jsonSafe } from "../platform/sql";
 import { FIELD_GROUPS } from "@shared/fields";
@@ -856,4 +856,18 @@ test("Dec 4 batch: postdoc, clinical and licensure-track roles, veterans-only an
   for (const title of ["Postdoctoral Fellowship in Psychology", "Clinical Fellow Speech Language Pathologist", "Registered Clinical Social Work Intern (RCSWI) - Remote", "CAE Technical Fellow, Software Architect", "Software Development Engineer Apprentice - Military Vet", "STEP-Finance Apprentice (Must be a Nisqually Tribal Member)"])
     assert.notEqual(dealbreaker(s, job({ title })), "", title);
   assert.equal(dealbreaker(s, job({ title: "Veterinary Assistant Intern" })), "");
+});
+
+test("abroad: remote postings tied to a country or city abroad aren't US remote (batch 2, Dec 5)", () => {
+  for (const l of ["Remote · Moldova", "Delft · Remote", "Remote · Chișinău", "Wrocław, Poland · Remote"]) {
+    assert.equal(abroad(l), true, l);
+    assert.equal(usRemote({ location: l, format: "" } as any), false, l);
+  }
+  assert.equal(usRemote({ location: "Remote · Nashville, Tennessee, US", format: "" } as any), true);
+});
+
+test("regions: \"Remote\" means US remote, not any posting with the word (batch 2 rerun, Dec 5)", () => {
+  const ws = { profile: { regions: "Las Vegas, Remote" } } as any;
+  for (const l of ["Bangaluru, Karnataka, Remote", "Utrecht · Remote", "Mandaluyong City, NCR, Remote"]) assert.equal(regionMatch(ws, { location: l, format: "" } as any), false, l);
+  for (const l of ["Remote, US", "Phoenix, AZ · Remote", "Remote", "Remote - Maryland", "Las Vegas, NV"]) assert.equal(regionMatch(ws, { location: l, format: "" } as any), true, l);
 });
