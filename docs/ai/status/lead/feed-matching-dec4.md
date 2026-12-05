@@ -9,3 +9,7 @@ Feed matching fixes from Dilan's own feed (Dec 4; 130 openings scrolled by eye, 
 
 ## Batch 2 + empty-feed fix (Dec 5)
 - Batch 2 (300 new personas, field check on): Haiku judge 54% good (was 46%), Gemini 47% (43%). Rerunning the 84 thin-feed accounts without the check: 12 empty feeds vs 2, avg 3.2 vs 11.7 cards in their places. The removed cards were wrong-field (graphic designer for a mechanical engineer), so the check is right; small towns simply have little in-field supply. Jobs now says "Nothing in <place> right now" and shows the others in one tap instead of "Nothing matches" over a "25 more are outside" line.
+
+## Round 3 + 4 (Dec 5)
+- AI check also judges level (not senior, no degree/license they won't have) and runs in rounds of 40 (up to 3 calls) until the slots can fill. "Remote" as a chosen place means US remote only ("Utrecht · Remote" no longer matches); more countries/cities abroad. FIT_RULES_VERSION 32.
+- Same 300 batch-2 accounts: lenient judge 54.6% -> 62.6% good; strict place judge 50.8% -> 55.1% -> 56.9% (round 4 simulated by recomputing regionMatch). Level misses 96 -> 40. Check costs about $0.0012 a search (1-3 calls).
