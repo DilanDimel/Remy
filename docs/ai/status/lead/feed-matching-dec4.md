@@ -6,3 +6,6 @@ Feed matching fixes from Dilan's own feed (Dec 4; 130 openings scrolled by eye, 
 
 ## AI field check (Dec 5)
 - Dilan picked "Build field check, then batch 2". `discoverJobs` takes an optional `FieldCheck`: one AI call reads the top 40 candidate titles (before the 25 slots fill) and keeps only the ones in the student's fields; rejected ones give their slot to the next. Runs only in a search the student starts (no AI in background searches), counts against the normal AI limits ("Field check" in the AI log), and any failure or a reply that keeps nothing leaves the word rules' choice. Simulated on batch 1: wrong-field misses 770 to 361, good top cards 43% to 51%, about $0.0002 a search.
+
+## Batch 2 + empty-feed fix (Dec 5)
+- Batch 2 (300 new personas, field check on): Haiku judge 54% good (was 46%), Gemini 47% (43%). Rerunning the 84 thin-feed accounts without the check: 12 empty feeds vs 2, avg 3.2 vs 11.7 cards in their places. The removed cards were wrong-field (graphic designer for a mechanical engineer), so the check is right; small towns simply have little in-field supply. Jobs now says "Nothing in <place> right now" and shows the others in one tap instead of "Nothing matches" over a "25 more are outside" line.
