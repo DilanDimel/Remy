@@ -405,7 +405,7 @@ function Shell() {
           </div>
         </div>
         {/* Simpler Remy: one Remy note per page; Home already has "your one thing right now". */}
-        {ownerView && !(simple && (current.path === "/" || current.path === "/resume")) && <RemyOffer />}
+        {ownerView && <RemyOffer />}
         <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}{shownPage}</ErrorBoundary></div>
       </main>
 

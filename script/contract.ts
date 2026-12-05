@@ -123,7 +123,7 @@ errors.push(...effectErrors);
   // ONE REMY FACE PER SCREEN (Dilan, Dec 4: "too many remy face on that screen... we should only have 1"): each file may
   // draw at most this many Remy faces (<Remy> or the fox-head favicon img). A new one fails here: first make sure the
   // screen it lands on has no other face (the chat button / chat panel face counts), then raise the number.
-  const FACES_OK: Record<string, number> = {"App.tsx": 6, "components/Beta2Welcome.tsx": 1, "components/Celebrate.tsx": 3, "components/DailyPath.tsx": 1, "components/ErrorBoundary.tsx": 1, "components/Insider.tsx": 1, "components/InterviewCoach.tsx": 2, "components/LanguageChoice.tsx": 1, "components/MockInterview.tsx": 6, "components/OutfitPicker.tsx": 1, "components/PathBoard.tsx": 3, "components/PinMoment.tsx": 1, "components/Places.tsx": 1, "components/RemyAskInline.tsx": 1, "components/RemyOffer.tsx": 2, "components/ResumeBuilder.tsx": 1, "components/ResumeMarkup.tsx": 1, "components/ResumeReview.tsx": 1, "components/Tour.tsx": 1, "components/WhatsNew.tsx": 1, "components/common.tsx": 1, "pages/Admin.tsx": 1, "pages/Calendar.tsx": 1, "pages/Home.tsx": 1, "pages/Info.tsx": 1, "pages/Landing2.tsx": 2, "pages/Onboarding.tsx": 7, "pages/Opportunities.tsx": 1, "pages/Path.tsx": 2, "pages/Progress.tsx": 2, "pages/Welcome.tsx": 1};
+  const FACES_OK: Record<string, number> = {"App.tsx": 6, "components/Beta2Welcome.tsx": 1, "components/Celebrate.tsx": 3, "components/DailyPath.tsx": 1, "components/ErrorBoundary.tsx": 1, "components/Insider.tsx": 1, "components/InterviewCoach.tsx": 2, "components/LanguageChoice.tsx": 1, "components/MockInterview.tsx": 6, "components/OutfitPicker.tsx": 1, "components/PathBoard.tsx": 3, "components/PinMoment.tsx": 1, "components/Places.tsx": 1, "components/RemyAskInline.tsx": 1, "components/RemyOffer.tsx": 2, "components/ResumeBuilder.tsx": 1, "components/ResumeMarkup.tsx": 1, "components/ResumeReview.tsx": 1, "components/Tour.tsx": 1, "components/WhatsNew.tsx": 1, "components/common.tsx": 1, "pages/Admin.tsx": 1, "pages/Home.tsx": 1, "pages/Info.tsx": 1, "pages/Landing2.tsx": 2, "pages/Onboarding.tsx": 7, "pages/Opportunities.tsx": 1, "pages/Path.tsx": 2, "pages/Progress.tsx": 2, "pages/Welcome.tsx": 1};
   const MARKUP_OK = new Set(["client/src/components/common.tsx", "client/src/components/scholar.ts"]);
   for (const f of [...walk(path.join(root, "client/src")), ...walk(path.join(root, "server"))]) {
     const rel = path.relative(root, f), src = fs.readFileSync(f, "utf8");
@@ -138,6 +138,17 @@ errors.push(...effectErrors);
       if (faces > ok) errors.push(`${rel}  ${faces} Remy faces (allowed ${ok}): one Remy face per screen. Check the screen has no other face, then raise FACES_OK`);
     }
     if (/remy-scholar\.svg/.test(src)) errors.push(`${rel}  uses remy-scholar.svg, the chest-up Remy: use <Remy> (head)`);
+  }
+}
+// One design (Dec 5): every tab's header is <PageHead> and Remy's suggestion is <RemyNext> (components/common.tsx). The
+// pages listed still write their own header markup until they move over; a new page copying it fails here.
+{
+  const HEAD_LEGACY = new Set(["Accounts", "Calendar", "Community", "Home", "Interview", "Opportunities", "Path", "Progress", "Resume", "Rewards"].map((p) => `client/src/pages/${p}.tsx`));
+  for (const f of walk(path.join(root, "client/src"))) {
+    const rel = path.relative(root, f), src = fs.readFileSync(f, "utf8");
+    if (rel === "client/src/components/common.tsx" || !rel.endsWith(".tsx")) continue;
+    if (/className="page-head\b/.test(src) && !HEAD_LEGACY.has(rel)) errors.push(`${rel}  writes its own page header: use <PageHead> from components/common.tsx`);
+    if (/>\s*Remy's next step\s*</.test(src)) errors.push(`${rel}  builds its own "Remy's next step" box: use <RemyNext> from components/common.tsx`);
   }
 }
 // One scale (design research fix 5, Dec 4): owner-look rules (selectors starting html[data-look]) use the type,
