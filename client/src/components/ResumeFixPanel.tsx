@@ -54,7 +54,7 @@ export function ResumeFixPanel({ doc, upd, quality, ctx, onEditByHand, onFormats
         {about ? <p className="xs muted">{about[1]}</p>
           : lines.length > 0 ? <>
             <p className="xs muted">Click a line to fix it right on your resume. Remy uses only what you already wrote, and nothing changes until you press Use it.</p>
-            {!ctx.walking && <button className="btn btn-primary btn-sm rfp-start" onClick={() => ctx.start()} data-testid="button-walk-start">Fix them one by one</button>}
+            {!ctx.walking && <button className="btn btn-secondary btn-sm rfp-start" onClick={() => ctx.start()} data-testid="button-walk-start">Fix them one by one</button>}
           </> : <p className="xs muted">{good[0] || "Your lines read strong."}</p>}
       </div>
       {ctx.coach && <div className="rfp-sec rfp-coach">{ctx.coach}</div>}

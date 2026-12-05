@@ -1,3 +1,5 @@
+import { Mic } from "lucide-react";
+import { PageHead } from "../components/common";
 import { StoryDeck } from "../components/StoryDeck";
 import { PitchCard } from "../components/PitchCard";
 import { InterviewCoach } from "../components/InterviewCoach";
@@ -11,13 +13,7 @@ export default function Interview() {
   if (useOwnerView()) return <InterviewCoach />;
   return (
     <>
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">Interview</span>
-          <h1><span className="title-slogan">Get ready to talk about yourself</span><span className="title-plain">Interview</span></h1>
-          <p className="hide-phone">True stories from your resume for "Tell me about a time when…", and a 30-second pitch for career fairs and coffee chats.</p>
-        </div>
-      </div>
+      <PageHead hue="int" icon={<Mic />} title="Interview" line={<p className="hide-phone">True stories from your resume for "Tell me about a time when…", and a 30-second pitch for career fairs and coffee chats.</p>} />
       <div className="stack-lg"><RemyAskInline page="Interview" placeholder="Ask Remy about interviews…" starters={["How do I answer “tell me about yourself”?", "What should I ask the interviewer?"]} /><StoryDeck /><PitchCard /></div>
     </>
   );
