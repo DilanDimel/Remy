@@ -798,9 +798,9 @@ test("explore for now: without a resume the match still works, and the line asks
 const dec4 = () => student({ classYear: "Sophomore", graduation: "May 2029", major: "Finance & BIS with Fintech Certification", targetRoles: "Finance, Entrepreneurship, Accounting, Business & management", regions: "Fort Worth", opportunityTypes: "Internships", path: "four-year" });
 test("Dec 4 feed: remote postings that name a foreign place aren't in a Fort Worth student's area", () => {
   const s = dec4();
-  for (const location of ["Rzeszów, Podkarpackie, Remote", "Lucknow, UP, Remote", "Almaty, Almaty Region, Remote", "Cham, ZG, Remote", "Remote (British Columbia, CA)", "Bangaluru, Karnataka, Remote", "Sheridan Elementary, Wabash Valley Online Application Consortium, IN"])
+  for (const location of ["Rzeszów, Podkarpackie, Remote", "Lucknow, UP, Remote", "Almaty, Almaty Region, Remote", "Cham, ZG, Remote", "Remote (British Columbia, CA)", "Bangaluru, Karnataka, Remote", "Sheridan Elementary, Wabash Valley Online Application Consortium, IN", "Hybrid - Denver · Remote", "Remote/Hybrid- New York, NY"])
     assert.equal(regionMatch(s, job({ location, format: /remote/i.test(location) ? "Remote" : "" })), false, location);
-  for (const location of ["Hybrid - Denver · Remote", "U.S Remote", "Remote · United States", "US - Remote", "Remote/Hybrid- New York, NY", "Fort Worth, TX, 76131"])
+  for (const location of ["U.S Remote", "Remote · United States", "US - Remote", "Fort Worth, TX, 76131"])
     assert.equal(regionMatch(s, job({ location, format: /remote/i.test(location) ? "Remote" : "" })), true, location);
 });
 test("Dec 4 feed: business and BIS fields don't take software, design, trades or law titles", () => {
@@ -864,6 +864,15 @@ test("abroad: remote postings tied to a country or city abroad aren't US remote 
     assert.equal(usRemote({ location: l, format: "" } as any), false, l);
   }
   assert.equal(usRemote({ location: "Remote · Nashville, Tennessee, US", format: "" } as any), true);
+});
+
+test("usRemote: hybrid, on-site and one-state remote postings aren't open to every student (batch 3, Dec 5)", () => {
+  for (const l of ["Hybrid - Denver · Remote", "Denver · Hybrid", "Florence (on-site) · Remote", "Remote/Hybrid- New York", "Remote - Maryland", "Virtual, FL", "Remote, Connecticut, United States of America", "Nantes · Remote", "Kaunas · Remote"])
+    assert.equal(usRemote({ location: l, format: "" } as any), false, l);
+  for (const l of ["Remote", "Remote, US", "Remote - United States", "San Francisco · Remote", "Remote (USA)"]) assert.equal(usRemote({ location: l, format: "" } as any), true, l);
+  // A Maryland student still sees Maryland's remote jobs.
+  assert.equal(regionMatch({ profile: { regions: "Anywhere in Maryland" } } as any, { location: "Remote - Maryland", format: "Remote" } as any), true);
+  assert.equal(regionMatch({ profile: { regions: "Anywhere in Texas" } } as any, { location: "Remote - Maryland", format: "Remote" } as any), false);
 });
 
 test("regions: \"Remote\" means US remote, not any posting with the word (batch 2 rerun, Dec 5)", () => {
