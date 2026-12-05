@@ -589,8 +589,25 @@ export function refillEmpty(jobs: Job[], found: Job[]): Job[] {
     return false;
   });
 }
+/** Given opening titles, returns the indexes in the student's fields (null when it can't tell). */
+export type FieldCheck = (openings: { title: string; company: string }[]) => Promise<Set<number> | null>;
+export const FIELD_CHECK_SYSTEM = "You check which job openings are in a college student's chosen fields. Judge by the title and employer only.";
+const FIELD_CHECK_HEAD = 40; // enough to fill 25 slots at 4 per employer after rejections
+/** The AI prompt for the field check: titles only, so it's cheap (about $0.0002 a search). */
+export function fieldCheckPrompt(ws: Workspace, openings: { title: string; company: string }[]) {
+  const p = ws.profile;
+  return `A college student studies ${p.major || "(major not given)"} and chose these fields: ${chosenFieldText(p) || p.targetRoles}.
+For each opening, is it work in one of those fields, or one a student with that major commonly goes into? Judge only the field, not level, place or kind.
+${openings.map((o, i) => `${i + 1}. ${o.title} | ${o.company}`).join("\n")}
+Return {"in":[numbers of openings that fit]}`;
+}
+/** The AI's reply as 0-based indexes; anything unreadable is null. */
+export function fieldCheckReply(out: any, n: number): Set<number> | null {
+  if (!Array.isArray(out?.in)) return null;
+  return new Set(out.in.map(Number).filter((k: number) => Number.isInteger(k) && k >= 1 && k <= n).map((k: number) => k - 1));
+}
 /** Scans boards in parallel and returns early-career postings that suit the student. */
-export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, enabled = interestEnabled(), read = cachedBoard): Promise<{ jobs: Job[]; scanned: number; reached: string[] }> {
+export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, enabled = interestEnabled(), read = cachedBoard, fieldCheck?: FieldCheck): Promise<{ jobs: Job[]; scanned: number; reached: string[] }> {
   // Only fields the student chose narrow the search (see chosenFieldText): "working with people" isn't the HR field.
   const fields = chosenFieldText(ws.profile).toLowerCase().split(/[,;/]+/).map((x) => x.trim()).filter((x) => x.length > 2);
   // The same text fieldMatch (fit.ts) reads, so what's found is what the field check keeps: short fields like "HR" or
@@ -687,12 +704,21 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
   // Most relevant to the student's fields first; keep a few from each company.
   // The student's own likes count before the per-company and overall cuts; field checks and employer variety stay.
   found.sort((a, b) => Number(b.inArea) - Number(a.inArea) || (b.rel + b.preference) - (a.rel + a.preference) || b.rel - a.rel || a.job.company.localeCompare(b.job.company) || a.job.title.localeCompare(b.job.title) || a.job.applyUrl.localeCompare(b.job.applyUrl));
+  // The word rules pass about 3 in 10 openings in another field (300-account test, Dec 4: "Data Science Intern" for a
+  // nursing student). An AI reads the titles that would fill the slots and says which are in the student's fields;
+  // rejected ones give their slot to the next. Any failure, or a reply keeping none, leaves the word rules' choice.
+  let pool = found;
+  if (fieldCheck && (fields.length || titleFits.length) && found.length) {
+    const head = found.slice(0, FIELD_CHECK_HEAD);
+    const keep = await fieldCheck(head.map((f) => ({ title: f.job.title, company: f.job.company }))).catch(() => null);
+    if (keep?.size) pool = found.filter((f, k) => k >= head.length || keep.has(k));
+  }
   const perCompany = new Map<string, number>();
   const jobs: Job[] = [];
-  for (const f of found) {
+  for (const f of pool) {
     const n = perCompany.get(f.job.company) || 0;
     if (n >= 4 || jobs.length >= limit) continue;
-    if ((fields.length || titleFits.length) && f.rel === 0 && found.some((x) => x.rel > 0)) continue;
+    if ((fields.length || titleFits.length) && f.rel === 0 && pool.some((x) => x.rel > 0)) continue;
     perCompany.set(f.job.company, n + 1);
     jobs.push({ ...f.job, eligibility: eligibilityFrom(f.text), requirements: requirementsFrom(f.text), summary: postingLines(f.text).join("\n").slice(0, 420), postingText: f.text.slice(0, 12000), pay: payOf(f.text) || undefined });
   }
