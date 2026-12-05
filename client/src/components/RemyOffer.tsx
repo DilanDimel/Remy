@@ -41,6 +41,9 @@ export function RemyOffer() {
     const box = <div className={"remy-offer remy-ask-card fade-up" + (slot ? " docked" : "")} role="status" data-testid="remy-ask-card"><span className="remy-offer-face"><Remy size={40} mood="wave" /></span>{c}</div>;
     return slot ? createPortal(box, slot) : box;
   }} onAnswered={() => setAnsweredOn(path)} />;
+  // One design (Dec 5): with Simpler Remy, the page's one Remy box is "Remy's next step" under its header, so his
+  // questions and offers wait inside the Ask Remy panel instead of adding a second strip above the page.
+  if (simple && !slot) return null;
   const o = askHere && (asks.length || answeredOn === path) ? undefined : offerFor(remyOffers(ws!, dayKey(), new Date().getHours(), { interview, simple }).filter((x) => !gone.includes(x.id)), path);
   if (!o) return ask || null;
   const doIt = async () => {

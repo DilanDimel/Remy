@@ -5,7 +5,7 @@ import { calendarPlan, type CalSuggestion } from "@shared/calendarPlan";
 import { go } from "../lib/router";
 import type { CalItem } from "@shared/types";
 import { download, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
-import { Modal, Remy, StatusChip, AreaTile } from "../components/common";
+import { Modal, RemyNext, StatusChip, AreaTile } from "../components/common";
 import { CareerTime, careerItems } from "../components/CareerTime";
 import { useJobs } from "../lib/jobs";
 import { useIsMobile } from "../hooks/use-mobile";
@@ -71,7 +71,7 @@ function RemyPlan({ steps, onAdd }: { steps: CalSuggestion[]; onAdd: (s: CalSugg
   const Icon = { prep: Mic, deadline: Flag, todo: CalendarPlus };
   return (
     <section className="op-card cal-plan" data-testid="calendar-remy-plan">
-      <div className="cal-plan-head"><Remy size={32} mood="wave" /><span className="remy-offer-kicker"><i aria-hidden="true" />Remy's plan for your week</span></div>
+      <div className="cal-plan-head"><h3>More for your week</h3></div>
       <ul>{steps.map((s) => {
         const I = Icon[s.kind]; const ok = done.includes(s.id);
         return (
@@ -140,6 +140,10 @@ export default function CalendarPage() {
   const { jobs } = useJobs();
   // Owners: opening deadlines, interview prep and days for to-dos, from the student's own data (Remy's plan).
   const plan = useMemo(() => (owner ? calendarPlan({ ...w, jobs: jobs || w.jobs }, today) : []), [owner, w, jobs, today]);
+  // One design (Dec 5): the plan's first step is "Remy's next step" under the header; the rest stay in the list, no face.
+  const [later, setLater] = useState<string[]>([]);
+  const first = plan.find((x) => !later.includes(x.id));
+  const rest = plan.filter((x) => x !== first);
   const addStep = async (s: CalSuggestion) => {
     if (s.kind === "todo") { await run(() => save("tasks", w.tasks.map((t) => (t.id === s.taskId ? { ...t, due: s.date } : t))), "On your calendar"); return; }
     await saveItem({ ...s.item, id: rid("cal") });
@@ -191,13 +195,14 @@ export default function CalendarPage() {
           <button className="btn btn-primary" onClick={() => setEdit({ id: rid("cal"), title: "", date: today, time: "", kind: "Event", source: "Added by you", notes: "" })} data-testid="button-add-event"><Plus size={16} /> Add</button>
         </div>
       </div>
+      {owner && first && <RemyNext testid="calendar-next" title={first.title} why={first.kind === "todo" ? "It has no day yet, and a to-do with a day is easier to follow through on." : first.why} label={first.kind === "todo" ? `Put on ${new Date(first.date + "T12:00").toLocaleDateString("en-US", { weekday: "short" })}` : "Add to calendar"} onDo={() => addStep(first)} onNotNow={() => setLater((x) => [...x, first.id])} count={{ n: new Date(first.date + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }), of: first.kind === "deadline" ? "deadline" : first.kind === "prep" ? "interview prep" : "suggested day" }} />}
       {!owner && <GoogleCalendarCard />}
       {/* Owners (Nov 23 PM review): the month left and Coming up beside it, Google Calendar under the list, so the page
           fits 1440x800 instead of three full-width bands with a mostly empty grid at the bottom. */}
       <div className={owner ? "cal-owner" : "stack-lg"}>
         {owner && (phone ? <WeekStrip items={items} today={today} onOpen={setSel} /> : monthCard)}
         {owner ? <aside className="stack">{owner && upcoming.length > 0 && <ComingUp items={upcoming} weekEnd={iso(new Date(Date.now() + 6 * 864e5))} onOpen={setSel} />}
-        {plan.length > 0 && <RemyPlan steps={plan} onAdd={addStep} />}
+        {rest.length > 0 && <RemyPlan steps={rest} onAdd={addStep} />}
         {owner && !upcoming.length && (
           <section className="op-card stack-sm" data-testid="calendar-worth-adding">
             <h3>Worth putting on your calendar</h3>
