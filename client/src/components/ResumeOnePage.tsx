@@ -16,6 +16,7 @@ import { OwnPdfColoured, OwnWordColoured } from "./ResumeReal";
 import { PageCheckCard, pageJpeg, usePageFacts } from "./PageCheck";
 import { exportBasePdf } from "../lib/wordPdf";
 import { NameChoice } from "./NameChoice";
+import { RemyNext } from "./common";
 import { issues } from "@shared/markup";
 import { FormatCard, FormatPicker, FormatStrip } from "./FormatCheck";
 import { ResumeFixPanel } from "./ResumeFixPanel";
@@ -78,6 +79,7 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
 
   return (
     <div className="r1" data-testid="resume-one-page">
+      {!r.confirmedAt && <RemyNext testid="r1-confirm" title="Does this look like your resume?" why="Remy builds every tailored version from it, so check it once before you tailor." label="Looks right" onDo={looksRight} ids={{ button: "button-confirm-resume" }} alt={{ label: "Fix something by hand", run: onEditByHand, testid: "button-confirm-fix" }} />}
       <div className="r1-bar">
         <div className="row" style={{ gap: 8 }}><FileText size={17} /><b>{r.fileName}</b><span className="xs muted">{edited ? `Edited ${fmtDate(r.editedAt!)}` : `Added ${fmtDate(r.uploadedAt)}`}</span></div>
         <div className="row" style={{ gap: 6 }}>
@@ -102,15 +104,6 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
       {exported && <QuickRate place="export" id="export:resume" label="Did Remy help with your resume?" />}
 
       <NameChoice />
-      {!r.confirmedAt && (
-        <div className="r1-confirm" data-testid="r1-confirm">
-          <span className="small"><b>Does this look like your resume?</b> Remy builds every tailored version from it.</span>
-          <div className="row" style={{ gap: 6 }}>
-            <button className="btn btn-secondary btn-sm" onClick={looksRight} data-testid="button-confirm-resume">Looks right</button>
-            <button className="btn btn-ghost btn-sm" onClick={onEditByHand}>Fix something by hand</button>
-          </div>
-        </div>
-      )}
       {!formats && <FormatStrip onFormats={() => setFormats(true)} />}
       {!formats && !simple && <p className="small muted r1-hint hide-phone">Want to change something? Just tell Remy in the chat, like "add Tableau to my skills" or "remove the coursework line". He shows you the change first.</p>}
       {!formats && (simple ? story && <StoryEntry upd={upd} onDone={() => setStory(false)} /> : <StoryEntry upd={upd} />)}

@@ -13,7 +13,7 @@ import { CAREER_QUEST_ON } from "@shared/game";
 import { useCompleting } from "../lib/completing";
 import { go } from "../lib/router";
 import { kindLabel, shortPlace, useJobs } from "../lib/jobs";
-import { DueChip, Empty, Remy, StatusChip } from "../components/common";
+import { DueChip, Empty, Remy, RemyNext, StatusChip } from "../components/common";
 import { firstName } from "@shared/names";
 import { gettingStarted } from "@shared/progress";
 import { many, remyLine } from "@shared/homeLine";
@@ -84,6 +84,11 @@ export default function Home() {
   // The rules live in shared/nextAction.ts, so the phone app suggests the same one thing.
   const interviewOpen = canGo("/interview"), trackerOpen = canGo("/progress");
   const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen, trackerOpen }), [w, jobs, fits, ownerView, interviewOpen, trackerOpen]);
+  // Not now on Remy's next step: hidden on this device until tomorrow, or until the step changes.
+  const laterKey = `remy.later.${dayKey()}.${next.title}`;
+  const [laterTick, setLaterTick] = useState(0);
+  const later = useMemo(() => { try { return !!localStorage.getItem(laterKey); } catch { return false; } }, [laterKey, laterTick]);
+  const notNow = () => { try { localStorage.setItem(laterKey, "1"); } catch { /* private window */ } setLaterTick((n) => n + 1); };
 
   // Steps on a locked page (Interview, Community for students) are left out, so the card can always be finished.
   const starting = gettingStarted(w).filter((x) => canGo(x.link));
@@ -174,7 +179,13 @@ export default function Home() {
         })()}
       </div>
 
-      {ownerView && (
+      {ownerView && simple && !later && (
+        // One design (Dec 5): Home's next step is the same "Remy's next step" card as every tab; the corner button is Remy's face.
+        <RemyNext title={next.title} why={next.why} label={<>{next.cta} <ArrowRight size={16} /></>} onDo={() => (interview ? addPrep() : go(next.link))} onNotNow={notNow}
+          count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
+          ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
+      )}
+      {ownerView && !simple && (
         // Redesign stage 2 (owners first, Nov 21): Remy himself says the one thing to do now, with one button.
         <section className={"hero2" + (starting.some((x) => !x.done) ? " has-track" : "")} aria-label="Next action" data-testid="hero2">
           {cheer && <div className="burst" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ ["--a" as any]: `${i * 30}deg` }} />)}</div>}
