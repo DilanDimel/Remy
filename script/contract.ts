@@ -130,6 +130,8 @@ errors.push(...effectErrors);
     const busts = src.match(/shape="bust"/g)?.length || 0;
     if (busts > (BUST_OK[rel] || 0)) errors.push(`${rel}  ${busts} × <Remy shape="bust"> (allowed ${BUST_OK[rel] || 0}): no cut-off Remy. Use the default head`);
     if (!MARKUP_OK.has(rel) && /\bscholarMarkup\(/.test(src)) errors.push(`${rel}  draws Remy's bust markup directly: use <Remy> (head)`);
+    // A hook after && / || / ? runs only sometimes, which breaks React's hook order (Home CoverGlance, Dec 5).
+    src.split("\n").forEach((t, i) => { if (/(?:&&|\|\||\?)\s*use[A-Z]\w*\(/.test(t) && !/^\s*(?:\/\/|\*)/.test(t)) errors.push(`${rel}:${i + 1}  hook called conditionally (after &&, || or ?): call it on its own line every render`); });
     if (/shape="full"/.test(src)) errors.push(`${rel}  full-body Remy: Dilan wants his head only. Use <Remy> (head)`);
     if (rel.startsWith("client/src/") && rel.endsWith(".tsx")) {
       const faces = (src.match(/<Remy\b/g)?.length || 0) + (src.match(/src="\/favicon\.svg"/g)?.length || 0), ok = FACES_OK[rel.slice(11)] || 0;

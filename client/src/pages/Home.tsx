@@ -326,7 +326,11 @@ function JobRow({ j, why, open, onToggle, mono, matched, top }: { j: Job; why?: 
 function CoverGlance({ w, jobs }: { w: Workspace; jobs: Job[] }) {
   const t = useT();
   const { game } = useSimple();
-  const on = useMedia("(max-width: 760px) and (max-height: 560px)") && useOwnerView();
+  // Both hooks every render: "useMedia(...) && useOwnerView()" skipped one when the screen size changed (React's
+  // "order of Hooks" error, phone click-through Dec 5).
+  const small = useMedia("(max-width: 760px) and (max-height: 560px)");
+  const owner = useOwnerView();
+  const on = small && owner;
   if (!on) return null;
   const today = dayKey();
   // The soonest date that matters: a calendar entry or a saved opening's deadline, today or later.
