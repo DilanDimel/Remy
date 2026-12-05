@@ -372,3 +372,29 @@ test("Dec 4 batch: ad-style spam and German listings are skipped; part-time titl
   assert.equal(studentTitle("Part-Time Sales Associate"), true);
   assert.equal(studentTitle("Student Worker - Library"), true);
 });
+
+test("discovery: the AI field check drops openings in another field and their slot goes to the next; a failed or empty check changes nothing", async () => {
+  const { discoverJobs, fieldCheckReply, fieldCheckPrompt } = await import("./sources");
+  const { emptyWorkspace } = await import("../platform/db");
+  const { q } = await import("../platform/sql");
+  const ws = emptyWorkspace();
+  Object.assign(ws.profile, { major: "Nursing", targetRoles: "nursing", classYear: "Junior", regions: "Dallas, TX" });
+  const titles = ["Nursing Extern", "Nursing Data Analyst Intern", "Student Nurse Intern"];
+  const raws = titles.map((title, i) => ({ title, location: "Dallas, TX", url: `https://example.test/field-check/${i}`, text: "Work with patients and nurses." }));
+  await q("INSERT INTO board_cache (key, raws) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET raws = EXCLUDED.raws, fetched_at = now()", ["greenhouse|field-check||", JSON.stringify(raws)]);
+  const board = [{ company: "Synthetic", ats: "greenhouse", slug: "field-check" }] as any;
+  const run = async (check?: any) => (await discoverJobs(ws, board, 2, false, undefined, check)).jobs.map((j) => j.title).sort();
+  const base = await run();
+  assert.equal(base.length, 2);
+  assert.ok(base.includes("Nursing Data Analyst Intern"), "the word rules let the data role take a slot");
+  let seen: string[] = [];
+  const noData = async (list: any[]) => { seen = list.map((o) => o.title); return new Set(list.flatMap((o, k) => (/data/i.test(o.title) ? [] : [k]))); };
+  assert.deepEqual(await run(noData), ["Nursing Extern", "Student Nurse Intern"]);
+  assert.equal(seen.length, 3, "every candidate is checked, not just the ones that would fill the slots");
+  assert.deepEqual(await run(async () => { throw new Error("AI down"); }), base);
+  assert.deepEqual(await run(async () => new Set()), base);
+  // Replies: 1-based numbers in, 0-based out; junk is ignored; no list means "can't tell".
+  assert.deepEqual([...fieldCheckReply({ in: [1, "3", 9, 0, 2.5] }, 3)!], [0, 2]);
+  assert.equal(fieldCheckReply({ nope: 1 }, 3), null);
+  assert.match(fieldCheckPrompt(ws, [{ title: "Nursing Extern", company: "Acme" }]), /studies Nursing[\s\S]*1\. Nursing Extern \| Acme/);
+});
