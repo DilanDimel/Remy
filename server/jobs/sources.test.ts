@@ -398,3 +398,18 @@ test("discovery: the AI field check drops openings in another field and their sl
   assert.equal(fieldCheckReply({ nope: 1 }, 3), null);
   assert.match(fieldCheckPrompt(ws, [{ title: "Nursing Extern", company: "Acme" }]), /studies Nursing[\s\S]*1\. Nursing Extern \| Acme/);
 });
+
+test("discovery: the AI check runs again on the next 40 when the first round keeps too few to fill the slots", async () => {
+  const { discoverJobs } = await import("./sources");
+  const { emptyWorkspace } = await import("../platform/db");
+  const { q } = await import("../platform/sql");
+  const ws = emptyWorkspace();
+  Object.assign(ws.profile, { major: "Nursing", targetRoles: "nursing", classYear: "Junior", regions: "Dallas, TX" });
+  const raws = Array.from({ length: 45 }, (_, i) => ({ title: `Nursing Extern ${String(i).padStart(2, "0")}`, location: "Dallas, TX", url: `https://example.test/field-rounds/${i}`, text: "Work with patients and nurses." }));
+  await q("INSERT INTO board_cache (key, raws) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET raws = EXCLUDED.raws, fetched_at = now()", ["greenhouse|field-rounds||", JSON.stringify(raws)]);
+  const sizes: number[] = [];
+  const firstOnly = async (list: any[]) => { sizes.push(list.length); return new Set([0]); };
+  const { jobs } = await discoverJobs(ws, [{ company: "Synthetic", ats: "greenhouse", slug: "field-rounds" }] as any, 2, false, undefined, firstOnly);
+  assert.deepEqual(sizes, [40, 5]);
+  assert.deepEqual(jobs.map((j) => j.title), ["Nursing Extern 00", "Nursing Extern 40"]);
+});
