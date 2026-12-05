@@ -447,8 +447,13 @@ export async function fetchBoard(b: Board, field: string, region = ""): Promise<
     }));
   }
   const j = await getJson(`https://api.ashbyhq.com/posting-api/job-board/${encodeURIComponent(b.slug)}?includeCompensation=true`);
-  return (j.jobs || []).map((x: any) => ({ title: String(x.title || ""), location: [x.location, x.isRemote ? "Remote" : ""].filter(Boolean).join(" · "), url: String(x.jobUrl || x.applyUrl || ""),
+  return (j.jobs || []).map((x: any) => ({ title: String(x.title || ""), location: [x.location, ashbyWorkplace(x)].filter(Boolean).join(" · "), url: String(x.jobUrl || x.applyUrl || ""),
     text: withPay(x.compensation?.compensationTierSummary ? `Pay: ${String(x.compensation.compensationTierSummary).split(" • ")[0]}` : "", String(x.descriptionPlain || htmlToText(String(x.descriptionHtml || "")))), posted: x.publishedAt }));
+}
+// Ashby's isRemote is also true for hybrid jobs; workplaceType tells them apart (batch 3, Dec 5: "Hybrid - Denver · Remote"
+// was shown as US remote to every student). Older boards send only isRemote.
+export function ashbyWorkplace(x: { isRemote?: boolean; workplaceType?: string }): string {
+  return x.workplaceType ? (x.workplaceType === "Remote" ? "Remote" : x.workplaceType === "Hybrid" ? "Hybrid" : "") : x.isRemote ? "Remote" : "";
 }
 function decodeEntities(s: string) {
   return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");

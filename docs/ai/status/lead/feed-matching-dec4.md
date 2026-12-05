@@ -13,3 +13,7 @@ Feed matching fixes from Dilan's own feed (Dec 4; 130 openings scrolled by eye, 
 ## Round 3 + 4 (Dec 5)
 - AI check also judges level (not senior, no degree/license they won't have) and runs in rounds of 40 (up to 3 calls) until the slots can fill. "Remote" as a chosen place means US remote only ("Utrecht · Remote" no longer matches); more countries/cities abroad. FIT_RULES_VERSION 32.
 - Same 300 batch-2 accounts: lenient judge 54.6% -> 62.6% good; strict place judge 50.8% -> 55.1% -> 56.9% (round 4 simulated by recomputing regionMatch). Level misses 96 -> 40. Check costs about $0.0012 a search (1-3 calls).
+
+## Batch 3 + round 5 (Dec 5)
+- Batch 3 (300 new personas, seed 3, strict place judge): 57.5% good. Misses: place 549, field 293, type 33, level 30. Half the place misses were "City · Remote" postings.
+- Root cause: Ashby's `isRemote` is true for hybrid jobs too (checked live: Ramp 139 hybrid vs 31 remote, all isRemote=true); `workplaceType` tells them apart, so Ashby locations now end in "Hybrid" or "Remote" from it (`ashbyWorkplace`). Also: any place saying hybrid/on-site isn't US remote, a remote place naming one state ("Remote - Maryland", "Virtual, FL") is remote within that state only, and a few more cities abroad (Nantes, Niort, Kaunas, Florence without a US state). FIT_RULES_VERSION 33.
