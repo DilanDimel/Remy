@@ -295,7 +295,8 @@ function Shell() {
   // Owners on My Path talk to Remy inside his office (PathBoard.tsx), so his panel stays closed there unless something
   // (a tailoring conversation) asks for it.
   // Interview (Dilan, Nov 27), for everyone: Remy is built into the page (RemyAskInline), so the panel closes there too.
-  const inOffice = (ownerView && path.startsWith("/path")) || path.startsWith("/interview");
+  // Simpler Remy: My Path is the plan now (the office is gone, Dec 4), so the Ask Remy face stays there like on every tab.
+  const inOffice = (ownerView && !quietRemy && path.startsWith("/path")) || path.startsWith("/interview");
   // Simpler Remy: his panel waits closed until the student opens it.
   const asstOpen = inOffice ? asstPage === true : asstPage ?? (isMobile || quietRemy ? false : w.settings.assistantOpen);
   const setAsst = (open: boolean) => {
