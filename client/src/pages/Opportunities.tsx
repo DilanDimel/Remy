@@ -6,7 +6,7 @@ import { dreamWithoutOpenings } from "@shared/org";
 import { decodeEntities, eligibilityRules, postingField, postingLines, postingUrl, quotesBySentence } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
 import { authKind } from "@shared/workAuth";
-import { ArrowDown, ArrowUp, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, Trash2, Briefcase } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, Trash2, Briefcase } from "lucide-react";
 import { openingRanker, reasonLine } from "@shared/order";
 import type { Job, JobCheck, JobFit, JobRanking, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
@@ -18,7 +18,7 @@ import { shortTitle } from "@shared/org";
 import { screeningFor } from "@shared/screening";
 import { postingSkills, skillsIn } from "@shared/requirements";
 import { isRoleOpening } from "@shared/roleMatch";
-import { Empty, Modal, Remy, Spinner, StatusChip, WorkingSteps, AreaTile } from "../components/common";
+import { Empty, Modal, Remy, RemyNext, Spinner, StatusChip, WorkingSteps, AreaTile } from "../components/common";
 import { MID_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
 import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
@@ -43,7 +43,8 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const { ws, setWs, run, toast } = useStore();
   const w = ws!;
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
-  const pageName = useAccess()("simple") === "open" ? "Jobs" : "Opportunities"; // Simpler Remy: same name as the menu
+  const simple = useAccess()("simple") === "open";
+  const pageName = simple ? "Jobs" : "Opportunities"; // Simpler Remy: same name as the menu
   const byType = useOwnerView(); // tabs per kind of opening (Nov 27): brand-new, owners in owner view only
   const { jobs, fits, interest, interestEnabled, needsProfile, refreshing, fieldEmployers } = useJobs();
   // Explore for now (owners first): without a resume, matches are rough (major, year, places), and say so.
@@ -149,7 +150,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
         <div>
           <span className="eyebrow">{pageName}</span>
           <h1><span className="title-slogan">Openings worth your time.</span><AreaTile hue="jobs"><Briefcase /></AreaTile><span className="title-plain">{pageName}</span></h1>
-          {owner ? <OppLine visible={list} any={visible.length > 0} fits={fits} /> : <p className="hide-phone">Ranked for you: openings you're eligible for and that match your background come first.</p>}
+          {owner ? (simple ? null : <OppLine visible={list} any={visible.length > 0} fits={fits} />) : <p className="hide-phone">Ranked for you: openings you're eligible for and that match your background come first.</p>}
           {(() => {
             // A quiet status line instead of a button to press: when Remy last looked, and what's new this week.
             const at = w.lastSearch?.at || w.openingsCheckedAt;
@@ -168,6 +169,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
         </div>
       </div>
       <SearchFor />
+      {owner && simple && <JobsNext list={list} fits={fits} />}
       {finding && <div className="notice small fade-up"><Remy size={28} mood="think" /><div className="stack-sm"><span>Remy is reading live job boards from employers that fit {w.profile.targetRoles || "your interests"}{w.profile.regions ? ` in ${w.profile.regions}` : ""}.</span><WorkingSteps steps={["Picking employers that fit you", "Reading their career sites", "Keeping internships and entry-level roles", "Ranking by how well they fit"]} every={3500} /></div></div>}
       {showImport && <ImportPanel onDone={() => setShowImport(false)} />}
       <div className="row-between opp-filters">
@@ -293,6 +295,18 @@ function OppLine({ visible, any, fits }: { visible: Job[]; any: boolean; fits: R
 }
 
 // Owners: a posting listing four cities reads "West Palm Beach, FL + 3 more" (hover shows them all).
+
+/** One design (Dec 5): Jobs' "Remy's next step" is the best opening not tailored yet, with why it fits. Replaces the
+ *  "N new this week" line under the title (OppLine), which moves to the count on the right. */
+function JobsNext({ list, fits }: { list: Job[]; fits: Record<string, JobFit> }) {
+  const { ws } = useStore();
+  const [later, setLater] = useState<string[]>([]);
+  const j = list.find((x) => x.kind !== "event" && fits[x.id]?.why && !fits[x.id]?.closed && !later.includes(x.id) && !ws!.applications.some((a) => a.jobId === x.id));
+  if (!j) return null;
+  const week = new Date(Date.now() - 7 * 864e5).toISOString();
+  const fresh = list.filter((x) => (x.foundAt || "") > week).length;
+  return <RemyNext testid="jobs-next" title={`Tailor your resume for ${j.title}`} why={fits[j.id]!.why} label={<>Tailor resume <ArrowRight size={16} /></>} onDo={() => go(`/resume?tab=tailor&job=${j.id}&go=1`)} onNotNow={() => setLater((x) => [...x, j.id])} count={fresh ? { n: `${fresh} new`, of: "this week" } : undefined} />;
+}
 
 /** Owners: where their search stands and the deadlines coming up, beside the list. */
 function OppRail({ jobs }: { jobs: Job[] }) {
@@ -471,7 +485,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       </div>
       {fit && (rough
         ? <p className="small job-why" data-testid="job-rough"><strong>Rough match: </strong>Remy picked it from your major, year and the places you chose. Add your resume to see how your experience matches this role. <button type="button" className="op-link link-btn" onClick={() => go("/resume?tab=base")} data-testid="button-job-add-resume">Add your resume</button></p>
-        : <p className="small job-why"><strong>Why it fits you: </strong>{fit.why}</p>)}
+        : <p className="why-line job-why"><b>Why it fits</b> {fit.why}</p>)}
       {(() => { const r = reasonLine(ws!, j, fit, keepPass); return r.length ? <p className="xs muted" data-testid="job-reasons">{r.join(" · ")}</p> : null; })()}
       {fit?.regionMatch === false && <p className="xs muted" data-testid="job-outside">Outside the places you chose{fit.relocate ? `, shown because ${fit.relocate}` : ""}.</p>}
       {(() => { const known = w.contacts.filter((c) => sameOrg(c.org, j.company)); return known.length > 0 && <button className="xs job-contact" style={{ textAlign: "left", color: "var(--fox)", fontWeight: 700 }} onClick={() => go("/community")} data-testid="job-known-contact">You know {known.map((c) => c.name).join(", ")} here: ask about the team before you apply →</button>; })()}
