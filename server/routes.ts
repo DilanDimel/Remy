@@ -10,7 +10,7 @@ import multer from "multer";
 import { fileFromJson, MAX_UPLOAD } from "./platform/upload";
 import { z } from "zod";
 import type {
-  Application, AppConfig, BulletChange, ChatAction, ClaimFlag, Job, JobCheck, JobFit, Me, MemoryFact, ResumeDoc, ResumeLook, ResumeStyle, Suggestion, TrackStatus, Workspace, Story, StoryPart } from "@shared/types";
+  Application, AppConfig, BulletChange, ChatAction, ClaimFlag, Job, JobCheck, JobFit, Me, MemoryFact, PageOdd, ResumeDoc, ResumeLook, ResumeStyle, Suggestion, TrackStatus, Workspace, Story, StoryPart } from "@shared/types";
 import { PATHS } from "@shared/types";
 import { INSIDER_AFTER_DAYS, INSIDER_ON, INSIDER_SURVEY, insiderEligible, insiderSurveyDue, termsFor } from "@shared/beta";
 import { TRANSCRIPT_WINDOW, isScanned, numbersPrinted, readerSystem, transcriptGrounded, transcriptText } from "./resume/transcript";
@@ -48,7 +48,7 @@ import * as slack from "./platform/slack";
 import * as contrib from "./platform/contrib";
 import * as beta from "./platform/beta";
 import * as features from "./platform/features";
-import { redesignOut } from "@shared/features";
+import { accessOf, redesignOut } from "@shared/features";
 import * as signals from "./jobs/signals";
 import { acceptHtml } from "@shared/acceptEmail";
 import { recordError } from "./platform/admin";
@@ -97,7 +97,9 @@ import { catalogStats, catalogTick } from "./jobs/catalog";
 import { emailReady, logEmail, sendEmail } from "./notify/email";
 import { codeEmail } from "./notify/layout";
 import { currentResumeDocx, docxStyle, editResumeDocx } from "./resume/docxEdit";
-import { currentResumePdf, currentResumeTwin, fieldsOf, twinFromLayout, twinPdf } from "./resume/pdfTwin";
+import { currentResumePdf, currentResumeTwin, fieldsOf, readTwin, twinFromLayout, twinPdf } from "./resume/pdfTwin";
+import { pageFacts } from "./resume/pageCheck";
+import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
 import { keepDecided } from "./coach/keepDecided";
 import * as gcal from "./notify/gcal";
@@ -1664,6 +1666,26 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.send(out.buf);
   }));
 
+  // Remy checks the page (owners first, `pagecheck`): what's measured on the student's own PDF as it stands with the
+  // unsaved changes in the body (room left, what looks off), and, with `img` (page 1 as the browser drew it), what Remy
+  // sees by eye on top. Word files and Remy's own formats get null: there's no page of theirs to measure yet.
+  const pageCheckOpen = async (ctx: Ctx) => accessOf(await features.releases(), "pagecheck", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) === "open";
+  app.post("/api/resume/page-check", route(async (req, res, ctx) => {
+    const r = ctx.ws.resume;
+    if (!r) bad("Upload a resume first.");
+    if (!(await pageCheckOpen(ctx))) bad("Not available yet.", 404);
+    if (r!.original?.mime !== "application/pdf" || r!.style?.look) return void res.json(null);
+    const f = await getFile(ctx.me.id, "resume");
+    if (!f) return void res.json(null);
+    const draft = draftOf(req.body);
+    const changed = !!draft || (!!r!.editedAt && r!.editedAt > r!.uploadedAt);
+    const twin = changed ? (await currentResumeTwin(f.data, draft || r!.doc, r!.fileLines, r!.fileFields).catch(() => null))?.twin : await readTwin(f.data).catch(() => null);
+    if (!twin) return void res.json(null);
+    const facts = pageFacts(twin);
+    if (pageImageOk(req.body?.img) && aiStatus().available) facts.look = await withAi(ctx, "Look at resume page", () => lookAtPage(req.body.img, facts)).catch(() => undefined);
+    res.json(facts);
+  }));
+
   // The base resume download: in the student's own layout when every change fits in their file (Word as Word, a PDF
   // as their rebuilt PDF), else Remy's clean layout in their font.
   app.get("/api/resume/export", route(async (req, res, ctx) => {
@@ -1686,6 +1708,20 @@ export async function registerRoutes(_server: Server, app: Express) {
   const isStudent = (ws: Workspace) => ["First-year", "Sophomore", "Junior", "Senior"].includes(classYearOf(ws));
   const formatStyle = (ws: Workspace, look: ResumeLook): ResumeStyle => ({ ...(ws.resume!.style || { serif: false, size: 10, margin: 50, pages: 1 }), look, pages: isStudent(ws) ? 1 : 2 });
   const LOOKS = ["classic", "modern", "compact"] as const;
+  // What's measured out of place on their own PDF (fonts, sizes, indents, dates), for the format check. Kept per file.
+  const oddCache = new Map<string, PageOdd[]>();
+  async function fileOdd(ctx: Ctx): Promise<PageOdd[]> {
+    const r = ctx.ws.resume;
+    if (r?.original?.mime !== "application/pdf") return [];
+    const key = ctx.me.id + ":" + r.uploadedAt;
+    if (!oddCache.has(key)) {
+      const f = await getFile(ctx.me.id, "resume");
+      const odd = f ? await readTwin(f.data).then((t) => pageFacts(t).odd).catch(() => []) : [];
+      if (oddCache.size > 500) oddCache.clear();
+      oddCache.set(key, odd);
+    }
+    return oddCache.get(key)!;
+  }
   app.get("/api/resume/format", route(async (_req, res, ctx) => {
     const r = ctx.ws.resume;
     if (!r) bad("Upload a resume first.");
@@ -1694,7 +1730,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     const look = r!.style?.look;
     const findings = look
       ? formatCheck(withoutPersonal(r!.doc), (r!.rawText || "").split("\n").filter((l) => !/birth|nationality|marital|gender|religion|passport/i.test(l)).join("\n"), { pages: 1, photo: false, columns: false, bodySize: 10, margin: 50 }, isStudent(ctx.ws))
-      : formatCheck(r!.doc, r!.rawText || "", r!.layout, isStudent(ctx.ws));
+      : formatCheck(r!.doc, r!.rawText || "", r!.layout, isStudent(ctx.ws), await fileOdd(ctx));
     res.json({ findings, layout: r!.layout || null, look: look || null, student: isStudent(ctx.ws) });
   }));
   app.get("/api/resume/format/preview", route(async (req, res, ctx) => {

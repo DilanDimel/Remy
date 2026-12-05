@@ -89,3 +89,14 @@ test("format: a Word file's pages, photo, columns, text size and margins", async
   const plain = (await docxLayout(await make(`<w:p>${run("Jordan Lee")}</w:p><w:p>${run("Analyst at Acme, built reports every week for the team")}</w:p>`)))!;
   assert.deepEqual(plain, { pages: 1, photo: false, columns: false, bodySize: 11, margin: 18 });
 });
+
+test("format check: lines measured out of place on the PDF are a finding, so a messy page isn't called clean", () => {
+  const odd = [
+    { kind: "font" as const, page: 1, x: 86, y: 291, size: 9, text: "• Managed a $40K club budget and reconciled every transaction", detail: "In Arial; the rest of your resume is in Times New Roman.", lines: 3 },
+    { kind: "dates" as const, page: 1, x: 459, y: 172, size: 11, text: "June 2026 - Aug. 2026", detail: "Dates are written 2 ways (Aug 2025, 08/2025). Pick one and use it everywhere." },
+  ];
+  const f = formatCheck(doc(["2025 – Present"]), "Jordan Lee\nEducation", { pages: 1, photo: false, columns: false, bodySize: 10, margin: 50 }, true, odd);
+  assert.deepEqual(f.map((x) => [x.id, x.level]), [["mixed", "fix"], ["dates", "tip"]]);
+  assert.match(f[0].detail, /"Managed a \$40K club budget and…": In Arial/);
+  assert.equal(f[0].title, "One part doesn't match the rest");
+});

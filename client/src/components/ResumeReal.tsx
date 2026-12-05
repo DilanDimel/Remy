@@ -3,7 +3,7 @@
 // written into it (server: /api/resume/current-file), drawn in the page. PDFs: their own pages (after changes, rebuilt by
 // the server with the changed lines rewrapped in place), with the colours laid over the words. When either can't be done, the caller falls back to Remy's drawn page and says why.
 import { useEffect, useRef, useState } from "react";
-import type { ResumeDoc } from "@shared/types";
+import type { PageOdd, ResumeDoc } from "@shared/types";
 import { isListSection } from "@shared/bullets";
 import { API_BASE } from "../lib/store";
 import { Spinner } from "./common";
@@ -186,8 +186,9 @@ export function OwnWordColoured({ doc, version, on, onFail }: { doc: ResumeDoc; 
 type Box = { left: number; top: number; width: number; height: number; cat?: Cat; flag?: string; t?: string; line?: string };
 /** Their PDF's own pages as images, with the colours placed over the words (positions from the PDF's text). */
 /** `changed`: the resume differs from the uploaded file, so the server rebuilds their pages with the changes in place. */
-/** `onOver`: how many lines a one-page resume now runs onto a second page (0 when it fits). */
-export function OwnPdfColoured({ doc, on, onFail, changed, onOver }: { doc: ResumeDoc; on: Set<Cat>; onFail: (why: string) => void; changed?: boolean; onOver?: (lines: number) => void }) {
+/** `onOver`: how many lines a one-page resume now runs onto a second page (0 when it fits). `onPage`: page 1 as drawn, for
+ *  Remy's look. `pins`: what Remy's page check found out of place, numbered in the left margin on the line. */
+export function OwnPdfColoured({ doc, on, onFail, changed, onOver, onPage, pins = [] }: { doc: ResumeDoc; on: Set<Cat>; onFail: (why: string) => void; changed?: boolean; onOver?: (lines: number) => void; onPage?: (png: string) => void; pins?: PageOdd[] }) {
   const [pages, setPages] = useState<{ img: string; w: number; h: number; boxes: Box[] }[] | null>(null);
   useEffect(() => {
     let live = true;
@@ -246,7 +247,7 @@ export function OwnPdfColoured({ doc, on, onFail, changed, onOver }: { doc: Resu
           }
           out.push({ img: canvas.toDataURL("image/png"), w: vp.width, h: vp.height, boxes });
         }
-        if (live) setPages(out);
+        if (live) { setPages(out); if (out[0]) onPage?.(out[0].img); }
       } catch (e) {
         if (live) onFail((e as Error).message === "missed" ? "missed" : "unreadable");
       }
@@ -262,6 +263,10 @@ export function OwnPdfColoured({ doc, on, onFail, changed, onOver }: { doc: Resu
           {p.boxes.filter((b) => b.flag || on.has(b.cat!)).map((b, j) => (
             <span key={j} className={b.flag ? "rm-flag rr-flag" : `rr-hl rm-${b.cat}`} data-t={b.t} data-line={b.line}
               style={{ left: `${(b.left / p.w) * 100}%`, top: `${(b.top / p.h) * 100}%`, height: `${(b.height / p.h) * 100}%`, ...(b.flag ? {} : { width: `${(b.width / p.w) * 100}%` }) }}>{b.flag}</span>
+          ))}
+          {pins.map((o, j) => o.page === i + 1 && (
+            <span key={`pin${j}`} className="rr-pin" aria-hidden="true" data-testid={`page-check-pin-${j + 1}`}
+              style={{ left: `${(Math.max(4, Math.min(o.x * 2 - 30, 60)) / p.w) * 100}%`, top: `${((o.y - o.size) * 2 / p.h) * 100}%` }}>{j + 1}</span>
           ))}
         </div>
       ))}
