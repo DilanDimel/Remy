@@ -13,6 +13,7 @@ import { AtsXray } from "./AtsXray";
 import { LinkedInFlags } from "./LinkedInCoach";
 import { PdfPreview, WordPreview } from "./WordPreview";
 import { OwnPdfColoured, OwnWordColoured } from "./ResumeReal";
+import { PageCheckCard, pageJpeg, usePageFacts } from "./PageCheck";
 import { exportBasePdf } from "../lib/wordPdf";
 import { NameChoice } from "./NameChoice";
 import { issues } from "@shared/markup";
@@ -57,10 +58,14 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
   const overBy = over?.v === version ? over.n : 0;
   const weakest = overBy ? doc.sections.flatMap((s) => s.entries.flatMap((e) => e.bullets)).filter((b) => b.text.trim().split(/\s+/).length >= 8)
     .map((b) => ({ b, n: issues(b.text, doc).length })).sort((a, b) => b.n - a.n || b.b.text.length - a.b.text.length).slice(0, 3).map((x) => x.b) : [];
+  // Remy checks the page (owners first): page 1 as drawn goes along once per saved version so Remy can look too.
+  const [page1, setPage1] = useState<{ v: string; img: string } | null>(null);
+  const { on: checkOn, facts } = usePageFacts(doc, dirty, page1?.v === version ? page1.img : null, version, isPdf && !realFail);
   const cut = (id: string) => upd((d) => { for (const s of d.sections) for (const e of s.entries) e.bullets = e.bullets.filter((b) => b.id !== id); });
   const real = (on: Set<Cat>) => realFail ? null
     : isWord ? <OwnWordColoured doc={doc} version={version} on={on} onFail={setRealFail} />
-    : isPdf ? <OwnPdfColoured doc={doc} changed={edited || dirty} on={on} onFail={setRealFail} onOver={(n) => setOver({ v: version, n })} />
+    : isPdf ? <OwnPdfColoured doc={doc} changed={edited || dirty} on={on} onFail={setRealFail} onOver={(n) => setOver({ v: version, n })}
+        onPage={checkOn ? (png) => { const v = version; pageJpeg(png).then((img) => img && setPage1({ v, img })); } : undefined} pins={facts?.odd} />
     : null;
   // Said plainly whenever the page is Remy's drawing instead of their own file.
   const drawnWhy = !r.original ? ""
@@ -118,6 +123,7 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
           {formats ? <FormatPicker onClose={() => setFormats(false)} /> : view === "resume" ? (
             // Make it stronger lives beside the resume now (Dilan, Nov 21: "can't we just integrate it with this?").
             <>{drawnWhy && <p className="xs muted" data-testid="r1-drawn-why">{drawnWhy}</p>}
+            {facts && <PageCheckCard facts={facts} overBy={overBy} />}
             {overBy > 0 && (
               <div className="r1-over" role="status" data-testid="r1-over">
                 <span className="small"><b>Your resume now runs {overBy} {overBy === 1 ? "line" : "lines"} onto a second page.</b> Recruiters expect one page from students, so cut about that much. The weakest lines to cut:</span>

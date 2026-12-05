@@ -49,6 +49,11 @@ export interface ResumeStyle {
 export type ResumeLook = "classic" | "modern" | "compact";
 /** Page 1 of an uploaded PDF as laid out: what the format check reads. */
 export interface ResumeLayout { pages: number; photo: boolean; columns: boolean; bodySize: number; margin: number }
+/** Something on the page that looks out of place, measured from the student's own PDF (server/resume/pageCheck.ts). */
+export interface PageOdd { kind: "font" | "size" | "indent" | "dates"; page: number; x: number; y: number; size: number; text: string; detail: string; lines?: number }
+/** What Remy measured on the student's page: pages, body text size, how full the last page is (0-100), how many body
+ *  lines still fit on it, how many lines it holds, and what looks out of place. `look`: what Remy saw looking at the page (owners first). */
+export interface PageFacts { pages: number; bodySize: number; linesLeft: number; full: number; lastLines: number; odd: PageOdd[]; look?: string[] }
 /** One thing about a resume's format that hurts it ("bad"), should change ("fix"), or might ("tip"). */
 export interface FormatFinding { id: string; level: "bad" | "fix" | "tip"; title: string; detail: string }
 /** How completely the structured resume reflects the uploaded file. */

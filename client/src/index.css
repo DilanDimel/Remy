@@ -1932,6 +1932,18 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .r1-over-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .r1-over-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .r1-over-list li > span { min-width: 0; overflow-wrap: anywhere; }
+/* Remy checks the page (owners first): how full, room left, what looks off. Numbers match the pins on the page. */
+.pc { display: grid; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.pc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pc-head .btn { margin-left: auto; }
+.pc-meter { flex: 0 0 96px; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.pc-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--fox); }
+.pc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pc-list li { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.pc-num, .rr-pin { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1; background: var(--fox); color: var(--white); }
+.rr-pin { position: absolute; pointer-events: none; }
+.pc-eye { background: var(--surface-2); color: var(--muted-text); }
+@media (max-width: 480px) { .pc-head .btn { margin-left: 0; } .pc-meter { flex-basis: 72px; } }
 .r1-confirm { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; background: var(--fox-soft); border-radius: var(--radius); }
 .r1-section { gap: 12px; margin-top: 8px; }
 .rm-paper { padding: 40px 48px; font-size: 14.5px; line-height: 1.6; max-width: 900px; }

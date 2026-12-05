@@ -4,7 +4,7 @@
 // The norms come from 4,528 real resumes (Nov 25 study, see docs/ai/status/lead/resume-accuracy.md): career-center
 // student samples are 100% one page with no photo and a summary on 23%; people with 5+ years mostly use two pages and a
 // summary (63-85%); three or more pages are common only past 10 years.
-import type { FormatFinding, ResumeDoc, ResumeLayout } from "@shared/types";
+import type { FormatFinding, PageOdd, ResumeDoc, ResumeLayout } from "@shared/types";
 
 /** Page 1's layout: a headshot-like picture, side-by-side text, the usual text size and the tightest side margin. */
 export async function pdfLayout(buf: Buffer): Promise<ResumeLayout | null> {
@@ -101,8 +101,13 @@ export function yearsShown(doc: ResumeDoc, now = new Date()): number {
   return ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
 }
 
-/** What hurts this resume's format, worst first. `student`: still in school or within a year of graduating. */
-export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayout | undefined, student: boolean): FormatFinding[] {
+/** The start of a line, cut at a word. */
+const clip = (t: string) => (t.length > 40 ? t.slice(0, 41).replace(/\s+\S*$/, "") + "…" : t);
+
+/** What hurts this resume's format, worst first. `student`: still in school or within a year of graduating. `odd`: lines
+ *  measured out of place on their own PDF (server/resume/pageCheck.ts), so a page with a pasted-in block in another font
+ *  doesn't pass as a clean format (Dec 4: B_messy, mixed fonts, sizes and dates, showed "Clean format"). */
+export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayout | undefined, student: boolean, odd: PageOdd[] = []): FormatFinding[] {
   const out: FormatFinding[] = [];
   const years = yearsShown(doc);
   const words = rawText.split(/\s+/).filter(Boolean).length;
@@ -120,6 +125,11 @@ export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayou
   const hasSummary = rawText.split("\n").some((l) => SUMMARY.test(l.trim().replace(/:$/, "")));
   if (student && hasSummary) out.push({ id: "summary", level: "tip", title: "A summary is optional for students", detail: "Only about 1 in 4 student samples has one. Keep it to two lines about what you want and why you fit, or use the space for experience." });
   if (!student && years >= 5 && !hasSummary) out.push({ id: "summary", level: "tip", title: "Add a two-line summary", detail: "Most people with 5+ years open with one: what you do, for whom, and your strongest result." });
+  const looks = odd.filter((o) => o.kind !== "dates");
+  if (looks.length) out.push({ id: "mixed", level: "fix", title: looks.length === 1 ? "One part doesn't match the rest" : `${looks.length} parts don't match the rest`,
+    detail: `${looks.slice(0, 2).map((o) => `"${clip(o.text.replace(/^[•●▪◦‣∙·*–-]\s*/, ""))}": ${o.detail}`).join(" ")} Recruiters read a mix of fonts, sizes or indents as copied and pasted. Make every line match.` });
+  const dates = odd.find((o) => o.kind === "dates");
+  if (dates) out.push({ id: "dates", level: "tip", title: "Write every date the same way", detail: dates.detail });
   if (/references (are )?available (up)?on request/i.test(rawText)) out.push({ id: "references", level: "tip", title: "Drop \"References available upon request\"", detail: "Employers assume it. Use the line for something they can't." });
   const rank = { bad: 0, fix: 1, tip: 2 } as const;
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
