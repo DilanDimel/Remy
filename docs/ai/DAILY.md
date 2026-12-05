@@ -1,36 +1,31 @@
-# Daily summary: Tuesday, Dec 1 to Thursday, Dec 3, 2026
+# Daily summary: Friday, Dec 4, 2026
 
-Dec 1 and 2 were paused (no work shipped). Everything below shipped Thursday, Dec 3 (Central time).
+Everything below shipped Friday, Dec 4 (Central time). The big change: Simpler Remy went out to students.
 
 ## Shipped
-- #643: Errors board stops reporting the harmless ResizeObserver loop warning.
-- #644: Content security policy drops the old Supabase address.
-- #645: Resume: awards aren't marked "weak", and a reworded degree keeps the major.
-- #646: Simpler Remy step 1 (owners): degree check in setup, "Searching for" on Jobs.
-- #647: Simpler Remy step 2 (owners): five places, a quieter Remy, an Extras switch.
-- #648: Simpler Remy step 3 (owners): Tracker as one table.
-- #649: Owners: four looks to compare, light and dark.
-- #650: Impeccable skill keeps its Apache 2.0 license file.
-- #651: Errors board doesn't report a dropped request twice (Safari "Load failed").
-- #652, #653: Owners: Night look by default, its blend, scrolling and quieter progress.
-- #654: Owners: Tailor list-first, logos fill their tile, resizable panels.
-- #655, #657, #658, #659, #661: Owners: My Path as one simple table with one question per box, under Home in the menu; Home fits one screen; pages switch without flashing.
-- #656: Logo proxy fetches only Remy's exact logo addresses.
-- #660: Workday jobs show US student roles at global employers.
-- #662: Owners: internship timing for your class year, from the recruiting study.
-- #663: Owners: side panel resizing feels native.
-- #664: Owners: job details open in a side panel.
-- #665: SuccessFactors sites read again, plus 11 Fortune 500 job boards.
-- #666, #667: Owners: one sticky "things to fix" panel beside the resume.
-- #668: Eightfold sites (Lockheed Martin, Kraft Heinz, Citi) read through their US search.
-- #669: Owners: smooth motion on every device.
-- #670: Owners: up to 50 roles per employer from the catalog (students still get 12).
-- #671: Jobs opens faster on slow laptops.
-- #672: Job search about 2.4x faster: each place is checked once.
+- #690, #691, #698: Simpler Remy released to students; Tracker, Interview and Community stay locked ("Coming soon").
+- #674, #677, #678: more employers (25 big private ones, 17 large US ones, 18 Jibe career sites).
+- #675: saves send back only what changed (lighter server under load).
+- #676, #679, #681, #686, #707: polish passes, rebuilt pages, one type, corner and shadow scale.
+- #680, #699, #711: Privacy, Terms and About match today's Remy; Privacy says what PostHog keeps.
+- #682, #685: Remy's face as the tab icon; sharp company logos.
+- #683, #684, #689: recruiting dates, My Path and Calendar fixes; shorter What's new.
+- #687: Keep / Pass on every opening for students too.
+- #688, #692, #696: owners' menu, Admin Students and settings switches tidied.
+- #693, #694: Achievements and outfits replace levels; Remy's face ring before you chat.
+- #695, #697, #700, #701, #706, #716, #722: Remy's head, not cut off, one face per screen, moving face, Ask Remy back on My Path.
+- #702, #704, #713, #714: homepage refresh; Ashton public as Co-founder & CGO; team cards on phones.
+- #703: owners can delete an account for real; Insider off.
+- #705, #715: PostHog Phase 1 (named clicks and moments) through r.remyai.org.
+- #708, #710: phone website made for a phone; Remy's button floats above the tabs.
+- #709, #712: app redesign (five tabs, You, My Path plan, chat, Achievements) and an APK build.
+- #717, #718, #719, #721, #723, #728: better job matching (field and level check, part-time, US remote, real employer names, no dead end).
+- #720, #729: Remy checks the resume page (owners first).
+- #724 to #727: one design: shared header and "Remy's next step" on every tab.
 
 ## Open
-- No open PRs. Error board: one old "Slow: took over 8 seconds" (one student, last Dec 2).
+- No open PRs. Error board: old "Slow: took over 8 seconds" and one "Request didn't reach Remy" (one student, 03:30 UTC Dec 5).
 
 ## Touched native/ or the database
-- native/: #645 (Resume tab), #646 (Jobs tab, setup review), #647 (tabs layout, Home, Jobs, More, Tracker), #648 (Tracker, progress).
-- Database: none (no migrations).
+- native/: #709 (tabs, You, Home, My Path, chat, Achievements), #712 (Remy button, plus `.github/workflows/native-apk.yml`).
+- Database: #698 (migration 025: releases Simpler Remy, locks Tracker, Interview and Community).
