@@ -1,7 +1,7 @@
 // School-district postings from Frontline AppliTrack's listing script. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applitrackPostings, CAREERONESTOP, fetchBoard, junkTitle, perEmployer, studentTitle, taleoDescription, usFacet, workdayCompany } from "./sources";
+import { applitrackPostings, ashbyWorkplace, CAREERONESTOP, fetchBoard, junkTitle, perEmployer, studentTitle, taleoDescription, usFacet, workdayCompany } from "./sources";
 
 const posting = (id: number, title: string, closing: string) =>
   `<ul class=\\'postingsList\\' id=\\'p${id}_\\'><table class=\\'title\\'><tr><td id=\\'wrapword\\' style=\\'width: 950px;\\'>${title}</td><td> JobID: ${id} </td></tr></table>` +
@@ -412,4 +412,11 @@ test("discovery: the AI check runs again on the next 40 when the first round kee
   const { jobs } = await discoverJobs(ws, [{ company: "Synthetic", ats: "greenhouse", slug: "field-rounds" }] as any, 2, false, undefined, firstOnly);
   assert.deepEqual(sizes, [40, 5]);
   assert.deepEqual(jobs.map((j) => j.title), ["Nursing Extern 00", "Nursing Extern 40"]);
+});
+
+test("Ashby: a hybrid job isn't remote even though its isRemote flag is true (batch 3, Dec 5)", () => {
+  assert.equal(ashbyWorkplace({ isRemote: true, workplaceType: "Hybrid" }), "Hybrid");
+  assert.equal(ashbyWorkplace({ isRemote: true, workplaceType: "Remote" }), "Remote");
+  assert.equal(ashbyWorkplace({ isRemote: false, workplaceType: "OnSite" }), "");
+  assert.equal(ashbyWorkplace({ isRemote: true }), "Remote");
 });
