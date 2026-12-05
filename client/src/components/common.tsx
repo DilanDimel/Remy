@@ -114,6 +114,38 @@ export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" |
   return <span className="area-tile" style={{ "--h": `var(--hue-${hue})` } as React.CSSProperties} aria-hidden="true">{children}</span>;
 }
 
+/** One header on every tab (one design, Dec 5): area tile, title, one line, actions on the right, then an optional
+ *  context row ("Searching for", "Planning for") of chips. Pages used to copy this markup each in their own way. */
+export function PageHead({ hue, icon, title, line, actions, context, testid }: { hue: Parameters<typeof AreaTile>[0]["hue"]; icon: ReactNode; title: ReactNode; line?: ReactNode; actions?: ReactNode; context?: ReactNode; testid?: string }) {
+  return (<>
+    <div className="page-head" data-testid={testid}>
+      <div><h1><AreaTile hue={hue}>{icon}</AreaTile>{title}</h1>{line && <p>{line}</p>}</div>
+      {actions}
+    </div>
+    {context && <div className="search-for ctx-row">{context}</div>}
+  </>);
+}
+
+/** Remy's next step (one design, Dec 5): the one place Remy suggests something, right under the header on every tab.
+ *  A title, an orange "Why" line, one main button and Not now; a count on the right. No face here: the Ask Remy
+ *  button in the corner is Remy's face on every tab. */
+export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "remy-next" }: { title: ReactNode; why?: ReactNode; label: string; onDo: () => void; onNotNow?: () => void; count?: { n: ReactNode; of: string }; testid?: string }) {
+  return (
+    <section className="remy-next" aria-label="Remy's next step" data-testid={testid}>
+      <div className="remy-next-text">
+        <span className="remy-next-k"><Sparkles aria-hidden="true" /> Remy's next step</span>
+        <h2>{title}</h2>
+        {why && <p className="why-line"><b>Why</b> {why}</p>}
+      </div>
+      <div className="remy-next-acts">
+        <button className="btn btn-primary" onClick={onDo} data-testid={`button-${testid}`}>{label}</button>
+        {onNotNow && <button className="btn btn-ghost" onClick={onNotNow} data-testid={`button-${testid}-not-now`}>Not now</button>}
+      </div>
+      {count && <div className="remy-next-count"><b>{count.n}</b>{count.of}</div>}
+    </section>
+  );
+}
+
 /** Nothing here yet. Students: Remy, a title, a line, an action, centred. Owners in Simpler Remy (polish pass, Dec 4):
  *  the same parts in one row, a coloured icon tile instead of Remy (index.css "Polish pass"). */
 export function Empty({ title, body, action, icon }: { title: string; body?: string; action?: ReactNode; icon?: ReactNode }) {
