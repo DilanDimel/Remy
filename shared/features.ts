@@ -35,6 +35,10 @@ export const FEATURES: Feature[] = [
   { key: "explore", label: "Explore for now: start without a resume (rough matches)", path: "", release: "released", teaser: "" },
   // Tracker (Progress, Dilan Dec 4): locked for students until he has tested the new Tracker; owners keep it.
   { key: "tracker", label: "Tracker", path: "/progress", release: "locked", teaser: "Every application and to-do in one place, with Remy telling you what to do next." },
+  // Remy checks the page (Dec 4, Dilan picked "measure first, then AI looks"): lines left on the page, what an edit does to
+  // it, fonts, sizes, indents and dates out of place, and what Claude Haiku sees by eye, checked against the measurements
+  // (server/resume/pageCheck.ts, pageLook.ts). No page.
+  { key: "pagecheck", label: "Remy checks your page: room left, what looks off, and a look", path: "", release: "owners", teaser: "" },
   { key: "rewards", label: "Rewards", path: "/rewards", release: "owners", teaser: "Everything you can earn in Remy, in one place.", follows: "redesign" },
 ];
 
