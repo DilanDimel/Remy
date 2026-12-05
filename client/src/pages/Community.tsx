@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { replaceRoute, useRoute } from "../lib/router";
-import { GraduationCap, Mail, PenLine, Plus, Send, Sparkles, Trash2 } from "lucide-react";
+import { GraduationCap, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
 import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
-import { CopyButton, Empty, Modal, Spinner, StatusChip } from "../components/common";
+import { CopyButton, Empty, Modal, PageHead, RemyNext, Spinner, StatusChip } from "../components/common";
 import { startOutreach, useTailorSession } from "../lib/tailorChat";
 import { sameOrg, useJobs } from "../lib/jobs";
 import { go } from "../lib/router";
@@ -72,32 +72,12 @@ export default function Community() {
   };
   return (
     <>
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">Community</span>
-          <h1><span className="title-slogan">A few right people.</span><span className="title-plain">Community</span></h1>
-          {owner ? <CommunityLine contacts={w.contacts} touched={(p) => lastTouch(w, p)} /> : <p>People you've met who can help with your career. Remy asks you a few questions, then writes the email — you approve every word and send it yourself.</p>}
-        </div>
-        <div className="row">
-          <button className="btn btn-secondary" onClick={() => setAdding(true)} data-testid="button-add-contact"><Plus size={16} /> Add a contact</button>
-        </div>
-      </div>
+      <PageHead hue="people" icon={<Users />} title="Community" line={owner ? <CommunityLine contacts={w.contacts} touched={(p) => lastTouch(w, p)} /> : <p>People you've met who can help with your career. Remy asks you a few questions, then writes the email — you approve every word and send it yourself.</p>}
+        actions={<div className="row"><button className="btn btn-secondary" onClick={() => setAdding(true)} data-testid="button-add-contact"><Plus size={16} /> Add a contact</button></div>} />
       {/* Community is everyone who can help, not only alumni (Dilan, Nov 19); alumni matching is one later addition. */}
       {!owner && <div className="notice small" data-testid="community-intro"><GraduationCap size={16} style={{ color: "var(--plum)", marginTop: 2 }} /><div><strong>Anyone who can help counts:</strong> a recruiter from a career fair, a professor, an alum, a classmate, a coworker or a manager. Add them here and Remy reminds you to follow up and helps you write to them. <span className="muted">Coming soon: alumni from your school in your field, once your school shares its alumni list.</span></div></div>}
       {owner && (() => { const n = nudgeFor(w, openAt); return n && n.c.id !== notNow ? (
-        <section className="op-pick" data-testid="community-nudge">
-          <div className="op-pick-main">
-            <span className="op-kick">Remy's nudge</span>
-            <h2>{n.title}</h2>
-            <span className="small muted">{n.why} Remy drafts it; you edit and send it from your own email.</span>
-            <div className="row op-pick-acts" style={{ marginTop: 12 }}>
-              <button className="btn btn-primary" onClick={() => draftTo(n.c)} data-testid="button-nudge-draft"><Sparkles size={16} /> Draft it for me</button>
-              <button className="btn btn-secondary" onClick={() => writeTo(n.c)} data-testid="button-nudge-write"><PenLine size={16} /> Write it myself</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => setNotNow(n.c.id)} data-testid="button-nudge-not-now">Not now</button>
-            </div>
-          </div>
-          <span className="op-pick-mono cm-face" aria-hidden="true">{initialsOf(n.c.name)}</span>
-        </section>
+        <RemyNext testid="community-nudge" title={n.title} why={`${n.why} Remy drafts it; you edit and send it from your own email.`} label={<><Sparkles size={16} /> Draft it for me</>} onDo={() => draftTo(n.c)} onNotNow={() => setNotNow(n.c.id)} ids={{ button: "button-nudge-draft", notNow: "button-nudge-not-now" }} alt={{ label: "Write it myself", run: () => writeTo(n.c), testid: "button-nudge-write" }} />
       ) : null; })()}
       {!owner && unknownOrgs.length > 0 && <div className="notice small" data-testid="people-to-meet"><Sparkles size={16} style={{ color: "var(--fox)", marginTop: 2 }} /><div><strong>Worth meeting next:</strong> you saved or started applying to openings at {unknownOrgs.join(", ")} but don't know anyone there yet. A recruiter you met at a fair, an alum or a TA who interned there is worth adding, and Remy can draft the first message.</div></div>}
       {owner && <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />}

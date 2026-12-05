@@ -1,7 +1,7 @@
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useEffect, useState } from "react";
-import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import { PATHS, type MemoryFact, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
@@ -9,7 +9,7 @@ import Rewards from "./Rewards";
 import { ACHIEVEMENTS, achievementsOf } from "@shared/achievements";
 import { AskCard, useAsks } from "../components/RemyAsk";
 import { go } from "../lib/router";
-import { Modal, StatusChip } from "../components/common";
+import { Modal, PageHead, RemyNext, StatusChip } from "../components/common";
 import { PROFILE_FIELDS, ProfileForm } from "./Onboarding";
 import { useGoogleButton } from "./Welcome";
 import { ProfileImport } from "../components/Uploaders";
@@ -56,13 +56,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   );
   if (owner) return (
     <div className="ac">
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">Accounts</span>
-          <h1><span className="title-slogan">{t("Your profile, sources and memory.")}</span><span className="title-plain">{t("Account")}</span></h1>
-          <p className="op-say" data-testid="text-account-say"><b>{say[0]}</b> {say[1]}</p>
-        </div>
-      </div>
+      <PageHead hue="acct" icon={<UserRound />} title={t("Account")} line={<p className="op-say" data-testid="text-account-say"><b>{say[0]}</b> {say[1]}</p>} />
       {tabs}
       {tab === "profile" && <OwnerProfile />}
       {tab === "sources" && <OwnerSources />}
@@ -74,13 +68,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   );
   return (
     <>
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">Accounts</span>
-          <h1><span className="title-slogan">Your profile, sources and memory.</span><span className="title-plain">Account</span></h1>
-          <p className="hide-phone">See exactly what Remy knows, where it came from, and change or delete it.</p>
-        </div>
-      </div>
+      <PageHead hue="acct" icon={<UserRound />} title="Account" line={<p className="hide-phone">See exactly what Remy knows, where it came from, and change or delete it.</p>} />
       {tabs}
       {tab === "profile" && <div className="card card-pad stack"><ProfilePhoto initials={(ws!.profile.preferredName || knownName(ws!) || "S").split(/\s+/).map((x: string) => x[0]).slice(0, 2).join("").toUpperCase()} /><p className="xs muted">Changes here update fit and recommendations. Approved application documents are never rewritten — they're marked for your review instead.</p><ProfileForm /></div>}
       {tab === "sources" && <Sources />}
@@ -358,7 +346,7 @@ function OwnerProfile() {
           </div>
         </div>
         {missing && !editing
-          ? <div className="ac-nudge"><div><span className="ac-kick">Remy's nudge</span><b>Add {NUDGE[missing]}.</b><span>It helps me pick openings that fit you.</span></div><button className="btn btn-primary btn-sm" onClick={() => setEditing(true)} data-testid="button-profile-nudge">Add it</button></div>
+          ? <RemyNext testid="profile-nudge" title={`Add ${NUDGE[missing]}`} why="It helps me pick openings that fit you." label="Add it" onDo={() => setEditing(true)} ids={{ button: "button-profile-nudge" }} />
           : <div className="card card-pad ac-photo"><p className="small muted" style={{ margin: 0 }}><b>Your profile is complete.</b> Keep it current when your plans change, and Remy's picks follow.</p></div>}
       </div>
       {editing ? (
@@ -394,7 +382,7 @@ function OwnerSources() {
   return (
     <div className="ac-grid ac-grid-src">
       <div className="stack">
-        {!w.resume && <div className="ac-nudge"><div><span className="ac-kick">Remy's nudge</span><b>Add your resume first.</b><span>Every rewrite and fit score starts from it.</span></div><button className="btn btn-primary btn-sm" onClick={() => go("/resume")} data-testid="button-sources-resume"><Upload size={14} /> Upload resume</button></div>}
+        {!w.resume && <RemyNext testid="sources-nudge" title="Add your resume first" why="Every rewrite and fit score starts from it." label={<><Upload size={14} /> Upload resume</>} onDo={() => go("/resume")} ids={{ button: "button-sources-resume" }} />}
         <div className="ac-srcs">
           <div className={"ac-src" + (w.resume ? "" : " off")} data-testid="row-source">
             <div className="top"><span className="ac-mono a">CV</span><div><b>Resume</b><small>{w.resume ? `${w.resume.fileName} · ${fmtDate(w.resume.uploadedAt)}` : "Not uploaded yet"}</small></div><span className={"ac-st " + (w.resume ? "on" : "no")}>{w.resume ? "Added" : "Not added"}</span></div>
