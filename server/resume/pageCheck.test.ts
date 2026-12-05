@@ -50,11 +50,27 @@ test("page check: dates written two ways are one finding; one way is fine", asyn
   assert.deepEqual((await facts(await pdf(4, { dates: ["Aug 2025 - May 2026", "Jun 2024 - Jul 2024"] }))).odd, []);
   const mixed = await facts(await pdf(4, { dates: ["Aug 2025 - May 2026", "06/2024 - 07/2024"] }));
   assert.deepEqual(mixed.odd.map((o) => o.kind), ["dates"]);
-  assert.match(mixed.odd[0].detail, /2 ways/);
+  assert.match(mixed.odd[0].detail, /2 ways \(“Aug 2025”, “06\/2024”\)/);
 });
 
 test("page check: a page that runs over says how many lines sit on the last page", async () => {
   const over = await facts(await pdf(48));
   assert.equal(over.pages, 2);
   assert.ok(over.lastLines >= 3 && over.lastLines <= 8, `last page lines ${over.lastLines}`);
+});
+
+test("page check: bullets drawn as little dots (a browser's PDF) are bullets too, and one in a bigger size is found", async () => {
+  const doc = new PDFDocument({ size: "LETTER", margin: 50 });
+  const chunks: Buffer[] = [];
+  doc.on("data", (c: Buffer) => chunks.push(c));
+  const done = new Promise<void>((r) => doc.on("end", () => r()));
+  doc.font("Times-Bold").fontSize(18).text("Jordan Lee", 50, 50);
+  [11, 11, 13, 11, 11].forEach((size, i) => {
+    doc.circle(62, 104 + i * 18, 1.6).fill("#111");
+    doc.font("Times-Roman").fontSize(size).fillColor("#111").text(`${LINE} ${i}`, 72, 108 + i * 18, { lineBreak: false, baseline: "alphabetic" });
+  });
+  doc.end();
+  await done;
+  const f = await facts(Buffer.concat(chunks));
+  assert.deepEqual(f.odd.map((o) => [o.kind, o.size]), [["size", 13]]);
 });
