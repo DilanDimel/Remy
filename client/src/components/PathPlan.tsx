@@ -3,14 +3,14 @@
 // rows instead of boxes inside boxes, one main action, the path hue (gold) for this page, no peach.
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
 import { useMemo, useState } from "react";
-import { ArrowRight, Award, Check, ChevronDown, Compass, Search, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Award, Check, ChevronDown, Compass, Search, ThumbsDown, ThumbsUp } from "lucide-react";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
 import { skillProof } from "@shared/words";
 import type { Task } from "@shared/types";
 import { rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
-import { Spinner } from "./common";
+import { PageHead, RemyNext, Spinner } from "./common";
 import { money, useFieldData } from "./DailyPath";
 
 const short = (s: string) => s.split(/[;(]| — /)[0].trim();
@@ -59,25 +59,22 @@ export function PathPlan() {
 
   return (
     <div className="stack mp" data-testid="path-plan">
-      <div className="page-head mp-head">
-        <div>
-          <h1 className="mp-title"><span className="mp-tile" aria-hidden="true"><Compass /></span>My Path</h1>
-          <p className="mp-sub">Your plan for this semester, the jobs your major leads to, and what comes later.</p>
-        </div>
-        <div className="mp-who" data-testid="path-who">
-          <button onClick={() => go("/accounts?tab=profile")}>{YEARS[year]} <ChevronDown /></button>
-          <label className="mp-who-field"><span className="sr-only">Field</span>
-            <select value={key} onChange={(e) => setKey(e.target.value)} data-testid="select-path-field">
-              <option value="">Not sure yet</option>
-              {ROADS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-            </select><ChevronDown />
-          </label>
-          {p.location && <button onClick={() => go("/accounts?tab=profile")}>{p.location} <ChevronDown /></button>}
-        </div>
-      </div>
+      <PageHead hue="path" icon={<Compass />} title="My Path" line="Your plan for this semester, the jobs your major leads to, and what comes later." testid="path-head" context={<>
+        <span className="small muted" data-testid="path-who">Planning for</span>
+        <button className="chip chip-plain" onClick={() => go("/accounts?tab=profile")}>{YEARS[year]} <ChevronDown /></button>
+        <label className="chip chip-plain"><span className="sr-only">Field</span>
+          <select value={key} onChange={(e) => setKey(e.target.value)} data-testid="select-path-field">
+            <option value="">Not sure yet</option>
+            {ROADS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
+          </select><ChevronDown />
+        </label>
+        {p.location && <button className="chip chip-plain" onClick={() => go("/accounts?tab=profile")}>{p.location} <ChevronDown /></button>}
+      </>} />
+
+      {road && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => setSkip((x) => [...x, next.title])} />}
 
       {!road ? <NotSure year={year} /> : (<>
-        <section className="mp-card" aria-labelledby="mp-now">
+        <section className="card mp-card" aria-labelledby="mp-now">
           <div className="mp-ch"><h2 id="mp-now">This semester</h2><span className="mp-meta">{doneCount} of {shown.length} done</span></div>
           <p className="mp-lead">Steps most {field.toLowerCase()} {YEARS[year].toLowerCase()}s take now. Pick when you'll do each one.</p>
           <div className="mp-bar" aria-hidden="true"><i style={{ width: `${(doneCount / Math.max(1, shown.length)) * 100}%` }} /></div>
@@ -91,19 +88,19 @@ export function PathPlan() {
                   {!done && <div className="mp-when">
                     {t?.due ? <span>On your calendar {new Date(t.due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span> : <>
                       <span>When?</span>
-                      <button onClick={() => add(s.title, s.why, "Prepare", dayOf(2))} data-testid="button-path-when">This week</button>
-                      <button onClick={() => add(s.title, s.why, "Prepare", dayOf(9))} data-testid="button-path-when-next">Next week</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => add(s.title, s.why, "Prepare", dayOf(2))} data-testid="button-path-when">This week</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => add(s.title, s.why, "Prepare", dayOf(9))} data-testid="button-path-when-next">Next week</button>
                     </>}
-                    <button className="quiet" onClick={() => setSkip((x) => [...x, s.title])} data-testid="button-path-skip">Not for me</button>
+                    <button className="btn btn-ghost btn-sm quiet" onClick={() => setSkip((x) => [...x, s.title])} data-testid="button-path-skip">Not for me</button>
                   </div>}
                 </div>
-                {!done && s.act && <div className="mp-act"><button className={"btn btn-sm " + (s === next ? "btn-primary" : "btn-secondary")} onClick={s.act.run} data-testid="button-path-move">{s.act.label}{s === next && <ArrowRight size={14} />}</button></div>}
+                {!done && s.act && s !== next && <div className="mp-act"><button className="btn btn-secondary btn-sm" onClick={s.act.run} data-testid="button-path-move">{s.act.label}</button></div>}
               </li>
             );
           })}</ol>
         </section>
 
-        <section className="mp-card" aria-labelledby="mp-jobs">
+        <section className="card mp-card" aria-labelledby="mp-jobs">
           <div className="mp-ch"><h2 id="mp-jobs">Jobs your major leads to</h2><span className="mp-meta">Pay and growth: US Bureau of Labor Statistics</span></div>
           <p className="mp-lead">Tell Remy which sound like you.</p>
           {!careers ? <div className="row" style={{ padding: "14px 0" }}><Spinner /> <span className="muted small">Loading jobs…</span></div> : (
@@ -114,10 +111,10 @@ export function PathPlan() {
                 </div>
                 <div className="mp-pay" aria-hidden="true"><span><i style={{ width: `${((o.wage || 0) / topPay) * 100}%` }} /></span></div>
                 <div className="mp-act">
-                  <button className="mp-link" onClick={() => go(`/opportunities?role=${encodeURIComponent(o.title)}`)} data-testid="button-path-openings">Openings</button>
-                  <div className="mp-like" role="group" aria-label={`Does ${o.title} sound like you?`}>
-                    <button className={like[o.soc] === "yes" ? "on" : ""} aria-pressed={like[o.soc] === "yes"} onClick={() => setLike((x) => ({ ...x, [o.soc]: "yes" }))} data-testid="button-path-like"><ThumbsUp /> Sounds like me</button>
-                    <button className={like[o.soc] === "no" ? "off" : ""} aria-pressed={like[o.soc] === "no"} onClick={() => setLike((x) => ({ ...x, [o.soc]: "no" }))} data-testid="button-path-unlike"><ThumbsDown /> Not for me</button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => go(`/opportunities?role=${encodeURIComponent(o.title)}`)} data-testid="button-path-openings">Openings</button>
+                  <div className="row mp-like" role="group" aria-label={`Does ${o.title} sound like you?`}>
+                    <button className={"btn btn-ghost btn-sm" + (like[o.soc] === "yes" ? " on" : "")} aria-pressed={like[o.soc] === "yes"} onClick={() => setLike((x) => ({ ...x, [o.soc]: "yes" }))} data-testid="button-path-like"><ThumbsUp /> Sounds like me</button>
+                    <button className={"btn btn-ghost btn-sm" + (like[o.soc] === "no" ? " off" : "")} aria-pressed={like[o.soc] === "no"} onClick={() => setLike((x) => ({ ...x, [o.soc]: "no" }))} data-testid="button-path-unlike"><ThumbsDown /> Not for me</button>
                   </div>
                 </div>
               </li>
@@ -127,7 +124,7 @@ export function PathPlan() {
         </section>
 
         <div className="mp-two">
-          <section className="mp-card" aria-labelledby="mp-learn">
+          <section className="card mp-card" aria-labelledby="mp-learn">
             <div className="mp-ch"><h2 id="mp-learn">Learn on the way</h2><span className="mp-meta">{skills.filter((s) => s.has).length} of {skills.length} on your resume</span></div>
             <p className="mp-lead">From real {field.toLowerCase()} internship postings. One at a time.</p>
             <ul className="mp-rows">
@@ -145,7 +142,7 @@ export function PathPlan() {
               {mile && <li className="mp-foot" data-testid="text-path-optional">Optional this year: {mile.what}</li>}
             </ul>
           </section>
-          <section className="mp-card" aria-labelledby="mp-later">
+          <section className="card mp-card" aria-labelledby="mp-later">
             <div className="mp-ch"><h2 id="mp-later">Later</h2><span className="mp-meta">What most {field.toLowerCase()} students do next</span></div>
             <div className="mp-later">{later.map((s, i) => (
               <div key={s.what} className={i === 0 ? "now" : ""}><b>{YEARS[s.year]}</b><small>{short(s.what)}</small></div>
@@ -166,7 +163,7 @@ function NotSure({ year }: { year: number }) {
     { k: "build", hue: "--hue-int", t: "Building things", s: "Product, design, IT", d: "Free 3-hour simulation" },
   ];
   return (<>
-    <section className="mp-card" aria-labelledby="mp-try">
+    <section className="card mp-card" aria-labelledby="mp-try">
       <div className="mp-ch"><h2 id="mp-try">Try 3 directions before you pick one</h2><span className="mp-meta">20 minutes to 3 hours each</span></div>
       <p className="mp-lead">Lots of {YEARS[year].toLowerCase()}s aren't sure yet. Trying the work tells you more than any quiz.</p>
       <ul className="mp-rows">{dirs.map((d, i) => (
@@ -181,7 +178,7 @@ function NotSure({ year }: { year: number }) {
         <span>After two tries Remy points out 2 or 3 directions to look at next.</span>
       </div>
     </section>
-    <section className="mp-card" aria-labelledby="mp-now2">
+    <section className="card mp-card" aria-labelledby="mp-now2">
       <div className="mp-ch"><h2 id="mp-now2">This semester</h2><span className="mp-meta">0 of 2 done</span></div>
       <ol className="mp-rows">
         <li className="mp-row"><span className="mp-check" aria-hidden="true" /><div><b>Try one direction above</b><span className="mp-why">Pick a day and Remy puts it on your Calendar.</span></div></li>
