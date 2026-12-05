@@ -120,6 +120,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const ineligible = base.filter((j) => fits[j.id]?.excluded && (!owner || inArea(j)));
   // Outside the student's places with no reason from their relocation answer: behind the "N more" link.
   const elsewhere = base.filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch === false);
+  // Nothing in the student's places but some elsewhere (300-account test, Dec 5: 12 small-town students saw "Nothing
+  // matches" above "25 more are outside"): the empty card says so and shows them, instead of a dead end.
+  const onlyElsewhere = myRegions && elsewhere.length > 0 && kind !== "campus" && !q && !savedOnly && !role;
   const list = base
     .filter((j) => showIneligible || !fits[j.id]?.excluded)
     .filter(inArea)
@@ -193,11 +196,11 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
           {noDream.length > 0 && <span className="xs muted">Found one yourself? <button className="btn btn-ghost btn-sm" onClick={() => setShowImport(true)}>Import it</button></span>}
         </div>
       )}
-      {(ineligible.length > 0 || (myRegions && elsewhere.length > 0)) && (
+      {(ineligible.length > 0 || (myRegions && elsewhere.length > 0 && list.length > 0)) && (
         <div className="notice small" data-testid="notice-filtered">
           <div>
             {ineligible.length > 0 && <>{showIneligible ? "Showing" : "Hiding"} <strong>{ineligible.length}</strong> opening{ineligible.length > 1 ? "s" : ""} you can't apply to or that {ineligible.length > 1 ? "don't" : "doesn't"} fit your choices. <button className="btn btn-ghost btn-sm" onClick={() => setShowIneligible((v) => !v)} data-testid="button-toggle-ineligible">{showIneligible ? "Hide them" : "Show anyway"}</button></>}
-            {myRegions && elsewhere.length > 0 && <div>{elsewhere.length} more {elsewhere.length > 1 ? "are" : "is"} outside {regions}. <button className="btn btn-ghost btn-sm" onClick={() => setMyRegions(false)}>Show all locations</button></div>}
+            {myRegions && elsewhere.length > 0 && list.length > 0 && <div>{elsewhere.length} more {elsewhere.length > 1 ? "are" : "is"} outside {regions}. <button className="btn btn-ghost btn-sm" onClick={() => setMyRegions(false)}>Show all locations</button></div>}
             {!w.profile.classYear && !w.profile.graduation && <div>Add your class year in <a href="/accounts" style={{ fontWeight: 700 }}>Accounts</a> and Remy will check every opening's eligibility for you.</div>}
           </div>
         </div>
@@ -233,12 +236,14 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
         <div className="card" style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties}>
           <Empty
             icon={<Search size={20} />}
-            title={kind === "campus" ? "No campus jobs added yet" : jobs.length ? "Nothing matches" : "No openings yet"}
+            title={kind === "campus" ? "No campus jobs added yet" : onlyElsewhere ? `Nothing in ${regions} right now` : jobs.length ? "Nothing matches" : "No openings yet"}
             body={kind === "campus" ? "Campus jobs are posted on your school's career site (often Handshake), which requires your login. Copy a posting's text and import it here — Remy will pull out the requirements."
+              : onlyElsewhere ? `Remy found ${elsewhere.length} opening${elsewhere.length > 1 ? "s" : ""} outside ${regions}. Have a look, or import a posting you found nearby.`
               : fewInField ? `Remy checks over 90,000 employers' career sites and found few ${field} openings that fit you right now. That's a gap in Remy, not in you. Import postings you find on Handshake, your career center or an employer's own site, and Remy will check your eligibility and tailor your resume to each one.`
               : jobs.length && (q || savedOnly || kind !== "all") ? `Nothing here matches ${q ? `"${q}"` : savedOnly ? "your saved openings" : "this filter"}. Clear the search or pick All to see everything Remy found.`
               : jobs.length ? nothingFits(w.profile) : "Remy searches employers' own career sites for openings that fit you. Run a search, or import a posting you found."}
-            action={kind !== "campus" && !jobs.length && !fewInField ? <button className="btn btn-primary" onClick={discover} disabled={finding}>{finding ? <Spinner /> : <Search size={16} />} {finding ? "Remy is checking job boards…" : "Find openings"}</button> : <button className="btn btn-secondary" onClick={() => setShowImport(true)}>Import a posting</button>}
+            action={onlyElsewhere ? <button className="btn btn-primary" onClick={() => setMyRegions(false)} data-testid="button-show-elsewhere">Show {elsewhere.length} in other places</button>
+              : kind !== "campus" && !jobs.length && !fewInField ? <button className="btn btn-primary" onClick={discover} disabled={finding}>{finding ? <Spinner /> : <Search size={16} />} {finding ? "Remy is checking job boards…" : "Find openings"}</button> : <button className="btn btn-secondary" onClick={() => setShowImport(true)}>Import a posting</button>}
           />
         </div>
       ));
