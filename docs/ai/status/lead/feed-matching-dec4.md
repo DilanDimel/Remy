@@ -3,3 +3,6 @@ Feed matching fixes from Dilan's own feed (Dec 4; 130 openings scrolled by eye, 
 ## Dec 4 evening: 300-account batch 1
 - Local test server (in-memory database, catalog snapshot of ~20,300 postings, real Haiku) ran 300 generated students through resume → setup → search → Jobs; an AI judge rated each one's top 10 cards. 45% good.
 - Fixed from it: part-time seekers got an empty feed (typeMatch now reads opType), employer slugs shown as names (shared/org displayCompany), lone surrogates in cut text failed a whole search with 22P02 (sql.ts jsonSafe), field rows for nursing, lab science, law and public safety narrowed. FIT_RULES_VERSION 30.
+
+## AI field check (Dec 5)
+- Dilan picked "Build field check, then batch 2". `discoverJobs` takes an optional `FieldCheck`: one AI call reads the top 40 candidate titles (before the 25 slots fill) and keeps only the ones in the student's fields; rejected ones give their slot to the next. Runs only in a search the student starts (no AI in background searches), counts against the normal AI limits ("Field check" in the AI log), and any failure or a reply that keeps nothing leaves the word rules' choice. Simulated on batch 1: wrong-field misses 770 to 361, good top cards 43% to 51%, about $0.0002 a search.
