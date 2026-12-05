@@ -143,7 +143,7 @@ errors.push(...effectErrors);
 // One design (Dec 5): every tab's header is <PageHead> and Remy's suggestion is <RemyNext> (components/common.tsx). The
 // pages listed still write their own header markup until they move over; a new page copying it fails here.
 {
-  const HEAD_LEGACY = new Set(["Accounts", "Calendar", "Community", "Home", "Interview", "Opportunities", "Path", "Progress", "Resume", "Rewards"].map((p) => `client/src/pages/${p}.tsx`));
+  const HEAD_LEGACY = new Set(["Calendar", "Home", "Opportunities", "Path", "Resume", "Rewards"].map((p) => `client/src/pages/${p}.tsx`));
   for (const f of walk(path.join(root, "client/src"))) {
     const rel = path.relative(root, f), src = fs.readFileSync(f, "utf8");
     if (rel === "client/src/components/common.tsx" || !rel.endsWith(".tsx")) continue;

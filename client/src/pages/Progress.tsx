@@ -5,7 +5,7 @@ import { api, daysUntil, fmtDate, rid, useOwnerView, useStore } from "../lib/sto
 import { useJobs } from "../lib/jobs";
 import { useCompleting } from "../lib/completing";
 import { go, useRoute } from "../lib/router";
-import { DueChip, Empty, Modal, Remy, Spinner, StatusChip, AreaTile } from "../components/common";
+import { DueChip, Empty, Modal, PageHead, Remy, Spinner, StatusChip } from "../components/common";
 import { MIN_FOR_RATE, keptUntracked, replyStats } from "@shared/progress";
 import { scoreInterview } from "@shared/interview";
 import { OrgLogo } from "../components/OrgLogo";
@@ -41,14 +41,7 @@ export default function Progress() {
   return (
     <>
       {owner && <JobsSeg at="applied" />}
-      <div className="page-head">
-        <div>
-          <span className="eyebrow">{name}</span>
-          <h1><span className="title-slogan">Follow through, without the spreadsheet.</span><AreaTile hue="track"><BarChart3 /></AreaTile><span className="title-plain">{name}</span></h1>
-          {/* Simpler Remy: a plain line here, so Remy's note above stays the page's one note. */}
-          {name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">Every application in one table. Edit any cell.</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>}
-        </div>
-      </div>
+      <PageHead hue="track" icon={<BarChart3 />} title={name} line={name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">Every application in one table. Edit any cell.</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>} />
       <div className="tabs" role="tablist">
         {([["tracker", "Applications"], ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ["hours", "Hours"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(`/progress?tab=${k}`)} data-testid={`tab-progress-${k}`}>{l}</button>

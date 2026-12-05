@@ -110,7 +110,7 @@ export function Example({ children, testid }: { children: ReactNode; testid?: st
 }
 
 /** The page's area tile next to its title (owners in Simpler Remy; hidden otherwise by index.css). */
-export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" | "cal" | "path" | "int"; children: ReactNode }) {
+export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" | "cal" | "path" | "int" | "people" | "acct"; children: ReactNode }) {
   return <span className="area-tile" style={{ "--h": `var(--hue-${hue})` } as React.CSSProperties} aria-hidden="true">{children}</span>;
 }
 
@@ -119,7 +119,7 @@ export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" |
 export function PageHead({ hue, icon, title, line, actions, context, testid }: { hue: Parameters<typeof AreaTile>[0]["hue"]; icon: ReactNode; title: ReactNode; line?: ReactNode; actions?: ReactNode; context?: ReactNode; testid?: string }) {
   return (<>
     <div className="page-head" data-testid={testid}>
-      <div><h1><AreaTile hue={hue}>{icon}</AreaTile>{title}</h1>{line && <p>{line}</p>}</div>
+      <div><h1><AreaTile hue={hue}>{icon}</AreaTile>{title}</h1>{typeof line === "string" ? <p>{line}</p> : line}</div>
       {actions}
     </div>
     {context && <div className="search-for ctx-row">{context}</div>}
@@ -129,7 +129,7 @@ export function PageHead({ hue, icon, title, line, actions, context, testid }: {
 /** Remy's next step (one design, Dec 5): the one place Remy suggests something, right under the header on every tab.
  *  A title, an orange "Why" line, one main button and Not now; a count on the right. No face here: the Ask Remy
  *  button in the corner is Remy's face on every tab. */
-export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "remy-next", ids = {}, alt }: { title: ReactNode; why?: ReactNode; label: ReactNode; onDo: () => void; onNotNow?: () => void; count?: { n: ReactNode; of: string }; testid?: string; ids?: { title?: string; button?: string; count?: string }; alt?: { label: string; run: () => void; testid: string } }) {
+export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "remy-next", ids = {}, alt }: { title: ReactNode; why?: ReactNode; label: ReactNode; onDo: () => void; onNotNow?: () => void; count?: { n: ReactNode; of: string }; testid?: string; ids?: { title?: string; button?: string; count?: string; notNow?: string }; alt?: { label: string; run: () => void; testid: string } }) {
   return (
     <section className="remy-next" aria-label="Remy's next step" data-testid={testid}>
       <div className="remy-next-text">
@@ -140,7 +140,7 @@ export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "r
       <div className="remy-next-acts">
         <button className="btn btn-primary" onClick={onDo} data-testid={ids.button || `button-${testid}`}>{label}</button>
         {alt && <button className="btn btn-secondary" onClick={alt.run} data-testid={alt.testid}>{alt.label}</button>}
-        {onNotNow && <button className="btn btn-ghost" onClick={onNotNow} data-testid={`button-${testid}-not-now`}>Not now</button>}
+        {onNotNow && <button className="btn btn-ghost" onClick={onNotNow} data-testid={ids.notNow || `button-${testid}-not-now`}>Not now</button>}
       </div>
       {count && <div className="remy-next-count" data-testid={ids.count}><b>{count.n}</b>{count.of}</div>}
     </section>

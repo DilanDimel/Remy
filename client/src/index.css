@@ -4784,7 +4784,7 @@ html[data-look] [data-testid="notice-filtered"] .btn-sm { display: inline-flex; 
 
 /* Area hues (polish pass): one quiet colour per place, from the gem tokens. Each is used as a soft tile (12% over the
    surface, 20% in dark) with the full colour for its icon or number. Orange stays the one action colour. */
-html[data-look] { --hue-jobs: var(--gem-blue); --hue-resume: var(--fox); --hue-track: var(--gem-green); --hue-cal: var(--gem-violet); --hue-path: var(--gem-gold); --hue-int: var(--gem-teal); --tile: 12%; --h: var(--fox); }
+html[data-look] { --hue-jobs: var(--gem-blue); --hue-resume: var(--fox); --hue-track: var(--gem-green); --hue-cal: var(--gem-violet); --hue-path: var(--gem-gold); --hue-int: var(--gem-teal); --hue-people: var(--gem-pink); --hue-acct: var(--gem-sky); --tile: 12%; --h: var(--fox); }
 html[data-look][data-theme="dark"] { --tile: 20%; }
 /* Fix 2: one empty state everywhere (NN/g: say what will appear, then one direct next step). A coloured icon tile, a
    title and one line, the action on the right. Same component (Empty in common.tsx) on every page. */
