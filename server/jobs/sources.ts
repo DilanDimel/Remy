@@ -713,10 +713,10 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
   // rejected ones give their slot to the next. Any failure, or a reply keeping none, leaves the word rules' choice.
   let pool = found;
   if (fieldCheck && (fields.length || titleFits.length) && found.length) {
-    // In rounds of 40 until the slots can fill (at most 3 calls): with many rejected, unchecked ones used to fill them.
+    // In rounds of 40 until the slots can fill (at most 4 calls): with many rejected, unchecked ones used to fill them.
     const kept: typeof found = [];
     let at = 0;
-    for (let round = 0; round < 3 && at < found.length && kept.length < limit; round++) {
+    for (let round = 0; round < 4 && at < found.length && kept.length < limit; round++) {
       const chunk = found.slice(at, at + FIELD_CHECK_HEAD);
       const keep = await fieldCheck(chunk.map((f) => ({ title: f.job.title, company: f.job.company }))).catch(() => null);
       // A failed call, or a first reply keeping none (more likely a bad reply than 40 misses), leaves the rest as is.
@@ -724,7 +724,9 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
       kept.push(...chunk.filter((_, k) => keep.has(k)));
       at += chunk.length;
     }
-    pool = [...kept, ...found.slice(at)];
+    // Unchecked ones fill only a list the checked ones can't make readable (fewer than 8): with 8 or more, a shorter
+    // list beats one padded with wrong-field cards (round 4 rerun, Dec 5: most field misses left came from the padding).
+    pool = at && kept.length >= 8 ? kept : [...kept, ...found.slice(at)];
   }
   const perCompany = new Map<string, number>();
   const jobs: Job[] = [];
