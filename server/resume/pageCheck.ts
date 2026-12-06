@@ -42,11 +42,16 @@ type Line = { n: number; l: Item[]; text: string; x: number; y: number; size: nu
 type Point = { head: Line; all: Line[]; size: number; fam: string; font: string; chars: number; cw: number };
 
 /** What Remy measured on the page: how full it is, how many lines are left, and what looks out of place. */
-export function pageFacts(t: Twin): PageFacts {
+/** `design`: the student's field expects a designed resume (art, architecture), where a whole section set in another
+ *  font or size is a choice, not a paste. Mixed looks inside one job's bullets are still flagged. */
+export function pageFacts(t: Twin, { design = false } = {}): PageFacts {
   const pages = t.pages.filter((p) => p.items.some((i) => i.str.trim()));
   // A font with no name can't be compared: it may be the same face embedded twice.
   const fam = (id: string) => (t.fonts[id]?.name ? family(t.fonts[id].name) : "?" + id);
-  const all: Line[] = pages.flatMap((p, n) => linesOf(p).map((l) => {
+  const lone = (i?: Item) => !!i && BULLET.test(i.str.trim()) && i.str.trim().length === 1;
+  const all: Line[] = pages.flatMap((p, n) => linesOf(p).map((l0) => {
+    // Two signs in a row ("- - Xây"): Word's own list sign hidden under the box edge, then the one the reader sees.
+    const solid = l0.filter((i) => i.str.trim()), l = lone(solid[0]) && lone(solid[1]) ? l0.slice(l0.indexOf(solid[1])) : l0;
     const text = textOf(l), font = most(l.map((i) => [i.font, i.str.trim().length] as [string, number])) || "";
     // The bullet glyph is often its own piece in its own font and size: the words decide the line's look.
     const words = l.filter((i) => !BULLET.test(i.str.trim()) || i.str.trim().length > 2);
@@ -141,7 +146,7 @@ export function pageFacts(t: Twin): PageFacts {
     // Whole runs in another font: in a one-font resume, or when the odd block sits between runs in the usual font (a
     // job pasted in among the others). Designed resumes set a whole section apart on purpose, at the start or the end.
     const flagged = new Set<Point[]>();
-    if (colShape && known(colShape.fam) && colShape.share((p) => p.fam === colShape.fam) >= 0.5) {
+    if (!design && colShape && known(colShape.fam) && colShape.share((p) => p.fam === colShape.fam) >= 0.5) {
       const famOf = (r: Point[]) => (r.every((p) => p.fam === r[0].fam) ? r[0].fam : "");
       for (let i = 0; i < runs.length; ) {
         let j = i;
@@ -162,7 +167,7 @@ export function pageFacts(t: Twin): PageFacts {
       // A whole run clearly bigger or smaller than the column's other bullets on the same page.
       const pageCol = col.filter((p) => p.head.n === run[0].head.n), ps = pageCol.length >= 4 ? shape(pageCol) : null;
       // A pasted job keeps the indent; a block set at its own spot is a separate box in a designed resume.
-      if (ps && oneFont && run.length >= 2 && run.length < pageCol.length / 2 && Math.abs(rs.x - ps.x) < 2 && Math.abs(rs.size - ps.size) >= 1.5 && ps.share((p) => p.size === ps.size) >= 0.4 && run.every((p) => p.size === rs.size)
+      if (!design && ps && oneFont && run.length >= 2 && run.length < pageCol.length / 2 && Math.abs(rs.x - ps.x) < 2 && Math.abs(rs.size - ps.size) >= 1.5 && ps.share((p) => p.size === ps.size) >= 0.4 && run.every((p) => p.size === rs.size)
         && looksSized(run, pageCol.filter((p) => p.size === ps.size))) {
         odd.push(...run.map((p) => ({ ...at(p.head), size: p.size, kind: "size" as const, detail: `Set in ${p.size} pt; your other bullets are ${ps.size} pt.` }))); continue;
       }
@@ -172,11 +177,14 @@ export function pageFacts(t: Twin): PageFacts {
       // tie (two and two), the column's usual font does.
       const cnt = (f: string) => run.filter((q) => q.fam === f).length;
       const base = cnt(rs.fam) * 2 > run.length || !colShape || !cnt(colShape.fam) ? rs.fam : colShape.fam;
+      // A line further out, at a spot other bullets of this list use outside the job, is the level above (a "✓" line after
+      // its "•" sub-points), not a slip.
+      const level = (p: Point) => col.filter((q) => !run.includes(q) && Math.abs(q.head.x - p.head.x) < 2).length >= 2;
       const few = (fn: (q: Point) => boolean) => run.filter(fn).length <= Math.max(1, Math.floor(run.length / 3));
       for (const p of run) {
         if (p.fam !== base && known(p.fam) && known(base) && cnt(p.fam) * 2 <= run.length) odd.push({ ...at(p.head), kind: "font", detail: fontNote(p, rs.font, "the bullets around it are in") });
         else if (Math.abs(p.size - rs.size) >= 1 && few((q) => q.size === p.size) && looksSized([p], run.filter((q) => q.size === rs.size))) odd.push({ ...at(p.head), size: p.size, kind: "size", detail: `Set in ${p.size} pt; the bullets around it are ${rs.size} pt.` });
-        else if (Math.abs(p.head.x - rs.x) > 5.5 && few((q) => Math.abs(q.head.x - p.head.x) < 2) && !odd.some((o) => o.kind === "indent" && o.page === p.head.n + 1 && o.y === Math.round(p.head.y))) {
+        else if (Math.abs(p.head.x - rs.x) > 5.5 && few((q) => Math.abs(q.head.x - p.head.x) < 2) && !(level(p) && p.head.x < rs.x) && !odd.some((o) => o.kind === "indent" && o.page === p.head.n + 1 && o.y === Math.round(p.head.y))) {
           const d = p.head.x - rs.x;
           odd.push({ ...at(p.head), kind: "indent", detail: `This bullet starts ${Math.abs(d / 72).toFixed(2)} in ${d > 0 ? "further in" : "further out"} than the bullets around it.` });
         }

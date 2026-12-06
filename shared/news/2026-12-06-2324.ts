@@ -1,0 +1,3 @@
+import type { NewsNote } from "../news";
+
+export default { kind: "Improved", title: "Remy reads two-column and designed resumes right, and knows your field", body: "When your resume has a sidebar, a second column or headings in the left margin, Remy now looks at the page to read it in the right order, so your sections land where they belong. It only changes the order; every word still comes from your file. The format check also follows your field: Education and GPA advice for finance and consulting, a portfolio link for design, licensure and clinicals for nursing, certification for teaching. Columns and color are fine for design students, and every tip says what to do if you don't have that thing yet." } satisfies NewsNote;

@@ -100,3 +100,23 @@ test("format check: lines measured out of place on the PDF are a finding, so a m
   assert.match(f[0].detail, /"Managed a \$40K club budget and…": In Arial/);
   assert.equal(f[0].title, "One part doesn't match the rest");
 });
+
+test("format: each field's own rules (Dec 6 industry research)", () => {
+  const ids = (f: { id: string }[]) => f.map((x) => x.id);
+  const flat = { pages: 1, photo: false, columns: false, bodySize: 10, margin: 50 };
+  // finance: Education first and GPA screened; the GPA advice has a path for a low one too
+  const fin = formatCheck(doc(["2025 – Present"]), "Jordan Lee\nExperience\nEducation", flat, true, [], "Finance");
+  assert.deepEqual(ids(fin), ["edu-first", "gpa"]);
+  assert.match(fin[1].detail, /If it's lower, leave it off/);
+  assert.deepEqual(ids(formatCheck(doc(["2025 – Present"]), "Jordan Lee\nExperience\nEducation\nGPA: 3.47", flat, true, [], "Finance")), ["edu-first"]);
+  // design: columns are part of the work (a tip, not a fix), and a portfolio link is expected
+  const des = formatCheck(doc(["2025 – Present"]), "Jordan Lee\nExperience", { ...flat, columns: true }, true, [], "Art & design");
+  assert.deepEqual(des.map((x) => [x.id, x.level]), [["columns", "tip"], ["must-a portfolio link", "tip"]]);
+  assert.equal(formatCheck(doc(["2025 – Present"]), "Jordan Lee", { ...flat, columns: true }, true, [], "Finance").find((x) => x.id === "columns")!.level, "fix");
+  // nursing: a summary is fine; licensure and clinicals are looked for
+  const nur = formatCheck(doc(["2025 – Present"]), "Jordan Lee\nSummary\nClinical Rotations", flat, true, [], "Nursing");
+  assert.deepEqual(ids(nur), ["must-licensure and certifications (BLS)"]);
+  // acting keeps its headshot; no field means the general rules
+  assert.deepEqual(ids(formatCheck(doc(["2025 – Present"]), "Jordan Lee\nreel: jl.com", { ...flat, photo: true }, true, [], "Film, theater & music")), []);
+  assert.deepEqual(ids(formatCheck(doc(["2025 – Present"]), "Jordan Lee", flat, true)), []);
+});
