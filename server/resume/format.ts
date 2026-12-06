@@ -5,6 +5,7 @@
 // student samples are 100% one page with no photo and a summary on 23%; people with 5+ years mostly use two pages and a
 // summary (63-85%); three or more pages are common only past 10 years.
 import type { FormatFinding, PageOdd, ResumeDoc, ResumeLayout } from "@shared/types";
+import { normsFor } from "@shared/industry";
 
 /** Page 1's layout: a headshot-like picture, side-by-side text, the usual text size and the tightest side margin. */
 export async function pdfLayout(buf: Buffer): Promise<ResumeLayout | null> {
@@ -107,17 +108,20 @@ const clip = (t: string) => (t.length > 40 ? t.slice(0, 41).replace(/\s+\S*$/, "
 /** What hurts this resume's format, worst first. `student`: still in school or within a year of graduating. `odd`: lines
  *  measured out of place on their own PDF (server/resume/pageCheck.ts), so a page with a pasted-in block in another font
  *  doesn't pass as a clean format (Dec 4: B_messy, mixed fonts, sizes and dates, showed "Clean format"). */
-export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayout | undefined, student: boolean, odd: PageOdd[] = []): FormatFinding[] {
+export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayout | undefined, student: boolean, odd: PageOdd[] = [], field = ""): FormatFinding[] {
   const out: FormatFinding[] = [];
+  const n = normsFor(field); // what the student's field expects (shared/industry.ts)
   const years = yearsShown(doc);
   const words = rawText.split(/\s+/).filter(Boolean).length;
   const pages = layout?.pages ?? 0;
   const okPages = student ? 1 : 2; // US set: 1-2 pages for 73-88% of people at every level past school
   if (pages > okPages) out.push({ id: "pages", level: pages - okPages >= 2 ? "bad" : "fix", title: `${pages} pages is too long${student ? " for a student" : ""}`,
     detail: student ? "Every sample resume from the career centers we studied is one page. Recruiters skim the first page in seconds, so keep your best things there and cut the rest." : `Even with ${years || "several"} years of work, two pages is the norm. Keep the last 10 years in detail and shorten older roles to one line.` });
-  if (layout?.photo) out.push({ id: "photo", level: "bad", title: "Take the photo off", detail: "US employers ask for resumes without photos, and many screen out ones that have them to avoid bias. None of the career-center samples we studied has one." });
+  if (layout?.photo && !n.photoOk) out.push({ id: "photo", level: "bad", title: "Take the photo off", detail: "US employers ask for resumes without photos, and many screen out ones that have them to avoid bias. None of the career-center samples we studied has one." });
   if (PERSONAL.test(rawText)) out.push({ id: "personal", level: "bad", title: "Remove personal details", detail: "Birthday, gender, marital status, nationality and religion don't belong on a US resume. They take space and invite bias." });
-  if (layout?.columns) out.push({ id: "columns", level: "fix", title: "Two columns can scramble in job sites", detail: "Some application systems read straight across both columns and mix your lines up. One column is safest." });
+  if (layout?.columns) out.push(n.designOk
+    ? { id: "columns", level: "tip", title: "Keep a one-column copy for online forms", detail: `A designed page is part of the work in ${field.toLowerCase()}, so keep it for portfolios and email. Some application systems read straight across columns, so upload a plain one-column copy there.` }
+    : { id: "columns", level: "fix", title: "Two columns can scramble in job sites", detail: "Some application systems read straight across both columns and mix your lines up. One column is safest." });
   if (layout && layout.bodySize > 0 && layout.bodySize < 9.5) out.push({ id: "tiny", level: "fix", title: "Text is too small to read", detail: `Most of it is ${layout.bodySize} pt. Use 10-12 pt and cut words instead of shrinking them.` });
   else if (layout && layout.margin < 22) out.push({ id: "crowded", level: "fix", title: "The page is crowded to the edges", detail: "Text runs within a third of an inch of the edge, which looks cramped and can get cut off when printed. Keep about 0.5-1 inch and trim a line or two." });
   // Words only guess length: a file measured at one page fits, however dense (Dilan, Dec 6). Dense text that does fit
@@ -125,8 +129,15 @@ export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayou
   if (student && words > 750 && !(layout && layout.pages <= 1)) out.push({ id: "words", level: "fix", title: `${words} words is a lot for one page`, detail: "Student samples run about 350-450 words. Keep 3-4 bullets for your strongest roles and 1-2 for the rest." });
   // From the file's own headings: the reader files loose lines under the name as "Summary" too.
   const hasSummary = rawText.split("\n").some((l) => SUMMARY.test(l.trim().replace(/:$/, "")));
-  if (student && hasSummary) out.push({ id: "summary", level: "tip", title: "A summary is optional for students", detail: "Only about 1 in 4 student samples has one. Keep it to two lines about what you want and why you fit, or use the space for experience." });
+  if (student && hasSummary && n.summary === "no") out.push({ id: "summary", level: "tip", title: "A summary is optional for students", detail: "Only about 1 in 4 student samples has one. Keep it to two lines about what you want and why you fit, or use the space for experience." });
   if (!student && years >= 5 && !hasSummary) out.push({ id: "summary", level: "tip", title: "Add a two-line summary", detail: "Most people with 5+ years open with one: what you do, for whom, and your strongest result." });
+  if (student && field) {
+    // the reader files loose lines under the name as "Summary", so the first real section is the first other one
+    const first = doc.sections.find((x) => x.entries.length && !/summary|profile|objective|contact/i.test(x.heading))?.heading || "";
+    if (n.eduFirst === "always" && first && !/educat/i.test(first) && doc.sections.some((x) => /educat/i.test(x.heading))) out.push({ id: "edu-first", level: "tip", title: "Put Education first", detail: `${field} recruiters read your school, major and GPA first, so it leads every student sample in the field. Move it to the top.` });
+    if (n.gpaAlways && !/\bG\.?P\.?A\b/i.test(rawText)) out.push({ id: "gpa", level: "tip", title: "Think about listing your GPA", detail: `${field} employers screen by it, and many read a missing GPA as a low one. If it's 3.0 or higher, list it exactly (3.47, not 3.5). If your major GPA is higher, list that too. If it's lower, leave it off and lead with your experience.` });
+    for (const [re, what, why] of n.must.filter(([re]) => !re.test(rawText)).slice(0, 2)) out.push({ id: `must-${what}`, level: "tip", title: `Add ${what}`, detail: why });
+  }
   const looks = odd.filter((o) => o.kind !== "dates");
   if (looks.length) out.push({ id: "mixed", level: "fix", title: looks.length === 1 ? "One part doesn't match the rest" : `${looks.length} parts don't match the rest`,
     detail: `${looks.slice(0, 2).map((o) => `"${clip(o.text.replace(/^[•●▪◦‣∙·*–-]\s*/, ""))}": ${o.detail}`).join(" ")} Recruiters read a mix of fonts, sizes or indents as copied and pasted. Make every line match.` });
