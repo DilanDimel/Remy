@@ -74,3 +74,12 @@ test("page check: bullets drawn as little dots (a browser's PDF) are bullets too
   const f = await facts(Buffer.concat(chunks));
   assert.deepEqual(f.odd.map((o) => [o.kind, o.size]), [["size", 13]]);
 });
+
+test("page check: the chat gets the measured page in plain words", async () => {
+  const { factsForChat } = await import("./pageCheck");
+  const full = factsForChat(await facts(await pdf(42)));
+  assert.match(full, /One page, \d+% full; (no room left|room for about 1 more line )/);
+  const odd = factsForChat(await facts(await pdf(8, { odd: 2, oddSize: 13 })));
+  assert.match(odd, /Out of place: "Built a three-statement.*\(\+1 more\): Set in 13 pt/);
+  assert.match(factsForChat(await facts(await pdf(10))), /all match/);
+});

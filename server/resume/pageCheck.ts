@@ -238,3 +238,11 @@ function grouped(odd: PageOdd[]): PageOdd[] {
   const dates = out.filter((o) => o.kind === "dates");
   return [...out.filter((o) => o.kind !== "dates"), ...dates.slice(0, 1)];
 }
+
+/** The measured page in plain words for Remy's chat, so "will one more bullet fit?" is answered from the file, not guessed. */
+export function factsForChat(f: PageFacts): string {
+  const room = f.pages > 1 ? `The resume runs onto page ${f.pages}: ${f.lastLines} line${f.lastLines === 1 ? "" : "s"} sit on the last page.`
+    : `One page, ${f.full}% full; ${f.linesLeft === 0 ? "no room left: one more line goes onto page 2" : `room for about ${f.linesLeft} more line${f.linesLeft === 1 ? "" : "s"} of ${f.bodySize} pt text`}.`;
+  const odd = f.odd.map((o) => `"${o.text.replace(/^\S+\s/, "").slice(0, 50)}"${(o.lines || 1) > 1 ? ` (+${o.lines! - 1} more)` : ""}: ${o.detail}`);
+  return `${room} ${odd.length ? `Out of place: ${odd.join(" ")}` : "Fonts, sizes, indents and dates all match."}`;
+}
