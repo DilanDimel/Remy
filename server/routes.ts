@@ -1,3 +1,4 @@
+import { studentField } from "@shared/industry";
 import { displayCompany } from "@shared/org";
 import { postingSkills } from "@shared/requirements";
 import { payOf } from "@shared/pay";
@@ -55,7 +56,8 @@ import { recordError } from "./platform/admin";
 import { careersFor, futureFor, occupationDetails, officialFor } from "./jobs/future";
 import { endSession, googleClientId, identify, newGuest, startSession, verifyGoogle, appReturnPage, takeHandoff, readCookie } from "./platform/auth";
 import { authorizeUrl, finishOAuth, isProvider, newState, newTicket, oauthReady, ownSignin, redeemTicket, takeState, type OAuthProvider, type OAuthUser } from "./platform/oauth";
-import { aiExtractPosting, CLOSED_SIGNALS, docxPreviewHtml, fetchPublic, fileToText, htmlToText, norm, pdfStyle, scanText } from "./resume/parse";
+import { aiExtractPosting, CLOSED_SIGNALS, docxPreviewHtml, fetchPublic, fileToText, htmlToText, norm, pdfHasColumns, pdfStyle, scanText } from "./resume/parse";
+import { readInPageOrder } from "./resume/readLook";
 import { docxLayout, formatCheck, pdfLayout, withoutPersonal } from "./resume/format";
 import {
   aiParseResume, chooseReading, extractSkills, skillsPosition, graduationOf, gpaOf, majorsOf, majorInFile, minorsOf, preCollegeIds, normalizeResumeText, parseQuality, primaryEducation, highSchoolEducation, resumeToText, rulesParse, schoolName,
@@ -1547,6 +1549,12 @@ export async function registerRoutes(_server: Server, app: Express) {
       const t = await withAi(ctx, "Read scanned resume", () => scanText(f!.buffer)).catch(() => "");
       if (t.replace(/\s/g, "").length >= 200) { raw = t; scanned = true; }
     }
+    // A sidebar, second column or headings in a left margin: Remy looks at the page to read it in the right order
+    // (server/resume/readLook.ts). Only the order changes; every word still comes from the file.
+    if (!scanned && f!.buffer.subarray(0, 5).toString("latin1") === "%PDF-" && aiStatus().available && await pdfHasColumns(f!.buffer).catch(() => false)) {
+      const t = await withAi(ctx, "Read resume layout", () => readInPageOrder(f!.buffer, raw)).catch(() => null);
+      if (t) raw = t;
+    }
     const fromLinkedIn = req.body?.source === "linkedin";
     const prev = ctx.ws.resume;
     if (fromLinkedIn && prev && prev.from !== "LinkedIn") {
@@ -1733,8 +1741,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     // personal details are gone from what they download).
     const look = r!.style?.look;
     const findings = look
-      ? formatCheck(withoutPersonal(r!.doc), (r!.rawText || "").split("\n").filter((l) => !/birth|nationality|marital|gender|religion|passport/i.test(l)).join("\n"), { pages: 1, photo: false, columns: false, bodySize: 10, margin: 50 }, isStudent(ctx.ws))
-      : formatCheck(r!.doc, r!.rawText || "", r!.layout, isStudent(ctx.ws), await fileOdd(ctx));
+      ? formatCheck(withoutPersonal(r!.doc), (r!.rawText || "").split("\n").filter((l) => !/birth|nationality|marital|gender|religion|passport/i.test(l)).join("\n"), { pages: 1, photo: false, columns: false, bodySize: 10, margin: 50 }, isStudent(ctx.ws), [], studentField(ctx.ws.profile))
+      : formatCheck(r!.doc, r!.rawText || "", r!.layout, isStudent(ctx.ws), await fileOdd(ctx), studentField(ctx.ws.profile));
     res.json({ findings, layout: r!.layout || null, look: look || null, student: isStudent(ctx.ws) });
   }));
   app.get("/api/resume/format/preview", route(async (req, res, ctx) => {
