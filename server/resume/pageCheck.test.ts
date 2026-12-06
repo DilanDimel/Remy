@@ -83,3 +83,24 @@ test("page check: the chat gets the measured page in plain words", async () => {
   assert.match(odd, /Out of place: "Built a three-statement.*\(\+1 more\): Set in 13 pt/);
   assert.match(factsForChat(await facts(await pdf(10))), /all match/);
 });
+
+test("page check: in a design field a whole job in another font is a choice; one odd bullet in a job still isn't", async () => {
+  const doc = new PDFDocument({ size: "LETTER", margin: 50 });
+  const chunks: Buffer[] = [];
+  doc.on("data", (c: Buffer) => chunks.push(c));
+  const done = new Promise<void>((r) => doc.on("end", () => r()));
+  doc.font("Times-Bold").fontSize(18).text("Jordan Lee", 50, 50);
+  let y = 90;
+  for (const [j, font] of [["Acme Studio", "Times-Roman"], ["City Museum", "Helvetica"], ["Print Shop", "Times-Roman"]]) {
+    doc.font("Times-Bold").fontSize(11).text(j, 50, y, { lineBreak: false }); y += 16;
+    for (let i = 0; i < 4; i++) { doc.font(font).fontSize(11).text(`• ${LINE} ${i}`, 60, y, { lineBreak: false }); y += 15; }
+    y += 8;
+  }
+  doc.end();
+  await done;
+  const twin = await readTwin(Buffer.concat(chunks));
+  assert.deepEqual([...new Set(pageFacts(twin).odd.map((o) => o.kind))], ["font"]);
+  assert.deepEqual(pageFacts(twin, { design: true }).odd, []);
+  const one = await readTwin(await pdf(8, { odd: 1, oddSize: 13 }));
+  assert.deepEqual(pageFacts(one, { design: true }).odd.map((o) => o.kind), ["size"]);
+});

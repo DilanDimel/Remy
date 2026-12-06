@@ -42,7 +42,9 @@ type Line = { n: number; l: Item[]; text: string; x: number; y: number; size: nu
 type Point = { head: Line; all: Line[]; size: number; fam: string; font: string; chars: number; cw: number };
 
 /** What Remy measured on the page: how full it is, how many lines are left, and what looks out of place. */
-export function pageFacts(t: Twin): PageFacts {
+/** `design`: the student's field expects a designed resume (art, architecture), where a whole section set in another
+ *  font or size is a choice, not a paste. Mixed looks inside one job's bullets are still flagged. */
+export function pageFacts(t: Twin, { design = false } = {}): PageFacts {
   const pages = t.pages.filter((p) => p.items.some((i) => i.str.trim()));
   // A font with no name can't be compared: it may be the same face embedded twice.
   const fam = (id: string) => (t.fonts[id]?.name ? family(t.fonts[id].name) : "?" + id);
@@ -144,7 +146,7 @@ export function pageFacts(t: Twin): PageFacts {
     // Whole runs in another font: in a one-font resume, or when the odd block sits between runs in the usual font (a
     // job pasted in among the others). Designed resumes set a whole section apart on purpose, at the start or the end.
     const flagged = new Set<Point[]>();
-    if (colShape && known(colShape.fam) && colShape.share((p) => p.fam === colShape.fam) >= 0.5) {
+    if (!design && colShape && known(colShape.fam) && colShape.share((p) => p.fam === colShape.fam) >= 0.5) {
       const famOf = (r: Point[]) => (r.every((p) => p.fam === r[0].fam) ? r[0].fam : "");
       for (let i = 0; i < runs.length; ) {
         let j = i;
@@ -165,7 +167,7 @@ export function pageFacts(t: Twin): PageFacts {
       // A whole run clearly bigger or smaller than the column's other bullets on the same page.
       const pageCol = col.filter((p) => p.head.n === run[0].head.n), ps = pageCol.length >= 4 ? shape(pageCol) : null;
       // A pasted job keeps the indent; a block set at its own spot is a separate box in a designed resume.
-      if (ps && oneFont && run.length >= 2 && run.length < pageCol.length / 2 && Math.abs(rs.x - ps.x) < 2 && Math.abs(rs.size - ps.size) >= 1.5 && ps.share((p) => p.size === ps.size) >= 0.4 && run.every((p) => p.size === rs.size)
+      if (!design && ps && oneFont && run.length >= 2 && run.length < pageCol.length / 2 && Math.abs(rs.x - ps.x) < 2 && Math.abs(rs.size - ps.size) >= 1.5 && ps.share((p) => p.size === ps.size) >= 0.4 && run.every((p) => p.size === rs.size)
         && looksSized(run, pageCol.filter((p) => p.size === ps.size))) {
         odd.push(...run.map((p) => ({ ...at(p.head), size: p.size, kind: "size" as const, detail: `Set in ${p.size} pt; your other bullets are ${ps.size} pt.` }))); continue;
       }
