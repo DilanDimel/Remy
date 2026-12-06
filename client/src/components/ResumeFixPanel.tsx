@@ -6,10 +6,11 @@
 import { useMemo, useState } from "react";
 import { Check, CircleAlert } from "lucide-react";
 import type { ResumeDoc, ResumeQuality } from "@shared/types";
-import { reviewResume } from "@shared/review";
+import { filePages, reviewResume } from "@shared/review";
 import { fixLines, type Cat, type FixLine } from "@shared/markup";
 import { AtsXray, atsChecks } from "./AtsXray";
 import { useFormat } from "./FormatCheck";
+import { useStore } from "../lib/store";
 import type { SideCtx } from "./ResumeMarkup";
 
 const FIELD_LABEL = { name: "Full name", email: "Email", phone: "Phone", location: "City, state", links: "LinkedIn URL" } as const;
@@ -25,7 +26,8 @@ const GROUPS: [FixLine["kind"], string][] = [["numbers", "Add a number"], ["verb
 
 export function ResumeFixPanel({ doc, upd, quality, ctx, onEditByHand, onFormats }: { doc: ResumeDoc; upd: (fn: (d: ResumeDoc) => void) => void; quality?: ResumeQuality; ctx: SideCtx; onEditByHand: () => void; onFormats: () => void }) {
   const lines = useMemo(() => fixLines(doc), [doc]);
-  const { todo, good } = useMemo(() => reviewResume(doc, { listLike: true }), [doc]);
+  const { ws } = useStore();
+  const { todo, good } = useMemo(() => reviewResume(doc, { listLike: true, pages: filePages(ws?.resume) }), [doc, ws?.resume]);
   const contact = todo.find((t) => t.kind === "contact");
   const dates = todo.find((t) => t.kind === "dates");
   const total = lines.length + (contact ? 1 : 0) + (dates ? 1 : 0);

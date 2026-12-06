@@ -8,6 +8,8 @@ export interface Bullet {
   text: string;
   /** false when the parser could not find this text in the uploaded file */
   verified?: boolean;
+  /** The student kept this line as it is (Dec 6): "numbers" = no number exists or fits, "verbs" = the start is theirs. */
+  kept?: ("numbers" | "verbs")[];
 }
 export interface Entry {
   id: string;
