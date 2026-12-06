@@ -56,7 +56,7 @@ import { recordError } from "./platform/admin";
 import { careersFor, futureFor, occupationDetails, officialFor } from "./jobs/future";
 import { endSession, googleClientId, identify, newGuest, startSession, verifyGoogle, appReturnPage, takeHandoff, readCookie } from "./platform/auth";
 import { authorizeUrl, finishOAuth, isProvider, newState, newTicket, oauthReady, ownSignin, redeemTicket, takeState, type OAuthProvider, type OAuthUser } from "./platform/oauth";
-import { aiExtractPosting, CLOSED_SIGNALS, docxPreviewHtml, fetchPublic, fileToText, htmlToText, norm, pdfHasColumns, pdfStyle, scanText } from "./resume/parse";
+import { aiExtractPosting, CLOSED_SIGNALS, docxPreviewHtml, fetchPublic, fileToText, htmlToText, norm, pdfStyle, scanText } from "./resume/parse";
 import { readInPageOrder } from "./resume/readLook";
 import { docxLayout, formatCheck, pdfLayout, withoutPersonal } from "./resume/format";
 import {
@@ -1550,8 +1550,9 @@ export async function registerRoutes(_server: Server, app: Express) {
       if (t.replace(/\s/g, "").length >= 200) { raw = t; scanned = true; }
     }
     // A sidebar, second column or headings in a left margin: Remy looks at the page to read it in the right order
-    // (server/resume/readLook.ts). Only the order changes; every word still comes from the file.
-    if (!scanned && f!.buffer.subarray(0, 5).toString("latin1") === "%PDF-" && aiStatus().available && await pdfHasColumns(f!.buffer).catch(() => false)) {
+    // (server/resume/readLook.ts). Only the order changes; every word still comes from the file. Every PDF, since a
+    // second look keeps the file's order unless the new one reads better (Dec 6: 143 better, 2 debatable, 0 on 150 plain pages).
+    if (!scanned && f!.buffer.subarray(0, 5).toString("latin1") === "%PDF-" && aiStatus().available) {
       const t = await withAi(ctx, "Read resume layout", () => readInPageOrder(f!.buffer, raw)).catch(() => null);
       if (t) raw = t;
     }
