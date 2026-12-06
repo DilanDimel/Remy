@@ -3,12 +3,13 @@
 // rows instead of boxes inside boxes, one main action, the path hue (gold) for this page, no peach.
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
 import { useMemo, useState } from "react";
-import { Award, Check, ChevronDown, Compass, Search, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Award, Check, ChevronDown, Compass, FilePlus, Search, ThumbsDown, ThumbsUp } from "lucide-react";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
 import { skillProof } from "@shared/words";
-import type { Task } from "@shared/types";
-import { rid, useStore } from "../lib/store";
+import { certsToAdd, heldText, holdsCert } from "@shared/certs";
+import type { ResumeDoc, Task } from "@shared/types";
+import { api, rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { PageHead, RemyNext, Spinner } from "./common";
 import { money, useFieldData } from "./DailyPath";
@@ -17,7 +18,7 @@ const short = (s: string) => s.split(/[;(]| — /)[0].trim();
 const dayOf = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
 
 export function PathPlan() {
-  const { ws, save, run } = useStore();
+  const { ws, save, run, setWs } = useStore();
   const w = ws!, p = w.profile;
   const mine = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
   const [key, setKey] = useState(mine?.key || "");
@@ -42,9 +43,21 @@ export function PathPlan() {
     // "MS Excel", "Excel" and "Microsoft Excel" are one skill (Dilan, Dec 4: My Path said Excel wasn't on his resume).
     return list.slice(0, 4).map((k) => ({ name: k, has: !!skillProof(k, [resumeText]) }));
   }, [road, resumeText]);
-  // A certification the resume already lists isn't suggested ("Microsoft Office Specialist: Excel & PowerPoint").
-  const holds = (name: string) => { const [org, what] = name.split(":"); return !!skillProof(name, [resumeText]) || (!!what && resumeText.includes(org.trim().toLowerCase()) && !!skillProof(what.trim(), [resumeText])); };
-  const cert = useMemo(() => starterCertsFor(road, about).find((c) => !holds(c.name)), [road, about, resumeText]);
+  // A certification the student already holds, on the resume, LinkedIn or in approved facts, or one that teaches the
+  // same thing, isn't suggested (Dilan, Dec 6: Google Project Management while his LinkedIn has Agile Project Management).
+  const held = useMemo(() => heldText(w), [w.linkedin, w.memory, w.resume]);
+  const cert = useMemo(() => starterCertsFor(road, about).find((c) => !holdsCert(c.name, held) && !skillProof(c.name, [resumeText])), [road, about, held, resumeText]);
+  // Ones on LinkedIn but not the resume come first: adding a line beats taking a course.
+  const toAdd = useMemo(() => certsToAdd(w).slice(0, 2), [w.linkedin, w.resume, p.name]);
+  const addToResume = (name: string) => run(async () => {
+    const doc: ResumeDoc = structuredClone(w.resume!.doc);
+    const line = { id: rid("b"), text: name, verified: true };
+    const sec = doc.sections.find((s) => /certif|licen[cs]e/i.test(s.heading));
+    if (sec?.entries.length) sec.entries[sec.entries.length - 1].bullets.push(line);
+    else if (sec) sec.entries.push({ id: rid("e"), org: "", role: "", location: "", dates: "", bullets: [line] });
+    else doc.sections.push({ id: rid("s"), heading: "Certifications", entries: [{ id: rid("e"), org: "", role: "", location: "", dates: "", bullets: [line] }] });
+    setWs(await api("PUT", "/api/resume/doc", { doc, base: w.resume!.editedAt || w.resume!.uploadedAt }));
+  }, "Added to your resume's Certifications");
   const rec = recruitingFor(road?.label || about, year);
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
 
@@ -133,6 +146,13 @@ export function PathPlan() {
                   <span className={"mp-check" + (s.has ? " done" : "")} aria-hidden="true">{s.has && <Check />}</span>
                   <div><b>{s.name}</b><span className="mp-why">{s.has ? "Already on your resume" : "Asked for in most postings Remy has. Not on your resume yet."}</span></div>
                   {!s.has && !task(`Learn: ${s.name}`) && <div className="mp-act"><button className="btn btn-secondary btn-sm" onClick={() => add(`Learn: ${s.name}`, "Postings in your field ask for it", "Prepare")} data-testid="button-path-skill">Add step</button></div>}
+                </li>
+              ))}
+              {toAdd.map((c) => (
+                <li key={c} className="mp-row" data-testid="row-path-cert-add">
+                  <span className="mp-check mp-cert" aria-hidden="true"><Award /></span>
+                  <div><b>{c}</b><span className="mp-why">On your LinkedIn, not on your resume yet. You've earned it, so list it.</span></div>
+                  <div className="mp-act"><button className="btn btn-secondary btn-sm" onClick={() => addToResume(c)} data-testid="button-path-cert-add"><FilePlus /> Add to resume</button></div>
                 </li>
               ))}
               {cert && <li className="mp-row">
