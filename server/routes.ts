@@ -1,4 +1,4 @@
-import { studentField } from "@shared/industry";
+import { designOk, studentField } from "@shared/industry";
 import { displayCompany } from "@shared/org";
 import { postingSkills } from "@shared/requirements";
 import { payOf } from "@shared/pay";
@@ -1686,7 +1686,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!f) return null;
     const changed = !!draft || (!!r.editedAt && r.editedAt > r.uploadedAt);
     const twin = changed ? (await currentResumeTwin(f.data, draft || r.doc, r.fileLines, r.fileFields).catch(() => null))?.twin : await readTwin(f.data).catch(() => null);
-    return twin ? pageFacts(twin) : null;
+    return twin ? pageFacts(twin, { design: designOk(studentField(ctx.ws.profile)) }) : null;
   };
   app.post("/api/resume/page-check", route(async (req, res, ctx) => {
     const r = ctx.ws.resume;
