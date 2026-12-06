@@ -37,17 +37,6 @@ export async function fileToText(buf: Buffer, name: string, mime: string): Promi
   throw unreadable("Please upload a PDF, Word (.docx) or plain-text file.", 415);
 }
 
-/** True when any page of the PDF has a sidebar or second column (see columnOrder). */
-export async function pdfHasColumns(buf: Buffer): Promise<boolean> {
-  const { getDocumentProxy } = await import("unpdf");
-  const pdf = await getDocumentProxy(new Uint8Array(buf));
-  for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
-    const items = (await (await pdf.getPage(p)).getTextContent()).items as PdfTextItem[];
-    if (columnOrder(items) !== items) return true;
-  }
-  return false;
-}
-
 /** A scanned or photographed PDF (no text layer): the AI reads the page images and writes out the words exactly as
  *  they are, nothing added. "" when it isn't a resume or can't be read. The student still checks it ("Looks right"). */
 export async function scanText(buf: Buffer, what: "resume" | "transcript" = "resume"): Promise<string> {
@@ -129,57 +118,6 @@ export function dropRunningLines(pages: string[][]): string[][] {
 }
 
 type PdfTextItem = { str?: string; transform?: number[]; width?: number; height?: number; hasEOL?: boolean };
-
-/** A right-aligned date or place on a resume line ("May 2024", "2021 - Present", "Austin, TX", "Remote"). */
-export const DATEISH = /^\W*((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\.?\s*)?(\d{1,2}\/)?((19|20)\d\d|present|current|now)\b|^[A-Z][\w .'-]+,\s*[A-Z]{2}\b|\b(remote|hybrid)\W*$/i;
-
-/** Finds a sidebar or second column: one empty vertical gutter no text crosses, with text on both sides down a real
- *  stretch of the page, and returns the items read above it, then left, right, below. Unchanged when there is none (a
- *  one-column page with right-aligned dates: its bullets cross every gap). Used to spot unusual layouts for Remy's look
- *  (readLook.ts), not to reorder on its own: on 226 real pages a vision judge preferred the file's own order 112 times to
- *  43 (headings in a left margin read as a column), so the page image decides. shortcut: one gutter per page. */
-export function columnOrder(items: PdfTextItem[]): PdfTextItem[] {
-  const vis = items.filter((it) => typeof it.str === "string" && it.str.trim()).map((it) => {
-    const [a = 0, , , d = 0, x = 0, y = 0] = it.transform || [];
-    const size = Math.abs(d) || Math.abs(a) || it.height || 10;
-    return { it, x0: x, x1: x + (it.width || it.str!.length * size * 0.5), y, size };
-  });
-  if (vis.length < 16) return items;
-  const minX = Math.min(...vis.map((v) => v.x0)), maxX = Math.max(...vis.map((v) => v.x1)), w = maxX - minX;
-  // Right-aligned dates and places leave a gap inside one column too, so they never count as a column's rows.
-  const counts = (v: (typeof vis)[number]) => !DATEISH.test(v.it.str!.trim());
-  let best: { g: number; lo: number; hi: number; score: number } | null = null;
-  for (let g = minX + w * 0.2; g <= minX + w * 0.8; g += 2) {
-    const left = vis.filter((v) => v.x1 <= g), right = vis.filter((v) => v.x0 >= g);
-    if (left.length < 8 || right.length < 8) continue;
-    const lo = Math.max(Math.min(...left.map((v) => v.y)), Math.min(...right.map((v) => v.y)));
-    const hi = Math.min(Math.max(...left.map((v) => v.y)), Math.max(...right.map((v) => v.y)));
-    if (hi - lo < 120) continue; // both columns must run down a real stretch of the page (~10 lines), not one contact row
-    const inside = (v: (typeof vis)[number]) => v.y >= lo - 1 && v.y <= hi + 1;
-    const bottom = Math.min(...left.map((v) => v.y), ...right.map((v) => v.y)) - 1;
-    if (vis.some((v) => v.y >= bottom && v.y <= hi + 1 && v.x0 < g - 1 && v.x1 > g + 1)) continue; // text crosses: not a gutter
-    const rows = (vs: typeof vis) => new Set(vs.filter((v) => inside(v) && counts(v)).map((v) => Math.round(v.y / 3))).size;
-    const score = Math.min(rows(left), rows(right));
-    // ties go right, so a column's own dates stay with it ("Jun 2021" reads with its job, not with the sidebar)
-    if (score >= 5 && (!best || score >= best.score)) best = { g, lo, hi, score };
-  }
-  if (!best) return items;
-  const { g, lo, hi } = best;
-  // A header is the full-width text above both columns (down to its lowest line that crosses the gutter); a column that
-  // starts higher or runs longer than the other stays in its column; only full-width text below both is read last.
-  const crossesAbove = vis.filter((v) => v.y > hi + 1 && v.x0 < g - 1 && v.x1 > g + 1).map((v) => v.y);
-  const headerTo = crossesAbove.length ? Math.min(...crossesAbove) - 2 : Infinity;
-  const part = (v: (typeof vis)[number]) => (v.y >= headerTo ? 0 : v.x1 <= g ? 1 : v.x0 >= g ? 2 : v.y > hi ? 0 : 3);
-  // pdf.js y grows upward: above the columns first, then left, right, below; each keeps the file's own order, and the
-  // spaces and line ends between words stay with the word before them (dropping them glued words together)
-  const parts: PdfTextItem[][] = [[], [], [], []];
-  let k = 0, vi = 0;
-  for (const it of items) {
-    if (vi < vis.length && vis[vi].it === it) k = part(vis[vi++]);
-    parts[k].push(it);
-  }
-  return parts.flat();
-}
 
 /** Rebuilds a page's lines from pdf.js text items. A wide gap on a line (a
  * right-aligned date or location, a table column) becomes a tab, so the
