@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, Sparkles } from "lucide-react";
 import type { ResumeDoc } from "@shared/types";
-import { reviewResume, type BulletRef, type ReviewItem } from "@shared/review";
+import { filePages, reviewResume, type BulletRef, type ReviewItem } from "@shared/review";
 import { api, useOwnerView, useStore } from "../lib/store";
+import { isNonAnswer } from "@shared/words";
 import { Remy, Spinner } from "./common";
 
 type Upd = (fn: (d: ResumeDoc) => void) => void;
@@ -13,7 +14,8 @@ const FIELD_LABEL = { name: "Full name", email: "Email", phone: "Phone", locatio
  *  press Save (the usual "Review your changes"). */
 export function ResumeReview({ doc, upd, onEdit, beside = false, onWalk }: { doc: ResumeDoc; upd: Upd; onEdit: () => void; beside?: boolean; onWalk?: () => void }) {
   const owner = useOwnerView();
-  const { todo: live, good } = useMemo(() => reviewResume(doc, { listLike: true }), [doc, owner]);
+  const { ws } = useStore();
+  const { todo: live, good } = useMemo(() => reviewResume(doc, { listLike: true, pages: filePages(ws?.resume) }), [doc, owner, ws?.resume]);
   // An open fix keeps the fields and lines it showed when opened, so a box doesn't vanish mid-typing once its value
   // passes ("maya@" → valid email); it updates when the student closes it.
   // Owners: Remy doesn't wait to be asked; his first question is already open (Remy reaches out first, Dilan Nov 22).
@@ -102,100 +104,103 @@ const wc = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 /** One plain line on why Remy's version reads better than the old one. */
 function why(old: string, draft: string, kind: "numbers" | "verbs", answer: string) {
   const cut = wc(old) - wc(draft);
-  const parts = [kind === "numbers" && answer.trim() ? `Adds your number (${answer.trim()})` : "Leads with what you did", cut >= 3 ? `cuts ${cut} extra words` : ""].filter(Boolean);
+  const parts = [answer.trim() ? (/\d/.test(answer) ? `Adds your number (${answer.trim()})` : `Adds what you told Remy (${answer.trim()})`) : "Leads with what you did", cut >= 3 ? `cuts ${cut} extra words` : ""].filter(Boolean);
   return `Why it's better: ${parts.join(", and ")}.`;
 }
 
+type Draft = { draft: string; ask?: string; alt?: string };
+/** One flagged line, fixed in place (Dilan, Dec 6: "I thought Remy was gonna fix stuff", and "what if the person
+ *  doesn't know a number?"). Remy first rewrites the line himself from what it already says, for everyone. Then, only
+ *  for a fact only the student knows, he asks a question that fits THIS line, with a path for every answer: knows it
+ *  ("40"), roughly knows it ("about 30"), doesn't know it (how often, who for, what changed instead), or it doesn't
+ *  apply (keep the line; Remy stops asking about it). Remy never invents a number. */
 export function BulletFix({ b, kind, upd, onNext, autoFocus, compact }: { b: BulletRef; kind: "numbers" | "verbs"; upd: Upd; onNext?: () => void; autoFocus?: boolean; compact?: boolean }) {
   const { run } = useStore();
   const [draftFor, setDraftFor] = useState(""); // the line text the draft was made from
   const [answer, setAnswer] = useState("");
+  const [said, setSaid] = useState(""); // the answer the current draft was made from
   const [draft, setDraft] = useState("");
+  const [qs, setQs] = useState<{ ask: string; alt: string }>({ ask: "", alt: "" });
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<"" | "used" | "skipped">("");
-  // Owners (Demetre, Nov 24: "it should do more on its own"): Remy rewrites the line from what it already says, then
-  // the student accepts, edits or skips. He asks only when that fails (a missing number, or only they know their part).
-  const owner = useOwnerView();
-  // A missing number is a missing fact: Remy asks for it first instead of reshuffling the line's words (Dilan, Nov 24:
-  // "if you don't have information at all, make sure to ask the user"). A weak start he can fix from the line itself.
-  const [auto, setAuto] = useState(owner && kind === "verbs");
+  const [auto, setAuto] = useState(true);
+  const [noNumber, setNoNumber] = useState(false); // the student said they don't know a number
+  const [done, setDone] = useState<"" | "used" | "skipped" | "kept">("");
   const [editing, setEditing] = useState(false);
   useEffect(() => {
-    if (!owner || kind !== "verbs") return;
     let live = true;
-    api<{ draft: string }>("POST", "/api/resume/bullet-draft", { kind, text: b.text, answer: "" })
-      .then((r) => { if (live) { setDraft(r.draft); setDraftFor(b.text); } }, () => {}) // no honest rewrite: ask instead
+    api<Draft>("POST", "/api/resume/bullet-draft", { kind, text: b.text, answer: "" })
+      .then((r) => { if (!live) return; setDraft(r.draft || ""); setDraftFor(b.text); setQs({ ask: r.ask || "", alt: r.alt || "" }); }, () => {})
       .finally(() => live && setAuto(false));
     return () => { live = false; };
   }, []);
   const ask = async () => {
+    // "idk" / "not sure" in the number box: no error, just the no-number question (Dilan, Dec 6).
+    if (kind === "numbers" && !noNumber && isNonAnswer(answer)) { setNoNumber(true); setAnswer(""); return; }
     setBusy(true);
-    const r = await run(() => api<{ draft: string }>("POST", "/api/resume/bullet-draft", { kind, text: owner && draft ? draft : b.text, answer }));
+    const r = await run(() => api<Draft>("POST", "/api/resume/bullet-draft", { kind, text: draft || b.text, answer }));
     setBusy(false);
-    if (r) { setDraft(r.draft); setDraftFor(b.text); }
+    if (r?.draft) { setDraft(r.draft); setDraftFor(b.text); setSaid(answer); setAnswer(""); setNoNumber(false); }
   };
   const use = () => {
-    upd((d) => { for (const s of d.sections) for (const e of s.entries) for (const x of e.bullets) if (b.id && x.id === b.id) x.text = draft; });
+    upd((d) => { for (const s of d.sections) for (const e of s.entries) for (const x of e.bullets) if (b.id && x.id === b.id) { x.text = draft; delete x.kept; } });
     setDone("used");
   };
+  // "Doesn't apply / I don't know": the line stays, and Remy stops flagging it (saved with the resume).
+  const keep = () => {
+    upd((d) => { for (const s of d.sections) for (const e of s.entries) for (const x of e.bullets) if (b.id && x.id === b.id) x.kept = [...new Set([...(x.kept ?? []), kind])]; });
+    setDone("kept");
+  };
   const skip = () => (onNext ? onNext() : setDone("skipped"));
-  if (done) return <span className="xs row" style={{ gap: 6 }}>{done === "used" ? <><Check size={14} /> Updated. Press Save when you're done.</> : "Skipped. Your line stays as it is."}{onNext && <button className="btn btn-secondary btn-sm" onClick={onNext} data-testid="button-review-next">Next line <ArrowRight size={14} /></button>}</span>;
+  if (done) return <span className="xs row" style={{ gap: 6 }}>{done === "used" ? <><Check size={14} /> Updated. Press Save when you're done.</> : done === "kept" ? <><Check size={14} /> Kept as it is. Remy won't ask about this line again.</> : "Skipped for now. Your line stays as it is."}{onNext && <button className="btn btn-secondary btn-sm" onClick={onNext} data-testid="button-review-next">Next line <ArrowRight size={14} /></button>}</span>;
   if (auto) return <span className="xs row" style={{ gap: 6 }} data-testid="bullet-fix-auto"><Spinner /> Remy is rewriting this line from what you already wrote…</span>;
   // Enter drafts, like any one-line question (Nov 23 live test: Enter did nothing).
   const enter = (ok: boolean) => (e: KeyboardEvent) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && ok && !busy) { e.preventDefault(); ask(); } };
+  const answerOk = answer.trim().length >= 3 || /\d/.test(answer) || (kind === "numbers" && !noNumber && isNonAnswer(answer) && !!answer.trim());
+  const fresh = draft && draftFor === b.text;
+  // The question for this line: a real count first; after "I don't know", proof of size without a number.
+  const question = kind === "verbs" ? "What was your part here? A few words in your own terms is enough." : noNumber ? qs.alt || "No number is fine. How often did you do this, who was it for, or what changed because of it?" : qs.ask || "About how many people, items or hours did this involve?";
+  const hint = kind === "verbs" ? "e.g. wrote and scheduled the posts" : noNumber ? "e.g. every Saturday, for 3rd graders" : "e.g. 40, or about 30";
+  const box = (
+    <div className="stack-sm" data-testid="bullet-fix-question">
+      <span className="xs">{question}</span>
+      <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+        <input className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder={hint} aria-label={question} autoFocus={autoFocus && !fresh} onKeyDown={enter(answerOk)} data-testid={kind === "numbers" ? "input-bullet-number" : "input-bullet-action"} />
+        <button className="btn btn-secondary btn-sm" disabled={busy || !answerOk} onClick={ask} data-testid="button-draft-bullet">{busy ? <Spinner /> : <Sparkles size={14} />} {fresh ? "Add it" : "Draft"}</button>
+      </div>
+      <div className="row" style={{ gap: 6 }}>
+        {kind === "numbers" && !noNumber && <button className="btn btn-ghost btn-sm" onClick={() => { setNoNumber(true); setAnswer(""); }} data-testid="button-no-number">I don't know a number</button>}
+        <button className="btn btn-ghost btn-sm" onClick={keep} data-testid="button-keep-line">{kind === "numbers" ? (noNumber ? "Keep it without a number" : "A number doesn't fit here") : "My line is right as it is"}</button>
+      </div>
+      {kind === "numbers" && noNumber && <span className="xs muted">Not every line needs a number. A clear line that says how often or for whom is just as believable.</span>}
+    </div>
+  );
   return (
     <div className={compact ? "stack-sm" : "card card-pad stack-sm"} style={compact ? undefined : { boxShadow: "none", padding: 10 }} data-testid="bullet-fix">
       {!compact && <><span className="xs muted">{b.where}</span>
       <span className="small">“{b.text}”</span></>}
-      {!draft && kind === "numbers" && (
-        <>
-          <span className="xs">Remy won't guess a number. Roughly how many people, events, dollars or hours were involved? Skip it if you're not sure.</span>
-          <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-            <input className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="e.g. 40 members, $5,000" aria-label="The real number" autoFocus={autoFocus} onKeyDown={enter(/\d/.test(answer))} data-testid="input-bullet-number" />
-            <button className="btn btn-secondary btn-sm" disabled={busy || !/\d/.test(answer)} onClick={ask} data-testid="button-draft-bullet">{busy ? <Spinner /> : <Sparkles size={14} />} Draft</button>
-          </div>
-        </>
-      )}
-      {!draft && kind === "verbs" && (
-        <>
-          <span className="xs">{owner ? "I can't tell your part from this line alone, so I won't guess. What did you do here? A few words is enough." : "What exactly did you do here? A few words in your own terms."}</span>
-          <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-            <input className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="e.g. wrote and scheduled the posts" aria-label="What you did" autoFocus={autoFocus} onKeyDown={enter(answer.trim().length >= 4)} data-testid="input-bullet-action" />
-            <button className="btn btn-secondary btn-sm" disabled={busy || answer.trim().length < 4} onClick={ask} data-testid="button-draft-bullet">{busy ? <Spinner /> : <Sparkles size={14} />} Draft</button>
-          </div>
-        </>
-      )}
       {draft && draftFor !== b.text && <span className="xs" style={{ color: "var(--warn)" }}>This line changed since Remy drafted it. Draft again.</span>}
-      {draft && draftFor === b.text && !owner && (
-        <>
-          <span className="small"><b>New:</b> {draft}</span>
-          <div className="row" style={{ gap: 6 }}>
-            <button className="btn btn-primary btn-sm" onClick={use} data-testid="button-use-draft"><Check size={14} /> Use it</button>
-            <button className="btn btn-ghost btn-sm" onClick={() => setDraft("")}>No thanks</button>
-          </div>
-        </>
-      )}
-      {draft && draftFor === b.text && owner && (
+      {fresh && (
         <>
           {editing
             ? <textarea className="input" rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your version of this line" autoFocus data-testid="input-draft-edit" />
             : <span className="small"><b>Remy's version:</b> {draft}</span>}
-          {!editing && <span className="xs" data-testid="draft-why">{why(draftFor, draft, kind, answer)}</span>}
-          <span className="xs muted">Only facts already on your resume{answer.trim() ? " and what you told Remy" : ""}. Nothing changes until you save.</span>
+          {!editing && <span className="xs" data-testid="draft-why">{why(draftFor, draft, kind, said)}</span>}
+          <span className="xs muted">Only facts already on your resume and what you told Remy. Nothing changes until you save.</span>
           <div className="row" style={{ gap: 6 }}>
             <button className="btn btn-primary btn-sm" onClick={use} disabled={!draft.trim()} data-testid="button-use-draft"><Check size={14} /> {editing ? "Use my version" : "Accept"}</button>
             {!editing && <button className="btn btn-secondary btn-sm" onClick={() => setEditing(true)} data-testid="button-edit-draft">Edit</button>}
             <button className="btn btn-ghost btn-sm" onClick={skip} data-testid="button-skip-draft">Skip</button>
           </div>
-          {kind === "numbers" && !editing && (
-            <div className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
-              <input className="input" value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Know a real number? e.g. 40 members" aria-label="A real number, if you know one" onKeyDown={enter(/\d/.test(answer))} data-testid="input-bullet-number-optional" />
-              <button className="btn btn-ghost btn-sm" disabled={busy || !/\d/.test(answer)} onClick={ask} data-testid="button-add-number">{busy ? <Spinner /> : <Sparkles size={14} />} Add it</button>
-            </div>
-          )}
+          {kind === "numbers" && !editing && <><span className="xs muted" style={{ marginTop: 4 }}>Want it even stronger?</span>{box}</>}
         </>
       )}
-      {!draft && owner && <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={skip} data-testid="button-skip-line">Skip this line</button>}
+      {!fresh && (
+        <>
+          <span className="xs">{kind === "numbers" ? "Your line already says what you did. What would make it stronger is how big it was, and only you know that." : "Remy can't tell your part from this line alone, so he won't guess."}</span>
+          {box}
+          <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={skip} data-testid="button-skip-line">Skip for now</button>
+        </>
+      )}
     </div>
   );
 }

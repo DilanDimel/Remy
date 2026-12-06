@@ -66,11 +66,14 @@ export function issues(text: string, doc?: ResumeDoc): string[] {
   // Know the section before judging the line (Dec 1 test): awards, honors, courses and skills are lists, not bullets.
   const section = doc?.sections.find((s) => s.entries.some((e) => e.bullets.some((b) => sq(b.text) === sq(t))));
   if (section && isListSection(section.heading, true)) return out;
-  if ((!isAction(t) || WEAK.test(t)) && !(AWARD.test(t) && !WEAK.test(t))) out.push("Starts weak");
   const entry = section?.entries.find((e) => e.bullets.some((b) => sq(b.text) === sq(t)));
+  const kept = entry?.bullets.find((b) => sq(b.text) === sq(t))?.kept ?? [];
+  if ((!isAction(t) || WEAK.test(t)) && !(AWARD.test(t) && !WEAK.test(t)) && !kept.includes("verbs")) out.push("Starts weak");
   const lines = entry?.bullets.map((b) => b.text.trim()).filter(Boolean) ?? [];
   const pick = lines.find((b) => COUNTABLE.test(b)) ?? lines[0];
-  if (!QUANT.test(t) && (!entry || (!lines.some((b) => QUANT.test(b)) && sq(pick) === sq(t)))) out.push("No number");
+  // A line the student kept without a number counts as answered, and so does its whole entry (they told Remy).
+  const entryKept = entry?.bullets.some((b) => b.kept?.includes("numbers"));
+  if (!QUANT.test(t) && !entryKept && (!entry || (!lines.some((b) => QUANT.test(b)) && sq(pick) === sq(t)))) out.push("No number");
   const n = words(t);
   if (n < 8) out.push("Too short"); else if (n > 32) out.push("Too long");
   return out;
