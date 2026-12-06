@@ -119,7 +119,7 @@ export function ResumeOnePage({ doc, upd, dirty, onSave, onReplace, onEditByHand
             {facts && <PageCheckCard facts={facts} overBy={overBy} />}
             {overBy > 0 && (
               <div className="r1-over" role="status" data-testid="r1-over">
-                <span className="small"><b>Your resume now runs {overBy} {overBy === 1 ? "line" : "lines"} onto a second page.</b> Recruiters expect one page from students, so cut about that much. The weakest lines to cut:</span>
+                <span className="small"><b>{dirty ? `Your unsaved changes would run it ${overBy} ${overBy === 1 ? "line" : "lines"} onto a second page.` : `Your resume now runs ${overBy} ${overBy === 1 ? "line" : "lines"} onto a second page.`}</b> Recruiters expect one page from students, so cut about that much{dirty ? " before you save" : ""}. The weakest lines to cut:</span>
                 <ul className="r1-over-list">
                   {weakest.map((b) => (
                     <li key={b.id}>

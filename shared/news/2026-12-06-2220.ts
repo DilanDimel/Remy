@@ -1,0 +1,3 @@
+import type { NewsNote } from "../news";
+
+export default { kind: "Improved", title: "Remy fixes weak lines itself", body: "When a resume line starts weak or has no number, Remy now writes a stronger version for you to accept, edit or skip, instead of asking the same question every time. If it needs a fact only you know, it asks about that line (like how many people came). Don't know a number? Say so and Remy asks how often or who it was for instead, or keep the line as it is and Remy stops asking. Remy also stopped saying a resume runs past one page when your file is one page." } satisfies NewsNote;

@@ -27,7 +27,7 @@ import { employerPreferences, interestContext, interestEnabled, ownInterest } fr
 import { keepQuestions, skippedPrefs } from "@shared/setupReply";
 import { newsMark } from "@shared/news";
 import { isNonAnswer } from "@shared/words";
-import { draftOk, ownDraftProblem } from "./ai/bulletDraft";
+import { altFor, askFor, cleanAsk, draftOk, ownDraftProblem, usableAnswer } from "./ai/bulletDraft";
 import { WEAK } from "@shared/bullets";
 import { STORY_ASK, STORY_PARTS, findLine, namesNew, sameLine } from "@shared/stories";
 import { storyLines } from "./coach/storyLines";
@@ -1979,36 +1979,39 @@ export async function registerRoutes(_server: Server, app: Express) {
     const text = String(req.body?.text || "").replace(/\s+/g, " ").trim().slice(0, 400);
     const answer = String(req.body?.answer || "").replace(/\s+/g, " ").trim().slice(0, 200);
     if (text.length < 4) bad("That line is empty.");
-    // Owners (Demetre, Nov 24): no answer means Remy rewrites the line himself from what it already says, and asks only
-    // when that isn't enough (a missing number, or a "helped" line where only the student knows their part).
-    const auto = !answer && inOwnerView();
+    // No answer: Remy rewrites the line himself from what it already says, for everyone (Dilan, Dec 6: "I thought Remy
+    // was gonna fix stuff"), and asks a question that fits THIS line only for facts only the student knows.
+    const auto = !answer;
     // Remy's own rewrite may use the rest of the same entry (its header, e.g. "Python, NumPy", and its other lines):
     // facts already on the resume, for ATS keywords and a stronger structure (Demetre, Nov 24).
     const entry = auto ? ctx.ws.resume?.doc.sections.flatMap((s) => s.entries.map((e) => ({ s, e }))).find(({ e }) => e.bullets.some((b) => b.text.replace(/^[•\-–*]\s*/, "").replace(/\s+/g, " ").trim() === text)) : undefined;
     const context = entry ? [entry.s.heading, entry.e.org, entry.e.role, entry.e.location, ...entry.e.bullets.map((b) => b.text.trim()).filter((t) => t && t.replace(/^[•\-–*]\s*/, "").replace(/\s+/g, " ") !== text)].filter((x) => x && x.trim()).join(" · ").slice(0, 1200) : "";
-    if (!auto && kind === "numbers" && (!answer || isNonAnswer(answer) || !/\d/.test(answer))) bad("Type the real number you know (like “40 members” or “$5,000”), or skip this line.");
-    if (!auto && kind === "verbs" && (!answer || isNonAnswer(answer) || answer.length < 4)) bad("Say in a few words what you actually did (like “wrote and scheduled the posts”).");
+    // "idk" or "no number" isn't a failure: the client offers the no-number path (how often, who for, what changed).
+    if (!auto && (isNonAnswer(answer) || !usableAnswer(answer))) bad(kind === "numbers" ? "No number is fine. Tell Remy how often you did it, who it was for, or what changed, or keep the line as it is." : "Say in a few words what you actually did (like “wrote and scheduled the posts”), or keep the line as it is.");
     if (auto) {
       // Remy's own rewrite (Dilan, Nov 24: "make it really good"): a real top-candidate bullet from the facts on the
-      // resume, checked by ownDraftProblem(). One retry with the reason; if both fail, the client asks instead.
-      let last = "", why = "";
+      // resume, checked by ownDraftProblem(). One retry with the reason. If both fail, no draft: the student gets this
+      // line's own question instead, never an error.
+      let last = "", why = "", ask = "", alt = "";
       for (let tries = 0; tries < 2; tries++) {
         const out = await withAi(ctx, "Improve a bullet", () =>
-          aiJson<{ bullet: string }>(
-            `You rewrite ONE line of a college student's resume so it reads like a top candidate's bullet, using ONLY facts written in the LINE and the SAME ENTRY. Do: open with a precise, strong action verb for what the line says was done, replacing weak openers ("assist with data entry" becomes "Process data entry", "responsible for the budget" becomes "Manage the budget"); put the most important work first; name each task concretely; keep every tool, skill and term exactly, and work in the entry's own tools or terms where this line used them (the words application systems search for); cut filler. Keep the tense: present for a current role or ongoing work ("Manage", "Extending" stays current), past otherwise. If the line says the student helped or took part, keep that share of credit ("Support", "Contribute to"), never "Led". Don't add any number, result, purpose, audience, tool or adjective that isn't written there; never claim an outcome (improved, increased, ensured) that isn't written. Change more than one word: a verb swap alone isn't stronger. 10 to 28 words, no period at the end.`,
-            `LINE: ${text}\n${context ? `SAME ENTRY: ${context}\n` : ""}${last ? `YOUR LAST TRY: ${last}\nIT WAS REJECTED BECAUSE ${why}. Fix that.\n` : ""}\nReturn {"bullet":""}`,
-            300,
+          aiJson<{ bullet: string; ask?: string; alt?: string }>(
+            `You rewrite ONE line of a college student's resume so it reads like a top candidate's bullet, using ONLY facts written in the LINE and the SAME ENTRY. Do: open with a precise, strong action verb for what the line says was done, replacing weak openers ("assist with data entry" becomes "Process data entry", "responsible for the budget" becomes "Manage the budget"); put the most important work first; name each task concretely; keep every tool, skill and term exactly, and work in the entry's own tools or terms where this line used them (the words application systems search for); cut filler. Keep the tense: present for a current role or ongoing work ("Manage", "Extending" stays current), past otherwise. If the line says the student helped or took part, keep that share of credit ("Support", "Contribute to"), never "Led". Don't add any number, result, purpose, audience, tool or adjective that isn't written there; never claim an outcome (improved, increased, ensured) that isn't written. Change more than one word: a verb swap alone isn't stronger. 10 to 28 words, no period at the end. If the line is already strong, still return your best honest version.
+Also write two short questions for the student about THIS line, in plain words, each under 20 words, each ending with "?", assuming nothing the line doesn't say: "ask" asks for the one real count that would prove its size (people, customers, dollars, events, hours, users); "alt" is for a student who doesn't know any number and asks how often, for whom, or what changed because of it.`,
+            `LINE: ${text}\n${context ? `SAME ENTRY: ${context}\n` : ""}${last ? `YOUR LAST TRY: ${last}\nIT WAS REJECTED BECAUSE ${why}. Fix that.\n` : ""}\nReturn {"bullet":"","ask":"","alt":""}`,
+            400,
           ),
         );
+        ask ||= cleanAsk(out?.ask, text, ""); alt ||= cleanAsk(out?.alt, text, "");
         last = String(out?.bullet || "").replace(/\s+/g, " ").trim().replace(/\.$/, "").slice(0, 300);
         why = ownDraftProblem(text, last, context);
-        if (!why) return void res.json({ draft: last });
+        if (!why) break;
       }
-      bad("Remy couldn't improve this line without adding something you didn't say. Edit it yourself in the Edit tab.", 422);
+      return void res.json({ draft: why ? "" : last, ask: ask || askFor(text), alt: alt || altFor(text) });
     }
     const out = await withAi(ctx, "Improve a bullet", () =>
       aiJson<{ bullet: string }>(
-        `You improve ONE line of a college student's resume. Rules: keep every fact in the line; add nothing that isn't in the line or the student's answer (no outcomes, purposes, tools, numbers or adjectives they didn't give); start with a strong past-tense action verb (or present tense if the line is in present tense); 8 to 28 words; no period at the end.${kind === "numbers" ? " Work the student's number(s) into the line naturally, exactly as given." : " Start the line with what the student says they did, in their words (their answer), e.g. line \"Helped with social media\" + answer \"wrote and scheduled the posts\" becomes \"Wrote and scheduled social media posts\"."}`,
+        `You improve ONE line of a college student's resume. Rules: keep every fact in the line; add nothing that isn't in the line or the student's answer (no outcomes, purposes, tools, numbers or adjectives they didn't give); start with a strong past-tense action verb (or present tense if the line is in present tense); 8 to 28 words; no period at the end.${kind === "numbers" ? " Work the student's answer into the line naturally. A number goes in exactly as given, and an estimate stays an estimate in their words (\"about 30\", \"20+\", \"20 to 30\"), never more exact. If they gave no number, use what they said instead: how often, who it was for, or what changed." : " Start the line with what the student says they did, in their words (their answer), e.g. line \"Helped with social media\" + answer \"wrote and scheduled the posts\" becomes \"Wrote and scheduled social media posts\"."}`,
         `LINE: ${text}\n${answer ? `STUDENT'S ANSWER: ${answer}\n` : ""}\nReturn {"bullet":""}`,
         300,
       ),
