@@ -131,6 +131,19 @@ test("bullet draft: needs a real number for 'numbers', a known kind, and a line"
   assert.equal(await post({ kind: "verbs", text: "Helped with social media posts", answer: "idk" }), 400, "Remy asks what you did; it doesn't guess");
 });
 
+test("bullet fix questions fit the line, and every answer has a path (Dec 6)", async () => {
+  const { askFor, altFor, usableAnswer, cleanAsk } = await import("../ai/bulletDraft");
+  assert.match(askFor("Tutored high school students in algebra"), /students/);
+  assert.match(askFor("Greeted guests and processed payments at the front desk"), /customers|guests/);
+  assert.match(askFor("Organized the spring career fair"), /events|people came/);
+  assert.notEqual(askFor("Tutored students"), askFor("Organized the career fair"), "not the same canned question on every line");
+  assert.match(altFor("Tutored students"), /No number is fine/);
+  for (const ok of ["40", "about 30", "20-30", "every Saturday for 3rd graders", "the whole chapter"]) assert.equal(usableAnswer(ok), true, ok);
+  for (const no of ["a lot", "many", "some", "?", "ok"]) assert.equal(usableAnswer(no), false, no);
+  assert.equal(cleanAsk("About how many of your 500 members came?", "Organized meetings", "fallback"), "fallback", "a question can't bring in a number");
+  assert.equal(cleanAsk("About how many members came to each meeting?", "Organized meetings", "fallback"), "About how many members came to each meeting?");
+});
+
 test("bullet draft check: the student's words only; 'helped' is never upgraded; numbers exactly as given", async () => {
   const { draftOk } = await import("../ai/bulletDraft");
   // Good drafts

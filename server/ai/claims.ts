@@ -42,6 +42,10 @@ const LEADERSHIP: [RegExp, string, string][] = [
   [/\bspearhead(ed|s|ing)?\b/i, "spearhead", "spearheaded something"],
   [/\bheaded\b/i, "head", "headed something"],
 ];
+const SAYS: Record<string, RegExp> = {
+  manag: /\b(responsible for|in charge of|owned|owns|oversaw|oversee)\b/, // not "ran the register" (Nov 17 audit)
+  lead: /\b(in charge of|headed|chaired|chair|captain|president)\b/,
+};
 // Digit form of each number word, so "a team of five" is the resume's "team of 5" (AI test, Nov 27: 1 in 5 pitches held back for this).
 const WORD_DIGIT: Record<string, string> = { two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", fifteen: "15", twenty: "20", thirty: "30", forty: "40", fifty: "50" };
 const NUMBER_WORDS = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|hundreds|thousand|thousands|million|millions|dozen|dozens)\b/gi;
@@ -163,7 +167,10 @@ export function claimCheck(
     const m = body.match(re);
     // "a tracker to manage requests": the tool manages, not the student.
     const toolDoes = new RegExp(`\\b(tool|tracker|system|spreadsheet|dashboard|database|template|app|process|workflow)s?\\s+(to|that|for)\\s+${m?.[0] || "x"}`, "i").test(body);
-    if (m && !own.includes(root) && !re.test(own) && !toolDoes) add({ type: "title", term: m[0], message: `“${m[0]}” claims you ${word}, which your ${opts.original !== undefined ? "original bullet" : "resume"} doesn't say. Keep it only if it's true.` });
+    // Plain-English ownership the line already states (Dec 6 test: "Responsible for the chapter budget" couldn't
+    // become "Manage the chapter budget", the standard career-center fix).
+    const said = SAYS[root]?.test(own);
+    if (m && !own.includes(root) && !re.test(own) && !toolDoes && !said) add({ type: "title", term: m[0], message: `“${m[0]}” claims you ${word}, which your ${opts.original !== undefined ? "original bullet" : "resume"} doesn't say. Keep it only if it's true.` });
   }
   // Numbers written as words ("a team of five", "thirty percent").
   for (const m of body.matchAll(NUMBER_WORDS)) {

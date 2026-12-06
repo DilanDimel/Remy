@@ -120,7 +120,9 @@ export function formatCheck(doc: ResumeDoc, rawText: string, layout: ResumeLayou
   if (layout?.columns) out.push({ id: "columns", level: "fix", title: "Two columns can scramble in job sites", detail: "Some application systems read straight across both columns and mix your lines up. One column is safest." });
   if (layout && layout.bodySize > 0 && layout.bodySize < 9.5) out.push({ id: "tiny", level: "fix", title: "Text is too small to read", detail: `Most of it is ${layout.bodySize} pt. Use 10-12 pt and cut words instead of shrinking them.` });
   else if (layout && layout.margin < 22) out.push({ id: "crowded", level: "fix", title: "The page is crowded to the edges", detail: "Text runs within a third of an inch of the edge, which looks cramped and can get cut off when printed. Keep about 0.5-1 inch and trim a line or two." });
-  if (student && words > 750) out.push({ id: "words", level: "fix", title: `${words} words is a lot for one page`, detail: "Student samples run about 350-450 words. Keep 3-4 bullets for your strongest roles and 1-2 for the rest." });
+  // Words only guess length: a file measured at one page fits, however dense (Dilan, Dec 6). Dense text that does fit
+  // is judged by its size and margins instead (tiny, crowded).
+  if (student && words > 750 && !(layout && layout.pages <= 1)) out.push({ id: "words", level: "fix", title: `${words} words is a lot for one page`, detail: "Student samples run about 350-450 words. Keep 3-4 bullets for your strongest roles and 1-2 for the rest." });
   // From the file's own headings: the reader files loose lines under the name as "Summary" too.
   const hasSummary = rawText.split("\n").some((l) => SUMMARY.test(l.trim().replace(/:$/, "")));
   if (student && hasSummary) out.push({ id: "summary", level: "tip", title: "A summary is optional for students", detail: "Only about 1 in 4 student samples has one. Keep it to two lines about what you want and why you fit, or use the space for experience." });

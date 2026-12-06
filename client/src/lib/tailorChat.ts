@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Application, Contact, Job, OutreachDraft, ResumeDoc, Workspace } from "@shared/types";
-import { reviewResume, type BulletRef } from "@shared/review";
+import { filePages, reviewResume, type BulletRef } from "@shared/review";
 import { fixLines } from "@shared/markup";
 import { isNonAnswer } from "@shared/words";
 import { api } from "./store";
@@ -31,7 +31,7 @@ export type TailorSession = {
   draftFirst?: boolean;
   drafted?: boolean; // the first draft exists; the questions after it are optional
   /** "Fix my resume" (owners): the weak lines, the one being asked about, Remy's draft of it, and the resume it saves to. */
-  fix?: { lines: (BulletRef & { kind: "numbers" | "verbs" })[]; at: number; draft: string; doc: ResumeDoc; base: string; saved: number; other: string[] };
+  fix?: { lines: (BulletRef & { kind: "numbers" | "verbs" })[]; at: number; draft: string; doc: ResumeDoc; base: string; saved: number; other: string[]; ask?: string; alt?: string };
 };
 type Deps = { setWs: (w: Workspace) => void; run: <T>(fn: () => Promise<T>, ok?: string) => Promise<T | undefined>; simple?: boolean };
 
@@ -246,7 +246,7 @@ export function takeWalk() { const w = walkAsked; walkAsked = false; return w; }
 export function startResumeFix(ws: Workspace, deps: Deps) {
   const r = ws.resume;
   if (!r) return;
-  const { todo } = reviewResume(r.doc, { listLike: true });
+  const { todo } = reviewResume(r.doc, { listLike: true, pages: filePages(r) });
   const seen = new Set<string>();
   // Simpler Remy (owners, Dec 3): the lines flagged on the resume page, so chat and page give one count.
   const lines = deps.simple ? fixLines(r.doc) : todo.flatMap((it) => (it.kind === "numbers" || it.kind === "verbs" ? it.bullets.map((b) => ({ ...b, kind: it.kind as "numbers" | "verbs" })) : []))
@@ -271,14 +271,18 @@ async function askLine(s: TailorSession) {
   const f = s.fix!, l = f.lines[f.at];
   s.stage = "working";
   emit();
-  const own = await api<{ draft: string }>("POST", "/api/resume/bullet-draft", { kind: l.kind, text: l.text, answer: "" }).then((r) => r.draft, () => "");
+  const got = await api<{ draft: string; ask?: string; alt?: string }>("POST", "/api/resume/bullet-draft", { kind: l.kind, text: l.text, answer: "" }).catch(() => null);
+  const own = got?.draft || "";
+  // A question that fits THIS line, and the no-number path for a student who doesn't know one (Dilan, Dec 6).
+  f.ask = got?.ask || "About how many people, items or hours did this involve?";
+  f.alt = got?.alt || "No number is fine. How often did you do this, who was it for, or what changed because of it?";
   if (session !== s) return;
   const head = `Line ${f.at + 1} of ${f.lines.length}\nNow: "${l.text}"`;
   if (own) {
     f.draft = own;
-    s.qs = [...s.qs, { key: "ok", q: `${head}\nBetter: "${own}"${l.kind === "numbers" ? "\nHave a real number? Type it." : ""}`, options: ["Use it", "Edit"], pick: "Skip this line" }];
+    s.qs = [...s.qs, { key: "ok", q: `${head}\nBetter: "${own}"${l.kind === "numbers" ? `\nWant it stronger? ${f.ask} Type it, even roughly ("about 30"). Don't know? Say so and we'll use something else.` : ""}`, options: ["Use it", "Edit"], pick: "Skip this line" }];
   } else {
-    s.qs = [...s.qs, { key: "line", q: `${head}\n${l.kind === "numbers" ? "A real number for this? Only if you know it." : "What was your part here? A few words is enough."}`, pick: "Skip this line" }];
+    s.qs = [...s.qs, { key: "line", q: `${head}\n${l.kind === "numbers" ? `${f.ask} A rough number is fine ("about 30"). Don't know? Say so.` : "What was your part here? A few words is enough."}`, pick: "Skip this line" }];
   }
   s.idx = s.qs.length - 1;
   s.stage = "asking";
@@ -297,7 +301,9 @@ async function answerFix(s: TailorSession, text: string, deps: Deps) {
   const f = s.fix!, q = s.qs[s.idx], l = f.lines[f.at];
   say(text.trim() || "skip", "me");
   if (/^\s*(skip the rest|stop|i'?m done|that'?s all|done)\s*[.!]?\s*$/i.test(text)) { f.at = f.lines.length; nextLine(s); emit(); return; }
-  if (/^\s*skip( this( line)?)?\s*[.!]?\s*$/i.test(text) || (q.key === "line" && isNonAnswer(text))) { nextLine(s); emit(); return; }
+  // "I don't know" about a number isn't a dead end: proof of size without a figure (how often, who for, what changed).
+  if (l.kind === "numbers" && q.key !== "alt" && q.key !== "own" && (isNonAnswer(text) || /\b(don'?t|do not) know\b|no idea|not sure/i.test(text))) { s.qs = [...s.qs, { key: "alt", q: f.alt || "No number is fine. How often did you do this, or who was it for?", pick: "Skip this line" }]; s.idx = s.qs.length - 1; say(s.qs[s.idx].q); emit(); return; }
+  if (/^\s*skip( this( line)?)?\s*[.!]?\s*$/i.test(text) || ((q.key === "line" || q.key === "alt") && isNonAnswer(text))) { nextLine(s); emit(); return; }
   if (q.key === "ok" && /^\s*edit\s*[.!]?\s*$/i.test(text)) { s.qs = [...s.qs, { key: "own", q: "Type the line the way you want it and I'll put it on your resume.", pick: "Skip this line" }]; s.idx = s.qs.length - 1; say(s.qs[s.idx].q); emit(); return; }
   if (q.key === "own" || (q.key === "ok" && /^\s*(use it|yes|yep|yeah|sure|ok|okay|looks good|perfect)\b/i.test(text))) {
     const line = q.key === "own" ? text.replace(/\s+/g, " ").trim() : f.draft;
@@ -324,7 +330,7 @@ async function answerFix(s: TailorSession, text: string, deps: Deps) {
   emit();
   const r = await deps.run(() => api<{ draft: string }>("POST", "/api/resume/bullet-draft", { kind: l.kind, text: q.key === "ok" && f.draft ? f.draft : l.text, answer: text }));
   if (session !== s) return;
-  if (!r) { s.qs = [...s.qs, { key: "line", q: l.kind === "numbers" ? "I need the real number to work it in (like \"40 members\" or \"$5,000\"). What is it? Or skip this line." : "Say in a few words what you actually did (like \"wrote and scheduled the posts\"), or skip this line.", pick: "Skip this line" }]; }
+  if (!r) { s.qs = [...s.qs, { key: "line", q: l.kind === "numbers" ? "I couldn't work that in honestly. A rough number (\"about 30\"), how often you did it, or who it was for all work. Or skip this line." : "Say in a few words what you actually did (like \"wrote and scheduled the posts\"), or skip this line.", pick: "Skip this line" }]; }
   else { f.draft = r.draft; s.qs = [...s.qs, { key: "ok", q: `How about this?\n"${r.draft}"`, options: ["Use it", "Try again"], pick: "Skip this line" }]; }
   s.idx = s.qs.length - 1;
   s.stage = "asking";

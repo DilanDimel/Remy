@@ -5,10 +5,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ResumeDoc, ResumeStyle } from "@shared/types";
 import { isListSection } from "@shared/bullets";
-import { reviewResume, type BulletRef } from "@shared/review";
+import { filePages, reviewResume, type BulletRef } from "@shared/review";
 import { X, ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import { BulletFix } from "./ResumeReview";
 import { Remy } from "./common";
+import { useStore } from "../lib/store";
 import { closeRemy, takeWalk } from "../lib/tailorChat";
 import { CATS, explain, fixLines, issues, ranges, toolsRegex, type Cat, type FixLine } from "@shared/markup";
 import { PHONE_QUERY } from "../hooks/use-mobile";
@@ -61,10 +62,11 @@ const sq = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
 export function ResumeMarkup({ doc, onFix, plain = false, look, side, real, upd, panel = false }: { doc: ResumeDoc; onFix: (where: "review" | "edit", line?: { text: string; kind: string }) => void; plain?: boolean; look?: ResumeStyle; side?: ReactNode | ((walk: () => void, ctx: SideCtx) => ReactNode); real?: (on: Set<Cat>) => ReactNode; upd?: (fn: (d: ResumeDoc) => void) => void; panel?: boolean }) {
   const [on, setOn] = useState<Set<Cat>>(new Set(plain || panel ? [] : CATS.map(([c]) => c)));
   const [glance, setGlance] = useState(false); // the 6-second view: only names, titles, employers and dates stay sharp
+  const { ws } = useStore();
   const tools = useMemo(() => toolsRegex(doc), [doc.skills]);
   const ownFile = glance ? null : real?.(on) ?? null;
   const inline = panel && !ownFile; // the question goes right under its line on Remy's drawn page
-  const review = useMemo(() => reviewResume(doc, { listLike: true }), [doc]); // owners' page: certifications listed like skills need no dates
+  const review = useMemo(() => reviewResume(doc, { listLike: true, pages: filePages(ws?.resume) }), [doc, ws?.resume]); // owners' page: certifications listed like skills need no dates
   // Tap a highlight or a flag: Remy's reason and what to change, beside the tap.
   const [why, setWhy] = useState<{ kind: string; text: string; line: string; x: number; y: number } | null>(null);
   const tap = (target: EventTarget | null, x: number, y: number) => {
