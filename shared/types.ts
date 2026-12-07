@@ -536,6 +536,10 @@ export interface JobInterest { rating: JobInterestRating; reason?: JobInterestRe
 export interface JobRanking { score: number; adjustment: number; reasons: string[] }
 
 export type PathFeel = "" | "Energized" | "Fine" | "Drained";
+/** My Path testers (Dec 7): which version a tester is on, what they've seen, seconds spent on each, and their answer. */
+export type PathVersion = "new" | "before";
+export interface PathTest { first?: PathVersion; view?: PathVersion; seen?: PathVersion[]; secs?: Partial<Record<PathVersion, number>>; notNow?: number;
+  answer?: { pick: PathVersion | "same"; sure: number; why: string; at: string } }
 export interface PathPicks { field?: string; liked?: string[]; passed?: string[]; skipped?: string[]; tried?: Record<string, PathFeel> }
 
 export interface Workspace {
@@ -619,6 +623,8 @@ export interface Workspace {
   /** My Path choices (Dec 7, Julio: "it didn't work at all"): the field the student plans for (a road key, "none" for
    *  not sure), jobs that sound like them or not (BLS titles), steps set aside, and directions tried with how they felt. */
   pathPicks?: PathPicks;
+  /** My Path testers only: the New vs Before comparison. */
+  pathTest?: PathTest;
   /** Match emails Remy sent (server/coach/nudges.ts) and the student's Yes / Not now. Server-written. */
   nudges?: { id: string; jobId: string; at: string; answer?: "yes" | "later"; answeredAt?: string }[];
   /** Owners: emails Remy sent this student (subject and kind), newest last, at most 30, so Remy's chat knows what
@@ -699,6 +705,8 @@ export interface Me {
   schoolEmail?: string;
   /** One of Remy's owners (OWNER_EMAILS): can open the admin dashboard. */
   owner?: boolean;
+  /** Can switch My Path between New and Before (server/platform/testers.ts). */
+  tester?: boolean;
 }
 export interface AppConfig {
   googleClientId: string | null;

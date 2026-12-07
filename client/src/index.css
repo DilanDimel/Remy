@@ -5266,3 +5266,26 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-seg button:focus-visible{outline:2px solid var(--fox);outline-offset:-2px}
 .al-seg button{border-radius:0;border:0;border-right:1px solid var(--line);box-shadow:none;min-width:44px}
 .al-seg button:last-child{border-right:0}
+/* My Path testers (Dec 7): the New / Before bar, and Before cleaned of the game (no XP, streaks, office or Remy's body).
+   In Before, Remy's note sits above the tabs so the page has no empty office space. */
+.tb { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); margin-bottom: 14px; }
+.tb .tb-k { font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hue-path); }
+.tb b { color: var(--ink); font-size: var(--text-sm); }
+.tb .tb-say { color: var(--muted-text); font-size: var(--text-sm); flex: 1; min-width: 200px; }
+.tb .mp-seg { background: var(--surface-2); padding: 3px; border-radius: 999px; gap: 2px; }
+.tb .mp-seg button { padding: 6px 16px; min-height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; }
+@media (max-width: 690px) { .tb { gap: 8px 10px; padding: 12px 14px; } .tb b { flex: 1 1 calc(100% - 100px); } .tb .mp-seg, .tb > .btn { order: 2; } .tb > .btn { margin-left: auto; } .tb .tb-say { flex-basis: 100%; order: 3; } .tb .mp-seg button { min-height: 40px; } }
+.ps.clean .ps-xp, .ps.clean .ps-chips, .ps.clean .ps-roomwrap, .ps.clean .ps-again, .ps.clean .ps-steps, .ps.clean .ps-talk::after { display: none !important; }
+.ps.clean .ps-stage { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; min-height: 0; flex: none; }
+.ps.clean .ps-office { max-width: none !important; flex: none !important; }
+.ps.clean .ps-side { min-width: 0 !important; }
+.page > .ps.clean { flex: none; }
+.tst-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tst-sum div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.tst-sum b { display: block; font-size: 1.2rem; color: var(--ink); }
+.tst-sum small { color: var(--muted-text); font-size: var(--text-xs); }
+.tst { display: grid; max-height: 360px; overflow: auto; flex: none; }
+.tst-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 110px 140px 64px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--ink); }
+.tst-row.h { color: var(--muted-text); font-size: var(--text-xs); font-weight: 650; border-top: 0; }
+.tst-row small { display: block; color: var(--muted-text); font-size: var(--text-xs); overflow-wrap: anywhere; }
+@media (max-width: 690px) { .tst-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tst-row { grid-template-columns: minmax(0, 1fr) auto; } .tst-row > span:nth-child(2), .tst-row > span:nth-child(3), .tst-row.h > span:nth-child(4) { display: none; } .tst-row > span:nth-child(4) { grid-column: 1; } }
