@@ -19,6 +19,8 @@ export function serveStatic(app: Express) {
     );
   }
 
+  // express.static skips dot-folders, so /.well-known (security.txt) gets its own mount.
+  app.use("/.well-known", express.static(path.resolve(distPath, ".well-known")));
   app.use(express.static(distPath, { setHeaders: (res, file) => res.setHeader("Cache-Control", cacheFor(file)) }));
 
   // Remy's own pages get the app; anything else is a real 404 (search engines and link checkers can tell),

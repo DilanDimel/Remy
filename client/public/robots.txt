@@ -2,5 +2,8 @@ User-agent: *
 Allow: /$
 Allow: /about
 Allow: /policies
+Allow: /privacy
+Allow: /terms
+Allow: /.well-known/
 Disallow: /
 Sitemap: https://remyai.org/sitemap.xml
