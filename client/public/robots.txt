@@ -4,6 +4,7 @@ User-agent: *
 Allow: /$
 Allow: /about
 Allow: /policies
+Allow: /guides/
 Allow: /privacy
 Allow: /terms
 Allow: /llms.txt

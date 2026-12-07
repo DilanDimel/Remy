@@ -18,6 +18,11 @@ Remy is part of TCU's 2027 CREATE Accelerator and won first place (Emerging Trac
 - [About Remy](https://remyai.org/about): what Remy does, how it stays honest, who builds it
 - [Privacy and terms](https://remyai.org/policies): how student data is handled
 
+## Guides for students
+
+- [Finance internships for sophomores: what opens when](https://remyai.org/guides/finance-internships-sophomores): program types, deadlines still ahead in winter 2026-27, what banks screen for (sourced, dated)
+- [Your first college resume, with no work experience yet](https://remyai.org/guides/first-resume-no-experience): what career centers recommend for a one-page student resume
+
 ## Contact
 
 - Email: hello@remyai.org
