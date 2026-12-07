@@ -1,9 +1,23 @@
+# Public pages are open to every search engine and AI crawler; signed-in app pages are not.
+# Page files (scripts, styles, icons) must stay open too, or Google can't draw the page (Dec 7 SEO audit).
 User-agent: *
 Allow: /$
 Allow: /about
 Allow: /policies
 Allow: /privacy
 Allow: /terms
+Allow: /llms.txt
 Allow: /.well-known/
+Allow: /assets/
+Allow: /team/
+Allow: /theme.js
+Allow: /og.png
+Allow: /favicon
+Allow: /icon-
+Allow: /apple-touch-icon.png
+Allow: /manifest.webmanifest
+Allow: /remy-scholar.svg
+Allow: /api/config
+Allow: /api/me
 Disallow: /
 Sitemap: https://remyai.org/sitemap.xml

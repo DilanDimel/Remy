@@ -13,6 +13,28 @@ export const cacheFor = (file: string) =>
 
 const FRESH = { etag: false, lastModified: false };
 
+// Search engines and AI crawlers read <head> without running the app, so every public page needs its own title,
+// description and canonical link; otherwise /about and /policies look like copies of the homepage (Dec 7 SEO audit).
+const SITE = "https://remyai.org";
+const POLICIES = { path: "/policies", title: "Privacy and terms · Remy", description: "How Remy, the AI career coach for college students from RemyAI LLC, handles your data, and the terms for using it during beta." };
+export const HEADS: Record<string, { path: string; title: string; description: string }> = {
+  "/about": { path: "/about", title: "About Remy · RemyAI", description: "Remy is an AI career coach for college students, made by RemyAI LLC: what Remy does, how it keeps your resume honest, and who builds it. Free during beta." },
+  "/policies": POLICIES, "/privacy": POLICIES, "/terms": POLICIES,
+};
+
+/** The homepage's index.html with this page's title, description, og tags and canonical link swapped in. */
+export function headFor(html: string, where: string) {
+  const h = HEADS[where.replace(/(.)\/$/, "$1")];
+  if (!h) return html;
+  const set = (re: RegExp, v: string) => (html = html.replace(re, (_m, a: string) => a + v));
+  set(/(<title>)[^<]*/, h.title);
+  set(/(<meta name="description" content=")[^"]*/, h.description);
+  set(/(<meta property="og:title" content=")[^"]*/, h.title);
+  set(/(<meta property="og:url" content=")[^"]*/, SITE + h.path);
+  set(/(<link rel="canonical" href=")[^"]*/, SITE + h.path);
+  return html;
+}
+
 export function serveStatic(app: Express, distPath = path.resolve(__dirname, "public")) {
   if (!fs.existsSync(distPath)) {
     throw new Error(
@@ -20,6 +42,15 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
     );
   }
 
+  // www.remyai.org served the same site, so Google indexed both hosts and split the ranking (Search Console, Dec 7).
+  // Page loads move to the one address; API calls are left alone so a POST is never turned into a GET.
+  app.use((req, res, next) => {
+    if (/^www\./i.test(req.headers.host || "") && (req.method === "GET" || req.method === "HEAD") && !req.path.startsWith("/api/"))
+      return res.redirect(301, SITE + req.originalUrl);
+    next();
+  });
+  // Browsers, Bing and feed readers still ask for /favicon.ico; the PNG is the same icon.
+  app.get("/favicon.ico", (_req, res) => res.redirect(301, "/favicon.png?v=head"));
   // express.static skips dot-folders, so /.well-known (security.txt) gets its own mount.
   app.use("/.well-known", express.static(path.resolve(distPath, ".well-known"), FRESH));
   // No Last-Modified or ETag: the build stamps every file 1980-01-01 and ETags come from size + date, so a browser
@@ -29,13 +60,14 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
 
   // The page is read once (a deploy is a new server) and sent with an ETag of its content, so a re-check after a deploy
   // gets the new page; sendFile's ETag came from the file's size and its 1980 build date and could stay "not modified".
-  const index = fs.readFileSync(path.resolve(distPath, "index.html"));
+  const index = fs.readFileSync(path.resolve(distPath, "index.html"), "utf8");
+  const pages = new Map(Object.keys(HEADS).map((p) => [p, headFor(index, p)]));
   // Remy's own pages get the app; anything else is a real 404 (search engines and link checkers can tell),
   // still showing the app so a mistyped link lands somewhere useful. Missing files and API paths get a plain 404.
   app.use("/{*path}", (req, res) => {
     const where = req.originalUrl.split(/[?#]/)[0]; // req.path is relative to this mount, so always "/"
     res.setHeader("Cache-Control", "no-cache");
-    if (PAGES.test(where)) return res.type("html").send(index);
+    if (PAGES.test(where)) return res.type("html").send(pages.get(where.replace(/(.)\/$/, "$1")) ?? index);
     if (where.startsWith("/api/")) return res.status(404).json({ message: "Not found." });
     if (/\.[a-z0-9]{2,5}$/i.test(where)) return res.status(404).type("text/plain").send("Not found");
     res.status(404).type("html").send(index);

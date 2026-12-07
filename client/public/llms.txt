@@ -1,0 +1,25 @@
+# Remy
+
+> Remy (remyai.org) is an AI career coach for college students, made by RemyAI LLC in Fort Worth, Texas. Free during beta.
+
+Remy helps college students find internships and jobs they can actually get:
+
+- Reads the student's own resume and shows which openings fit their major and class year.
+- Checks whether a posting would screen them out (GPA, class year, major, licenses, work authorization) before they apply.
+- Helps build and tailor a resume only from what is true. Every AI suggestion is checked for invented claims and shown side by side, and the student accepts, edits or rejects it.
+- Shows what their major needs and when their field recruits, with a calendar of next steps.
+- Never applies, emails or messages anyone for the student, and never asks for passwords to other sites.
+
+Remy is part of TCU's 2027 CREATE Accelerator and won first place (Emerging Track) at the 2026 Neeley AI Forward hackathon.
+
+## Pages
+
+- [Home](https://remyai.org/): what Remy does and how to start
+- [About Remy](https://remyai.org/about): what Remy does, how it stays honest, who builds it
+- [Privacy and terms](https://remyai.org/policies): how student data is handled
+
+## Contact
+
+- Email: hello@remyai.org
+- LinkedIn: https://www.linkedin.com/company/remyai-org/
+- Instagram: https://www.instagram.com/coachremyai/

@@ -1,7 +1,7 @@
 // /interview and /careers were served with a 404 status (Nov 23 PM review): every routed page must be in PAGES.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PAGES, cacheFor, serveStatic } from "./static";
+import { PAGES, cacheFor, headFor, serveStatic } from "./static";
 
 test("static: every app page gets a 200, unknown paths don't", () => {
   for (const p of ["/", "/interview", "/careers", "/calendar/", "/accounts", "/about"]) assert.ok(PAGES.test(p), p);
@@ -52,5 +52,46 @@ test("static: pages are never answered 'not modified', so a deploy shows on a no
     }
     const a = await fetch(`http://127.0.0.1:${port}/assets/a-1.js`);
     assert.match(a.headers.get("cache-control") || "", /immutable/);
+  } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Dec 7 SEO audit: robots.txt blocked /assets, so Google couldn't run the page; /about and /policies had the homepage's
+// title and no canonical; www.remyai.org was indexed beside remyai.org.
+test("static: search engines can draw public pages and each has its own head", async () => {
+  const fs = await import("node:fs");
+  const robots = fs.readFileSync("client/public/robots.txt", "utf8");
+  for (const p of ["/assets/", "/about", "/policies", "/llms.txt", "/og.png"]) assert.match(robots, new RegExp(`^Allow: ${p.replace(/[.]/g, "\\.")}`, "m"), p);
+  const html = fs.readFileSync("client/index.html", "utf8");
+  assert.match(html, /<link rel="canonical" href="https:\/\/remyai\.org\/"\/>/);
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? "{}");
+  assert.ok(ld["@graph"].some((n: { "@type": string }) => n["@type"] === "Organization"));
+  const about = headFor(html, "/about/");
+  assert.match(about, /<title>About Remy · RemyAI<\/title>/);
+  assert.match(about, /<link rel="canonical" href="https:\/\/remyai\.org\/about"\/>/);
+  assert.match(about, /og:url" content="https:\/\/remyai\.org\/about"/);
+  assert.match(headFor(html, "/terms"), /canonical" href="https:\/\/remyai\.org\/policies"/);
+  assert.equal(headFor(html, "/path"), html);
+  for (const f of ["client/public/llms.txt", "client/index.html"]) assert.doesNotMatch(fs.readFileSync(f, "utf8").replace(/free during beta/gi, ""), /\bfree\b/i, f);
+});
+
+test("static: www page loads move to remyai.org, API calls don't", async () => {
+  const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+  const express = (await import("express")).default;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "remy-www-"));
+  fs.writeFileSync(path.join(dir, "index.html"), "<title>x</title>");
+  const app = express();
+  serveStatic(app, dir);
+  const server = app.listen(0);
+  const port = (server.address() as { port: number }).port;
+  // fetch can't set Host, so ask with node:http.
+  const http = await import("node:http");
+  const ask = (method: string, p: string) => new Promise<{ status?: number; location?: string }>((ok, bad) =>
+    http.request({ port, path: p, method, headers: { host: "www.remyai.org" } }, (r) => { r.resume(); ok({ status: r.statusCode, location: r.headers.location }); }).on("error", bad).end());
+  try {
+    assert.deepEqual(await ask("GET", "/about?x=1"), { status: 301, location: "https://remyai.org/about?x=1" });
+    assert.equal((await ask("POST", "/api/x")).status, 404);
+    const fav = await fetch(`http://127.0.0.1:${port}/favicon.ico`, { redirect: "manual" });
+    assert.equal(fav.status, 301);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/about`)).status, 200);
   } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
