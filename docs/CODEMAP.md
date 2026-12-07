@@ -50,6 +50,7 @@ All three use the same server routes, the same `shared/types.ts` shapes and the 
 ```
 client/index.html, client/public/   page shell, theme.js (sets dark/light before paint), static files
 client/src/main.tsx                 mounts App
+client/src/prerender.tsx            build-time only: /, /about, /policies as HTML for crawlers (script/prerender.ts)
 client/src/App.tsx                  routes, layout, Remy's side panel, providers
 client/src/index.css                design tokens ("paper, ink, one orange"), light and dark
 client/src/pages/                   one file per screen
@@ -207,7 +208,7 @@ Screens not yet rebuilt natively open the website in a signed-in sheet (`src/app
 
 | Script | npm command | What it does |
 |---|---|---|
-| `build.ts` | `npm run build` | Vite builds the client, esbuild bundles the server to `dist/index.cjs` |
+| `build.ts` | `npm run build` | Vite builds the client, prerenders the public pages to `dist/prerender.json` (`prerender.ts`), esbuild bundles the server to `dist/index.cjs` |
 | `contract.ts` | `npm run check:contract` | Every client API call has a real route; no raw colours outside `color-allowlist.json` |
 | `resume-check.ts` | `npm run check:resume` | Resume reading against fixtures, no server or AI |
 | `transcript-check.ts` | `npm run check:transcript` | Transcript reading on generated PDFs in 12 registrar layouts and 4 grade scales; `REMY_TRANSCRIPT_AI=1` also scores the real AI reader |

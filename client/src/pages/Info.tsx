@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Remy } from "../components/common";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -36,13 +36,15 @@ const Page = DocPage;
  *  background, with a contents list beside the text on wide screens. Built from the page's own section headings. */
 function DocPage({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   const body = useRef<HTMLDivElement>(null);
-  const [toc, setToc] = useState<{ id: string; text: string }[]>([]);
+  // First list from the sections passed in, so it's there on the first paint and in the prerendered page (crawlers,
+  // script/prerender.ts); the effect below re-reads the page in case a section came from somewhere else.
+  const [toc, setToc] = useState(() => Children.toArray(children).flatMap((c) => (isValidElement<{ title: string }>(c) && c.type === Section ? [{ id: slug(c.props.title), text: c.props.title }] : [])));
   const { me } = useStore();
   const inside = !!me; // signed in: "/" opens their Remy, not the homepage
   const about = title.startsWith("About");
   useEffect(() => { setToc([...(body.current?.querySelectorAll<HTMLElement>(".info-sec") || [])].map((el) => ({ id: el.id, text: el.querySelector("h2")?.textContent || "" }))); }, [title]);
   // Scroll-spy (Dilan, Nov 24): the contents list marks the section you're reading; at the bottom, the last one.
-  const [at, setAt] = useState("");
+  const [at, setAt] = useState(() => toc[0]?.id || ""); // the top section, until the page can be measured
   useEffect(() => {
     const secs = [...(body.current?.querySelectorAll<HTMLElement>(".info-sec") || [])];
     const spy = () => {
