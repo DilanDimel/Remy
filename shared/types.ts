@@ -535,6 +535,9 @@ export interface JobInterest { rating: JobInterestRating; reason?: JobInterestRe
 /** How the student's own interest moved an opening, and why (shown on the card). */
 export interface JobRanking { score: number; adjustment: number; reasons: string[] }
 
+export type PathFeel = "" | "Energized" | "Fine" | "Drained";
+export interface PathPicks { field?: string; liked?: string[]; passed?: string[]; skipped?: string[]; tried?: Record<string, PathFeel> }
+
 export interface Workspace {
   version: 2;
   started: boolean;
@@ -613,6 +616,9 @@ export interface Workspace {
   drills?: import("./interview").Drill[];
   /** Owners (interview coach): lessons finished in the Learn step. */
   coach?: { learned: ("asks" | "star" | "pitch")[] };
+  /** My Path choices (Dec 7, Julio: "it didn't work at all"): the field the student plans for (a road key, "none" for
+   *  not sure), jobs that sound like them or not (BLS titles), steps set aside, and directions tried with how they felt. */
+  pathPicks?: PathPicks;
   /** Match emails Remy sent (server/coach/nudges.ts) and the student's Yes / Not now. Server-written. */
   nudges?: { id: string; jobId: string; at: string; answer?: "yes" | "later"; answeredAt?: string }[];
   /** Owners: emails Remy sent this student (subject and kind), newest last, at most 30, so Remy's chat knows what
