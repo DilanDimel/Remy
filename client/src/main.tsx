@@ -9,6 +9,12 @@ import { hideSplash } from "./lib/splash";
 import { isNetworkDrop } from "./lib/signals";
 
 window.addEventListener("error", (e) => { if (!/ResizeObserver loop/.test(String(e.message))) reportClientError("window", e.error || e.message); });
+// A tab opened before a deploy asks for page files that are gone: load the new version once (same 30 s guard as theme.js).
+window.addEventListener("vite:preloadError", (e) => {
+  try { if (Date.now() - (+(sessionStorage.getItem("remy.fresh") || 0)) < 30_000) return; sessionStorage.setItem("remy.fresh", String(Date.now())); } catch { return; }
+  e.preventDefault();
+  location.reload();
+});
 window.addEventListener("unhandledrejection", (e) => { if (!isNetworkDrop(e.reason)) reportClientError("promise", e.reason); });
 
 // Big monitors (1700px+ wide) zoom the app up so pages fill the screen, but only as far as the window's height allows:
