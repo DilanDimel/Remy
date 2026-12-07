@@ -758,3 +758,13 @@ export interface OwnerUse {
   notOpened: string[]; // student areas not opened in 30 days
 }
 export interface OwnerActivity { days: string[]; goalDays: number; people: OwnerUse[] }
+
+// ---------- alumni (server/alumni/alumni.ts, owners-only "alumni" feature) ----------
+export const ALUM_HELPS = ["Answer questions by email", "15-minute call", "Look at a resume", "Tell them about my company", "Refer them if it fits"] as const;
+export const ALUM_CAPS = [1, 2, 3, 5] as const;
+/** What an alum fills in once; students see all of it except email and LinkedIn, which only an ask reveals. */
+export interface AlumCard { name: string; school: string; year: string; major: string; title: string; company: string; city: string; helps: string[]; note: string; reach: "email" | "linkedin"; linkedin: string }
+/** One alum as a signed-in student sees them. */
+export interface AlumProfile extends Omit<AlumCard, "linkedin"> { id: string; left: number; cap: number }
+/** The alum's own page. */
+export interface AlumMe { email: string; status: "new" | "pending" | "live" | "paused"; card: AlumCard; cap: number; thisMonth: number; helped: number; invite: string; asks: { student: string; topic: string; at: string }[] }

@@ -49,6 +49,7 @@ import * as slack from "./platform/slack";
 import * as contrib from "./platform/contrib";
 import * as beta from "./platform/beta";
 import * as features from "./platform/features";
+import * as alumni from "./alumni/alumni";
 import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
 import * as signals from "./jobs/signals";
@@ -996,6 +997,22 @@ export async function registerRoutes(_server: Server, app: Express) {
     const r = await features.setRelease(me, key, state);
     await admin.logAction(me, `release: ${key} → ${state}`);
     res.json({ features: r });
+  }));
+  // Alumni (server/alumni/alumni.ts): the funnel, every alum, invite links per club or chapter.
+  app.get("/api/admin/alumni", route(async (_req, res, ctx) => { owner(ctx); res.json(await alumni.alumniAdmin()); }));
+  app.post("/api/admin/alumni/invites", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    const label = String(req.body?.label || "").trim();
+    if (!label) bad("Name the link, like the club or chapter it's for.");
+    await alumni.makeInvite(label, me);
+    await admin.logAction(me, "alumni: made an invite link", label.slice(0, 80));
+    res.json(await alumni.alumniAdmin());
+  }));
+  app.post("/api/admin/alumni/:id", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    await alumni.setAlumStatus(String(req.params.id), String(req.body?.status || ""));
+    await admin.logAction(me, `alumni: ${String(req.body?.status || "")}`, String(req.params.id));
+    res.json(await alumni.alumniAdmin());
   }));
   // My Path testers (Dec 7): who compares New vs Before, their answers, and the invite link.
   app.get("/api/admin/testers", route(async (_req, res, ctx) => { const me = owner(ctx); res.json(await testers.overview(me, process.env.PUBLIC_HOST || "remyai.org")); }));
@@ -3392,6 +3409,63 @@ Return JSON:
     await removeSchoolEmail(ctx.me.id);
     const { schoolEmail: _, ...me } = ctx.me;
     res.json({ me });
+  }));
+
+  // ---------- alumni who help students (server/alumni/alumni.ts; owners-only "alumni" feature) ----------
+  // The alum's side has no Remy account: an email code proves the address, then a private key opens their page.
+  app.get("/api/alumni/invite/:token", async (req, res) => {
+    const inv = await alumni.openInvite(String(req.params.token));
+    if (!inv) return res.status(404).json({ message: "This invite link doesn't work. Ask whoever sent it for a new one." });
+    res.json(inv);
+  });
+  app.post("/api/alumni/start", async (req, res) => {
+    const email = emailOf(req);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ message: "Enter your email address." });
+    if (!emailReady() && !devCodes()) return res.status(503).json({ message: "Email codes aren't set up on this server." });
+    if (!(await allow("alum-ip:" + clientIp(req), 10, 60 * 60_000)) || !(await allow("alum-to:" + email, 5, 60 * 60_000))) return res.status(429).json({ message: "Several codes were already sent. Use the newest one, or try again in an hour." });
+    try {
+      const code = await newSigninCode(email);
+      if (devCodes()) console.log(`[dev] alumni code for ${email}: ${code}`);
+      else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nType it on the alumni page to confirm your email. It expires in 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.\n\nRemy`,
+        codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: "", heading: "Confirm your email", intro: "Here's your code to open your Remy alumni page.", why: "Didn't ask for this? You can ignore this email. Nothing happens without the code." }));
+      res.json({ sent: true, email });
+    } catch (e: any) {
+      console.error("alumni code email failed", e?.message);
+      res.status(502).json({ message: "Remy couldn't send the email just now. Please try again." });
+    }
+  });
+  app.post("/api/alumni/verify", async (req, res) => {
+    const email = emailOf(req), code = String(req.body?.code || "").replace(/\D/g, "");
+    if (code.length !== 6) return res.status(400).json({ message: "Enter the 6-digit code from the email." });
+    const r = await checkSigninCode(email, code);
+    if (r === "wrong") return res.status(400).json({ message: "That code doesn't match. Check the newest email from Remy." });
+    if (r !== "ok") return res.status(400).json({ message: "That code has expired. Ask for a new one." });
+    const key = await alumni.confirmAlum(email, String(req.body?.invite || ""));
+    res.json({ key, me: await alumni.alumMe(key) });
+  });
+  const alumRoute = (fn: (req: Request) => Promise<unknown>) => async (req: Request, res: Response) => {
+    try { res.json(await fn(req)); } catch (e: any) {
+      if (!e?.status) console.error("alumni route error", e?.message);
+      res.status(e?.status || 500).json({ message: e?.status ? e.message : "Something went wrong. Please try again." });
+    }
+  };
+  app.post("/api/alumni/me", alumRoute((req) => alumni.alumMe(String(req.body?.key || ""))));
+  app.post("/api/alumni/me/card", alumRoute((req) => alumni.saveAlum(String(req.body?.key || ""), req.body)));
+  app.post("/api/alumni/me/pause", alumRoute((req) => alumni.pauseAlum(String(req.body?.key || ""), req.body?.paused === true)));
+  app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
+  // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
+  const alumniOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "alumni", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Alumni aren't open yet.", 404); };
+  app.get("/api/alumni", route(async (_req, res, ctx) => { await alumniOpen(ctx); res.json({ alumni: await alumni.liveAlumni() }); }));
+  app.post("/api/alumni/:id/ask", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    if (!(await allow("alum-ask:" + ctx.me.id, 10, 24 * 60 * 60_000))) bad("You've asked several alumni today. Give them a few days to answer.", 429);
+    const p = ctx.ws.profile;
+    const who = [firstName(ctx.ws), p.classYear?.toLowerCase(), p.major].filter(Boolean).join(", ");
+    res.json(await alumni.askAlum(String(req.params.id), ctx.me.id, who, String(req.body?.topic || "")));
+  }));
+  app.post("/api/alumni/invite", route(async (_req, res, ctx) => {
+    await alumniOpen(ctx);
+    res.json({ token: await alumni.makeInvite(`From ${firstName(ctx.ws) || "a student"} (student)`, ctx.me.id) });
   }));
 
   // ---------- Google Calendar (Remy's own calendar in the student's Google account) ----------

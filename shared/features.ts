@@ -40,6 +40,10 @@ export const FEATURES: Feature[] = [
   // (server/resume/pageCheck.ts, pageLook.ts). No page.
   { key: "pagecheck", label: "Remy checks your page: room left, what looks off, and a look", path: "", release: "owners", teaser: "" },
   { key: "rewards", label: "Rewards", path: "/rewards", release: "owners", teaser: "Everything you can earn in Remy, in one place.", follows: "redesign" },
+  // Alumni help students (Dec 7, Dilan): alumni join from an invite link with a one-minute card and a monthly cap;
+  // students see them on Community and ask from their own mail app (server/alumni/alumni.ts). The alum's page (/alumni)
+  // works for anyone with a link, since that's how alumni are recruited. No student page of its own.
+  { key: "alumni", label: "Alumni from your school: ask an alum a question", path: "", release: "owners", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;
