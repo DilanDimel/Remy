@@ -50,6 +50,7 @@ All three use the same server routes, the same `shared/types.ts` shapes and the 
 ```
 client/index.html, client/public/   page shell, theme.js (sets dark/light before paint), static files
 client/src/main.tsx                 mounts App
+client/src/pages/Guides.tsx         public student guides (/guides/...), sourced and dated; heads in server/static.ts
 client/src/prerender.tsx            build-time only: /, /about, /policies as HTML for crawlers (script/prerender.ts)
 client/src/App.tsx                  routes, layout, Remy's side panel, providers
 client/src/index.css                design tokens ("paper, ink, one orange"), light and dark

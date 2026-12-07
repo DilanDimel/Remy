@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 // Every page the app routes (client/src/App.tsx); anything else gets a 404 status.
-export const PAGES = /^\/(|path|resume|opportunities|interview|community|calendar|progress|accounts|admin|signin|welcome|about|careers|policies|privacy|terms)\/?$/;
+export const PAGES = /^\/(|path|resume|opportunities|interview|community|calendar|progress|accounts|admin|signin|welcome|about|careers|policies|privacy|terms|guides\/(finance-internships-sophomores|first-resume-no-experience))\/?$/;
 
 /** Vite's /assets files have a content hash in their name, so browsers can keep them a year; everything else
  * (index.html, icons, manifest) is re-checked each visit so a deploy shows up at once. */
@@ -20,6 +20,9 @@ const POLICIES = { path: "/policies", title: "Privacy and terms · Remy", descri
 export const HEADS: Record<string, { path: string; title: string; description: string }> = {
   "/about": { path: "/about", title: "About Remy · RemyAI", description: "Remy is an AI career coach for college students, made by RemyAI LLC: what Remy does, how it keeps your resume honest, and who builds it. Free during beta." },
   "/policies": POLICIES, "/privacy": POLICIES, "/terms": POLICIES,
+  // Student guides (client/src/pages/Guides.tsx).
+  "/guides/finance-internships-sophomores": { path: "/guides/finance-internships-sophomores", title: "Finance internships for sophomores: what opens when · Remy", description: "Sophomore finance programs, insight days and summer 2028 analyst deadlines still ahead this winter, and what banks screen for. Sourced and dated." },
+  "/guides/first-resume-no-experience": { path: "/guides/first-resume-no-experience", title: "Your first college resume with no work experience · Remy", description: "What university career centers tell first- and second-year students to put on a one-page resume before their first job or internship." },
 };
 
 /** The homepage's index.html with this page's title, description, og tags and canonical link swapped in. */
