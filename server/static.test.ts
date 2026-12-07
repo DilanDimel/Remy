@@ -18,8 +18,9 @@ test("static: hashed /assets are cached for a year, pages are re-checked", () =>
 test("static: filter crawlers get real text and a security.txt that hasn't expired", async () => {
   const fs = await import("node:fs");
   const html = fs.readFileSync("client/index.html", "utf8");
-  const plain = (html.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? "").replace(/<[^>]+>/g, " ");
+  const plain = (html.match(/<noscript>(<main[\s\S]*?)<\/noscript>/)?.[1] ?? "").replace(/<[^>]+>/g, " ");
   assert.ok(plain.split(/\s+/).filter(Boolean).length > 60, "noscript summary too short");
+  assert.match(html, /<noscript><style>#splash\{display:none!important\}/, "loading screen must hide without JavaScript");
   const sec = fs.readFileSync("client/public/.well-known/security.txt", "utf8");
   assert.match(sec, /^Contact: mailto:/m);
   const expires = Date.parse(sec.match(/^Expires: (.+)$/m)?.[1] ?? "");
