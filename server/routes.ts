@@ -1291,7 +1291,7 @@ export async function registerRoutes(_server: Server, app: Express) {
   });
 
   // ---------- simple app-owned sections ----------
-  const SECTIONS = ["profile", "settings", "tasks", "calendar", "tracker", "savedJobIds", "hiddenJobIds", "memory", "outreach", "onboarding", "started", "plan", "contacts", "builder", "pitch", "hours", "game", "coach"] as const;
+  const SECTIONS = ["profile", "settings", "tasks", "calendar", "tracker", "savedJobIds", "hiddenJobIds", "memory", "outreach", "onboarding", "started", "plan", "contacts", "builder", "pitch", "hours", "game", "coach", "pathPicks"] as const;
   // The shape each section must have, so one malformed save can't break later requests.
   // Objects keep unknown extra fields (loose) but every field the server relies on is checked.
   const str = (max = 600) => z.string().max(max);
@@ -1321,6 +1321,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     contacts: z.array(z.looseObject({ id: str(120), name: str(200), title: str(300), org: str(300), email: str(320), why: str(2000), tags: z.array(str(120)).max(30), label: str(40), met: str(200).optional(), metOn: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional() })).max(1000),
     pitch: z.object({ text: str(1200), at: str(40), slots: z.array(str(400)).max(4).optional() }),
     coach: z.object({ learned: z.array(z.enum(["asks", "star", "pitch"])).max(3) }),
+    pathPicks: z.object({ field: str(60).optional(), liked: z.array(str(200)).max(100).optional(), passed: z.array(str(200)).max(100).optional(), skipped: z.array(str(300)).max(100).optional(),
+      tried: z.record(z.string().regex(/^[a-z]{1,20}$/), z.enum(["", "Energized", "Fine", "Drained"])).refine((r) => Object.keys(r).length <= 10, "too many").optional() }),
     hours: z.array(z.object({ id: str(120), activity: str(120), hours: z.number().min(0).max(168), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), note: str(500).optional() })).max(2000),
     // Career quest: per week (Monday date) the starting counts and the missions finished; at most two years kept.
     game: z.object({ weeks: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.object({ base: z.record(str(20), z.number().int().min(0).max(100000)), done: z.array(str(20)).max(12), missions: z.array(str(20)).max(5).optional() })).refine((r) => Object.keys(r).length <= 110, "too many weeks"), bestLevel: z.number().int().min(1).max(5).optional(),
