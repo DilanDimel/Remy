@@ -6,7 +6,7 @@ import { ApplyNudge } from "../components/ApplyNudge";
 import { MissionBoard } from "../components/Game";
 import { ArrowRight, ArrowUpRight, Briefcase, CalendarCheck, Check, ChevronDown, ChevronUp, Compass, FileText, Flame, ListChecks, MapPin, Mic } from "lucide-react";
 import type { Job, Task, Workspace } from "@shared/types";
-import { api, daysUntil, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
+import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useMedia } from "../hooks/use-mobile";
 import { openRemy } from "../lib/tailorChat";
 import { CAREER_QUEST_ON } from "@shared/game";
@@ -41,7 +41,10 @@ export default function Home() {
   const { simple, game } = useSimple();
   const w = ws!;
   const { jobs, fits } = useJobs();
-  const [tab, setTab] = useState<Tab>("todos");
+  // The picked list (To-Dos, Events, Opportunities) is remembered in this browser, like the other view choices.
+  const [savedTab, setSavedTab] = useDraft("homeTab");
+  const tab: Tab = (["todos", "events", "opps"] as Tab[]).includes(savedTab as Tab) ? (savedTab as Tab) : "todos";
+  const setTab = (k: Tab) => setSavedTab(k === "todos" ? "" : k);
   const [open, setOpen] = useState<string>("");
   // Night Home (one screen): an opened row can sit past its card's bottom, and the card then scrolls; bring the row into view.
   useEffect(() => { if (open) requestAnimationFrame(() => document.querySelector(".home-lists .open")?.scrollIntoView({ block: "nearest" })); }, [open]);
@@ -270,7 +273,8 @@ export default function Home() {
               <button key={k} aria-pressed={tab === k} onClick={() => { setTab(k); setOpen(""); }} data-testid={`tab-home-${k}`}>{l}</button>
             ))}
           </div>
-          <a href={moreLink} className="btn btn-ghost btn-sm" data-testid="link-view-more">{t("View more")} <ArrowUpRight size={14} /></a>
+          {/* To-Dos have no bigger list while the Tracker is locked, so no link that goes nowhere. */}
+          {moreLink && <a href={moreLink} className="btn btn-ghost btn-sm" data-testid="link-view-more">{t("View more")} <ArrowUpRight size={14} /></a>}
         </div>
         {tab === "todos" && (todos.length ? todos.map(todoRow) : noTodos)}
         {tab !== "todos" && ((tab === "events" ? events : opps).length ? (tab === "events" ? events : opps).map((j) => (

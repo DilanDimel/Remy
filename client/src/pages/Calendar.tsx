@@ -8,6 +8,7 @@ import { download, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { Modal, RemyNext, StatusChip, AreaTile } from "../components/common";
 import { CareerTime, careerItems } from "../components/CareerTime";
 import { useJobs } from "../lib/jobs";
+import { useCanGo } from "../components/ComingSoon";
 import { useIsMobile } from "../hooks/use-mobile";
 
 const KINDS: CalItem["kind"][] = ["Deadline", "Event", "Task", "Interview", "Advising"];
@@ -122,6 +123,7 @@ export default function CalendarPage() {
   const { ws, save, run, toast } = useStore();
   const owner = useOwnerView();
   const phone = useIsMobile();
+  const canGo = useCanGo();
   const w = ws!;
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d; });
   const [edit, setEdit] = useState<CalItem | null>(null);
@@ -190,7 +192,8 @@ export default function CalendarPage() {
           {owner ? <div className="hide-phone"><CalLine upcoming={upcoming} today={today} /></div> : <p>Items you approve live here. Export them to your own calendar whenever you like.</p>}
         </div>
         <div className="row">
-          <button className="btn btn-ghost" onClick={() => go("/progress?tab=email&paste=1")} data-testid="button-paste-invite"><Mail size={16} /> Paste an interview invite</button>
+          {/* The paste box lives on the Tracker; while it's locked the button would only lead to "Coming soon". */}
+          {canGo("/progress") && <button className="btn btn-ghost" onClick={() => go("/progress?tab=email&paste=1")} data-testid="button-paste-invite"><Mail size={16} /> Paste an interview invite</button>}
           <button className="btn btn-secondary hide-phone" onClick={() => download("/api/calendar.ics", "remy.ics").catch((e) => toast(e.message, true))} disabled={!w.calendar.length && !w.settings.careerTime} data-testid="button-export-ics"><Download size={16} /> Export .ics</button>
           <button className="btn btn-primary" onClick={() => setEdit({ id: rid("cal"), title: "", date: today, time: "", kind: "Event", source: "Added by you", notes: "" })} data-testid="button-add-event"><Plus size={16} /> Add</button>
         </div>
