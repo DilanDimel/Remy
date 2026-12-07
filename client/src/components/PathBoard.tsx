@@ -199,7 +199,7 @@ const KONAMI_KEYS = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft"
 /* Day and night (Nov 24, Demetre and Dilan): light mode is the office by day, dark mode the same office at night with the
    lamp on, stars and lit windows. Every thing in the room wiggles when tapped and Remy says something about it; he
    answers your questions in a speech bubble in the room, and now and then leans back in his chair with a Stoic quote. */
-function Office({ d, onField }: { d: D; onField: (tab: SideTab, open?: string) => void }) {
+function Office({ d, onField, clean = false }: { d: D; onField: (tab: SideTab, open?: string) => void; clean?: boolean }) {
   const g = useGuide(d, onField);
   const fox = useDeskFox();
   const [mood, setMood] = useState<"idle" | "wave" | "think">("idle");
@@ -217,7 +217,7 @@ function Office({ d, onField }: { d: D; onField: (tab: SideTab, open?: string) =
   const asks = useAsks();
   const [answered, setAnswered] = useState(false);
   // Its own row in Feature releases (team rule, Nov 24: new features start owners-only).
-  const guideOn = useAccess()("guide") === "open";
+  const guideOn = useAccess()("guide") === "open" || clean;
   // Team meeting (Nov 24): Remy tells you the next thing to do and points at it in his room (shared/officeSteps.ts).
   const { jobs, fits } = useJobs();
   const fresh = useMemo(() => { const wk = new Date(Date.now() - 7 * 864e5).toISOString(); return (jobs || []).filter((j) => (j.foundAt || "") > wk && j.kind !== "event" && !d.w.hiddenJobIds.includes(j.id) && !d.w.savedJobIds.includes(j.id) && !fits[j.id]?.excluded && !fits[j.id]?.closed && fits[j.id]?.regionMatch !== false).length; }, [jobs, fits, d.w]);
@@ -952,7 +952,8 @@ function RoleRow({ o, avg, max, known, mine, open, onOpen }: { o: Occ; avg: numb
 }
 
 
-export function PathBoard() {
+/** clean (Dec 7, My Path testers' "Before"): the Dec 3 layout without XP, streaks, the reward track, the office or Remy's body. */
+export function PathBoard({ clean = false }: { clean?: boolean }) {
   const d = usePathData();
   // ?side=skills (the app's Path rows): open that panel and bring it into view instead of the top of the page.
   const [side] = useState(() => { const s = new URLSearchParams(location.search).get("side"); return (["today", "roles", "skills", "certs", "forecast"] as SideTab[]).find((t) => t === s); });
@@ -964,13 +965,13 @@ export function PathBoard() {
   const guide = useAccess()("guide") === "open";
   if (!d.careers || !d.future) return <div className="card card-pad row"><Spinner /> <span className="muted">Remy is getting your path ready…</span></div>;
   return (
-    <div className={"pm ps" + (guide ? " guide" : "")} data-testid="path-board">
-      {guide ? <Season d={d} /> : <SeasonTrack d={d} />}
+    <div className={"pm ps" + (guide || clean ? " guide" : "") + (clean ? " clean" : "")} data-testid="path-board">
+      {guide || clean ? <Season d={d} /> : <SeasonTrack d={d} />}
       <div className="ps-stage">
-        <Office d={d} onField={onField} />
+        <Office d={d} onField={onField} clean={clean} />
         <Side d={d} tab={tab} setTab={setTab} open={open} setOpen={setOpen} />
       </div>
-      <LevelUp d={d} />
+      {!clean && <LevelUp d={d} />}
     </div>
   );
 }
