@@ -63,7 +63,7 @@ function shapesOf(list: { fnArray: number[]; argsArray: any[] }, OPS: any, H: nu
   let fill = "#000000", stroke = "#000000", lw = 1, pending: number[] | null = null;
   const hex = (a: any) => typeof a === "string" ? a : typeof a?.[0] === "string" ? a[0] : Array.isArray(a) ? "#" + a.slice(0, 3).map((v: number) => Math.round(v > 1 ? v : v * 255).toString(16).padStart(2, "0")).join("") : "#000000";
   // The current transform (cm), with save/restore: a path's box is in its own space, the page needs it in page space.
-  let m = [1, 0, 0, 1, 0, 0];
+  let m = [1, 0, 0, 1, 0, 0], forms = 0;
   const stack: { m: number[]; fill: string; stroke: string; lw: number }[] = [];
   const mul = (a: number[], b: number[]) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
   const at = (x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
@@ -72,6 +72,9 @@ function shapesOf(list: { fnArray: number[]; argsArray: any[] }, OPS: any, H: nu
     if (fn === OPS.save) stack.push({ m, fill, stroke, lw });
     else if (fn === OPS.restore) ({ m, fill, stroke, lw } = stack.pop() ?? { m, fill, stroke, lw });
     else if (fn === OPS.transform) m = mul(args as number[], m);
+    // A form (an icon, a logo drawn as a group) has its own matrix on top of the page's.
+    else if (fn === OPS.paintFormXObjectBegin) { forms++; stack.push({ m, fill, stroke, lw }); if (Array.isArray(args?.[0]) || args?.[0]?.length === 6) m = mul(Array.from(args[0] as number[]), m); }
+    else if (fn === OPS.paintFormXObjectEnd) { forms--; ({ m, fill, stroke, lw } = stack.pop() ?? { m, fill, stroke, lw }); }
     else if (fn === OPS.setFillRGBColor) fill = hex(args);
     else if (fn === OPS.setStrokeRGBColor) stroke = hex(args);
     else if (fn === OPS.setFillGray) fill = hex([args[0], args[0], args[0]]);
@@ -88,6 +91,9 @@ function shapesOf(list: { fnArray: number[]; argsArray: any[] }, OPS: any, H: nu
       if (mm && mm.length === 4 && Number.isFinite(mm[0])) {
         const [p0, p1] = [at(mm[0], mm[1]), at(mm[2], mm[3])];
         pending = [Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1])];
+        // A dot (a bullet drawn as a circle) stays; a bigger curved shape, or any inside a form (an icon), would come out as
+        // a solid block.
+        if ((forms > 0 || (pending[2] - pending[0] > 6 && pending[3] - pending[1] > 6)) && !boxy(args, OPS)) pending = null;
       } else pending = null;
       // A combined path-and-paint op in newer pdf.js.
       const paint = typeof args[0] === "number" && args.length === 3 ? args[0] : null;
@@ -105,6 +111,25 @@ function shapesOf(list: { fnArray: number[]; argsArray: any[] }, OPS: any, H: nu
     out.push({ x: x0, y: H - y1, w: x1 - x0, h: y1 - y0, fill: isFill ? fill : null, stroke: isStroke ? stroke : null, lw: lw * Math.hypot(m[0], m[1]) });
   }
   return out;
+}
+
+/** Whether a path is a box or a rule (at most five straight points, no curves), not an icon's outline (a phone, a
+ *  pin), which is curved or many-sided. */
+function boxy(args: any[], OPS: any): boolean {
+  const d = args[1]?.[0];
+  if (typeof args[0] === "number" && d && typeof d.length === "number" && !Array.isArray(args[0])) {
+    // Newer pdf.js: one array of drawing codes (0 move, 1 line, 2 curve, 3 quadratic, 4 close) and their points.
+    let pts = 0;
+    for (let i = 0; i < d.length;) {
+      const op = d[i];
+      if (op === 2 || op === 3) return false;
+      if (op === 0 || op === 1) { pts++; i += 3; } else if (op === 4) i += 1; else return true;
+    }
+    return pts <= 5;
+  }
+  const ops: number[] = Array.isArray(args[0]) ? args[0] : [];
+  if (ops.some((o) => o === OPS.curveTo || o === OPS.curveTo2 || o === OPS.curveTo3)) return false;
+  return ops.filter((o) => o === OPS.moveTo || o === OPS.lineTo).length <= 5;
 }
 
 /** The page's pictures as PNGs at their spot (pdf.js hands them over decoded). Tiny marks and huge scans are left out. */
@@ -211,7 +236,13 @@ function* finds(p: TwinPage, text: string): Generator<Found> {
     let acc = "";
     const old: Item[][] = [];
     for (let l: Item[] | undefined = row; l && acc.length < want.length; l = below(rows, l)) {
-      const part = l === row ? row.slice(k) : l;
+      let part = l === row ? row.slice(k) : l;
+      // A row that runs on into another column (a sidebar on the same line) counts up to the gap before it.
+      if (!want.startsWith(acc + squash(part.map((x) => x.str).join(""))))
+        for (let j = part.length - 1; j > 0; j--) {
+          const pre = part.slice(0, j), s = squash(pre.map((x) => x.str).join(""));
+          if (part[j].x - (part[j - 1].x + part[j - 1].w) > part[j].size * 1.5 && s && want.startsWith(acc + s)) { part = pre; break; }
+        }
       acc += squash(part.map((x) => x.str).join(""));
       if (!want.startsWith(acc)) break;
       old.push(part);
@@ -241,18 +272,37 @@ export function lowest(t: Twin, texts: string[]): string | null {
   return (best as { s: string } | null)?.s ?? null;
 }
 /** The column a line sits in: its left edge (with room for a hanging bullet) and its right edge (the widest line in
- *  the column that starts at or before it, or a section rule). */
+ *  the column that starts at or before it, or a section rule). Beside a second column (a sidebar, a skills list) the
+ *  right edge stops at that column's gutter, and `colRight` is where the other column starts. */
 function columnOf(p: TwinPage, rows: Item[][], lines: Item[][], left: number) {
   const size = lines[0][0].size;
   const colLeft = Math.min(...lines.map((l) => l[0].x)) - size * 3;
-  const right = Math.max(...rows.filter((r) => r[0].x >= colLeft && r[0].x <= left + 1).map((r) => r[r.length - 1].x + r[r.length - 1].w),
-    ...p.shapes.filter((s) => s.x >= colLeft && s.x <= left + 1 && s.h < 3).map((s) => s.x + s.w), lines[0][0].x + lines[0][0].w);
-  return { colLeft, right };
+  const colRight = gutterOf(p, lines, colLeft);
+  const inCol = (x: Item) => x.x + x.w <= colRight + 0.5;
+  const right = Math.max(...rows.filter((r) => r[0].x >= colLeft && r[0].x <= left + 1).map((r) => Math.max(...r.filter(inCol).map((x) => x.x + x.w), r[0].x)),
+    ...p.shapes.filter((s) => s.x >= colLeft && s.x <= left + 1 && s.h < 3 && s.x + s.w <= colRight + 0.5).map((s) => s.x + s.w), lines[0][0].x + lines[0][0].w);
+  return { colLeft, right, colRight };
+}
+/** Where a second column to the right of these lines starts (Infinity when there's none): an x that no text near the
+ *  lines crosses, with at least three lines of the other column starting there (left-aligned, so a run of right-aligned
+ *  dates isn't taken for a column). */
+function gutterOf(p: TwinPage, lines: Item[][], colLeft: number) {
+  const size = lines[0][0].size, top = lines[0][0].y - size * 10, bottom = lines[lines.length - 1][0].y + size * 10;
+  const near = p.items.filter((i) => i.str.trim() && i.y >= top && i.y <= bottom && i.x + i.w > colLeft);
+  const end = Math.max(...lines.flat().map((i) => i.x + i.w));
+  for (const x of [...new Set(near.filter((i) => i.x > end).map((i) => Math.round(i.x)))].sort((a, b) => a - b)) {
+    if (near.some((i) => i.x < x - 1 && i.x + i.w > x - size * 0.8)) continue;
+    const starts = near.filter((i) => Math.abs(i.x - x) < 2);
+    const ys = new Set(starts.map((i) => Math.round(i.y)));
+    const ends = new Set(starts.map((i) => Math.round(i.x + i.w)));
+    if (ys.size >= 3 && ends.size > 1) return x;
+  }
+  return Infinity;
 }
 /** Moves everything in the column below `bottom` by `shift` (a sidebar beside it stays put). */
-function shiftBelow(p: TwinPage, bottom: number, colLeft: number, shift: number) {
+function shiftBelow(p: TwinPage, bottom: number, colLeft: number, shift: number, colRight = Infinity) {
   if (!shift) return;
-  const inCol = (x0: number) => x0 >= colLeft - 1;
+  const inCol = (x0: number) => x0 >= colLeft - 1 && x0 < colRight - 1;
   for (const x of p.items) if (x.y > bottom + 0.5 && inCol(x.x)) { x.y += shift; x.moved = true; }
   for (const s of p.shapes) if (s.y > bottom + 0.5 && inCol(s.x)) s.y += shift;
   for (const im of p.images || []) if (im.y > bottom + 0.5 && inCol(im.x)) im.y += shift;
@@ -280,10 +330,14 @@ function replaceLines(t: Twin, p: TwinPage, e: Edit): boolean {
   const f = find(p, e.from);
   if (!f) return false;
   const { rows, old, label } = f;
-  const text = old.flat().filter((x) => squash(x.str));
+  const lead0 = old.flat().find((x) => squash(x.str))!;
+  // Where the words start (a line drawn with leading spaces starts further in); punctuation drawn on its own inside
+  // the line (a label's ":") goes with the words.
+  const from = lead0.x + measure(t.fonts[lead0.font], lead0.str.match(/^\s*/)![0], lead0.size);
+  const text = old.flat().filter((x) => squash(x.str) || x.x >= from + 0.5);
   const first = text[0];
-  const left = first.x, cont = old[1]?.find((x) => squash(x.str))?.x ?? (label.length ? label[0].x : left);
-  const { colLeft, right } = columnOf(p, rows, old, left);
+  const left = from, cont = old[1]?.find((x) => squash(x.str))?.x ?? (label.length ? label[0].x : left);
+  const { colLeft, right, colRight } = columnOf(p, rows, old, left);
   const lead = old.length > 1 ? (old[old.length - 1][0].y - old[0][0].y) / (old.length - 1) : first.size * 1.16;
   const font = t.fonts[first.font];
   const body = caps(text, e.to.replace(BULLET, "").trim());
@@ -291,7 +345,8 @@ function replaceLines(t: Twin, p: TwinPage, e: Edit): boolean {
   const row = rows.filter((r) => Math.abs(r[0].y - first.y) < 1);
   // A line centred on the page (a name, a contact line) stays centred, on one line, if it still fits the margins.
   const start = old[0][0].x, end0 = Math.max(...old[0].map((x) => x.x + x.w));
-  if (old.length === 1 && !label.length && row.length === 1 && start > 60 && Math.abs((start + end0) / 2 - p.w / 2) < 4) {
+  // (A bullet is never a centred line, even one that happens to sit mid-page.)
+  if (old.length === 1 && !label.length && row.length === 1 && start > 60 && old[0][0] === first && !BULLET.test(first.str) && Math.abs((start + end0) / 2 - p.w / 2) < 4) {
     const was = new Set(gone ? old[0] : text);
     p.items = p.items.filter((x) => !was.has(x));
     if (gone) return true;
@@ -314,13 +369,16 @@ function replaceLines(t: Twin, p: TwinPage, e: Edit): boolean {
   }
   // A bullet typed as text ("• ", "– ") stays in front of the new line.
   const prefix = first.str.match(BULLET)?.[0] ?? "";
-  const wrapped = wrap(prefix + body, font, first.size, right - left, right - cont);
+  // A piece set beside the first line (a place or date on the bullet's own row) keeps its room.
+  const mine = new Set(old.flat());
+  const beside = Math.min(right, ...row.flat().filter((x) => !mine.has(x) && x.x > left && squash(x.str)).map((x) => x.x - first.size));
+  const wrapped = wrap(prefix + body, font, first.size, beside - left, right - cont);
   const shift = ((gone ? 0 : wrapped.length) - old.length) * lead;
   // A deleted line takes its bullet glyph and label with it; an edited one keeps them.
   const oldSet = new Set(gone ? [...old.flat(), ...label] : text);
   const bottom = old[old.length - 1][0].y;
   p.items = p.items.filter((x) => !oldSet.has(x));
-  shiftBelow(p, bottom, colLeft, shift);
+  shiftBelow(p, bottom, colLeft, shift, colRight);
   if (!gone) wrapped.forEach((str, k) => p.items.push({ str, x: k ? cont : left, y: first.y + k * lead, size: first.size, w: measure(font, str, first.size), font: first.font, color: first.color, added: true }));
   return true;
 }
@@ -344,10 +402,10 @@ function addLine(t: Twin, p: TwinPage, e: Edit): boolean {
   const wrapped = wrap(prefix + e.to.replace(BULLET, "").trim(), font, first.size, right - left, right - cont);
   if (!e.to.trim()) return true;
   const bottom = at.old[at.old.length - 1][0].y;
-  const { colLeft } = columnOf(p, at.rows, at.old, at.old[0][0].x);
+  const { colLeft, colRight } = columnOf(p, at.rows, at.old, at.old[0][0].x);
   // Under a role line the gap is one line of the bullet's size; under a bullet, the bullet's own spacing.
   const top = bottom + (e.like ? Math.max(lead, at.old[0][0].size * 1.16) : lead);
-  shiftBelow(p, bottom, Math.min(colLeft, left - first.size * 3), top - bottom + (wrapped.length - 1) * lead);
+  shiftBelow(p, bottom, Math.min(colLeft, left - first.size * 3), top - bottom + (wrapped.length - 1) * lead, colRight);
   for (const g of lines[0].filter((x) => !squash(x.str) && x.x < left)) p.items.push({ ...g, y: top + (g.y - first.y), added: true });
   wrapped.forEach((str, k) => p.items.push({ str, x: k ? cont : left, y: top + k * lead, size: first.size, w: measure(font, str, first.size), font: first.font, color: first.color, added: true }));
   return true;
@@ -392,6 +450,8 @@ export function clashes(t: Twin): string[] {
       if (a.x < 0 || a.x + a.w > p.w + 0.5 || a.y > p.h - 2 || a.y - a.size < 0) { out.push(`"${a.str.slice(0, 40)}" runs off page ${n + 1}`); continue; }
       for (const b of live) {
         if (a === b || Math.abs(a.y - b.y) > Math.min(a.size, b.size) * 0.6) continue;
+        // Two lines moved down together keep the overlap the file already had (the kerned "LaTeX" logo).
+        if (!a.added && !b.added && a.moved && b.moved) continue;
         const overlap = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
         if (overlap > Math.min(a.size, b.size) * 0.3) { out.push(`"${a.str.slice(0, 40)}" overlaps "${b.str.slice(0, 40)}"`); break; }
       }
