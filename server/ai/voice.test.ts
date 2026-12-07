@@ -37,3 +37,23 @@ test("no key → null (browser voice); with a key the line is made once, then se
   assert.equal(await speech("Something new.", failing), null);
   delete process.env.ELEVENLABS_API_KEY;
 });
+
+test("voiceAccount reads the key's plan (never returns the key) and counts what each new line cost", async () => {
+  const { voiceAccount, made } = await import("./voice");
+  delete process.env.ELEVENLABS_API_KEY;
+  assert.deepEqual(await voiceAccount(), { available: false });
+  process.env.ELEVENLABS_API_KEY = "secret-key";
+  const plan = (async (url: string) => {
+    assert.ok(url.endsWith("/v1/user/subscription"));
+    return Response.json({ tier: "grant", character_count: 120, character_limit: 33004327, next_character_count_reset_unix: 1828205064 });
+  }) as unknown as typeof fetch;
+  const a: any = await voiceAccount(plan);
+  assert.deepEqual([a.tier, a.used, a.limit, a.resetsAt.slice(0, 4)], ["grant", 120, 33004327, "2027"]);
+  assert.ok(!JSON.stringify(a).includes("secret-key"));
+  assert.match((await voiceAccount((async () => new Response("", { status: 401 })) as unknown as typeof fetch) as any).error, /User read/);
+  const before = made.credits;
+  const tts = (async () => new Response(new Uint8Array([1]), { status: 200, headers: { "character-cost": "7" } })) as unknown as typeof fetch;
+  await speech("Fourteen chars", tts);
+  assert.equal(made.credits - before, 7);
+  delete process.env.ELEVENLABS_API_KEY;
+});
