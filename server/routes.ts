@@ -49,6 +49,7 @@ import * as slack from "./platform/slack";
 import * as contrib from "./platform/contrib";
 import * as beta from "./platform/beta";
 import * as features from "./platform/features";
+import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
 import * as signals from "./jobs/signals";
 import { acceptHtml } from "@shared/acceptEmail";
@@ -996,6 +997,18 @@ export async function registerRoutes(_server: Server, app: Express) {
     await admin.logAction(me, `release: ${key} → ${state}`);
     res.json({ features: r });
   }));
+  // My Path testers (Dec 7): who compares New vs Before, their answers, and the invite link.
+  app.get("/api/admin/testers", route(async (_req, res, ctx) => { const me = owner(ctx); res.json(await testers.overview(me, process.env.PUBLIC_HOST || "remyai.org")); }));
+  app.post("/api/admin/testers", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    if (req.body?.renew === true) { await testers.inviteCode(me, true); await admin.logAction(me, "testers: new invite link"); }
+    else {
+      if (typeof req.body?.on !== "boolean") bad("Say on: true or false.");
+      await testers.setTester(me, String(req.body?.email || ""), req.body.on);
+      await admin.logAction(me, req.body.on ? "testers: added" : "testers: removed");
+    }
+    res.json(await testers.overview(me, process.env.PUBLIC_HOST || "remyai.org"));
+  }));
   app.post("/api/admin/beta", route(async (req, res, ctx) => {
     const me = owner(ctx);
     const r = await beta.add(me, String(req.body?.emails || ""), String(req.body?.note || ""));
@@ -1087,6 +1100,34 @@ export async function registerRoutes(_server: Server, app: Express) {
   app.post("/api/admin/hours", route(async (req, res, ctx) => { const me = owner(ctx); await admin.logPast(me, req.body || {}); res.json(await admin.team(me)); }));
   app.delete("/api/admin/hours/:id", route(async (req, res, ctx) => { const me = owner(ctx); await admin.removeEntry(me, String(req.params.id)); res.json(await admin.team(me)); }));
 
+  // My Path testers: redeem an invite link, get a first version (half New, half Before), and answer once.
+  const isTester = async (ctx: Ctx) => !!ctx.me.owner || !!(await testers.testerWhy(ctx.me.email || "", !!ctx.ws.insider));
+  app.post("/api/testers/join", route(async (req, res, ctx) => {
+    if (ctx.me.kind !== "google" && ctx.me.kind !== "supabase") bad("Sign in with your email first.", 401);
+    await testers.redeem(ctx.me.email, String(req.body?.code || ""));
+    res.json({ me: { ...ctx.me, tester: true }, workspace: ctx.ws });
+  }));
+  app.post("/api/testers/start", route(async (_req, res, ctx) => {
+    if (!(await isTester(ctx))) bad("My Path testing is for beta testers.", 403);
+    if (!ctx.ws.pathTest?.first) {
+      const first = await testers.pickFirst();
+      ctx.ws.pathTest = { ...ctx.ws.pathTest, first, view: first, seen: [first] };
+      await ctx.save();
+    }
+    res.json(ctx.ws);
+  }, { serial: true }));
+  app.post("/api/testers/answer", route(async (req, res, ctx) => {
+    if (!(await isTester(ctx))) bad("My Path testing is for beta testers.", 403);
+    const pick = String(req.body?.pick || ""), sure = Number(req.body?.sure), why = String(req.body?.why || "").trim().slice(0, 1000);
+    if (!["new", "before", "same"].includes(pick)) bad("Pick New, Before or About the same.");
+    if (!Number.isInteger(sure) || sure < 1 || sure > 5) bad("Pick how sure you are, 1 to 5.");
+    ctx.ws.pathTest = { ...ctx.ws.pathTest, answer: { pick: pick as "new", sure, why, at: new Date().toISOString() } };
+    await ctx.save();
+    // Also in Owners → Errors & feedback, like the Insider check-in.
+    await recordError("feedback", "path-compare", `My Path: ${pick === "same" ? "About the same" : pick === "new" ? "New" : "Before"}, sure ${sure}/5${why ? ` — ${why}` : ""}`, ctx.me.email || "", ctx.me.id);
+    res.json(ctx.ws);
+  }));
+
   app.get("/api/me", async (req, res, next) => {
     try {
       const me = await identify(req);
@@ -1110,7 +1151,9 @@ export async function registerRoutes(_server: Server, app: Express) {
         for (const a of stale) refreshAts(ws, a);
         ws = await saveSections(me.id, { applications: ws.applications }); // once per student, so later saves don't bring the old line back
       }
-      res.json({ me, workspace: ws });
+      // My Path testers (Dec 7): beta-form applicants, Beta Insiders and anyone an owner or the invite link added.
+      const tester = await testers.testerWhy(me.email || "", !!ws.insider);
+      res.json({ me: tester ? { ...me, tester: true } : me, workspace: ws });
     } catch (e) { next(e); }
   });
 
@@ -1291,7 +1334,7 @@ export async function registerRoutes(_server: Server, app: Express) {
   });
 
   // ---------- simple app-owned sections ----------
-  const SECTIONS = ["profile", "settings", "tasks", "calendar", "tracker", "savedJobIds", "hiddenJobIds", "memory", "outreach", "onboarding", "started", "plan", "contacts", "builder", "pitch", "hours", "game", "coach", "pathPicks"] as const;
+  const SECTIONS = ["profile", "settings", "tasks", "calendar", "tracker", "savedJobIds", "hiddenJobIds", "memory", "outreach", "onboarding", "started", "plan", "contacts", "builder", "pitch", "hours", "game", "coach", "pathPicks", "pathTest"] as const;
   // The shape each section must have, so one malformed save can't break later requests.
   // Objects keep unknown extra fields (loose) but every field the server relies on is checked.
   const str = (max = 600) => z.string().max(max);
@@ -1323,6 +1366,9 @@ export async function registerRoutes(_server: Server, app: Express) {
     coach: z.object({ learned: z.array(z.enum(["asks", "star", "pitch"])).max(3) }),
     pathPicks: z.object({ field: str(60).optional(), liked: z.array(str(200)).max(100).optional(), passed: z.array(str(200)).max(100).optional(), skipped: z.array(str(300)).max(100).optional(),
       tried: z.record(z.string().regex(/^[a-z]{1,20}$/), z.enum(["", "Energized", "Fine", "Drained"])).refine((r) => Object.keys(r).length <= 10, "too many").optional() }),
+    pathTest: z.object({ first: z.enum(["new", "before"]).optional(), view: z.enum(["new", "before"]).optional(), seen: z.array(z.enum(["new", "before"])).max(2).optional(),
+      secs: z.object({ new: z.number().min(0).max(1e7).optional(), before: z.number().min(0).max(1e7).optional() }).optional(), notNow: z.number().int().min(0).max(10).optional(),
+      answer: z.object({ pick: z.enum(["new", "before", "same"]), sure: z.number().int().min(1).max(5), why: str(1000), at: str(40) }).optional() }),
     hours: z.array(z.object({ id: str(120), activity: str(120), hours: z.number().min(0).max(168), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), note: str(500).optional() })).max(2000),
     // Career quest: per week (Monday date) the starting counts and the missions finished; at most two years kept.
     game: z.object({ weeks: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.object({ base: z.record(str(20), z.number().int().min(0).max(100000)), done: z.array(str(20)).max(12), missions: z.array(str(20)).max(5).optional() })).refine((r) => Object.keys(r).length <= 110, "too many weeks"), bestLevel: z.number().int().min(1).max(5).optional(),
