@@ -15,3 +15,7 @@ Batch 2 fixes (everyone, both views; website only):
 - `index.css`: Resume "More" menu (`.r1-more-list`, `right: 0` from a mid-row button) opened 14 px off the left edge on every phone; under 690 px it is a fixed sheet above the tab bar.
 - `index.css`: sideways phones (coarse pointer, under 500 px tall, 600+ wide): the Dec 4 tab bar grid (`grid-auto-flow: column`) overrode the Nov 28 left rail and squeezed the five tabs to 13 px wide; the rail stacks again and Remy's face drops to the bottom corner.
 - `index.css` + `Home.tsx` (`.todo-title`): text-sized buttons (filtered-openings Show/Hide, `.rm-flag`, `.rfp-link`, to-do titles, Source links, `.mp-check`) get an invisible ~44 px touch area on phones via `::after`; `.rfp-check` rows are 44 px tall on phones.
+
+Batch 3 (everyone, both views; website only): the invisible phone touch area now also covers Home's opening and to-do title buttons (`.item-title`, was 23 px) and My Path certificate links (`.mp-row b > a`, was 20 px).
+
+Final audit numbers: 14 runs (owner + 6 students x desktop 1440 and phone 390), 2,287 control clicks on 17 pages, 0 dead buttons, 0 broken links. 116 choices reset on reload, all view filters by design (Resume lenses 56, Memory chips 36, Opportunities "Only my regions" 12, Calendar day 10, Tracker filter 2). AI buttons answer 503 locally (AI off), not tested end to end.
