@@ -1,6 +1,7 @@
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
 import { rm, readFile } from "node:fs/promises";
+import { prerender } from "./prerender";
 
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
@@ -35,6 +36,9 @@ async function buildAll() {
 
   console.log("building client...");
   await viteBuild();
+  console.log("prerendering public pages...");
+  // Not worth a failed deploy: without it the site works as before, crawlers just see the plain summary.
+  await prerender().catch((e) => console.warn("prerender skipped:", e?.message || e));
 
   console.log("building server...");
   const pkg = JSON.parse(await readFile("package.json", "utf-8"));
