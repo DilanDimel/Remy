@@ -118,3 +118,17 @@ test("static: signed-out visitors get the prerendered page, others the plain one
     assert.doesNotMatch(await (await fetch(base + "/resume")).text(), /id="pre"/);
   } finally { server.close(); }
 });
+
+// Dec 7: student guides (client/src/pages/Guides.tsx) are real pages with their own head, and say price only one way.
+test("static: student guides are routed, titled and worded right", async () => {
+  const fs = await import("node:fs");
+  const GUIDE_PATHS = ["/guides/finance-internships-sophomores", "/guides/first-resume-no-experience"];
+  for (const p of GUIDE_PATHS) {
+    assert.ok(PAGES.test(p), p);
+    assert.match(headFor('<title>x</title><link rel="canonical" href="https://remyai.org/"/>', p), new RegExp(`canonical" href="https://remyai.org${p}"`));
+  }
+  const src = fs.readFileSync("client/src/pages/Guides.tsx", "utf8");
+  for (const p of GUIDE_PATHS) assert.ok(src.includes(`"${p}"`), `Guides.tsx is missing ${p}`);
+  assert.doesNotMatch(src.replace(/free during beta/gi, ""), /\bfree\b/i);
+  assert.ok(fs.readFileSync("client/public/sitemap.xml", "utf8").includes("/guides/first-resume-no-experience"));
+});

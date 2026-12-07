@@ -9,7 +9,7 @@ const CONTACT = "hello@remyai.org";
 const UPDATED = "December 4, 2026";
 
 const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+export const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="stack-sm info-sec" id={slug(title)}><h2 style={{ fontSize: "1.15rem" }}>{title}</h2>{children}</section>
 );
 
@@ -30,7 +30,7 @@ export function SignupBar({ after = 500 }: { after?: number }) {
 }
 
 // Nov 23 (Dilan: fix About for everyone): every visitor gets the full-width reading page.
-const Page = DocPage;
+export const Page = DocPage;
 
 /** Owners first (Dilan, Nov 22: these pages "look bad", one narrow card): a full-width reading page on the paper
  *  background, with a contents list beside the text on wide screens. Built from the page's own section headings. */
