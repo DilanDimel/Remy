@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { replaceRoute, useRoute } from "../lib/router";
 import { GraduationCap, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
@@ -7,12 +7,16 @@ import { CopyButton, Empty, Modal, PageHead, RemyNext, Spinner, StatusChip } fro
 import { startOutreach, useTailorSession } from "../lib/tailorChat";
 import { sameOrg, useJobs } from "../lib/jobs";
 import { go } from "../lib/router";
+import { useAccess } from "../components/ComingSoon";
+import { AlumCardView, inviteUrl } from "./Alumni";
+import type { AlumProfile } from "@shared/types";
 
 
 export default function Community() {
   const { ws, save, run, toast } = useStore();
   const w = ws!;
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
+  const access = useAccess();
   const [adding, setAdding] = useState(false);
   const [notNow, setNotNow] = useState("");
   const { jobs } = useJobs();
@@ -80,7 +84,7 @@ export default function Community() {
         <RemyNext testid="community-nudge" title={n.title} why={`${n.why} Remy drafts it; you edit and send it from your own email.`} label={<><Sparkles size={16} /> Draft it for me</>} onDo={() => draftTo(n.c)} onNotNow={() => setNotNow(n.c.id)} ids={{ button: "button-nudge-draft", notNow: "button-nudge-not-now" }} alt={{ label: "Write it myself", run: () => writeTo(n.c), testid: "button-nudge-write" }} />
       ) : null; })()}
       {!owner && unknownOrgs.length > 0 && <div className="notice small" data-testid="people-to-meet"><Sparkles size={16} style={{ color: "var(--fox)", marginTop: 2 }} /><div><strong>Worth meeting next:</strong> you saved or started applying to openings at {unknownOrgs.join(", ")} but don't know anyone there yet. A recruiter you met at a fair, an alum or a TA who interned there is worth adding, and Remy can draft the first message.</div></div>}
-      {owner && <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />}
+      {owner && (() => { const fallback = <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />; return access("alumni") === "open" ? <SchoolAlumni fallback={fallback} /> : fallback; })()}
       <h2>{owner ? "People you met" : "Your contacts"}</h2>
       {w.contacts.length ? (
         <div className="grid-3">
@@ -205,6 +209,83 @@ function Alumni({ onAdd }: { onAdd: () => void }) {
         <button className="btn btn-ghost" onClick={onAdd} data-testid="button-add-alum">Add an alum</button>
       </div>
     </section>
+  );
+}
+
+/** Alumni from the student's school who said yes to helping (server/alumni/alumni.ts, owners-only "alumni" feature).
+ *  Asking counts toward the alum's monthly cap and opens the question in the student's own mail app or LinkedIn. */
+function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
+  const { ws, run } = useStore();
+  const [list, setList] = useState<AlumProfile[] | null>(null);
+  const [field, setField] = useState("");
+  const [find, setFind] = useState("");
+  const [asking, setAsking] = useState<AlumProfile | null>(null);
+  useEffect(() => { api<{ alumni: AlumProfile[] }>("GET", "/api/alumni").then((r) => setList(r.alumni), () => setList([])); }, []);
+  const invite = async () => {
+    const r = await run(() => api<{ token: string }>("POST", "/api/alumni/invite"));
+    if (!r) return;
+    const me = (ws!.profile.preferredName || ws!.profile.name || "").split(" ")[0];
+    const body = `Hi,\n\nI'm using Remy, a career coach for students, and it lets alumni answer one short question a month from students at our school. You pick how many and can pause any time. Would you join? It takes about a minute:\n\n${inviteUrl(r.token)}\n\nThanks,\n${me}`;
+    location.href = `mailto:?subject=${encodeURIComponent("Would you help students from our school?")}&body=${encodeURIComponent(body)}`;
+  };
+  if (!list) return <div className="row"><Spinner /></div>;
+  if (!list.length) return <>{fallback}<div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div></>;
+  const fields = [...new Set(list.map((a) => a.major).filter(Boolean))].slice(0, 6);
+  const shown = list.filter((a) => (!field || a.major === field) && (!find.trim() || `${a.title} ${a.company} ${a.city} ${a.name}`.toLowerCase().includes(find.trim().toLowerCase())));
+  const open = list.filter((a) => a.left > 0).length;
+  return (
+    <section className="stack-sm" data-testid="community-school-alumni">
+      <h2>Alumni from your school</h2>
+      <p className="op-say"><b>{open} {open === 1 ? "alum" : "alumni"} can help this month.</b> Ask one small question. Most answer within a few days.</p>
+      <div className="al-filters">
+        {fields.length > 1 && <div className="al-qs">{["", ...fields].map((f) => <button key={f || "any"} className={field === f ? "on" : ""} aria-pressed={field === f} onClick={() => setField(f)} data-testid={`button-alumni-field-${f || "any"}`}>{f || "Any field"}</button>)}</div>}
+        <input className="input al-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a company, role or city" aria-label="Search alumni" data-testid="input-alumni-search" />
+      </div>
+      <div className="al-grid">{shown.map((a) => <AlumCardView key={a.id} a={a} action={a.left ? <button className="btn btn-primary btn-sm" onClick={() => setAsking(a)} data-testid="button-ask-alum">Ask a question</button> : undefined} />)}</div>
+      {!shown.length && <p className="small muted">No one matches that yet. Try another field.</p>}
+      <div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div>
+      {asking && <AskAlum a={asking} onClose={() => setAsking(null)} onAsked={(left) => setList(list.map((x) => (x.id === asking.id ? { ...x, left } : x)))} />}
+    </section>
+  );
+}
+
+const ASK_TOPICS = ["How did you get your internship?", "What's the first year like?", "Can I send you my resume?", "Is my plan realistic?"];
+/** The student's question to one alum: a short draft from their own profile that they edit, then send themselves. */
+function AskAlum({ a, onClose, onAsked }: { a: AlumProfile; onClose: () => void; onAsked: (left: number) => void }) {
+  const { ws, run } = useStore();
+  const p = ws!.profile;
+  const me = (p.preferredName || p.name || "").split(" ")[0];
+  const [topic, setTopic] = useState(ASK_TOPICS[0]);
+  const goal = (p.targetRoles || "").split(",")[0].trim();
+  const role = goal && goal[0].toLowerCase() + goal.slice(1);
+  const intro = [p.classYear && p.classYear.toLowerCase(), p.major && `in ${p.major}`, p.school && `at ${p.school}`].filter(Boolean).join(" ");
+  const draft = (t: string) => `Hi ${a.name.split(" ")[0]},\n\nI'm ${me || "a student"}${intro ? `, a ${intro}` : ""}, and I found you through Remy's alumni list.${role ? ` I'm aiming for ${role} roles.` : ""}\n\n${t}\n\nThanks for helping students from our school.\n${me}`;
+  const [text, setText] = useState(draft(topic));
+  const [busy, setBusy] = useState(false);
+  const pick = (t: string) => { setTopic(t); setText(draft(t)); };
+  const send = async () => {
+    setBusy(true);
+    const r = await run(() => api<{ email: string; linkedin: string }>("POST", `/api/alumni/${a.id}/ask`, { topic }));
+    setBusy(false);
+    if (!r) return;
+    onAsked(Math.max(0, a.left - 1));
+    if (r.email) location.href = `mailto:${r.email}?subject=${encodeURIComponent(`${p.school ? p.school + " student" : "A student"} with a question`)}&body=${encodeURIComponent(text)}`;
+    else if (r.linkedin) { navigator.clipboard?.writeText(text).catch(() => {}); window.open(/^https?:/.test(r.linkedin) ? r.linkedin : `https://${r.linkedin}`, "_blank", "noopener"); }
+    onClose();
+  };
+  return (
+    <Modal title={`Ask ${a.name}`} onClose={onClose}>
+      <div className="stack-sm" data-testid="modal-ask-alum">
+        <span className="small muted">What do you want to know? Keep it to one question.</span>
+        <div className="al-qs">{ASK_TOPICS.map((t) => <button key={t} className={topic === t ? "on" : ""} aria-pressed={topic === t} onClick={() => pick(t)} data-testid="button-ask-topic">{t}</button>)}</div>
+        <textarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} style={{ minHeight: 190 }} aria-label="Your message" data-testid="input-ask-alum" />
+        <div className="al-row">
+          <p className="al-note">{a.reach === "linkedin" ? "Opens their LinkedIn; your message is copied to paste there." : "Opens in your own mail app."} Remy never sends it for you.</p>
+          <CopyButton text={text} />
+          <button className="btn btn-primary" onClick={send} disabled={busy || text.trim().length < 20} data-testid="button-ask-alum-send">{busy && <Spinner />} {a.reach === "linkedin" ? "Open their LinkedIn" : "Open in my mail app"}</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 

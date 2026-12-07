@@ -79,6 +79,7 @@ server/platform/     infrastructure: database, sessions, sign-in, owners, limits
 server/ai/           every model call and every check on what the AI says
 server/resume/       reading, scoring, building and exporting resumes
 server/jobs/         finding, checking, ranking and explaining openings
+server/alumni/       alumni who help students: invite links, the alum's card and key, asks under a monthly cap
 server/coach/        coaching flows: check-ins, nudges, pitch, interviews, briefs
 server/notify/       email, texts, Google Calendar, reminders
 server/migrations/   numbered SQL files, run once each at startup
@@ -136,6 +137,7 @@ All under `/api`, defined in `server/routes.ts`. Groups by count: `admin` (36), 
 | Remy and AI | `/api/ai/...`, `/api/chat/...`, `/api/remy/...`, `/api/voice`, `/api/nudges`, `/api/checkin`, `/api/stories`, `/api/interviews/...` |
 | Calendar | `/api/calendar/...`, `/api/calendar.ics`, `/api/reminders` |
 | Owners | `/api/admin/...`: overview, funnel, outcomes, students, errors, feedback, beta list and applications, features, team, tasks, events, hours, clock, services, storage, db-traffic, openings, student-jobs, signals, activity |
+| Alumni | `GET /api/alumni`, `POST /api/alumni/:id/ask`, `/api/alumni/invite` (students); `/api/alumni/start`, `/verify`, `/me`, `/me/card`, `/me/pause`, `/me/delete`, `GET /api/alumni/invite/:token` (alumni, no account); `/api/admin/alumni` |
 | Team and bots | `/api/team/library`, `/api/team/presence`, `/api/slack/events`, `/commands`, `/interact` |
 | Background | `POST /api/cron/tick` (hourly, called by the `remy-tick` Cloudflare Worker with `CRON_SECRET`) |
 | Public | `/api/public/careers`, `/api/client-error`, `/api/stream-check` |
@@ -167,6 +169,7 @@ Shapes live in `shared/types.ts`. Each student's whole account (profile, resume,
 | `owner_minutes`, `owner_actions` | 022 | How owners use Remy (owner accounts only) |
 | `slack_messages` | 023 | Team Slack messages for @Remy |
 | `team_library` | 024 | Remy's private team library index (files sealed in R2) |
+| `alumni`, `alumni_invites`, `alumni_asks` | 026 | Alumni who help students: their card and monthly cap, invite links per group, and each student's ask |
 
 Never edit a migration that has shipped; add the next number.
 

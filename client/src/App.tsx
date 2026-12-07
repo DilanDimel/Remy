@@ -16,7 +16,7 @@ import { resumeDiff } from "@shared/resumeDiff";
 import { activityDays, dayOf, didToday, todayBrief } from "@shared/activity";
 import { useJobs } from "./lib/jobs";
 import { go, replaceRoute, useRoute } from "./lib/router";
-const PUBLIC = new Set(["/", "/signin", "/welcome", "/about", "/policies", "/privacy", "/terms"]);
+const PUBLIC = new Set(["/", "/signin", "/welcome", "/about", "/policies", "/privacy", "/terms", "/alumni"]);
 import { BetaBadge, Empty, Modal, Remy, Rich, Spinner } from "./components/common";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { QuickRate } from "./components/QuickRate";
@@ -51,6 +51,7 @@ import { OutfitPicker } from "./components/OutfitPicker";
 import Interview from "./pages/Interview";
 import Accounts from "./pages/Accounts";
 import { About, Policies } from "./pages/Info";
+import AlumniPage from "./pages/Alumni";
 import Admin from "./pages/Admin";
 import type { ChatAction, Workspace } from "@shared/types";
 import { Celebrate } from "./components/Celebrate";
@@ -131,10 +132,12 @@ function Root() {
   const simpleOn = useAccess()("simple") === "open";
   useEffect(() => { applyLook(ownerView && simpleOn); }, [ownerView, simpleOn]);
   // The loading screen in index.html stays up until there's a page to show.
-  const publicDoc = path === "/about" || path === "/policies" || path === "/privacy" || path === "/terms";
+  const publicDoc = path === "/about" || path === "/alumni" || path === "/policies" || path === "/privacy" || path === "/terms";
   useEffect(() => { if (!loading || publicDoc) hideSplash(); }, [loading, publicDoc]);
   // Public pages: readable without signing in.
   if (path === "/about") return <About />;
+  // Alumni who help students: their own page, no Remy account (pages/Alumni.tsx).
+  if (path === "/alumni") return <AlumniPage />;
   if (path === "/policies" || path === "/privacy" || path === "/terms") return <Policies />;
   if (loading || bootError)
     return <SlowLoading failed={!!bootError} />;
