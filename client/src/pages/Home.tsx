@@ -119,7 +119,7 @@ export default function Home() {
     <div key={t.id} className={"item todo-row" + (t.done ? " completing" : "") + (open === t.id ? " open" : "")}>
       <button className="check" role="checkbox" aria-checked={t.done} onClick={() => toggleTask(t)} aria-label={`Mark ${t.title} done`} data-testid="checkbox-task">{t.done && <Check size={13} />}</button>
       <div className="item-main">
-        <button className="todo-title" data-testid="button-todo-title" style={{ textAlign: "left", padding: 0, fontWeight: 700 }} onClick={() => setOpen(open === t.id ? "" : t.id)}>{t.title}</button>
+        <button className="item-title" data-testid="button-todo-title" style={{ textAlign: "left", padding: 0, fontWeight: 700 }} onClick={() => setOpen(open === t.id ? "" : t.id)}>{t.title}</button>
         <div className="why">{t.why}</div>
         {open === t.id && (
           <div className="row" style={{ marginTop: 8 }}>
@@ -299,7 +299,7 @@ function JobRow({ j, why, open, onToggle, mono, matched, top }: { j: Job; why?: 
       {mono && <OrgLogo company={j.company} url={j.applyUrl} />}
       <div className="item-main">
         {mono ? <span className="xs muted">{j.company} · {kindLabel[j.kind]}</span> : <div className="row"><span className="xs muted">{j.company} · {kindLabel[j.kind]}</span><StatusChip label={j.label} /></div>}
-        <button style={{ textAlign: "left", padding: 0, fontWeight: 700 }} onClick={onToggle}>{j.title}</button>
+        <button className="item-title" data-testid="button-opening-title" style={{ textAlign: "left", padding: 0, fontWeight: 700 }} onClick={onToggle}>{j.title}</button>
         {mono ? (
           // Owners: the facts as small tags instead of a sentence (live, city, skills you already show, deadline).
           <div className="job-tags"><StatusChip label={j.label} />{j.location && <span className="chip chip-plain">{shortPlace(j.location.replace(/[,(][^;]*/g, ""))}</span>}{!!matched?.length && <span className="chip chip-plain">{matched[0]}{matched.length > 1 ? ` +${matched.length - 1}` : ""}</span>}{due}</div>
