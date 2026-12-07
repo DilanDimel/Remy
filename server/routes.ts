@@ -76,7 +76,7 @@ import { dueReminders, reminderEmail, weeklyDigest } from "./notify/reminders";
 import { answerNudge, overnightPicks, sendNudges } from "./coach/nudges";
 import { markDay } from "@shared/daily";
 import { doActions, undoDid } from "./ai/chatDo";
-import { forSpeech, speech } from "./ai/voice";
+import { forSpeech, speech, voiceAccount } from "./ai/voice";
 import { addLoop, MORE_TOOLS, moreContext, reachOut } from "./ai/remyTools";
 import { sendTexts, usPhone } from "./notify/texts";
 import { step } from "@shared/progress";
@@ -958,8 +958,8 @@ export async function registerRoutes(_server: Server, app: Express) {
   }));
   app.get("/api/admin/services", route(async (_req, res, ctx) => {
     owner(ctx);
-    const [errors, deploys, ai] = await Promise.all([services.recentErrors(), services.renderDeploys(), services.openRouter()]);
-    res.json({ server: services.serverNow(), errors, deploys, ai, aiChain: aiStatus() });
+    const [errors, deploys, ai, voice] = await Promise.all([services.recentErrors(), services.renderDeploys(), services.openRouter(), voiceAccount()]);
+    res.json({ server: services.serverNow(), errors, deploys, ai, aiChain: aiStatus(), voice });
   }));
   // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
   app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
