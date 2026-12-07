@@ -231,6 +231,30 @@ export const ROADS: Road[] = [
 /** The road for a student's field. Null when Remy has no road that really fits: a wrong road (the MCAT for
  *  pre-dental, electrician licensing for a welder, the SIE for economics) is worse than none. Trade and
  *  apprenticeship paths only get the electrician road when the field is electrical. */
+/** What internship postings ask for, for the roads written before skill lists existed (Dec 7: My Path's "Learn on the
+ *  way" read "0 of 0" for 17 of 57 roads, tech and nursing among them). Names are kept short so they match resume
+ *  wording; each list leans on the O*NET occupation's hot technologies and top skills. */
+const ROAD_SKILLS: Record<string, [string, string[]]> = {
+  accounting: ["13-2011.00", ["Excel", "Accounting principles (GAAP)", "QuickBooks", "Attention to detail", "Data tools (like Power BI or Alteryx)"]],
+  actuarial: ["15-2011.00", ["Probability and statistics", "Excel", "SQL", "Python or R", "Explaining numbers to non-math people"]],
+  finance: ["13-2051.00", ["Excel", "Financial statement analysis", "PowerPoint", "Financial modeling", "Data tools (like Power BI, Tableau or SQL)"]],
+  engineering: ["17-2199.00", ["CAD (like SolidWorks or AutoCAD)", "MATLAB", "Python", "Excel", "Technical writing"]],
+  architecture: ["17-1011.00", ["Revit", "AutoCAD", "SketchUp or Rhino", "Adobe Creative Cloud", "Hand sketching and model making"]],
+  nursing: ["29-1141.00", ["Patient assessment", "Electronic health records (like Epic)", "Medication safety", "Talking with patients and families", "Teamwork under pressure"]],
+  nutrition: ["29-1031.00", ["Nutrition assessment", "Counseling", "Meal planning", "Electronic health records", "Presenting"]],
+  teaching: ["25-2031.00", ["Lesson planning", "Classroom management", "Google Classroom or Canvas", "Explaining ideas clearly", "Supporting students who learn differently"]],
+  "social-work": ["21-1021.00", ["Active listening", "Case notes", "Community resources", "Crisis response", "Working with families"]],
+  "real-estate": ["41-9022.00", ["Talking with clients", "Excel", "Market research", "CRM software", "Negotiation"]],
+  law: ["23-1011.00", ["Legal research (like Westlaw or Lexis)", "Writing", "Public speaking", "Microsoft Word", "Excel"]],
+  marketing: ["13-1161.00", ["Social media", "Google Analytics", "Canva", "Copywriting", "Excel", "HubSpot"]],
+  hr: ["13-1071.00", ["Recruiting", "Workday", "Excel", "Employment law basics", "Interviewing"]],
+  "supply-chain": ["13-1081.00", ["Excel", "SAP", "Data analysis", "Forecasting", "Negotiation"]],
+  management: ["13-1111.00", ["Excel", "PowerPoint", "Data analysis", "Presenting", "Project management"]],
+  tech: ["15-1252.00", ["Python", "Java", "SQL", "Git", "Data structures and algorithms", "AWS"]],
+  trades: ["47-2111.00", ["Reading blueprints", "National Electrical Code", "OSHA 10", "Math for measurements", "Hand and power tools"]],
+};
+for (const r of ROADS) if (!r.skills?.length && ROAD_SKILLS[r.key]) { const [soc, skills] = ROAD_SKILLS[r.key]; r.skills = skills; r.skillsSource = `https://www.onetonline.org/link/summary/${soc}`; }
+
 export function roadFor(field: string, path = ""): Road | null {
   const trade = path === "trade" || path === "apprenticeship";
   if (trade) return /electric/i.test(field) ? ROADS.find((r) => r.key === "trades")! : null;

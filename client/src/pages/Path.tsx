@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Compass, HelpCircle, Plus, RotateCcw, Search, Sparkles, Trash2, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Compass, HelpCircle, Plus, RotateCcw, Search, Sparkles, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { FIELD_GROUPS, FIELD_MAJORS, fieldExample } from "@shared/fields";
 import { NEED_LABEL, ROADS, roadFor, YEARS, yearNumber } from "@shared/roads";
 import type { PathPlan, Task, Workspace } from "@shared/types";
@@ -18,6 +18,13 @@ type Tab = "academic" | "career" | "skills" | "future" | "road";
 
 export default function PathPage({ query }: { query: URLSearchParams }) {
   const { simple, game } = useSimple();
+  // "Heard of a job but not sure what it is?" opens the job explorer (Dec 7: in the plan it went nowhere).
+  if (simple && query.get("tab") === "explore") return (
+    <div className="stack mp" data-testid="path-explore-page">
+      <button className="btn btn-ghost btn-sm" style={{ justifySelf: "start" }} onClick={() => go("/path")} data-testid="button-path-back"><ArrowLeft size={15} /> My Path</button>
+      <div className="card card-pad"><Explore /></div>
+    </div>
+  );
   return simple ? <PathPlanPage /> : <GamePath query={query} />; // Dec 4: Remy's office is gone; everyone gets the plan
 }
 
