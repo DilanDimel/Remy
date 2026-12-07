@@ -3187,18 +3187,69 @@ html.redesign-2 .cal-owner .cal-cell { min-height: clamp(56px, calc((100dvh - 33
 .home-lists .job-card.item.top { border-color: var(--fox); background: var(--surface); box-shadow: 0 0 0 1px var(--fox) inset; }
 .job-card.top .job-fit b { color: var(--fox-800); }
 
-/* Owners (Dilan, Nov 23): dropdowns and tick boxes look like Remy's own on every browser instead of each system's
-   default (blue boxes on Windows, grey pills on Mac). The opened list stays the device's own picker, which is the
-   easiest one to use on phones. */
-html.redesign-2 select:not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) {
-  appearance: none; -webkit-appearance: none; cursor: pointer; color: var(--ink); background-color: var(--surface);
-  border: 1px solid var(--line); border-radius: 8px; padding: 8px 36px 8px 12px; font-size: var(--text-sm); font-weight: 500; line-height: 1.3;
+/* Dropdowns (Dec 7, Dilan: "looks old and outdated"): ONE look for every <select> on the site, students and owners,
+   signed in or not. It stays a real <select> (keyboard, typing to jump, screen readers, forms all still work), so pages
+   just write <select>. Browsers with customizable select (Chrome/Edge 135+, Safari 27+, Chrome on Android, Samsung 29+)
+   also get Remy's own list: a card under the field on computers, a sheet from the bottom on phones. Firefox keeps the
+   device's list under the same field. Inline selects (.lk-ask, .adm-assign, .ctx-row chips) keep their own field look
+   and get the same list. */
+select:not([multiple]):not([size]) { cursor: pointer; }
+select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) {
+  appearance: none; -webkit-appearance: none; min-height: 40px; color: var(--ink); background-color: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r-8, 10px); padding: 8px 38px 8px 12px; font-size: var(--text-sm); font-weight: 500; line-height: 1.3;
+  text-overflow: ellipsis; white-space: nowrap;
   background-image: linear-gradient(45deg, transparent 50%, var(--muted-text) 50%), linear-gradient(135deg, var(--muted-text) 50%, transparent 50%);
-  background-position: calc(100% - 18px) 52%, calc(100% - 13px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
-  transition: border-color .15s ease;
+  background-position: calc(100% - 19px) 52%, calc(100% - 14px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
-html.redesign-2 select:not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):hover { border-color: var(--muted-text); }
-html.redesign-2 select:not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):disabled { opacity: .55; cursor: default; }
+select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):hover { border-color: var(--muted-text); }
+select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):focus-visible { outline: none; border-color: var(--fox); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fox) 22%, transparent); }
+select:not([multiple]):not([size]):disabled { opacity: .55; cursor: default; }
+@media (max-width: 640px), (pointer: coarse) { select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) { min-height: 44px; font-size: 16px; } }
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), .ctx-row > label.chip select, .lk-ask select, .adm-assign select, ::picker(select) { appearance: base-select; }
+  select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) { appearance: base-select; display: inline-flex; align-items: center; gap: 8px; padding-right: 12px; background-image: none; }
+  select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):open { border-color: var(--fox); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fox) 22%, transparent); }
+  /* the chevron: a thin V that turns over while the list is open */
+  select::picker-icon { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 auto; border: solid var(--muted-text); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .18s ease, margin .18s ease; }
+  select:open::picker-icon { transform: rotate(225deg); margin-top: 4px; }
+  .ctx-row select::picker-icon, .lk-ask select::picker-icon { display: none; }
+  .adm-assign select::picker-icon { width: 5px; height: 5px; margin-left: 6px; }
+  ::picker(select) {
+    min-width: anchor-size(width); max-width: min(420px, calc(100vw - 24px)); max-height: min(400px, 64dvh); overflow-y: auto; overscroll-behavior: contain;
+    margin: 6px 0; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .06), 0 18px 44px -12px rgba(0, 0, 0, .28); scrollbar-width: thin;
+    opacity: 1; translate: 0 0; transition: opacity .14s ease-out, translate .16s cubic-bezier(.16, 1, .3, 1), display .16s allow-discrete, overlay .16s allow-discrete;
+  }
+  ::picker(select):not(:popover-open) { opacity: 0; translate: 0 -4px; }
+  @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 -4px; } }
+  select option { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 8px 10px 8px 12px; border-radius: 8px; font-size: var(--text-sm); font-weight: 500; line-height: 1.3; color: var(--ink); white-space: normal; cursor: pointer; }
+  select option::checkmark { order: 1; margin-left: auto; content: ""; width: 5px; height: 10px; border: solid var(--fox); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+  select option:focus-visible { background: color-mix(in srgb, var(--ink) 7%, transparent); outline: none; }
+  @media (hover: hover) { select option:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+  select option:checked { font-weight: 700; }
+  select option:disabled { color: var(--muted-text); cursor: default; background: none; }
+  select optgroup { display: block; }
+  select optgroup::before, select legend { display: block; padding: 10px 12px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-text); }
+  select optgroup + optgroup { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+  html[data-theme="dark"] ::picker(select) { border-color: color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: 0 2px 6px rgba(0, 0, 0, .3), 0 18px 44px -12px rgba(0, 0, 0, .6); }
+  html[data-theme="dark"] select option:focus-visible { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  @media (hover: hover) { html[data-theme="dark"] select option:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); } }
+  /* Phones: a sheet from the bottom with thumb-sized rows over a dimmed page, like the phone's own pickers. */
+  @media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+    ::picker(select), html[data-theme] ::picker(select) {
+      position: fixed; position-area: none; inset: auto 0 0 0; width: 100%; max-width: none; min-width: 0; max-height: min(70dvh, 520px); margin: 0;
+      padding: 10px 10px calc(14px + env(safe-area-inset-bottom, 0px)); border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+      box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .38), 0 -8px 30px rgba(0, 0, 0, .18);
+      transition: opacity .18s ease-out, translate .26s cubic-bezier(.16, 1, .3, 1), display .26s allow-discrete, overlay .26s allow-discrete;
+    }
+    ::picker(select):not(:popover-open) { opacity: 0; translate: 0 40px; }
+    @starting-style { ::picker(select):popover-open { opacity: 0; translate: 0 40px; } }
+    select option { min-height: 48px; padding: 12px 14px; font-size: 16px; border-radius: 12px; }
+    select option::checkmark { width: 6px; height: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { ::picker(select), select::picker-icon { transition: none; } }
+}
 html.redesign-2 input[type="checkbox"] {
   appearance: none; -webkit-appearance: none; flex: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--muted-text); border-radius: 5px;
   background: var(--surface); display: inline-grid; place-content: center; cursor: pointer; vertical-align: -3px; transition: background-color .12s ease, border-color .12s ease;
