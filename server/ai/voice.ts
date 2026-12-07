@@ -60,7 +60,13 @@ export async function voiceAccount(f: typeof fetch = fetch) {
   if (!apiKey) return { available: false as const };
   try {
     const r = await f("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": apiKey }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) return { available: true as const, error: r.status === 401 ? "The key can't read its plan (give it User read access in ElevenLabs)" : `ElevenLabs answered ${r.status}`, made };
+    if (!r.ok) {
+      // ElevenLabs names why: missing_permissions (a working key that can't read its plan) vs invalid_api_key (a dead key).
+      const why = String(((await r.json().catch(() => null)) as any)?.detail?.status || "");
+      const error = why === "invalid_api_key" ? "ElevenLabs doesn't accept this key any more: make a new one and set ELEVENLABS_API_KEY"
+        : why === "missing_permissions" || r.status === 401 ? "The key works but can't read its plan (give it User read access in ElevenLabs)" : `ElevenLabs answered ${r.status}`;
+      return { available: true as const, error, why, made };
+    }
     const d = (await r.json()) as any;
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
     const reset = num(d.next_character_count_reset_unix);
