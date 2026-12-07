@@ -2387,8 +2387,8 @@ button.dp-unit-head { width: 100%; border: 0; font: inherit; text-align: left; c
 .pm-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); min-width: 0; }
 .pm-row.role { display: block; padding: 0; }
 .pm-row-btn { width: 100%; display: grid; grid-template-columns: 34px minmax(0, 1fr) 130px; gap: 10px; align-items: center; padding: 8px 10px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
-.pm-row b { display: block; font-size: var(--text-sm); font-weight: 700; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pm-row small { display: block; font-size: var(--text-xs); color: var(--muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-row b { display: block; font-size: var(--text-sm); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; } /* wraps, never "…" (Dec 7) */
+.pm-row small { display: block; font-size: var(--text-xs); color: var(--muted-text); overflow-wrap: anywhere; }
 .pm-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-2); display: grid; place-items: center; color: var(--muted-text); }
 .pm-ico.known { background: var(--sage-bg); color: var(--sage); }
 .pm-growth { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
@@ -5365,6 +5365,21 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .ps.clean .ps-office { max-width: none !important; flex: none !important; }
 .ps.clean .ps-side { min-width: 0 !important; }
 .page > .ps.clean { flex: none; }
+/* Before, everything shows (Dilan, Dec 7: "so condensed… I can't see everything"). The one-screen rule had pinned the tabs
+   in a 306px box on every window, under Remy's note, a box scrolling inside a scrolling page. Now the panel is as tall as
+   what's in it, the page scrolls, and the tab bar stays pinned under the top bar. Computers: Remy's note left, tabs right. */
+.ps.clean .ps-side { overflow: visible; min-height: 0; }
+.ps.clean .ps-stage { container-type: normal; min-height: 0 !important; } /* not sized to the window here */
+.ps.clean .ps-side-body { position: static !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; padding-bottom: 16px; }
+.ps.clean .ps-side-head { position: sticky; top: 60px; z-index: 4; background: var(--surface); border-radius: 20px 20px 0 0; }
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) { html.redesign-2 .ps.clean .ps-side-head { top: 69px; } }
+@container ps (min-width: 761px) {
+  @media (min-width: 900px) {
+    .ps.clean .ps-stage { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr) !important; align-items: start; }
+    .ps.clean .ps-office { position: sticky; top: 81px; }
+  }
+}
+@media (max-width: 690px) { .ps.clean .ps-side-head { top: calc(60px + env(safe-area-inset-top, 0px)); } .page > .tb { margin-bottom: 0; } .redesign-2 .pm-head > div:has(> h1:only-child) { display: none; } }
 .tst-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .tst-sum div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .tst-sum b { display: block; font-size: 1.2rem; color: var(--ink); }
