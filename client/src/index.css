@@ -5223,6 +5223,31 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 }
 /* 320px phones: "This week", "Next week" and "Not for me" don't fit one row, so "Not for me" goes under them. */
 @media (max-width: 340px) { .mp-when { grid-template-columns: repeat(2, auto); } }
+/* Resume "More": the menu hung off the left edge of every phone (it opened leftward from a button near the middle).
+   On phones it opens as a sheet just above the tab bar, like the dropdowns. */
+@media (max-width: 690px) {
+  .r1-more-list { position: fixed; left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 45; min-width: 0; }
+  .r1-more-list > button { min-height: 44px; }
+}
+/* Text-sized buttons inside a sentence or a list row (Hide/Show openings, resume flags, "Fix" links, to-do titles, Source, My Path check circles)
+   keep their look on phones but get an invisible touch area about 44px tall (they were 16-24px). */
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+  :is([data-testid="notice-filtered"] .btn-sm, .rm-flag, .rfp-link, .todo-title, .dp-src a) { position: relative; }
+  :is([data-testid="notice-filtered"] .btn-sm, .rm-flag, .rfp-link, .todo-title, .dp-src a)::after { content: ""; position: absolute; inset: -10px 0; }
+  .mp-check { position: relative; }
+  .mp-check::after { content: ""; position: absolute; inset: -11px; }
+  .rfp-check { min-height: 44px; }
+}
+/* Sideways phones: the Dec 4 tab bar (one row of columns) undid the left rail and squeezed the five tabs to 13 px wide. */
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) {
+  html.redesign-2 .mobile-nav { grid-auto-flow: row; grid-auto-columns: auto; align-content: center; }
+  html.redesign-2 .mobile-nav a { min-height: 52px; }
+  html.redesign-2 .mobile-nav a svg { padding: 4px 14px; }
+  html.redesign-2 .topbar .remy-dock { bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (pointer: coarse) and (max-height: 500px) and (min-width: 600px) and (max-width: 690px) {
+  .r1-more-list { bottom: calc(12px + env(safe-area-inset-bottom)); left: calc(88px + env(safe-area-inset-left)); }
+}
 
 /* Steady pages when Remy opens (Dilan, Dec 6): opening or closing Remy's panel never moves the page. The page keeps the
    left edge and top it has with the panel closed; only its right edge gives way to the panel. Before, the page re-centred
