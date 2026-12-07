@@ -21,6 +21,19 @@ const fitZoom = () => {
 fitZoom();
 window.addEventListener("resize", fitZoom);
 
+// Phones: the on-screen keyboard covers fixed panels (iPhone Safari and Android Chrome 108+ only shrink the visual
+// viewport), so Remy's chat box sat under the keyboard. --keyboard is how much of the screen it covers; CSS lifts the panel.
+const vv = window.visualViewport;
+if (vv) {
+  const kb = () => {
+    const typing = document.activeElement?.matches("input, textarea, [contenteditable=true]");
+    const h = typing ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    document.documentElement.style.setProperty("--keyboard", h + "px");
+  };
+  vv.addEventListener("resize", kb); vv.addEventListener("scroll", kb);
+  window.addEventListener("focusout", () => setTimeout(kb, 50));
+}
+
 guardDomAgainstTranslators();
 startRouter();
 startNative().catch((e) => reportClientError("native", e));
