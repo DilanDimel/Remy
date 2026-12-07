@@ -95,3 +95,26 @@ test("static: www page loads move to remyai.org, API calls don't", async () => {
     assert.equal((await fetch(`http://127.0.0.1:${port}/about`)).status, 200);
   } finally { server.close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+// Dec 7: AI crawlers don't run JavaScript, so signed-out visitors get the public pages as HTML (script/prerender.ts);
+// signed-in students keep the plain page, and the app swaps the copy out when it draws (lib/splash.ts).
+test("static: signed-out visitors get the prerendered page, others the plain one", async () => {
+  const fs = await import("node:fs"), os = await import("node:os"), path = await import("node:path");
+  const express = (await import("express")).default;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "remy-pre-")), dir = path.join(root, "public");
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, "index.html"), '<title>x</title><link rel="canonical" href="https://remyai.org/"/><div id="root"></div>');
+  fs.writeFileSync(path.join(root, "prerender.json"), JSON.stringify({ "/": "<h1>Find the jobs</h1>", "/policies": "<h1>Privacy</h1>" }));
+  const app = express();
+  serveStatic(app, dir, (req) => !/sid=/.test(req.headers.cookie || ""));
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${(server.address() as any).port}`;
+  try {
+    const home = await fetch(base + "/");
+    assert.equal(home.headers.get("vary"), "Cookie");
+    assert.match(await home.text(), /<div id="pre"><h1>Find the jobs<\/h1><\/div><div id="root">/);
+    assert.match(await (await fetch(base + "/terms")).text(), /<div id="pre"><h1>Privacy<\/h1>/);
+    assert.doesNotMatch(await (await fetch(base + "/", { headers: { cookie: "sid=1" } })).text(), /id="pre"/);
+    assert.doesNotMatch(await (await fetch(base + "/resume")).text(), /id="pre"/);
+  } finally { server.close(); }
+});

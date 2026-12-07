@@ -158,7 +158,7 @@ interface Store {
 export type Theme = "system" | "light" | "dark";
 const THEME_KEY = "remy.theme";
 const readLocalTheme = (): Theme => { try { const t = localStorage.getItem(THEME_KEY); return t === "light" || t === "dark" ? t : "system"; } catch { return "system"; } };
-const Ctx = createContext<Store>(null as any);
+export const Ctx = createContext<Store>(null as any);
 export const useStore = () => useContext(Ctx);
 const ownersOnly = (store: Store | null) => !!store?.me?.owner && store.ws?.settings.ownerView !== false;
 /** The redesign: owners in owner view, and every signed-in student once owners release "redesign" (shared/features.ts).

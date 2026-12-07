@@ -8,6 +8,8 @@ import { createServer } from "node:http";
 import { flushDbBytes } from "./jobs/insights";
 import { compress } from "./platform/compress";
 import { readOnlyGate } from "./platform/readOnly";
+import { readCookie, COOKIE } from "./platform/auth";
+import { openAccess } from "./platform/beta";
 
 const app = express();
 app.disable("x-powered-by"); // don't advertise the server software
@@ -126,7 +128,8 @@ app.use((req, res, next) => {
   // setting up all the other routes so the catch-all route
   // doesn't interfere with the other routes
   if (process.env.NODE_ENV === "production") {
-    serveStatic(app);
+    // Signed-out visitors and crawlers get the public pages prerendered, while open access matches how they were rendered.
+    serveStatic(app, undefined, (req) => !readCookie(req, COOKIE) && openAccess());
   } else {
     const { setupVite } = await import("./vite");
     await setupVite(httpServer, app);
