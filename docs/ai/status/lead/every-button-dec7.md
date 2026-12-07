@@ -10,3 +10,8 @@ Batch 1 fixes (everyone, both views; website only, no native/ change):
 - `index.css` + `main.tsx`: `--keyboard` from `visualViewport` lifts Remy's phone chat panel above the on-screen keyboard (iOS Safari and Chrome 108+ only shrink the visual viewport); `text-size-adjust: 100%` stops iPhone landscape text inflation.
 - `Home.tsx` (non-simple layout): "View more" on To-Dos had `href=""` while the Tracker is locked, so it reloaded the page; hidden then. The To-Dos/Events/Opportunities pick is remembered (`useDraft("homeTab")`).
 - `Calendar.tsx`: "Paste an interview invite" only shows when the Tracker is open (it led students to the locked page).
+
+Batch 2 fixes (everyone, both views; website only):
+- `index.css`: Resume "More" menu (`.r1-more-list`, `right: 0` from a mid-row button) opened 14 px off the left edge on every phone; under 690 px it is a fixed sheet above the tab bar.
+- `index.css`: sideways phones (coarse pointer, under 500 px tall, 600+ wide): the Dec 4 tab bar grid (`grid-auto-flow: column`) overrode the Nov 28 left rail and squeezed the five tabs to 13 px wide; the rail stacks again and Remy's face drops to the bottom corner.
+- `index.css` + `Home.tsx` (`.todo-title`): text-sized buttons (filtered-openings Show/Hide, `.rm-flag`, `.rfp-link`, to-do titles, Source links, `.mp-check`) get an invisible ~44 px touch area on phones via `::after`; `.rfp-check` rows are 44 px tall on phones.
