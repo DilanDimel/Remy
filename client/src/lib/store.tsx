@@ -207,6 +207,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const savingNow = useRef(0);
 
   const refresh = useCallback(async () => {
+    // Both asked at once: the loading screen waited for one, then the other (Dec 7).
+    const meCall = api<{ me: Me | null; workspace: Workspace | null; beta?: { blocked: boolean; email: string } }>("GET", "/api/me");
+    meCall.catch(() => {}); // if config fails first, this one's failure isn't reported twice
     const c = await api<AppConfig>("GET", "/api/config");
     setConfig(c);
     build.current = c.build;
@@ -214,7 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     // Coming back from Remy's own Google sign-in with a problem (server/routes.ts signinError).
     const signinErr = new URLSearchParams(location.search).get("signin_error");
     if (signinErr) { history.replaceState(null, "", location.pathname); toast(signinErr, true); }
-    const m = await api<{ me: Me | null; workspace: Workspace | null; beta?: { blocked: boolean; email: string } }>("GET", "/api/me");
+    const m = await meCall;
     if (m.beta?.blocked) setBetaBlocked(`${m.beta.email || "This account"} isn't on Remy's beta tester list yet. Remy is invite-only during the beta: apply with the form, then sign in with this same email once you're accepted.`);
     setMe(m.me);
     setWsState(m.workspace);

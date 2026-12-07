@@ -1,7 +1,7 @@
 import { applyLook } from "@/lib/look";
 import { uiFlags } from "./lib/router";
 import { hideSplash } from "./lib/splash";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Award, BarChart3, Briefcase, CalendarDays, ChevronsLeft, ChevronsRight, Compass, FileText, Home as HomeIcon, Menu, Send,
   Check, Gauge, Info, Mic, Minus, ShieldCheck, UserCog, Users,
@@ -37,23 +37,24 @@ import { Careers } from "./pages/Landing2";
 import { count as countSignal, startSignals, tidyPath } from "./lib/signals";
 import { startAnalytics } from "./lib/analytics";
 import { startPresence } from "./lib/presence";
-import Onboarding from "./pages/Onboarding";
 import Home from "./pages/Home";
 import PathPage from "./pages/Path";
 import Resume from "./pages/Resume";
 import Opportunities from "./pages/Opportunities";
-import Community from "./pages/Community";
-import CalendarPage from "./pages/Calendar";
-import Progress from "./pages/Progress";
 import Rewards from "./pages/Rewards";
 import { PinMoment } from "./components/PinMoment";
 import { OutfitPicker } from "./components/OutfitPicker";
-import Interview from "./pages/Interview";
-import Accounts from "./pages/Accounts";
 import { About, Policies } from "./pages/Info";
-import AlumniPage from "./pages/Alumni";
-import Admin from "./pages/Admin";
 import type { ChatAction, Me, Workspace } from "@shared/types";
+// Pages most visits never open load on first use, so the first screen comes up sooner (Dec 7: one 1.7 MB file before).
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const Community = lazy(() => import("./pages/Community"));
+const CalendarPage = lazy(() => import("./pages/Calendar"));
+const Progress = lazy(() => import("./pages/Progress"));
+const Interview = lazy(() => import("./pages/Interview"));
+const Accounts = lazy(() => import("./pages/Accounts"));
+const AlumniPage = lazy(() => import("./pages/Alumni"));
+const Admin = lazy(() => import("./pages/Admin"));
 
 import { Celebrate } from "./components/Celebrate";
 import { RemyTour, tourAgain } from "./components/Tour";
@@ -104,7 +105,8 @@ export default function App() {
   return (
     <StoreProvider>
       <ErrorBoundary where="app">
-        <Root />
+        {/* A page still loading keeps the loading screen up (Root's effect that hides it hasn't run yet). */}
+        <Suspense fallback={null}><Root /></Suspense>
       </ErrorBoundary>
     </StoreProvider>
   );
@@ -442,7 +444,7 @@ function Shell() {
         </div>
         {/* Simpler Remy: one Remy note per page; Home already has "your one thing right now". */}
         {ownerView && <RemyOffer />}
-        <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}{shownPage}</ErrorBoundary></div>
+        <div className="page fade-up" key={current.path}><ErrorBoundary where={`page:${current.path}`} resetKey={current.path}>{(ownerView || config?.beta?.open) && current.path === "/" && <Insider />}<Suspense fallback={<div className="page-loading" data-testid="page-loading"><Spinner /></div>}>{shownPage}</Suspense></ErrorBoundary></div>
       </main>
 
       {asstOpen && <aside className="assistant" aria-label="Remy assistant" data-testid="assistant-panel">{sizing && <PanelResize side="asst" width={panels.widths.asst} onSize={(v) => panels.set("asst", v)} onFold={(f) => f && setAsst(false)} />}<ErrorBoundary where="assistant" compact><Assistant page={current.label} onMinimize={() => setAsst(false)} flyIn={flyIn} /></ErrorBoundary></aside>}
