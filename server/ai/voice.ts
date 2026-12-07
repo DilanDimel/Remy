@@ -41,12 +41,32 @@ export async function speech(text: string, f: typeof fetch = fetch, cacheOnly = 
     });
     if (!r.ok) { console.warn("voice: ElevenLabs", r.status, (await r.text()).slice(0, 200)); return null; }
     const mp3 = Buffer.from(await r.arrayBuffer());
+    made.lines++; made.chars += text.length; made.credits += Number(r.headers.get("character-cost")) || 0;
     remember(key, mp3);
     r2Put(key, { mp3: mp3.toString("base64") });
     return { mp3, cached: false };
   } catch (e: any) {
     console.warn("voice: ElevenLabs failed:", e?.message);
     return null;
+  }
+}
+
+// What this server has bought since it started: ElevenLabs reports each line's credits in the character-cost header.
+export const made = { lines: 0, chars: 0, credits: 0 };
+
+/** The plan the server's key draws from (Dec 7: the ElevenLabs grant, 33M credits a year), for Admin → System. Never the key itself. */
+export async function voiceAccount(f: typeof fetch = fetch) {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  if (!apiKey) return { available: false as const };
+  try {
+    const r = await f("https://api.elevenlabs.io/v1/user/subscription", { headers: { "xi-api-key": apiKey }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return { available: true as const, error: r.status === 401 ? "The key can't read its plan (give it User read access in ElevenLabs)" : `ElevenLabs answered ${r.status}`, made };
+    const d = (await r.json()) as any;
+    const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    const reset = num(d.next_character_count_reset_unix);
+    return { available: true as const, tier: String(d.tier || ""), used: num(d.character_count), limit: num(d.character_limit), resetsAt: reset ? new Date(reset * 1000).toISOString() : null, made };
+  } catch {
+    return { available: true as const, error: "Couldn't reach ElevenLabs", made };
   }
 }
 

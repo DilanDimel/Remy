@@ -656,6 +656,7 @@ type Services = {
   deploys: { available: false } | { available: true; error?: string; deploys?: { status: string; createdAt: string | null; finishedAt: string | null; message: string; commit: string }[] };
   ai: { available: false } | { available: true; error?: string; label?: string; freeTier?: boolean; account?: { left: number; bought: number; spent: number } | null; usage?: number | null; limit?: number | null; remaining?: number | null; usageDaily?: number | null; usageWeekly?: number | null; usageMonthly?: number | null };
   aiChain: { available: boolean; model: string; via: string; ownerTrial?: string };
+  voice?: { available: false } | { available: true; error?: string; tier?: string; used?: number | null; limit?: number | null; resetsAt?: string | null; made?: { lines: number; chars: number; credits: number } };
 };
 const money = (n?: number | null) => (n == null ? "—" : `$${n.toFixed(2)}`);
 /** Services and Database in one place (Nov 24): is everything up, what does it cost, and is the database within its plan. Read-only. */
@@ -719,6 +720,7 @@ function SystemTab() {
               <div><b>{o ? o.ai.calls : "…"}</b><span>calls this week{o ? `, ${o.ai.failed} failed` : ""}</span></div>
               <div><b>{ai ? money(ai.usageWeekly) : "—"}</b><span>{ai ? `this week · today ${money(ai.usageDaily)} · month ${money(ai.usageMonthly)}` : "spend"}</span></div>
             </div>
+            {d.voice && <VoiceLine v={d.voice} />}
           </section>
           <section className="adm2-card grow" data-testid="admin-texts">
             <div className="adm2-h"><h3>Emails &amp; texts</h3><span className="xs muted">errors last 24 h: {d.errors.server + d.errors.browser}</span></div>
@@ -734,6 +736,7 @@ function SystemTab() {
             <div className="adm2-links">
               <a className="btn btn-ghost btn-sm" href="https://cloud.digitalocean.com/apps" target="_blank" rel="noreferrer">DigitalOcean ↗</a>
               <a className="btn btn-ghost btn-sm" href="https://openrouter.ai/settings/credits" target="_blank" rel="noreferrer">OpenRouter credits ↗</a>
+              <a className="btn btn-ghost btn-sm" href="https://elevenlabs.io/app/subscription" target="_blank" rel="noreferrer" data-testid="link-elevenlabs">ElevenLabs ↗</a>
             </div>
           </section>
         </div>
@@ -749,6 +752,15 @@ function SystemTab() {
       )}
     </div>
   );
+}
+
+/** Remy's voice: which ElevenLabs plan the server's key draws from, and how much of it is used. */
+function VoiceLine({ v }: { v: NonNullable<Services["voice"]> }) {
+  const n = (x?: number | null) => (x == null ? "—" : x.toLocaleString());
+  const say = !v.available ? "ELEVENLABS_API_KEY isn't set" : v.error ? v.error
+    : `${v.tier === "grant" ? "startup grant" : `${v.tier} plan`} · ${n(v.used)} of ${n(v.limit)} credits used${v.resetsAt ? ` · resets ${fmtDate(v.resetsAt.slice(0, 10))}` : ""}`;
+  const made = v.available && v.made?.lines ? ` · since restart ${v.made.lines} new lines, ${n(v.made.credits)} credits` : "";
+  return <div className="adm2-list" data-testid="system-voice"><div><span>Remy's voice</span><b>{say}{made}</b></div></div>;
 }
 
 type JobsMove = { mode: "off" | "copy" | "owners" | "everyone"; accounts: number; copied: number; left: number; differ: number; skipped: number; jobsInWorkspaces: number; jobsInTable: number };
