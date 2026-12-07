@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { FEATURES, RELEASES, releasesOf, type Release } from "@shared/features";
-import { AlertTriangle, ArrowLeft, ArrowRight, BarChart3, Briefcase, Check, KanbanSquare, Server, Plus, RotateCcw, Trash2, UserCheck, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BarChart3, Briefcase, Check, GraduationCap, KanbanSquare, Server, Plus, RotateCcw, Trash2, UserCheck, Users } from "lucide-react";
 import { api, fmtDate, useStore } from "../lib/store";
 import { go, useRoute } from "../lib/router";
 import { BetaBadge, CopyButton, Empty, Modal, Remy, Rich, Spinner } from "../components/common";
@@ -41,10 +41,10 @@ type Team = {
 };
 const ANSWERS: [Answer, string][] = [["yes", "Going"], ["maybe", "Maybe"], ["no", "Can't go"]];
 
-const TABS = [["overview", "Overview", BarChart3], ["beta", "Students", UserCheck], ["system", "System", Server], ["openings", "Openings", Briefcase], ["errors", "Errors & feedback", AlertTriangle], ["board", "Board & calendar", KanbanSquare], ["team", "Team & hours", Users]] as const;
+const TABS = [["overview", "Overview", BarChart3], ["beta", "Students", UserCheck], ["system", "System", Server], ["openings", "Openings", Briefcase], ["alumni", "Alumni", GraduationCap], ["errors", "Errors & feedback", AlertTriangle], ["board", "Board & calendar", KanbanSquare], ["team", "Team & hours", Users]] as const;
 type Tab = (typeof TABS)[number][0];
 // The menu in three groups: students first, then data, then the team's own work (Hours first: the one the team checks).
-const NAV_GROUPS: [string, Tab[]][] = [["Students", ["overview", "beta"]], ["Data", ["system", "openings", "errors"]], ["Team", ["team", "board"]]];
+const NAV_GROUPS: [string, Tab[]][] = [["Students", ["overview", "beta", "alumni"]], ["Data", ["system", "openings", "errors"]], ["Team", ["team", "board"]]];
 const HISTORY_AFTER = 3 * 86400_000;
 const COLS: [Status, string][] = [["todo", "To do"], ["doing", "In progress"], ["done", "Done"]];
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -104,6 +104,7 @@ export default function Admin() {
         {tab === "beta" && <BetaTab />}
         {tab === "system" && <SystemTab />}
         {tab === "openings" && <OpeningsTab />}
+        {tab === "alumni" && <AlumniTab />}
         {tab === "team" && query.get("view") === "use" ? <UsingRemy /> : (tab === "board" || tab === "team") && <TeamTab tab={tab} />}
       </main>
     </div>
@@ -532,6 +533,60 @@ type Storage = { usedMb: number; limitMb: number; percent: number; tables: { nam
 type Opening = { url: string; title: string; company: string; kind: string; location: string; industry: string; career_path: string; source_name: string; deadline: string; first_seen: string; last_seen: string; times_seen: number; last_checked: string | null; check_result: string | null };
 type OpeningsData = { summary: { total: number; closed: number; unchecked: number; companies: number; keepDays: number; byIndustry: { industry: string; n: number }[]; byPath: { career_path: string; n: number }[] }; openings: Opening[]; catalog?: { employers: number; partsRead: number; reached: number; studentLevel: number; oldest: string | null } | null };
 /** Every public posting Remy found or re-checked (Demetre's checked-openings record). No student data. */
+type AlumniData = {
+  funnel: { links: number; opened: number; joined: number; live: number; asked: number };
+  invites: { token: string; label: string; opens: number; joined: number; at: string; owners: boolean }[];
+  alumni: { id: string; email: string; status: string; name: string; line: string; via: string; used: number; cap: number; asks: number }[];
+};
+const ALUM_STATUS: Record<string, [string, string]> = { live: ["Live", "chip-live"], paused: ["Paused", "chip-plain"], pending: ["Needs a check", "chip-verify"], new: ["Confirmed email, no card yet", "chip-plain"] };
+/** Alumni who help students (server/alumni/alumni.ts): the funnel, one invite link per club or chapter, and everyone who joined. */
+function AlumniTab() {
+  const { run } = useStore();
+  const [d, , setD] = useLoad<AlumniData>("/api/admin/alumni");
+  const [label, setLabel] = useState("");
+  if (!d) return <div className="row"><Spinner /> Loading…</div>;
+  const f = d.funnel;
+  const make = async () => { const r = await run(() => api<AlumniData>("POST", "/api/admin/alumni/invites", { label }), "Invite link made"); if (r) { setD(r); setLabel(""); } };
+  const set = async (id: string, status: string) => { const r = await run(() => api<AlumniData>("POST", `/api/admin/alumni/${id}`, { status })); if (r) setD(r); };
+  const link = (t: string) => `${location.origin}/alumni?i=${t}`;
+  return (
+    <div className="adm2 adm2-full" data-testid="admin-alumni">
+      <div className="adm-head"><div><h1 className="adm-hello">Alumni</h1>
+        <p className="adm2-say"><b>{plural(f.joined, "alum", "alumni")} joined from {plural(f.opened, "link open")}.</b> {d.alumni.filter((a) => a.status === "pending").length ? `${plural(d.alumni.filter((a) => a.status === "pending").length, "alum", "alumni")} came without an invite link: check their LinkedIn, then approve.` : "Make one link per club or chapter to see which group works best."} Owners only until it's released.</p></div></div>
+      <div className="al-funnel">
+        {([[f.links, "Invite links"], [f.opened, "Opened a link"], [f.joined, "Joined"], [f.live, "Live"], [f.asked, "Asked by a student"]] as const).map(([n, l]) => <div className="al-tile" key={l}><b>{n}</b><span>{l}</span></div>)}
+      </div>
+      <section className="adm2-card" data-testid="alumni-invites">
+        <h2>Invite links</h2>
+        <form className="row" onSubmit={(e) => { e.preventDefault(); if (label.trim()) make(); }}>
+          <input className="input" style={{ flex: 1, minWidth: 200 }} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Who it's for, like Delta Sigma Pi or Lincoln's network" aria-label="Who the link is for" data-testid="input-alumni-invite-label" />
+          <button className="btn btn-primary" disabled={!label.trim()} data-testid="button-alumni-make-invite"><Plus size={15} /> Make a link</button>
+        </form>
+        {(() => { const shared = d.invites.filter((i) => !i.owners); return shared.length ? <p className="small muted" data-testid="alumni-shared-links">Plus {plural(shared.length, "personal link")} alumni and students passed on: {plural(shared.reduce((n, i) => n + i.opens, 0), "open")}, {shared.reduce((n, i) => n + i.joined, 0)} joined.</p> : null; })()}
+        {d.invites.some((i) => i.owners) ? <table className="al-tbl"><thead><tr><th>For</th><th>Opened</th><th>Joined</th><th className="hide-p">Made</th><th /></tr></thead>
+          <tbody>{d.invites.filter((i) => i.owners).map((i) => <tr key={i.token}><td><b>{i.label || "(no name)"}</b></td><td>{i.opens}</td><td>{i.joined}</td><td className="hide-p">{fmtDate(i.at.slice(0, 10))}</td><td><CopyButton text={link(i.token)} label="Copy link" /></td></tr>)}</tbody></table>
+          : <p className="small muted">No links yet. Make one for each club, chapter or person sharing it.</p>}
+      </section>
+      <section className="adm2-card" data-testid="alumni-list">
+        <h2>Everyone who joined</h2>
+        {d.alumni.length ? <table className="al-tbl"><thead><tr><th>Alum</th><th className="hide-p">How we know</th><th>Status</th><th className="hide-p">Asks this month</th><th /></tr></thead>
+          <tbody>{d.alumni.map((a) => <tr key={a.id}>
+            <td><b>{a.name || a.email}</b><small>{a.line || a.email}</small></td>
+            <td className="hide-p">{a.via}</td>
+            <td><span className={`chip ${ALUM_STATUS[a.status]?.[1] || "chip-plain"}`}>{ALUM_STATUS[a.status]?.[0] || a.status}</span></td>
+            <td className="hide-p">{a.used} of {a.cap}</td>
+            <td className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+              {a.status === "pending" && <button className="btn btn-primary btn-sm" onClick={() => set(a.id, "live")} data-testid="button-alumni-approve">Approve</button>}
+              {a.status === "live" && <button className="btn btn-ghost btn-sm" onClick={() => set(a.id, "paused")} data-testid="button-alumni-pause">Pause</button>}
+              {a.status === "paused" && <button className="btn btn-ghost btn-sm" onClick={() => set(a.id, "live")} data-testid="button-alumni-resume">Turn on</button>}
+              <button className="btn btn-ghost btn-sm" onClick={() => set(a.id, "remove")} aria-label={`Remove ${a.name || a.email}`} data-testid="button-alumni-remove"><Trash2 size={14} /></button>
+            </td></tr>)}</tbody></table>
+          : <p className="small muted">Nobody yet. Share a link above; people show up here once they confirm their email.</p>}
+      </section>
+    </div>
+  );
+}
+
 function OpeningsTab() {
   const [f, setF] = useState({ industry: "", path: "", status: "", company: "" });
   const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
