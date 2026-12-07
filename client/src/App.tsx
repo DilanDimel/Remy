@@ -243,7 +243,25 @@ function isMobileNow() {
   return typeof window !== "undefined" && window.matchMedia("(max-width: 1099px)").matches;
 }
 
+/** Phones: Remy's round button floats over the page, so it steps aside while you scroll down (it was covering buttons
+ *  like "Ask" on My Path) and comes back as soon as you scroll up or reach the end. Same pattern as browser toolbars. */
+function useDockAway() {
+  useEffect(() => {
+    const phone = matchMedia("(max-width: 690px)"), root = document.documentElement;
+    let last = scrollY;
+    const on = () => {
+      const y = scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 4;
+      if (Math.abs(y - last) < 6) return;
+      root.classList.toggle("dock-away", phone.matches && y > last && y > 80 && !end);
+      last = y;
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => { removeEventListener("scroll", on); root.classList.remove("dock-away"); };
+  }, []);
+}
+
 function Shell() {
+  useDockAway();
   const { ws, save, me, config } = useStore();
   const ownerView = useOwnerView();
   // Simpler Remy: Remy speaks when asked, so he doesn't open his panel to start a conversation himself.
