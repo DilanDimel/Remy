@@ -51,6 +51,8 @@ test("voiceAccount reads the key's plan (never returns the key) and counts what 
   assert.deepEqual([a.tier, a.used, a.limit, a.resetsAt.slice(0, 4)], ["grant", 120, 33004327, "2027"]);
   assert.ok(!JSON.stringify(a).includes("secret-key"));
   assert.match((await voiceAccount((async () => new Response("", { status: 401 })) as unknown as typeof fetch) as any).error, /User read/);
+  const dead = (async () => Response.json({ detail: { status: "invalid_api_key" } }, { status: 401 })) as unknown as typeof fetch;
+  assert.match((await voiceAccount(dead) as any).error, /doesn't accept this key/);
   const before = made.credits;
   const tts = (async () => new Response(new Uint8Array([1]), { status: 200, headers: { "character-cost": "7" } })) as unknown as typeof fetch;
   await speech("Fourteen chars", tts);
