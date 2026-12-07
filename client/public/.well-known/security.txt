@@ -1,0 +1,5 @@
+Contact: mailto:hello@remyai.org
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://remyai.org/.well-known/security.txt
+Policy: https://remyai.org/policies
