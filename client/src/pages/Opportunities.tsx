@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, Fragment } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useAccess, useCanGo } from "../components/ComingSoon";
 import { searchFor } from "@shared/searchFor";
 import { dreamWithoutOpenings } from "@shared/org";
@@ -32,6 +32,48 @@ const PickCtx = createContext<Pick | null>(null);
 // inside the card; page: a page of its own. `next` is the job after this one, so Pass moves the panel along.
 type Panel = { mode: JobView; id: string | null; set: (id: string | null) => void; next: (id: string) => string | null };
 const PanelCtx = createContext<Panel | null>(null);
+// Opening, switching or closing the side panel swaps the list between full cards and short rows (Dilan, Dec 8: "the
+// transition looks weird"). The job you clicked stays where it was on screen instead of jumping (on close it landed a page
+// below). Where the browser can (View Transitions, full motion tier only), each card on screen shrinks into its row and the
+// panel slides in; on lite/still motion or older browsers the list simply swaps in place.
+function swapPanel(anchorId: string | null, change: () => void) {
+  const find = () => (anchorId ? document.getElementById("job-" + anchorId) : null);
+  const was = find()?.getBoundingClientRect().top;
+  const hold = () => {
+    const el = find();
+    if (!el || was === undefined) return;
+    let box: HTMLElement | null = el.parentElement;
+    while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight)) box = box.parentElement;
+    // A few passes: page zoom (Night look) makes screen pixels and scroll pixels differ slightly.
+    for (let i = 0, d = 2; i < 4 && Math.abs(d) > 1; i++) { d = el.getBoundingClientRect().top - was; (box || document.scrollingElement!).scrollTop += d; }
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: "center" });
+  };
+  const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+  if (!vt || document.documentElement.dataset.motion !== "full") { flushSync(change); hold(); return; }
+  // Only what's on screen gets a name: each job's card and row share one. The job you clicked morphs from one into the
+  // other; the rest fade out, then back in at their new places (never both at once, so no doubled text).
+  let named: HTMLElement[] = [];
+  const name = (on: boolean) => {
+    named.forEach((e) => { e.style.viewTransitionName = ""; e.style.removeProperty("view-transition-class"); });
+    named = [];
+    if (!on) return;
+    const aside = document.querySelector<HTMLElement>(".job-panel");
+    if (aside) { aside.style.viewTransitionName = "job-panel"; aside.style.animation = "none"; named.push(aside); }
+    // Whole items only, inside the list's own scroll box: a name lifts an item out of that box's clipping.
+    const list = document.querySelector<HTMLElement>(".op-cols > .stack");
+    const box = list && list.scrollHeight > list.clientHeight && /(auto|scroll)/.test(getComputedStyle(list).overflowY) ? list.getBoundingClientRect() : null;
+    const top = Math.max(0, box?.top ?? 0), bottom = Math.min(innerHeight, box?.bottom ?? innerHeight);
+    document.querySelectorAll<HTMLElement>(".op-cols :is(.job-card, .job-row)[id^='job-']").forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.top >= top - 1 && r.bottom <= bottom + 1) { e.style.viewTransitionName = "jv-" + e.id.slice(4).replace(/[^\w-]/g, "_"); e.style.setProperty("view-transition-class", e.id === "job-" + anchorId ? "jv on" : "jv"); named.push(e); }
+    });
+  };
+  name(true);
+  document.documentElement.classList.add("job-vt");
+  const t = vt.call(document, () => { name(false); flushSync(change); hold(); name(true); });
+  t.finished.finally(() => { name(false); document.documentElement.classList.remove("job-vt"); });
+}
 // Campus jobs include student-worker jobs filed as internships ("Student Worker ... Internship"), for everyone.
 // Each opening's kind is read from its posting text once, not again on every card and every filter pass (jobs here are
 // replaced, never edited, when they reload).
@@ -136,7 +178,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const rest = list; // Dilan Nov 22: no "Remy's pick" card on owner Opportunities, it was doing too much
   const pageJob = pageId ? (jobs || []).find((j) => j.id === pageId) : undefined;
   if (pageJob) return <JobPage j={pageJob} fit={fits[pageJob.id]} moved={interest[pageJob.id]} canRate={interestEnabled} />;
-  const panel: Panel | null = jobView ? { mode: jobView, id: panelId && rest.some((j) => j.id === panelId) ? panelId : null, set: setPanelId, next: (id) => { const i = rest.findIndex((j) => j.id === id); return rest[i + 1]?.id ?? null; } } : null;
+  const panel: Panel | null = jobView ? { mode: jobView, id: panelId && rest.some((j) => j.id === panelId) ? panelId : null, set: (id) => swapPanel(id || panelId, () => setPanelId(id)), next: (id) => { const i = rest.findIndex((j) => j.id === id); return rest[i + 1]?.id ?? null; } } : null;
   // Only a job still in the list: switching tabs, "Hide them" or "Kept only" left the panel open on one that had gone (Dec 4).
   const panelJob = panel?.mode === "panel" && panelId ? rest.find((j) => j.id === panelId) : undefined;
   return (
