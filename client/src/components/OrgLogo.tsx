@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { edgesFill, logoSrc, SHARP_RATIO } from "@shared/logos";
 import { orgInitials } from "../lib/jobs";
 
@@ -39,6 +39,9 @@ export function OrgLogo({ company, url, className = "job-mono", text }: { compan
   const [dims, setDims] = useState<[number, number] | null>(null); // the loaded image's [longer, shorter] side; [0, 0] = none
   const [fill, setFill] = useState(false);
   const [tile, setTile] = useState(36);
+  // Measure the tile once when it mounts. An inline ref re-ran on every render, and where the tile's width follows its
+  // content (initials vs. a 66% image) each measure flipped `show` and the width back: React error #185 on Tailor (Dec 8).
+  const measure = useCallback((el: HTMLSpanElement | null) => { if (el && el.clientWidth) setTile(el.clientWidth); }, []);
   // Contained, the longer side spans 66% of the tile; filling, the shorter side covers all of it.
   const show = !!src && !!dims && dims[0] >= tile * 0.66 * SHARP_RATIO;
   const canFill = show && dims![1] >= tile * SHARP_RATIO;
@@ -50,7 +53,7 @@ export function OrgLogo({ company, url, className = "job-mono", text }: { compan
     return () => { live = false; };
   }, [canFill, src]);
   return (
-    <span ref={(el) => { if (el && el.clientWidth && el.clientWidth !== tile) setTile(el.clientWidth); }}
+    <span ref={measure}
       className={className + (show ? " org-logo" + (fill ? " org-logo-fill" : "") : "")} aria-hidden="true">
       {!show && (text ?? orgInitials(company || "?"))}
       {src && (!dims || show) && <img src={src} alt="" hidden={!show} decoding="async" referrerPolicy="no-referrer"
