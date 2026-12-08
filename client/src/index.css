@@ -1557,7 +1557,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .tpick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tpick-text b, .tpick-text .xs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tpick-go { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: var(--text-sm); white-space: nowrap; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .tpick-row .chip { display: none; } } /* the row keeps title, company and Tailor; the chip repeats Opportunities */
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .tpick-row .chip { display: none; } .tpick-text b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } } /* the row keeps title, company and Tailor; the chip repeats Opportunities */
 .owner-tools { display: flex; align-items: center; gap: 6px; padding: 8px 4px 4px; }
 .owner-seg { flex: 1; }
 .owner-tools + .side-foot { margin-top: 0; }
@@ -4596,7 +4596,9 @@ html.redesign-2[data-look="night"][data-theme="dark"] .btn-primary { color: var(
 html.redesign-2[data-look="night"] .btn-primary:hover:not(:disabled) { background: var(--fox-deep); }
 html.redesign-2[data-look="night"] .btn-primary:disabled { background: var(--lav); color: var(--faint); opacity: 1; }
 /* Quiet chrome: the top bar only holds the fox, so no band; summaries read as text, not orange-edged boxes; one border per box. */
-html.redesign-2[data-look="night"] .topbar { background: transparent; backdrop-filter: none; border-bottom-color: transparent; min-height: 52px; }
+/* The page colour, not see-through: the window scrolls under this bar on phones, and pinned bars (My Path Before tabs) sit
+   right under it, so a clear bar let cards slide through the title (Dilan's phone, Dec 7). At rest it still reads as no band. */
+html.redesign-2[data-look="night"] .topbar { background: var(--bg); backdrop-filter: none; border-bottom-color: transparent; min-height: 52px; }
 html.redesign-2[data-look="night"] .remy-dock-face { box-shadow: 0 0 0 1px var(--line); }
 html.redesign-2[data-look="night"] .remy-offer { border-color: var(--line); }
 html.redesign-2[data-look="night"] :is(.op-say, .remy-line) { border: 0; background: none; padding: 0; }
@@ -5377,13 +5379,15 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .ps.clean .ps-stage { container-type: normal; min-height: 0 !important; } /* not sized to the window here */
 .ps.clean .ps-side-body { position: static !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; padding-bottom: 16px; }
 .ps.clean .ps-side-head { position: sticky; top: 60px; z-index: 4; background: var(--surface); border-radius: 20px 20px 0 0; }
-@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) { html.redesign-2 .ps.clean .ps-side-head { top: 69px; } }
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) { html.redesign-2 .ps.clean .ps-side-head { top: 69px; } html.redesign-2 .main:not(:has(> .topbar .remy-dock)) .ps.clean .ps-side-head { top: 0; } } /* Remy's panel open: no top bar there, so pin to the top */
 @container ps (min-width: 761px) {
   @media (min-width: 900px) {
     .ps.clean .ps-stage { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr) !important; align-items: start; }
     .ps.clean .ps-office { position: sticky; top: 81px; }
   }
 }
+/* Phones: Resume's "Your resume / Your file" switch spans the width like the other switches (Dec 4 follow-up). */
+@media (max-width: 690px) { .r1-tabs { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .r1-tabs > button { justify-content: center; text-align: center; min-height: 40px; } }
 @media (max-width: 690px) { .ps.clean .ps-side-head { top: calc(60px + env(safe-area-inset-top, 0px)); } .page > .tb { margin-bottom: 0; } .redesign-2 .pm-head > div:has(> h1:only-child) { display: none; } }
 .tst-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .tst-sum div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
