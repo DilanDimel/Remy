@@ -5335,8 +5335,8 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-tbl th{text-align:left;font-size:var(--text-xs);color:var(--muted-text);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
 .al-tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .al-tbl td small{display:block;color:var(--muted-text);font-size:var(--text-xs)}
-.al-funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
-@media (max-width:900px){.al-grid{grid-template-columns:1fr}.al-cols{grid-template-columns:1fr}.al-funnel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.al-funnel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:900px){.al-grid{grid-template-columns:1fr}.al-cols{grid-template-columns:1fr}.al-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:690px){.al-form{grid-template-columns:1fr}.al-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.al-tile b{font-size:20px}.al-invite{flex-direction:column;align-items:stretch}.al-h{font-size:24px}.al-tbl .hide-p{display:none}.al-search{max-width:none;flex-basis:100%}.al-stage .landing-card{padding:20px 16px}}
 
 .al-radio2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -5398,3 +5398,21 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .tst-row.h { color: var(--muted-text); font-size: var(--text-xs); font-weight: 650; border-top: 0; }
 .tst-row small { display: block; color: var(--muted-text); font-size: var(--text-xs); overflow-wrap: anywhere; }
 @media (max-width: 690px) { .tst-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tst-row { grid-template-columns: minmax(0, 1fr) auto; } .tst-row > span:nth-child(2), .tst-row > span:nth-child(3), .tst-row.h > span:nth-child(4) { display: none; } .tst-row > span:nth-child(4) { grid-column: 1; } }
+/* Alumni round 2 (Dec 8): ask endings on the alum page and the student's "Your questions" card. */
+.al-li-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.al-li .al-quote{margin-top:4px}
+.al-check{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:var(--text-sm);cursor:pointer}
+.al-check input{width:16px;height:16px;accent-color:var(--fox-deep)}
+.al-asks{display:flex;flex-direction:column;gap:10px}
+.al-ask{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+.al-ask:first-of-type{border-top:0;padding-top:0}
+.al-ask-top{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.al-ask-top small{display:block;color:var(--muted-text);font-size:var(--text-xs)}
+.al-ask-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.al-thank{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+@media (max-width:690px){.al-li{flex-wrap:wrap}.al-li-acts{justify-content:flex-start}}
+.al-tbl th{white-space:nowrap}
+@media (max-width:690px){.al-copies{flex-direction:column;align-items:flex-end}}
+.al-tbl td{overflow-wrap:normal;word-break:normal}
+.al-tbl td:first-child{min-width:110px}
+@media (max-width:690px){.al-tbl .chip{white-space:normal;text-align:center}.al-tbl td,.al-tbl th{padding-left:6px;padding-right:6px}}

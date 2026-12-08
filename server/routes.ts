@@ -3451,6 +3451,7 @@ Return JSON:
   };
   app.post("/api/alumni/me", alumRoute((req) => alumni.alumMe(String(req.body?.key || ""))));
   app.post("/api/alumni/me/card", alumRoute((req) => alumni.saveAlum(String(req.body?.key || ""), req.body)));
+  app.post("/api/alumni/me/ask", alumRoute((req) => alumni.alumCloseAsk(String(req.body?.key || ""), String(req.body?.id || ""), String(req.body?.state || ""))));
   app.post("/api/alumni/me/pause", alumRoute((req) => alumni.pauseAlum(String(req.body?.key || ""), req.body?.paused === true)));
   app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
   // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
@@ -3461,7 +3462,22 @@ Return JSON:
     if (!(await allow("alum-ask:" + ctx.me.id, 10, 24 * 60 * 60_000))) bad("You've asked several alumni today. Give them a few days to answer.", 429);
     const p = ctx.ws.profile;
     const who = [firstName(ctx.ws), p.classYear?.toLowerCase(), p.major].filter(Boolean).join(", ");
-    res.json(await alumni.askAlum(String(req.params.id), ctx.me.id, who, String(req.body?.topic || "")));
+    const topic = String(req.body?.topic || "");
+    const r = await alumni.askAlum(String(req.params.id), ctx.me.id, who, topic);
+    // The alum's own opt-in heads-up so the student's email isn't missed. Remy's notice about their account, never the student's words.
+    // At most one a day per alum (Dec 8 research: fewer emails, far fewer unsubscribes). No links to press, so mail scanners can't act.
+    if (r.tell && (await allow("alum-tell:" + r.tell, 1, 24 * 60 * 60_000))) {
+      const host = process.env.PUBLIC_HOST || "remyai.org";
+      const text = `Hi ${r.name.split(" ")[0] || "there"},\n\nA student from your school is writing to you through Remy: ${who || "a student"}${topic ? `, about "${topic.slice(0, 120)}"` : ""}.\n\nTheir email comes from their own address, so look out for it (and check spam once). One short reply is plenty. If you can't help this month, say so on your alumni page and the slot opens up again.\n\nYour alumni page: https://${host}/alumni\nTurn these emails off there any time.\n\nRemy`;
+      if (devCodes()) console.log(`[dev] alumni heads-up to ${r.tell}`);
+      else sendEmail(r.tell, "A student from your school is writing to you", text).catch((e: any) => console.error("alumni heads-up failed", e?.message));
+    }
+    res.json({ email: r.email, linkedin: r.linkedin, name: r.name });
+  }));
+  app.get("/api/alumni/asks", route(async (_req, res, ctx) => { await alumniOpen(ctx); res.json({ asks: await alumni.myAsks(ctx.me.id) }); }));
+  app.post("/api/alumni/asks/:id", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    res.json({ asks: await alumni.studentCloseAsk(ctx.me.id, String(req.params.id), String(req.body?.state || ""), String(req.body?.outcome || "")) });
   }));
   app.post("/api/alumni/invite", route(async (_req, res, ctx) => {
     await alumniOpen(ctx);

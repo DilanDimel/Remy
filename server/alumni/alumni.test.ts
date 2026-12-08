@@ -58,3 +58,38 @@ test("alumni: no invite link means an owner checks first; a new code replaces th
   await setAlumStatus(id, "remove");
   await assert.rejects(alumMe(k2), /expired/);
 });
+
+test("alumni: every ask gets an ending; can't-help frees the slot; young alumni first", async () => {
+  const { alumCloseAsk, myAsks, studentCloseAsk, recent } = await import("./alumni");
+  assert.deepEqual([recent("2022", 2026), recent("2026", 2026), recent("2001", 2026), recent("", 2026)], [0, 1, 2, 3]);
+  const t = await makeInvite("Finance Association", "owner@remyai.org");
+  const key = await confirmAlum("casey@example.com", t);
+  const me = await saveAlum(key, { card: { ...card, name: "Casey Park" }, cap: 1, notify: false });
+  assert.equal(me.notify, false);
+  const id = (await liveAlumni()).find((a) => a.name === "Casey Park")!.id;
+
+  const r = await askAlum(id, "s10", "Ana, junior", "Timeline");
+  assert.equal(r.tell, ""); // they turned the heads-up off
+  await assert.rejects(askAlum(id, "s11", "Ben", "x"), /all the students/);
+  const ask = (await myAsks("s10"))[0];
+  assert.deepEqual([ask.name, ask.state, ask.days, ask.email], ["Casey Park", "open", 0, "casey@example.com"]);
+
+  // The alum can't help this one: the slot opens again for someone else.
+  const after = await alumCloseAsk(key, ask.id, "cant");
+  assert.equal(after.asks[0].state, "cant");
+  assert.equal(after.thisMonth, 0);
+  assert.equal((await liveAlumni()).find((a) => a.id === id)!.left, 1);
+  const r2 = await askAlum(id, "s11", "Ben, sophomore", "Resume");
+  assert.equal(r2.tell, "");
+
+  // Ben says they replied and shares a line the alum sees; another student can't close Ben's ask.
+  const benAsk = (await myAsks("s11"))[0];
+  assert.deepEqual((await studentCloseAsk("s99", benAsk.id, "quiet")), []);
+  const mine = await studentCloseAsk("s11", benAsk.id, "replied", "Got the interview, thank you!");
+  assert.equal(mine[0].state, "replied");
+  assert.equal((await alumMe(key)).asks.find((a) => a.id === benAsk.id)?.outcome, "Got the interview, thank you!");
+  await assert.rejects(studentCloseAsk("s11", benAsk.id, "answered"), /replied or no reply/);
+  const row = (await alumniAdmin()).alumni.find((a) => a.id === id)!;
+  assert.deepEqual([row.replied, row.quiet], [1, 0]);
+  await deleteAlum(key);
+});

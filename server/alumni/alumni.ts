@@ -6,10 +6,14 @@
 import crypto from "node:crypto";
 import { q, q1, tx } from "../platform/sql";
 import { sha } from "../platform/db";
-import { ALUM_CAPS, ALUM_HELPS, type AlumCard, type AlumMe, type AlumProfile } from "@shared/types";
+import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile, type MyAlumAsk } from "@shared/types";
 
 const token = (n = 9) => crypto.randomBytes(n).toString("base64url");
 const MONTH = "date_trunc('month', now())";
+// An ask the alum turned down doesn't count toward their monthly cap.
+const COUNTS = "state <> 'cant'";
+/** Asks nobody closed in 14 days count as no reply (Dec 8 research: PushFar and Alumnifire close requests at about 2 weeks). */
+const closeStale = () => q("UPDATE alumni_asks SET state='quiet', closed_at=now() WHERE state='open' AND at < now() - interval '14 days'");
 const fail = (message: string, status = 400): never => { throw Object.assign(new Error(message), { status }); };
 const clip = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -62,13 +66,14 @@ async function byKey(key: string) {
 }
 export async function alumMe(key: string): Promise<AlumMe> {
   const r = await byKey(key);
-  const asks = await q(`SELECT student, topic, at FROM alumni_asks WHERE alum_id=$1 ORDER BY at DESC LIMIT 20`, [r.id]);
-  const month = await q1(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH}`, [r.id]);
-  const helped = await q1(`SELECT count(DISTINCT student_id)::int AS n FROM alumni_asks WHERE alum_id=$1`, [r.id]);
+  await closeStale();
+  const asks = await q(`SELECT id, student, topic, at, state, outcome FROM alumni_asks WHERE alum_id=$1 ORDER BY at DESC LIMIT 20`, [r.id]);
+  const month = await q1(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH} AND ${COUNTS}`, [r.id]);
+  const helped = await q1(`SELECT count(DISTINCT student_id)::int AS n FROM alumni_asks WHERE alum_id=$1 AND ${COUNTS}`, [r.id]);
   const own = await q1("SELECT token FROM alumni_invites WHERE made_by=$1 ORDER BY created_at LIMIT 1", [r.id]);
   return {
-    email: r.email, status: r.status, card: cardOf(r.card), cap: r.cap, thisMonth: month?.n ?? 0, helped: helped?.n ?? 0, invite: own?.token || "",
-    asks: asks.map((a) => ({ student: String(a.student), topic: String(a.topic), at: new Date(a.at).toISOString() })),
+    email: r.email, status: r.status, card: cardOf(r.card), cap: r.cap, notify: r.notify !== false, thisMonth: month?.n ?? 0, helped: helped?.n ?? 0, invite: own?.token || "",
+    asks: asks.map((a) => ({ id: String(a.id), student: String(a.student), topic: String(a.topic), at: new Date(a.at).toISOString(), state: a.state as AlumAskState, outcome: String(a.outcome || "") })),
   };
 }
 /** Saves their card. With an invite link they go live; without one an owner checks them first. */
@@ -76,7 +81,8 @@ export async function saveAlum(key: string, body: any): Promise<AlumMe> {
   const r = await byKey(key);
   const card = cleanCard(body?.card);
   const status = r.status === "new" ? (r.via ? "live" : "pending") : r.status;
-  await q("UPDATE alumni SET card=$2, cap=$3, status=$4, updated_at=now() WHERE id=$1", [r.id, JSON.stringify(card), capOf(body?.cap), status]);
+  const notify = typeof body?.notify === "boolean" ? body.notify : r.notify !== false;
+  await q("UPDATE alumni SET card=$2, cap=$3, status=$4, notify=$5, updated_at=now() WHERE id=$1", [r.id, JSON.stringify(card), capOf(body?.cap), status, notify]);
   // Their own link to pass to classmates and coworkers, made once.
   if (!(await q1("SELECT 1 FROM alumni_invites WHERE made_by=$1", [r.id]))) await makeInvite(`From ${card.name}`, r.id);
   return alumMe(key);
@@ -86,6 +92,13 @@ export async function pauseAlum(key: string, paused: boolean): Promise<AlumMe> {
   if (r.status === "live" || r.status === "paused") await q("UPDATE alumni SET status=$2, updated_at=now() WHERE id=$1", [r.id, paused ? "paused" : "live"]);
   return alumMe(key);
 }
+/** The alum closes one of their own asks: answered, or can't help (which frees the slot this month). */
+export async function alumCloseAsk(key: string, askId: string, state: string): Promise<AlumMe> {
+  const r = await byKey(key);
+  if (state !== "answered" && state !== "cant") fail("Say answered or can't help.");
+  await q("UPDATE alumni_asks SET state=$3, closed_at=now() WHERE id=$1 AND alum_id=$2", [Number(askId) || 0, r.id, state]);
+  return alumMe(key);
+}
 /** Deletes their page, card and asks. Their invite links stay so links already shared still open. */
 export async function deleteAlum(key: string) {
   const r = await byKey(key);
@@ -93,43 +106,69 @@ export async function deleteAlum(key: string) {
 }
 
 // ---------- students ----------
+/** Alumni 2 to 5 years out answer students most (Dec 8 research: 23 of 41 replied vs 2 of 30 older), then newer grads, then the rest. */
+export const recent = (year: string, now = new Date().getFullYear()) => { const y = now - Number(year); return !year || isNaN(y) ? 3 : y >= 2 && y <= 5 ? 0 : y >= 0 && y < 2 ? 1 : 2; };
 /** Live alumni with asks left this month first. shortcut: one school (TCU) for now, filter by the student's school once a second school joins. */
 export async function liveAlumni(): Promise<AlumProfile[]> {
   const rows = await q(
-    `SELECT a.id, a.card, a.cap, (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH}) AS used
+    `SELECT a.id, a.card, a.cap, (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH} AND k.${COUNTS}) AS used
      FROM alumni a WHERE a.status = 'live' ORDER BY a.created_at`,
   );
   return rows
     .map((r) => { const { linkedin: _, ...c } = cardOf(r.card); return { ...c, id: String(r.id), cap: r.cap, left: Math.max(0, r.cap - r.used) }; })
-    .sort((a, b) => Number(b.left > 0) - Number(a.left > 0));
+    .sort((a, b) => Number(b.left > 0) - Number(a.left > 0) || recent(a.year) - recent(b.year));
 }
 /** A student asks: counts toward the cap and returns where to write. The cap check and the insert are one step. */
-export async function askAlum(alumId: string, studentId: string, student: string, topic: string): Promise<{ email: string; linkedin: string; name: string }> {
+export async function askAlum(alumId: string, studentId: string, student: string, topic: string): Promise<{ email: string; linkedin: string; name: string; tell: string }> {
   return tx(async (run) => {
-    const r = (await run("SELECT id, email, card, cap, status FROM alumni WHERE id=$1 FOR UPDATE", [clip(alumId, 40)]))[0];
+    const r = (await run("SELECT id, email, card, cap, status, notify FROM alumni WHERE id=$1 FOR UPDATE", [clip(alumId, 40)]))[0];
     if (!r || r.status !== "live") return fail("This alum isn't taking questions right now.", 404);
-    const used = (await run(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH}`, [r.id]))[0].n;
+    const used = (await run(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH} AND ${COUNTS}`, [r.id]))[0].n;
     const again = (await run(`SELECT 1 FROM alumni_asks WHERE alum_id=$1 AND student_id=$2 AND at >= ${MONTH}`, [r.id, studentId]))[0];
     if (!again && used >= r.cap) fail("They've helped all the students they can this month. Try them again next month.", 409);
     if (!again) await run("INSERT INTO alumni_asks (alum_id, student_id, student, topic) VALUES ($1,$2,$3,$4)", [r.id, studentId, clip(student, 80), clip(topic, 120)]);
     const c = cardOf(r.card);
-    return { email: c.reach === "email" ? r.email : "", linkedin: c.reach === "linkedin" ? c.linkedin : "", name: c.name };
+    // tell: where Remy sends the alum its own short heads-up (their opt-in, about their account; never the student's message).
+    return { email: c.reach === "email" ? r.email : "", linkedin: c.reach === "linkedin" ? c.linkedin : "", name: c.name, tell: !again && r.notify !== false ? r.email : "" };
   });
+}
+/** The student's own asks, newest first, with where to send a follow-up or thank-you (they already saw it when asking). */
+export async function myAsks(studentId: string): Promise<MyAlumAsk[]> {
+  await closeStale();
+  const rows = await q(`SELECT k.id, k.topic, k.at, k.state, k.outcome, a.email, a.card FROM alumni_asks k JOIN alumni a ON a.id = k.alum_id
+                        WHERE k.student_id=$1 ORDER BY k.at DESC LIMIT 20`, [studentId]);
+  return rows.map((k) => {
+    const c = cardOf(k.card);
+    return { id: String(k.id), name: c.name || "An alum", topic: String(k.topic), at: new Date(k.at).toISOString(), days: Math.floor((Date.now() - new Date(k.at).getTime()) / 86_400_000),
+      state: k.state as AlumAskState, outcome: String(k.outcome || ""), email: c.reach === "email" ? String(k.email) : "", linkedin: c.reach === "linkedin" ? c.linkedin : "" };
+  });
+}
+/** The student says how their ask went: replied (with an optional line the alum sees) or no reply. */
+export async function studentCloseAsk(studentId: string, askId: string, state: string, outcome = ""): Promise<MyAlumAsk[]> {
+  if (state !== "replied" && state !== "quiet") fail("Say replied or no reply.");
+  await q("UPDATE alumni_asks SET state=$3, outcome=$4, closed_at=now() WHERE id=$1 AND student_id=$2 AND state NOT IN ('answered','cant')",
+    [Number(askId) || 0, studentId, state, state === "replied" ? clip(outcome, 200) : ""]);
+  // An alum who already marked it answered still gets the student's thank-you line.
+  if (state === "replied" && outcome) await q("UPDATE alumni_asks SET outcome=$3 WHERE id=$1 AND student_id=$2", [Number(askId) || 0, studentId, clip(outcome, 200)]);
+  return myAsks(studentId);
 }
 
 // ---------- owners ----------
 export async function alumniAdmin() {
+  await closeStale();
   const invites = await q(`SELECT i.token, i.label, i.made_by, i.opens, i.created_at, (SELECT count(*)::int FROM alumni a WHERE a.via = i.token AND a.status <> 'new') AS joined
                            FROM alumni_invites i ORDER BY i.created_at DESC`);
   const people = await q(`SELECT a.id, a.email, a.status, a.via, a.card, a.cap, a.created_at, i.label AS via_label,
-                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH}) AS used,
-                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id) AS asks
+                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH} AND k.${COUNTS}) AS used,
+                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id) AS asks,
+                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.state IN ('replied','answered')) AS replied,
+                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.state = 'quiet') AS quiet
                           FROM alumni a LEFT JOIN alumni_invites i ON i.token = a.via ORDER BY a.created_at DESC`);
   const joined = people.filter((p) => p.status !== "new");
   return {
-    funnel: { links: invites.length, opened: invites.reduce((n, i) => n + i.opens, 0), joined: joined.length, live: people.filter((p) => p.status === "live").length, asked: people.filter((p) => p.asks > 0).length },
+    funnel: { links: invites.length, opened: invites.reduce((n, i) => n + i.opens, 0), joined: joined.length, live: people.filter((p) => p.status === "live").length, asked: people.filter((p) => p.asks > 0).length, replied: people.filter((p) => p.replied > 0).length },
     invites: invites.map((i) => ({ token: String(i.token), label: String(i.label), opens: i.opens, joined: i.joined, at: new Date(i.created_at).toISOString(), owners: String(i.made_by).includes("@") })),
-    alumni: people.map((p) => { const c = cardOf(p.card); return { id: String(p.id), email: String(p.email), status: String(p.status), name: c.name || "", line: [c.school, c.year, c.company].filter(Boolean).join(" · "), via: p.via_label ? `Invite link: ${p.via_label}` : "No invite link", used: p.used, cap: p.cap, asks: p.asks }; }),
+    alumni: people.map((p) => { const c = cardOf(p.card); return { id: String(p.id), email: String(p.email), status: String(p.status), name: c.name || "", line: [c.school, c.year, c.company].filter(Boolean).join(" · "), via: p.via_label ? `Invite link: ${p.via_label}` : "No invite link", used: p.used, cap: p.cap, asks: p.asks, replied: p.replied, quiet: p.quiet }; }),
   };
 }
 /** Owners approve (live), pause or remove someone. */
