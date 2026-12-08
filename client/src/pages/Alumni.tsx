@@ -3,7 +3,7 @@
 // pause, their own link to pass on, and delete. The key from the server stays on this device (server/alumni/alumni.ts).
 import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { ALUM_CAPS, ALUM_HELPS, type AlumCard, type AlumMe, type AlumProfile } from "@shared/types";
+import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile } from "@shared/types";
 import { api, fmtDate } from "../lib/store";
 import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner } from "../components/common";
@@ -11,6 +11,8 @@ import { CopyButton, Remy, Spinner } from "../components/common";
 const KEY = "remy-alum-key";
 const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
 export const inviteUrl = (token: string) => `${location.origin}/alumni?i=${token}`;
+/** "Jan 1": when a full alum's monthly asks open again. */
+export const nextMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
 /** One alum as students see them (Community and the alum's own preview). */
@@ -23,7 +25,7 @@ export function AlumCardView({ a, action }: { a: Omit<AlumProfile, "id">; action
       <span className="al-ver"><Check size={12} strokeWidth={3} /> Confirmed alum</span>
       <div className="al-helps">{a.helps.map((h) => <span key={h}>{h}</span>)}</div>
       {a.note && <p className="al-quote">"{a.note}"</p>}
-      <div className="al-foot"><span>{a.left ? `${a.left} of ${a.cap} asks left this month` : "Full until next month"}</span>{action}</div>
+      <div className="al-foot"><span>{a.left ? `${a.left} of ${a.cap} asks left this month` : `Full until ${nextMonth()}`}</span>{action}</div>
     </div>
   );
 }
@@ -99,6 +101,7 @@ function Join({ invite, from, onIn }: { invite: string; from: string | null; onI
 function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: (m: AlumMe) => void; onBack?: () => void }) {
   const [c, setC] = useState<AlumCard>({ ...blank, ...me.card, helps: me.card.helps?.length ? me.card.helps : blank.helps });
   const [cap, setCap] = useState(me.cap || 3);
+  const [notify, setNotify] = useState(me.notify !== false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const set = (k2: keyof AlumCard) => (e: { target: { value: string } }) => setC({ ...c, [k2]: e.target.value });
@@ -106,7 +109,7 @@ function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: 
     <label className="al-f"><small>{label}</small><input className="input" value={String(c[k2] || "")} onChange={set(k2)} placeholder={ph} data-testid={`input-alum-${k2}`} /></label>
   );
   const toggle = (h: string) => setC({ ...c, helps: c.helps.includes(h) ? c.helps.filter((x) => x !== h) : [...c.helps, h] });
-  const save = async () => { setBusy(true); setMsg(""); try { onSaved(await api<AlumMe>("POST", "/api/alumni/me/card", { key: k, card: c, cap })); } catch (e: any) { setMsg(e.message); } finally { setBusy(false); } };
+  const save = async () => { setBusy(true); setMsg(""); try { onSaved(await api<AlumMe>("POST", "/api/alumni/me/card", { key: k, card: c, cap, notify })); } catch (e: any) { setMsg(e.message); } finally { setBusy(false); } };
   return (
     <div className="al-cols" data-testid="alumni-card-form">
       <div>
@@ -130,6 +133,7 @@ function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: 
           <button type="button" role="radio" aria-checked={c.reach === "linkedin"} className={c.reach === "linkedin" ? "on" : ""} onClick={() => setC({ ...c, reach: "linkedin" })} data-testid="button-reach-linkedin"><i /><div><b>My LinkedIn</b><small>Students message you there.</small></div></button>
         </div>
         {c.reach === "linkedin" && <input className="input" style={{ marginTop: 8 }} value={c.linkedin} onChange={set("linkedin")} placeholder="linkedin.com/in/your-name" aria-label="LinkedIn profile link" data-testid="input-alum-linkedin" />}
+        <label className="al-check"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} data-testid="input-alum-notify" /> Email me when a student writes, so I don't miss it</label>
         {msg && <p className="small" role="alert" style={{ color: "var(--error)" }}>{msg}</p>}
         <div className="al-actions">
           <button className="btn btn-primary" onClick={save} disabled={busy} data-testid="button-alum-save">{busy && <Spinner />} {me.status === "new" ? "Save and go live" : "Save"}</button>
@@ -141,10 +145,12 @@ function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: 
   );
 }
 
+const ASK_STATE: Record<AlumAskState, [string, string]> = { open: ["Waiting", "chip-plain"], replied: ["You helped", "chip-live"], answered: ["Answered", "chip-live"], quiet: ["No reply", "chip-plain"], cant: ["Passed", "chip-plain"] };
 function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: (m: AlumMe) => void; onEdit: () => void; onGone: () => void }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState("");
   const call = async (what: string, fn: () => Promise<void>) => { setBusy(what); try { await fn(); } finally { setBusy(""); } };
+  const close = (id: string, state: "answered" | "cant") => call(id, async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/ask", { key: k, id, state })));
   const pause = () => call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
   const del = () => call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
   const first = me.card.name.split(" ")[0];
@@ -165,7 +171,13 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
       <div className="al-cols">
         <div>
           <div className="al-sec" style={{ marginTop: 0 }}>Recent asks</div>
-          {me.asks.length ? <div className="al-list">{me.asks.slice(0, 5).map((a, i) => <div className="al-li" key={i}><div><b>{a.student || "A student"}</b><small>{[a.topic, fmtDate(a.at.slice(0, 10))].filter(Boolean).join(" · ")}</small></div></div>)}</div>
+          {me.asks.length ? <div className="al-list">{me.asks.slice(0, 6).map((a) => <div className="al-li" key={a.id} data-testid="alum-ask">
+            <div><b>{a.student || "A student"}</b><small>{[a.topic, fmtDate(a.at.slice(0, 10))].filter(Boolean).join(" · ")}</small>{a.outcome && <p className="al-quote">"{a.outcome}"</p>}</div>
+            {a.state === "open" ? <div className="al-li-acts">
+              <button className="btn btn-secondary btn-sm" onClick={() => close(a.id, "answered")} disabled={!!busy} data-testid="button-alum-answered">{busy === a.id && <Spinner />} I answered</button>
+              <button className="btn btn-ghost btn-sm" onClick={() => close(a.id, "cant")} disabled={!!busy} title="Frees this slot for another student this month" data-testid="button-alum-cant">Can't this month</button>
+            </div> : <span className={`chip ${ASK_STATE[a.state][1]}`}>{ASK_STATE[a.state][0]}</span>}
+          </div>)}</div>
             : <p className="small muted">No asks yet. When a student asks, their email comes straight to you from their own mail app.</p>}
           {me.invite && <div className="al-share"><span className="small"><b>Know another alum who'd help?</b> Send them your link.</span><CopyButton text={inviteUrl(me.invite)} label="Copy my link" /></div>}
           <div className="al-actions">

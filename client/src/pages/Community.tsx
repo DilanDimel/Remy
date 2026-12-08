@@ -9,7 +9,7 @@ import { sameOrg, useJobs } from "../lib/jobs";
 import { go } from "../lib/router";
 import { useAccess } from "../components/ComingSoon";
 import { AlumCardView, inviteUrl } from "./Alumni";
-import type { AlumProfile } from "@shared/types";
+import type { AlumProfile, MyAlumAsk } from "@shared/types";
 
 
 export default function Community() {
@@ -220,7 +220,9 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
   const [field, setField] = useState("");
   const [find, setFind] = useState("");
   const [asking, setAsking] = useState<AlumProfile | null>(null);
-  useEffect(() => { api<{ alumni: AlumProfile[] }>("GET", "/api/alumni").then((r) => setList(r.alumni), () => setList([])); }, []);
+  const [asks, setAsks] = useState<MyAlumAsk[]>([]);
+  const loadAsks = () => api<{ asks: MyAlumAsk[] }>("GET", "/api/alumni/asks").then((r) => setAsks(r.asks), () => {});
+  useEffect(() => { api<{ alumni: AlumProfile[] }>("GET", "/api/alumni").then((r) => setList(r.alumni), () => setList([])); loadAsks(); }, []);
   const invite = async () => {
     const r = await run(() => api<{ token: string }>("POST", "/api/alumni/invite"));
     if (!r) return;
@@ -237,6 +239,7 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
     <section className="stack-sm" data-testid="community-school-alumni">
       <h2>Alumni from your school</h2>
       <p className="op-say"><b>{open} {open === 1 ? "alum" : "alumni"} can help this month.</b> Ask one small question. Most answer within a few days.</p>
+      {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} />}
       <div className="al-filters">
         {fields.length > 1 && <div className="al-qs">{["", ...fields].map((f) => <button key={f || "any"} className={field === f ? "on" : ""} aria-pressed={field === f} onClick={() => setField(f)} data-testid={`button-alumni-field-${f || "any"}`}>{f || "Any field"}</button>)}</div>}
         <input className="input al-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a company, role or city" aria-label="Search alumni" data-testid="input-alumni-search" />
@@ -244,12 +247,71 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
       <div className="al-grid">{shown.map((a) => <AlumCardView key={a.id} a={a} action={a.left ? <button className="btn btn-primary btn-sm" onClick={() => setAsking(a)} data-testid="button-ask-alum">Ask a question</button> : undefined} />)}</div>
       {!shown.length && <p className="small muted">No one matches that yet. Try another field.</p>}
       <div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div>
-      {asking && <AskAlum a={asking} onClose={() => setAsking(null)} onAsked={(left) => setList(list.map((x) => (x.id === asking.id ? { ...x, left } : x)))} />}
+      {asking && <AskAlum a={asking} onClose={() => setAsking(null)} onAsked={(left) => { setList(list.map((x) => (x.id === asking.id ? { ...x, left } : x))); loadAsks(); }} />}
     </section>
   );
 }
 
-const ASK_TOPICS = ["How did you get your internship?", "What's the first year like?", "Can I send you my resume?", "Is my plan realistic?"];
+/** The question that matters most this time of year (Dec 8 research: finance recruiting peaks Aug-Nov and Dec-Feb). */
+const seasonTopic = (m = new Date().getMonth()) =>
+  m === 11 || m <= 1 ? "What should I be doing now, before summer recruiting?" : m <= 4 ? "How do I make the most of a summer internship?" : m <= 6 ? "What should I prepare before recruiting starts?" : "What would you do this recruiting season in my spot?";
+const ASK_TOPICS = [seasonTopic(), "How did you get your internship?", "What's the first year like?", "Can I send you my resume?"];
+
+/** The student's asks, each with an ending (Dec 8 research: 95% of replies come within 2 days, one follow-up at day 7 adds
+ *  about half again, a third one hurts; a real thank-you keeps alumni helping). Remy drafts; the student sends from their own mail. */
+function YourAsks({ asks, setAsks }: { asks: MyAlumAsk[]; setAsks: (a: MyAlumAsk[]) => void }) {
+  const { ws, run } = useStore();
+  const me = (ws!.profile.preferredName || ws!.profile.name || "").split(" ")[0];
+  const [thanking, setThanking] = useState("");
+  const [line, setLine] = useState("");
+  const [later, setLater] = useState<string[]>([]);
+  const shown = [...asks.filter((a) => a.state === "open"), ...asks.filter((a) => a.state !== "open" && a.days <= 30)].slice(0, 4);
+  if (!shown.length) return null;
+  const close = async (a: MyAlumAsk, state: "replied" | "quiet", outcome = "") => {
+    const r = await run(() => api<{ asks: MyAlumAsk[] }>("POST", `/api/alumni/asks/${a.id}`, { state, outcome }));
+    if (r) { setAsks(r.asks); setThanking(""); setLine(""); }
+  };
+  const mail = (a: MyAlumAsk, subject: string, body: string) => {
+    if (a.email) location.href = `mailto:${a.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    else if (a.linkedin) { navigator.clipboard?.writeText(body).catch(() => {}); window.open(/^https?:/.test(a.linkedin) ? a.linkedin : `https://${a.linkedin}`, "_blank", "noopener"); }
+  };
+  const first = (a: MyAlumAsk) => a.name.split(" ")[0];
+  const followUp = (a: MyAlumAsk) => mail(a, "Following up on my question", `Hi ${first(a)},\n\nJust bumping my note from last week in case it got buried. Even a one-line answer would help a lot:\n\n${a.topic}\n\nThanks either way,\n${me}`);
+  const thank = async (a: MyAlumAsk) => {
+    await close(a, "replied", line.trim());
+    mail(a, "Thank you", `Hi ${first(a)},\n\nThank you for taking the time to answer. ${line.trim() ? line.trim() + "\n\n" : "It really helped me figure out my next step.\n\n"}I'll let you know how it goes.\n${me}`);
+  };
+  return (
+    <div className="op-card al-asks" data-testid="alumni-your-asks">
+      <span className="op-kick">Your questions</span>
+      {shown.map((a) => (
+        <div className="al-ask" key={a.id} data-testid="alumni-your-ask">
+          <div className="al-ask-top">
+            <div><b>{a.name}</b><small>{a.topic} · {a.days === 0 ? "today" : a.days === 1 ? "yesterday" : `${a.days} days ago`}</small></div>
+            {a.state !== "open" ? <span className={`chip ${a.state === "quiet" || a.state === "cant" ? "chip-plain" : "chip-live"}`}>{{ replied: "Replied", answered: "Answered", quiet: "No reply", cant: "Couldn't this month", open: "" }[a.state]}</span>
+              : a.days < 3 ? <span className="small muted">Most alumni answer within 2 days.</span> : null}
+          </div>
+          {a.state === "open" && a.days >= 3 && thanking !== a.id && !later.includes(a.id) && <div className="al-ask-acts">
+            <span className="small">Did {first(a)} reply?</span>
+            <button className="btn btn-primary btn-sm" onClick={() => { setThanking(a.id); setLine(""); }} data-testid="button-ask-replied">Yes</button>
+            {a.days >= 7 && (a.email || a.linkedin) && <button className="btn btn-secondary btn-sm" onClick={() => followUp(a)} title="One follow-up helps. More than one usually doesn't." data-testid="button-ask-follow-up">Not yet: send one follow-up</button>}
+            {a.days >= 7 ? <button className="btn btn-ghost btn-sm" onClick={() => close(a, "quiet")} data-testid="button-ask-quiet">No, close it</button>
+              : <button className="btn btn-ghost btn-sm" onClick={() => setLater([...later, a.id])} data-testid="button-ask-not-yet">Not yet</button>}
+          </div>}
+          {a.state === "open" && a.days >= 3 && a.days < 7 && thanking !== a.id && <p className="xs muted">Not yet? Give it until day 7, then Remy drafts one short follow-up.</p>}
+          {(thanking === a.id || (a.state === "answered" && !a.outcome)) && <div className="stack-sm al-thank">
+            <label className="small" htmlFor={`thank-${a.id}`}>{thanking === a.id ? "Great. Say thanks while it's fresh." : `${first(a)} says they answered. Say thanks?`} One line on what helped shows up on their alumni page (optional).</label>
+            <input id={`thank-${a.id}`} className="input" value={line} onChange={(e) => setLine(e.target.value)} maxLength={200} placeholder="Your tip on the timeline got me to apply early." data-testid="input-ask-thanks" />
+            <div className="row" style={{ gap: 8 }}>
+              {(a.email || a.linkedin) && <button className="btn btn-primary btn-sm" onClick={() => thank(a)} data-testid="button-ask-thank">Write my thank-you</button>}
+              <button className="btn btn-ghost btn-sm" onClick={() => close(a, "replied", line.trim())} data-testid="button-ask-save">Just save</button>
+            </div>
+          </div>}
+        </div>
+      ))}
+    </div>
+  );
+}
 /** The student's question to one alum: a short draft from their own profile that they edit, then send themselves. */
 function AskAlum({ a, onClose, onAsked }: { a: AlumProfile; onClose: () => void; onAsked: (left: number) => void }) {
   const { ws, run } = useStore();

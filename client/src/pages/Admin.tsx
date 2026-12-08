@@ -534,11 +534,14 @@ type Opening = { url: string; title: string; company: string; kind: string; loca
 type OpeningsData = { summary: { total: number; closed: number; unchecked: number; companies: number; keepDays: number; byIndustry: { industry: string; n: number }[]; byPath: { career_path: string; n: number }[] }; openings: Opening[]; catalog?: { employers: number; partsRead: number; reached: number; studentLevel: number; oldest: string | null } | null };
 /** Every public posting Remy found or re-checked (Demetre's checked-openings record). No student data. */
 type AlumniData = {
-  funnel: { links: number; opened: number; joined: number; live: number; asked: number };
+  funnel: { links: number; opened: number; joined: number; live: number; asked: number; replied: number };
   invites: { token: string; label: string; opens: number; joined: number; at: string; owners: boolean }[];
-  alumni: { id: string; email: string; status: string; name: string; line: string; via: string; used: number; cap: number; asks: number }[];
+  alumni: { id: string; email: string; status: string; name: string; line: string; via: string; used: number; cap: number; asks: number; replied: number; quiet: number }[];
 };
 const ALUM_STATUS: Record<string, [string, string]> = { live: ["Live", "chip-live"], paused: ["Paused", "chip-plain"], pending: ["Needs a check", "chip-verify"], new: ["Confirmed email, no card yet", "chip-plain"] };
+/** The note an officer forwards to their own alumni, from their own account (Dec 8 research: a note from the group's own
+ *  leader got about 4x the joins of a mass email). Plain text, short enough for a group chat too. */
+const officerNote = (group: string, url: string) => `Hi everyone,\n\nA few students are building Remy, a career coach for college students, and it lets alumni answer one short question a month from current students. You pick how many (1 to 5 a month), students write from their own email, and you can pause any time.\n\nIf you'd help someone who's where you were a few years ago, it takes about a minute:\n${url}\n\nThanks,\n${group ? `(from ${group})` : ""}`;
 /** Alumni who help students (server/alumni/alumni.ts): the funnel, one invite link per club or chapter, and everyone who joined. */
 function AlumniTab() {
   const { run } = useStore();
@@ -554,7 +557,7 @@ function AlumniTab() {
       <div className="adm-head"><div><h1 className="adm-hello">Alumni</h1>
         <p className="adm2-say"><b>{plural(f.joined, "alum", "alumni")} joined from {plural(f.opened, "link open")}.</b> {d.alumni.filter((a) => a.status === "pending").length ? `${plural(d.alumni.filter((a) => a.status === "pending").length, "alum", "alumni")} came without an invite link: check their LinkedIn, then approve.` : "Make one link per club or chapter to see which group works best."} Owners only until it's released.</p></div></div>
       <div className="al-funnel">
-        {([[f.links, "Invite links"], [f.opened, "Opened a link"], [f.joined, "Joined"], [f.live, "Live"], [f.asked, "Asked by a student"]] as const).map(([n, l]) => <div className="al-tile" key={l}><b>{n}</b><span>{l}</span></div>)}
+        {([[f.links, "Invite links"], [f.opened, "Opened a link"], [f.joined, "Joined"], [f.live, "Live"], [f.asked, "Asked by a student"], [f.replied, "Replied to one"]] as const).map(([n, l]) => <div className="al-tile" key={l}><b>{n}</b><span>{l}</span></div>)}
       </div>
       <section className="adm2-card" data-testid="alumni-invites">
         <h2>Invite links</h2>
@@ -564,23 +567,24 @@ function AlumniTab() {
         </form>
         {(() => { const shared = d.invites.filter((i) => !i.owners); return shared.length ? <p className="small muted" data-testid="alumni-shared-links">Plus {plural(shared.length, "personal link")} alumni and students passed on: {plural(shared.reduce((n, i) => n + i.opens, 0), "open")}, {shared.reduce((n, i) => n + i.joined, 0)} joined.</p> : null; })()}
         {d.invites.some((i) => i.owners) ? <table className="al-tbl"><thead><tr><th>For</th><th>Opened</th><th>Joined</th><th className="hide-p">Made</th><th /></tr></thead>
-          <tbody>{d.invites.filter((i) => i.owners).map((i) => <tr key={i.token}><td><b>{i.label || "(no name)"}</b></td><td>{i.opens}</td><td>{i.joined}</td><td className="hide-p">{fmtDate(i.at.slice(0, 10))}</td><td><CopyButton text={link(i.token)} label="Copy link" /></td></tr>)}</tbody></table>
+          <tbody>{d.invites.filter((i) => i.owners).map((i) => <tr key={i.token}><td><b>{i.label || "(no name)"}</b></td><td>{i.opens}</td><td>{i.joined}</td><td className="hide-p">{fmtDate(i.at.slice(0, 10))}</td><td><div className="row al-copies" style={{ gap: 6, justifyContent: "flex-end" }}><CopyButton text={officerNote(i.label, link(i.token))} label="Copy note" /><CopyButton text={link(i.token)} label="Copy link" /></div></td></tr>)}</tbody></table>
           : <p className="small muted">No links yet. Make one for each club, chapter or person sharing it.</p>}
       </section>
       <section className="adm2-card" data-testid="alumni-list">
         <h2>Everyone who joined</h2>
-        {d.alumni.length ? <table className="al-tbl"><thead><tr><th>Alum</th><th className="hide-p">How we know</th><th>Status</th><th className="hide-p">Asks this month</th><th /></tr></thead>
+        {d.alumni.length ? <table className="al-tbl"><thead><tr><th>Alum</th><th className="hide-p">How we know</th><th>Status</th><th className="hide-p">Asks this month</th><th className="hide-p">Replies</th><th /></tr></thead>
           <tbody>{d.alumni.map((a) => <tr key={a.id}>
             <td><b>{a.name || a.email}</b><small>{a.line || a.email}</small></td>
             <td className="hide-p">{a.via}</td>
             <td><span className={`chip ${ALUM_STATUS[a.status]?.[1] || "chip-plain"}`}>{ALUM_STATUS[a.status]?.[0] || a.status}</span></td>
             <td className="hide-p">{a.used} of {a.cap}</td>
-            <td className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
+            <td className="hide-p" title="Asks the student or alum marked answered, and asks with no reply after 14 days">{a.replied + a.quiet ? `${a.replied} of ${a.replied + a.quiet}` : "–"}{a.quiet >= 2 && !a.replied ? <small>Quiet: check in with them</small> : null}</td>
+            <td><div className="row al-copies" style={{ gap: 6, justifyContent: "flex-end" }}>
               {a.status === "pending" && <button className="btn btn-primary btn-sm" onClick={() => set(a.id, "live")} data-testid="button-alumni-approve">Approve</button>}
               {a.status === "live" && <button className="btn btn-ghost btn-sm" onClick={() => set(a.id, "paused")} data-testid="button-alumni-pause">Pause</button>}
               {a.status === "paused" && <button className="btn btn-ghost btn-sm" onClick={() => set(a.id, "live")} data-testid="button-alumni-resume">Turn on</button>}
               <button className="btn btn-ghost btn-sm" onClick={() => set(a.id, "remove")} aria-label={`Remove ${a.name || a.email}`} data-testid="button-alumni-remove"><Trash2 size={14} /></button>
-            </td></tr>)}</tbody></table>
+            </div></td></tr>)}</tbody></table>
           : <p className="small muted">Nobody yet. Share a link above; people show up here once they confirm their email.</p>}
       </section>
     </div>

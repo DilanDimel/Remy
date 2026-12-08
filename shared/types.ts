@@ -760,11 +760,16 @@ export interface OwnerUse {
 export interface OwnerActivity { days: string[]; goalDays: number; people: OwnerUse[] }
 
 // ---------- alumni (server/alumni/alumni.ts, owners-only "alumni" feature) ----------
-export const ALUM_HELPS = ["Answer questions by email", "15-minute call", "Look at a resume", "Tell them about my company", "Refer them if it fits"] as const;
+export const ALUM_HELPS = ["Answer questions by email", "15-minute call", "Look at a resume", "Tell them about my company", "Refer them if it fits", "Recruiting timeline for my field"] as const;
 export const ALUM_CAPS = [1, 2, 3, 5] as const;
 /** What an alum fills in once; students see all of it except email and LinkedIn, which only an ask reveals. */
 export interface AlumCard { name: string; school: string; year: string; major: string; title: string; company: string; city: string; helps: string[]; note: string; reach: "email" | "linkedin"; linkedin: string }
 /** One alum as a signed-in student sees them. */
 export interface AlumProfile extends Omit<AlumCard, "linkedin"> { id: string; left: number; cap: number }
 /** The alum's own page. */
-export interface AlumMe { email: string; status: "new" | "pending" | "live" | "paused"; card: AlumCard; cap: number; thisMonth: number; helped: number; invite: string; asks: { student: string; topic: string; at: string }[] }
+/** How an ask ended: open (waiting), replied (the student says so), quiet (no reply: the student said so, or 14 days passed),
+ *  answered (the alum marked it), cant (the alum can't help; frees the slot). */
+export type AlumAskState = "open" | "replied" | "quiet" | "answered" | "cant";
+export interface AlumMe { email: string; status: "new" | "pending" | "live" | "paused"; card: AlumCard; cap: number; notify: boolean; thisMonth: number; helped: number; invite: string; asks: { id: string; student: string; topic: string; at: string; state: AlumAskState; outcome: string }[] }
+/** One of the student's own asks, newest first, with where to write a follow-up or thank-you. */
+export interface MyAlumAsk { id: string; name: string; topic: string; at: string; days: number; state: AlumAskState; outcome: string; email: string; linkedin: string }
