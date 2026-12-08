@@ -33,6 +33,7 @@ export function AlumCardView({ a, action }: { a: Omit<AlumProfile, "id">; action
 export default function AlumniPage() {
   const { query } = useRoute();
   const invite = query.get("i") || "";
+  const asOwner = query.get("as") === "owner";
   const [from, setFrom] = useState<string | null>(null);
   const [me, setMe] = useState<AlumMe | null>(null);
   const [key, setKey] = useState(() => localStorage.getItem(KEY) || "");
@@ -41,6 +42,8 @@ export default function AlumniPage() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     if (invite) api<{ label: string }>("GET", `/api/alumni/invite/${encodeURIComponent(invite)}`).then((r) => setFrom(r.label), (e) => setErr(e.message));
+    // An owner's "Alumni" view: their own alum page from their Remy sign-in (server/alumni/alumni.ts ownerAlum).
+    if (asOwner) { api<{ key: string; me: AlumMe }>("POST", "/api/alumni/owner").then((r) => signedIn(r.key, r.me), (e) => setErr(e.message)).finally(() => setLoading(false)); return; }
     if (!key) { setLoading(false); return; }
     api<AlumMe>("POST", "/api/alumni/me", { key }).then(setMe, () => { localStorage.removeItem(KEY); setKey(""); }).finally(() => setLoading(false));
   }, []);
@@ -53,6 +56,7 @@ export default function AlumniPage() {
   return (
     <div className="landing-screen al-stage" data-testid="page-alumni">
       <div className={`landing-card fade-up${me ? " al-wide" : ""}`}>
+        {asOwner && me && <div className="al-owner" data-testid="alumni-owner-view"><span><b>Alumni view.</b> This is your own alum page, exactly as alumni see it. Students never see your card.</span><a className="btn btn-secondary btn-sm" href="/" data-testid="button-alumni-back-to-remy">Back to Remy</a></div>}
         {err && <div className="notice notice-warn" role="alert" data-testid="alumni-error">{err}</div>}
         {body}
         {!(me && (me.status === "new" || editing)) && <div className="landing-foot"><p className="xs muted">RemyAI is a career coach for college students. Remy never sends email for students, and never shares your email outside Remy. <a className="auth-link" href="/policies">Privacy and terms</a></p></div>}

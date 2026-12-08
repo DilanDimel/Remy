@@ -58,6 +58,13 @@ export async function confirmAlum(email: string, invite: string): Promise<string
   );
   return key;
 }
+/** Owners' "Alumni" view (Dec 8, Dilan): their own real alum page, opened by their Remy sign-in instead of an email code.
+ *  Marked via='owner' so it goes live without a check but never shows to students or takes their asks. */
+export async function ownerAlum(email: string): Promise<string> {
+  const key = await confirmAlum(email, "");
+  await q("UPDATE alumni SET via='owner' WHERE email=$1 AND via=''", [email.toLowerCase()]);
+  return key;
+}
 async function byKey(key: string) {
   const k = clip(key, 64);
   const r = k.length >= 20 ? await q1("SELECT * FROM alumni WHERE key_hash=$1", [sha(k)]) : undefined;
@@ -112,7 +119,7 @@ export const recent = (year: string, now = new Date().getFullYear()) => { const 
 export async function liveAlumni(): Promise<AlumProfile[]> {
   const rows = await q(
     `SELECT a.id, a.card, a.cap, (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH} AND k.${COUNTS}) AS used
-     FROM alumni a WHERE a.status = 'live' ORDER BY a.created_at`,
+     FROM alumni a WHERE a.status = 'live' AND a.via <> 'owner' ORDER BY a.created_at`,
   );
   return rows
     .map((r) => { const { linkedin: _, ...c } = cardOf(r.card); return { ...c, id: String(r.id), cap: r.cap, left: Math.max(0, r.cap - r.used) }; })
@@ -121,8 +128,8 @@ export async function liveAlumni(): Promise<AlumProfile[]> {
 /** A student asks: counts toward the cap and returns where to write. The cap check and the insert are one step. */
 export async function askAlum(alumId: string, studentId: string, student: string, topic: string): Promise<{ email: string; linkedin: string; name: string; tell: string }> {
   return tx(async (run) => {
-    const r = (await run("SELECT id, email, card, cap, status, notify FROM alumni WHERE id=$1 FOR UPDATE", [clip(alumId, 40)]))[0];
-    if (!r || r.status !== "live") return fail("This alum isn't taking questions right now.", 404);
+    const r = (await run("SELECT id, email, card, cap, status, notify, via FROM alumni WHERE id=$1 FOR UPDATE", [clip(alumId, 40)]))[0];
+    if (!r || r.status !== "live" || r.via === "owner") return fail("This alum isn't taking questions right now.", 404);
     const used = (await run(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH} AND ${COUNTS}`, [r.id]))[0].n;
     const again = (await run(`SELECT 1 FROM alumni_asks WHERE alum_id=$1 AND student_id=$2 AND at >= ${MONTH}`, [r.id, studentId]))[0];
     if (!again && used >= r.cap) fail("They've helped all the students they can this month. Try them again next month.", 409);
@@ -168,7 +175,7 @@ export async function alumniAdmin() {
   return {
     funnel: { links: invites.length, opened: invites.reduce((n, i) => n + i.opens, 0), joined: joined.length, live: people.filter((p) => p.status === "live").length, asked: people.filter((p) => p.asks > 0).length, replied: people.filter((p) => p.replied > 0).length },
     invites: invites.map((i) => ({ token: String(i.token), label: String(i.label), opens: i.opens, joined: i.joined, at: new Date(i.created_at).toISOString(), owners: String(i.made_by).includes("@") })),
-    alumni: people.map((p) => { const c = cardOf(p.card); return { id: String(p.id), email: String(p.email), status: String(p.status), name: c.name || "", line: [c.school, c.year, c.company].filter(Boolean).join(" · "), via: p.via_label ? `Invite link: ${p.via_label}` : "No invite link", used: p.used, cap: p.cap, asks: p.asks, replied: p.replied, quiet: p.quiet }; }),
+    alumni: people.map((p) => { const c = cardOf(p.card); return { id: String(p.id), email: String(p.email), status: String(p.status), name: c.name || "", line: [c.school, c.year, c.company].filter(Boolean).join(" · "), via: p.via === "owner" ? "Owner preview" : p.via_label ? `Invite link: ${p.via_label}` : "No invite link", used: p.used, cap: p.cap, asks: p.asks, replied: p.replied, quiet: p.quiet }; }),
   };
 }
 /** Owners approve (live), pause or remove someone. */
