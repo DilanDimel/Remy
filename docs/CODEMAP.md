@@ -140,7 +140,7 @@ All under `/api`, defined in `server/routes.ts`. Groups by count: `admin` (36), 
 | Remy and AI | `/api/ai/...`, `/api/chat/...`, `/api/remy/...`, `/api/voice`, `/api/nudges`, `/api/checkin`, `/api/stories`, `/api/interviews/...` |
 | Calendar | `/api/calendar/...`, `/api/calendar.ics`, `/api/reminders` |
 | Owners | `/api/admin/...`: overview, funnel, outcomes, students, errors, feedback, beta list and applications, features, team, tasks, events, hours, clock, services, storage, db-traffic, openings, student-jobs, signals, activity |
-| Alumni | `GET /api/alumni`, `POST /api/alumni/:id/ask`, `/api/alumni/invite`, `GET /api/alumni/asks`, `POST /api/alumni/asks/:id` (students); `/api/alumni/start`, `/verify`, `/me`, `/me/card`, `/me/ask`, `/me/pause`, `/me/delete`, `GET /api/alumni/invite/:token` (alumni, no account); `/api/admin/alumni` |
+| Alumni | `GET /api/alumni`, `POST /api/alumni/:id/ask`, `/api/alumni/invite`, `GET /api/alumni/asks`, `POST /api/alumni/asks/:id` (students); `/api/alumni/start`, `/verify`, `/owner` (owners' Alumni view), `/me`, `/me/card`, `/me/ask`, `/me/pause`, `/me/delete`, `GET /api/alumni/invite/:token` (alumni, no account); `/api/admin/alumni` |
 | Team and bots | `/api/team/library`, `/api/team/presence`, `/api/slack/events`, `/commands`, `/interact` |
 | Background | `POST /api/cron/tick` (hourly, called by the `remy-tick` Cloudflare Worker with `CRON_SECRET`) |
 | Public | `/api/public/careers`, `/api/client-error`, `/api/stream-check` |

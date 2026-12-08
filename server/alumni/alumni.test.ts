@@ -93,3 +93,16 @@ test("alumni: every ask gets an ending; can't-help frees the slot; young alumni 
   assert.deepEqual([row.replied, row.quiet], [1, 0]);
   await deleteAlum(key);
 });
+
+test("alumni: an owner's preview page goes live but never shows to students", async () => {
+  const { ownerAlum } = await import("./alumni");
+  const k = await ownerAlum("Owner@remyai.org");
+  const me = await saveAlum(k, { card: { ...card, name: "Owner Preview" }, cap: 2 });
+  assert.equal(me.status, "live");
+  const id = (await alumniAdmin()).alumni.find((a) => a.name === "Owner Preview")!;
+  assert.equal(id.via, "Owner preview");
+  assert.equal((await liveAlumni()).some((a) => a.name === "Owner Preview"), false);
+  await assert.rejects(askAlum(id.id, "s20", "Sam", "x"), /isn't taking/);
+  assert.equal((await alumMe(await ownerAlum("owner@remyai.org"))).card.name, "Owner Preview"); // same page again, new key
+  await assert.rejects(alumMe(k), /expired/);
+});

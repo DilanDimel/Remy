@@ -984,6 +984,8 @@ function OwnerTools({ onDone }: { onDone?: () => void }) {
       <div className="seg owner-seg" role="group" aria-label="View as">
         <button aria-pressed={on} onClick={() => set(true)} data-testid="button-view-owner">Owner</button>
         <button aria-pressed={!on} onClick={() => set(false)} data-testid="button-view-student">Student</button>
+        {/* Alumni (Dec 8, Dilan): the owner's own alum page, exactly what alumni see (pages/Alumni.tsx) */}
+        <button aria-pressed={false} onClick={() => { onDone?.(); location.href = "/alumni?as=owner"; }} data-testid="button-view-alumni">Alumni</button>
       </div>
       {/* collapsed side bar: one icon flips the view (the two-word switch doesn't fit 72px) */}
       <button className="icon-btn owner-flip" onClick={() => set(!on)} title={on ? "Owner view (click for student view)" : "Student view (click for owner view)"} aria-label={on ? "Switch to student view" : "Switch to owner view"} data-testid="button-view-flip">{on ? <UserCog size={17} /> : <Users size={17} />}</button>
