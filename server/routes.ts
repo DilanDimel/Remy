@@ -1251,7 +1251,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!base.endsWith("//" + req.headers.host)) return res.redirect(302, base + req.originalUrl); // the callback and its cookie live on one host
     const challenge = String(req.query.challenge || "");
     const app = req.query.app === "1" && /^[A-Za-z0-9._~-]{43,128}$/.test(challenge) ? { challenge, handoff: String(req.query.handoff || "") } : undefined;
-    const state = newState(p, app);
+    const alum = !app && req.query.alum === "1" ? { invite: String(req.query.invite || "").slice(0, 40) } : undefined;
+    const state = newState(p, app, Date.now(), alum);
     if (!app) res.setHeader("Set-Cookie", `${OAUTH_COOKIE}=${state}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600`);
     res.setHeader("Cache-Control", "no-store");
     res.redirect(302, authorizeUrl(p, `${base}/api/auth/oauth/${p}/callback`, state));
@@ -1271,9 +1272,12 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!st.app && readCookie(req, OAUTH_COOKIE) !== state) return signinError(res, "Sign-in didn't finish in this browser. Please try again.");
     if (!st.app) res.setHeader("Set-Cookie", `${OAUTH_COOKIE}=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0`);
     const declined = String(req.query.error_description || req.query.error || "");
+    if (st.alum && (declined || !req.query.code)) return res.redirect(302, "/alumni");
     if (declined || !req.query.code) return st.app ? appFail(declined || "cancelled") : signinError(res, "Sign-in was cancelled. Please try again.");
     try {
       const u = await finishOAuth(p, String(req.query.code), `${signinBase(req)}/api/auth/oauth/${p}/callback`);
+      // An alum joining with LinkedIn: LinkedIn proved the email, so they get their alum key (in the #hash, kept out of logs).
+      if (st.alum) return res.redirect(302, `/alumni${st.alum.invite ? `?i=${encodeURIComponent(st.alum.invite)}` : ""}#k=${await alumni.confirmAlum(u.email, st.alum.invite, u.name)}`);
       const me = (await userByEmail(u.email)) || oauthUser(p, u);
       if (st.app) {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -1285,6 +1289,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       await openAccount(req, res, me, p);
       res.redirect(302, "/");
     } catch (e: any) {
+      if (st.alum) return res.redirect(302, "/alumni");
       if (st.app) return appFail(e?.message || "Sign-in failed.");
       signinError(res, e?.message || "Sign-in failed. Please try again.");
     }

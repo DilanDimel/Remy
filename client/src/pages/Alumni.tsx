@@ -4,7 +4,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile } from "@shared/types";
-import { api, fmtDate } from "../lib/store";
+import { api, fmtDate, useStore } from "../lib/store";
+import { providerOn } from "../lib/signin";
 import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner } from "../components/common";
 
@@ -36,7 +37,12 @@ export default function AlumniPage() {
   const asOwner = query.get("as") === "owner";
   const [from, setFrom] = useState<string | null>(null);
   const [me, setMe] = useState<AlumMe | null>(null);
-  const [key, setKey] = useState(() => localStorage.getItem(KEY) || "");
+  // Back from "Continue with LinkedIn": the server put their key in the #hash (never sent to a server or logged).
+  const [key, setKey] = useState(() => {
+    const k = /^#k=([\w-]{20,64})$/.exec(location.hash)?.[1];
+    if (k) { localStorage.setItem(KEY, k); history.replaceState(null, "", location.pathname + location.search); }
+    return k || localStorage.getItem(KEY) || "";
+  });
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
@@ -66,6 +72,8 @@ export default function AlumniPage() {
 }
 
 function Join({ invite, from, onIn }: { invite: string; from: string | null; onIn: (k: string, m: AlumMe) => void }) {
+  const { config } = useStore();
+  const linkedin = providerOn(config, "linkedin_oidc");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState("");
   const [code, setCode] = useState("");
@@ -97,10 +105,23 @@ function Join({ invite, from, onIn }: { invite: string; from: string | null; onI
           <button className="btn btn-primary" disabled={!/.+@.+\..+/.test(email) || busy} data-testid="button-alumni-send">{busy && <Spinner />} Send code</button>
         </form>
       )}
+      {linkedin && !sent && <>
+        <div className="al-or"><span>or</span></div>
+        <a className="btn btn-secondary al-li-btn" href={`/api/auth/oauth/linkedin/start?alum=1&invite=${encodeURIComponent(invite)}`} data-testid="button-alumni-linkedin"><LinkedInMark /> Continue with LinkedIn</a>
+        <p className="xs muted">LinkedIn only shares your name, email and photo with Remy. Nothing is posted.</p>
+      </>}
       {msg && <p className="small" role="alert" style={{ color: "var(--error)" }}>{msg}</p>}
     </div>
   );
 }
+const LinkedInMark = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" /></svg>;
+/** LinkedIn's free "Add to profile" link: a Remy Alumni Mentor credential the alum confirms on LinkedIn (no approval needed).
+ *  shortcut: organizationName shows no logo; switch to organizationId once Remy's LinkedIn Page id is known. */
+const addToLinkedIn = (since: string) => {
+  const d = new Date(since);
+  const q = new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: "Remy Alumni Mentor", organizationName: "RemyAI", issueYear: String(d.getFullYear()), issueMonth: String(d.getMonth() + 1), certUrl: "https://remyai.org/alumni" });
+  return `https://www.linkedin.com/profile/add?${q}`;
+};
 
 function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: (m: AlumMe) => void; onBack?: () => void }) {
   const [c, setC] = useState<AlumCard>({ ...blank, ...me.card, helps: me.card.helps?.length ? me.card.helps : blank.helps });
@@ -183,6 +204,7 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
             </div> : <span className={`chip ${ASK_STATE[a.state][1]}`}>{ASK_STATE[a.state][0]}</span>}
           </div>)}</div>
             : <p className="small muted">No asks yet. When a student asks, their email comes straight to you from their own mail app.</p>}
+          {me.helped > 0 && me.status !== "pending" && <div className="al-share" data-testid="alumni-add-linkedin"><span className="small"><b>You've helped {me.helped} student{me.helped === 1 ? "" : "s"}.</b> Show it on LinkedIn as a Remy Alumni Mentor.</span><a className="btn btn-secondary btn-sm" href={addToLinkedIn(me.asks[me.asks.length - 1]?.at || new Date().toISOString())} target="_blank" rel="noopener" data-testid="button-alumni-add-linkedin"><LinkedInMark /> Add to LinkedIn</a></div>}
           {me.invite && <div className="al-share"><span className="small"><b>Know another alum who'd help?</b> Send them your link.</span><CopyButton text={inviteUrl(me.invite)} label="Copy my link" /></div>}
           <div className="al-actions">
             <button className="btn btn-secondary" onClick={onEdit} data-testid="button-alum-edit">Edit my card</button>

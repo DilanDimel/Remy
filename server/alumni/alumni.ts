@@ -48,7 +48,7 @@ const inviteExists = async (t: string) => !!t && !!(await q1("SELECT 1 FROM alum
 
 // ---------- the alum's own page ----------
 /** Their email is confirmed: find or start their page and hand back a fresh key (old keys stop working). */
-export async function confirmAlum(email: string, invite: string): Promise<string> {
+export async function confirmAlum(email: string, invite: string, name = ""): Promise<string> {
   const key = token(24), e = email.toLowerCase();
   const via = (await inviteExists(invite)) ? invite : "";
   await q(
@@ -56,6 +56,8 @@ export async function confirmAlum(email: string, invite: string): Promise<string
      ON CONFLICT (email) DO UPDATE SET key_hash = EXCLUDED.key_hash, via = CASE WHEN alumni.via = '' THEN EXCLUDED.via ELSE alumni.via END, updated_at = now()`,
     ["al_" + token(), e, sha(key), via],
   );
+  // Joined with LinkedIn: start their card with the name LinkedIn gave (they can change it).
+  if (name) await q("UPDATE alumni SET card=$2 WHERE email=$1 AND card='{}'", [e, JSON.stringify({ name: clip(name, 80) })]);
   return key;
 }
 /** Owners' "Alumni" view (Dec 8, Dilan): their own real alum page, opened by their Remy sign-in instead of an email code.
