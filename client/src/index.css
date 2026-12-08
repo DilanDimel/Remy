@@ -5431,3 +5431,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-tbl td{overflow-wrap:normal;word-break:normal}
 .al-tbl td:first-child{min-width:110px}
 @media (max-width:690px){.al-tbl .chip{white-space:normal;text-align:center}.al-tbl td,.al-tbl th{padding-left:6px;padding-right:6px}}
+/* Owners' Alumni view (Dec 8): the switch gets a third choice, so it takes its own row; the alum page says it's a preview. */
+.owner-tools { flex-wrap: wrap; }
+.owner-seg { flex-basis: 100%; }
+.al-owner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-bottom:16px;font-size:var(--text-sm)}
