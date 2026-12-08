@@ -5435,3 +5435,8 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .owner-tools { flex-wrap: wrap; }
 .owner-seg { flex-basis: 100%; }
 .al-owner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-bottom:16px;font-size:var(--text-sm)}
+/* Alumni + LinkedIn (Dec 8): "Continue with LinkedIn" under the email form, "Add to LinkedIn" on the alum page. */
+.al-or{display:flex;align-items:center;gap:10px;color:var(--muted-text);font-size:var(--text-xs)}
+.al-or::before,.al-or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.al-li-btn{justify-content:center;gap:8px;width:100%}
+.al-share .btn svg{flex-shrink:0}
