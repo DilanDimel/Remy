@@ -66,16 +66,17 @@ export function userFrom(info: any): OAuthUser {
 
 // shortcut: in-memory, one server instance; a sign-in that spans a deploy just asks to try again. Move to the DB if Remy runs 2+ instances.
 const TEN_MIN = 10 * 60_000;
-type Pending = { p: OAuthProvider; exp: number; app?: { challenge: string; handoff: string } };
+// alum: an alum joining with LinkedIn on /alumni (no Remy account; server/alumni/alumni.ts), with the invite link they came from.
+type Pending = { p: OAuthProvider; exp: number; app?: { challenge: string; handoff: string }; alum?: { invite: string } };
 const pending = new Map<string, Pending>();
 const tickets = new Map<string, { me: Me; challenge: string; exp: number }>();
 const sweep = (now: number) => { for (const m of [pending, tickets] as Map<string, { exp: number }>[]) for (const [k, v] of m) if (v.exp < now) m.delete(k); };
 const token = () => crypto.randomBytes(24).toString("base64url");
 
-export function newState(p: OAuthProvider, app?: { challenge: string; handoff: string }, now = Date.now()): string {
+export function newState(p: OAuthProvider, app?: { challenge: string; handoff: string }, now = Date.now(), alum?: { invite: string }): string {
   sweep(now);
   const s = token();
-  pending.set(s, { p, exp: now + TEN_MIN, app });
+  pending.set(s, { p, exp: now + TEN_MIN, app, alum });
   return s;
 }
 /** Once only: the provider's state must be one we made, for this provider, in the last 10 minutes. */

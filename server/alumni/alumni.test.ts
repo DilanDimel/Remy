@@ -106,3 +106,12 @@ test("alumni: an owner's preview page goes live but never shows to students", as
   assert.equal((await alumMe(await ownerAlum("owner@remyai.org"))).card.name, "Owner Preview"); // same page again, new key
   await assert.rejects(alumMe(k), /expired/);
 });
+
+test("alumni: joining with LinkedIn starts the card with their name, and never overwrites one", async () => {
+  const k = await confirmAlum("li@example.com", "", "Robin Lee");
+  assert.equal((await alumMe(k)).card.name, "Robin Lee");
+  await saveAlum(k, { card: { ...card, name: "Robin L." }, cap: 1 });
+  const k2 = await confirmAlum("li@example.com", "", "Robin Lee");
+  assert.equal((await alumMe(k2)).card.name, "Robin L.");
+  await deleteAlum(k2);
+});
