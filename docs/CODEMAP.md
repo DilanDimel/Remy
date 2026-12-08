@@ -140,7 +140,7 @@ All under `/api`, defined in `server/routes.ts`. Groups by count: `admin` (36), 
 | Remy and AI | `/api/ai/...`, `/api/chat/...`, `/api/remy/...`, `/api/voice`, `/api/nudges`, `/api/checkin`, `/api/stories`, `/api/interviews/...` |
 | Calendar | `/api/calendar/...`, `/api/calendar.ics`, `/api/reminders` |
 | Owners | `/api/admin/...`: overview, funnel, outcomes, students, errors, feedback, beta list and applications, features, team, tasks, events, hours, clock, services, storage, db-traffic, openings, student-jobs, signals, activity |
-| Alumni | `GET /api/alumni`, `POST /api/alumni/:id/ask`, `/api/alumni/invite` (students); `/api/alumni/start`, `/verify`, `/me`, `/me/card`, `/me/pause`, `/me/delete`, `GET /api/alumni/invite/:token` (alumni, no account); `/api/admin/alumni` |
+| Alumni | `GET /api/alumni`, `POST /api/alumni/:id/ask`, `/api/alumni/invite`, `GET /api/alumni/asks`, `POST /api/alumni/asks/:id` (students); `/api/alumni/start`, `/verify`, `/me`, `/me/card`, `/me/ask`, `/me/pause`, `/me/delete`, `GET /api/alumni/invite/:token` (alumni, no account); `/api/admin/alumni` |
 | Team and bots | `/api/team/library`, `/api/team/presence`, `/api/slack/events`, `/commands`, `/interact` |
 | Background | `POST /api/cron/tick` (hourly, called by the `remy-tick` Cloudflare Worker with `CRON_SECRET`) |
 | Public | `/api/public/careers`, `/api/client-error`, `/api/stream-check` |
@@ -172,7 +172,7 @@ Shapes live in `shared/types.ts`. Each student's whole account (profile, resume,
 | `owner_minutes`, `owner_actions` | 022 | How owners use Remy (owner accounts only) |
 | `slack_messages` | 023 | Team Slack messages for @Remy |
 | `team_library` | 024 | Remy's private team library index (files sealed in R2) |
-| `alumni`, `alumni_invites`, `alumni_asks` | 026 | Alumni who help students: their card and monthly cap, invite links per group, and each student's ask |
+| `alumni`, `alumni_invites`, `alumni_asks` | 026, 027 | Alumni who help students: their card, monthly cap and heads-up email opt-in, invite links per group, and each student's ask with how it ended (027) |
 
 Never edit a migration that has shipped; add the next number.
 
