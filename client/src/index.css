@@ -5061,6 +5061,21 @@ html.panel-resizing :is(.assistant, .sidebar) * { animation: none !important; }
 /* Jobs side panel (job details thread): glides in when it opens; it stays mounted between jobs. */
 html.redesign-2 .job-panel { animation: panel-in var(--dur-3) var(--ease-out) backwards; }
 html[data-motion="lite"] .job-panel, html[data-motion="still"] .job-panel { animation: none; }
+/* Opening, switching and closing it (swapPanel in Opportunities.tsx, full motion only): the clicked card shrinks into
+   its row with its text kept sharp (cropped, never squashed) while the rest of the list fades out and back in at its new
+   places, and the panel slides in or out. */
+html.job-vt::view-transition-group(*) { animation-duration: var(--dur-3); animation-timing-function: var(--ease-out); }
+html.job-vt::view-transition-group(.jv) { overflow: clip; border-radius: var(--r-12, 12px); }
+html.job-vt::view-transition-old(.jv), html.job-vt::view-transition-new(.jv) { height: 100%; object-fit: none; object-position: left top; }
+html.job-vt::view-transition-old(.jv) { animation: calc(var(--dur-1) * .75) ease-in both jd-fade-out; }
+html.job-vt::view-transition-new(.jv) { animation: var(--dur-2) var(--ease-out) calc(var(--dur-1) * .75) both fade-in; }
+html.job-vt::view-transition-old(.on) { animation: var(--dur-2) ease-out both jd-fade-out; }
+html.job-vt::view-transition-new(.on) { animation: var(--dur-2) var(--ease-out) both fade-in; }
+html.job-vt::view-transition-new(job-panel):only-child { animation: var(--dur-3) var(--ease-out) both jd-in; }
+html.job-vt::view-transition-old(job-panel):only-child { animation: var(--dur-2) var(--ease-in-out) both jd-out; }
+@keyframes jd-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes jd-out { to { opacity: 0; transform: translateX(24px); } }
+@keyframes jd-fade-out { to { opacity: 0; } }
 
 /* Remy (Scholar): blinks and ear twitches are short one-off classes from scholar.ts, not endless loops that redraw
    him 60 times a second. On a small Remy (chat, avatars) breathing and bobbing move him under half a pixel, so they
