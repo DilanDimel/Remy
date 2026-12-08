@@ -490,7 +490,7 @@ function OpeningPicker({ selected, notStarted, jobOf, start, onClose }: { select
           <button className="btn btn-ghost btn-sm" onClick={() => go("/opportunities?import=1")} data-testid="button-new-application"><Link2 size={14} /> Import a posting</button>
         </span>
       </div>
-      <label className="tpick-search"><Search size={16} aria-hidden /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${notStarted.length + w.applications.length} openings by company or role`} aria-label="Search openings" data-testid="input-opening-search" /></label>
+      <label className="tpick-search"><Search size={16} aria-hidden /><input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${notStarted.length + w.applications.length} openings`} aria-label="Search openings by company or role" data-testid="input-opening-search" /></label>
       {apps.length > 0 && <>
         <span className="tpick-label">Your applications</span>
         {apps.map((a) => { const j = jobOf(a)!; return (
