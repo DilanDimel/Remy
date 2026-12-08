@@ -1,19 +1,20 @@
-# Daily summary: Sunday, Dec 6, 2026
+# Daily summary: Monday, Dec 7, 2026
 
-Everything below shipped Sunday, Dec 6 (Central time). The theme: Remy reads and fixes resumes more like a person would.
+Everything below shipped Monday, Dec 7 (Central time). The theme: every button works, phones fit, and alumni come into Remy.
 
 ## Shipped
-- #732: Remy's chat answers "will it fit?" from the measured resume page (owners first).
-- #733: My Path stops suggesting certificates a student already holds, LinkedIn list included.
-- #734: chat answers resume questions instead of editing; fewer false indent notes.
-- #735: Remy rewrites resume lines and asks about each one; trusts the real page count.
-- #736, #739: Remy looks at two-column and sidebar resumes to read them in order, then double-checks that reading.
-- #737, #740: pages stay put and keep their top spacing when Remy's panel opens.
-- #738: the page check follows the student's field (design students).
-- #741: edits on two-column resumes stay in their column; no black icon blocks.
+- #743, #744: web filters and search engines see real text (security.txt, no stuck loading screen without JavaScript).
+- #745, #746, #753: My Path buttons all work and remember; testers can compare New and Before; Before shows everything.
+- #747, #760: alumni invite links, alumni page and Admin tab, then follow-ups and thank-yous on alumni asks (owners first).
+- #748: modern dropdowns everywhere (Remy's own list on computers, bottom sheet on phones).
+- #749, #750, #751, #754, #759: phone fixes: small phones fit, keyboard-safe chat, 44px taps, Remy's button steps aside, title no longer overlaps.
+- #752: updates show without a hard refresh; lighter first screen.
+- #755, #756: Admin shows which ElevenLabs plan the voice uses and tells a dead key from a restricted one.
+- #757, #758: search engines and AI crawlers can read public pages; two public student guides.
 
 ## Open
-- No open PRs. Error board: only the old "Slow: took over 8 seconds" (last seen Dec 2).
+- No open PRs. Error board: only the old "Slow: took over 8 seconds".
 
 ## Touched native/ or the database
-- Nothing.
+- Database: #747 adds `server/migrations/026_alumni.sql`; #760 adds `server/migrations/027_alumni_follow_up.sql`.
+- native/: nothing.
