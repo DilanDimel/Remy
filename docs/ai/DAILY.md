@@ -1,20 +1,16 @@
-# Daily summary: Monday, Dec 7, 2026
+# Daily summary: Tuesday, Dec 8, 2026
 
-Everything below shipped Monday, Dec 7 (Central time). The theme: every button works, phones fit, and alumni come into Remy.
+Everything below shipped Tuesday, Dec 8 (Central time). The theme: alumni can sign in, and a crash on Tailor is gone.
 
 ## Shipped
-- #743, #744: web filters and search engines see real text (security.txt, no stuck loading screen without JavaScript).
-- #745, #746, #753: My Path buttons all work and remember; testers can compare New and Before; Before shows everything.
-- #747, #760: alumni invite links, alumni page and Admin tab, then follow-ups and thank-yous on alumni asks (owners first).
-- #748: modern dropdowns everywhere (Remy's own list on computers, bottom sheet on phones).
-- #749, #750, #751, #754, #759: phone fixes: small phones fit, keyboard-safe chat, 44px taps, Remy's button steps aside, title no longer overlaps.
-- #752: updates show without a hard refresh; lighter first screen.
-- #755, #756: Admin shows which ElevenLabs plan the voice uses and tells a dead key from a restricted one.
-- #757, #758: search engines and AI crawlers can read public pages; two public student guides.
+- #762: Jobs Details side panel opens and closes smoothly.
+- #763: owners can open the Alumni view from the Owner/Student switch.
+- #764: alumni can join with LinkedIn and add a Remy Alumni Mentor credential.
+- #765: the company logo tile no longer re-measures itself in a loop (React error #185 on Tailor).
 
 ## Open
 - No open PRs. Error board: only the old "Slow: took over 8 seconds".
 
 ## Touched native/ or the database
-- Database: #747 adds `server/migrations/026_alumni.sql`; #760 adds `server/migrations/027_alumni_follow_up.sql`.
+- Database: nothing new (#764 changed sign-in code in `server/platform/oauth.ts`, no migration).
 - native/: nothing.
