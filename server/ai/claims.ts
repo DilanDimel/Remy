@@ -14,7 +14,7 @@ const SKILL_TERMS = [
   "bloomberg", "capital iq", "factset", "pitchbook", "refinitiv", "morningstar", "argus", "github", "aws", "azure", "snowflake",
   "machine learning", "data science", "lbo", "dcf", "discounted cash flow", "three-statement", "3-statement", "financial modeling",
   "valuation", "comparable company", "precedent transaction", "m&a", "merger model", "accretion", "dilution", "pitch deck",
-  "underwriting", "due diligence", "equity research", "portfolio management", "trading", "derivatives", "fixed income",
+  "underwriting", "due diligence", "equity research", "portfolio management", "trading", "derivatives", "interest rate swaps", "swaps", "options pricing", "fixed income",
   "cfa", "series 7", "series 63", "series 79", "sie", "cpa", "cma", "frm", "six sigma", "pmp", "scrum", "agile",
   "spanish", "french", "mandarin", "tamil", "hindi", "german", "portuguese", "arabic",
   "copilot", "chatgpt", "prompt engineering", "generative ai", "llm", "autodesk", "fusion 360", "figma", "adobe",

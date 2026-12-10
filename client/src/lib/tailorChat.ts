@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Application, Contact, Job, OutreachDraft, ResumeDoc, Workspace } from "@shared/types";
 import { filePages, reviewResume, type BulletRef } from "@shared/review";
 import { fixLines } from "@shared/markup";
-import { isNonAnswer } from "@shared/words";
+import { isNonAnswer, isRequestNotAnswer } from "@shared/words";
 import { api } from "./store";
 
 // Conversations with Remy in his panel: he asks a few questions one at a time,
@@ -175,6 +175,17 @@ export const NUDGE_KEY = "_reason";
 const NUDGE_Q = `You skipped most of these, so the cover letter would be generic, and recruiters notice. Give me one real reason you want this role (a class, a project, someone you talked to, what the team works on), or type "go" to write it anyway.`;
 // The skill question says where a skill came from, not why they want the job, so it doesn't count against the nudge.
 export const realAnswers = (s: Pick<TailorSession, "qs" | "answers">) => s.qs.filter((x) => !x.key.startsWith("_") && x.key !== "skill" && s.answers[x.key]).length;
+
+/** A request typed while Remy asks ("add a bullet that I…") ends the optional questions instead of becoming an
+ *  answer that lands in the cover letter (Dec 10 walkthrough). True when the chat should handle the text instead. */
+export function stopForRequest(text: string): boolean {
+  const s = session;
+  if (!s || s.stage !== "asking" || s.kind !== "tailor" || !s.drafted || !isRequestNotAnswer(text)) return false;
+  s.stage = "done";
+  say("I'll stop the questions here. Your draft stays as it is.");
+  emit();
+  return true;
+}
 
 export async function answer(text: string, deps: Deps) {
   const s = session;

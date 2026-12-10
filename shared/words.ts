@@ -160,3 +160,29 @@ export function dropDates(role: string, dates: string): string {
     .replace(/\((?:\s*[,;|–—-])+\s*/g, "(").replace(/(?:\s*[,;|–—-])+\s*\)/g, ")")
     .replace(/^[\s,.;|–—-]+|[\s,;|–—-]+$/g, "").replace(/(?<=[a-z]{3})\.$/, "").trim(); // "Finance." loses the period; "B.S." and "Co." keep it
 }
+
+/** "Add a bullet that I…", "can you change my resume": a request typed while Remy is asking a question. It must not be
+ *  saved as the answer (Dec 10 walkthrough: a chat request became a line in the cover letter). */
+export function isRequestNotAnswer(text: string): boolean {
+  const t = (text || "").trim().toLowerCase();
+  return /^(please\s+)?(add|remove|delete|change|edit|update|put|include|rewrite|reword|replace|fix|make)\b/.test(t)
+    || /^(can|could|would|will) you\b/.test(t) || /^i (want|need) you to\b/.test(t)
+    || /\b(to|on|in|from) my (resume|cv|cover letter)\b/.test(t);
+}
+
+// Words that say nothing about what the student did, so they never count as a new claim.
+const PLAIN = new Set("about above after again also among analyzed and applied around assisted based been being built collaborated completed conducted created daily developed during each from have helped including into job managed monthly more other over part performed position prepared provided role student supported team that their them then they this through used using various weekly were when where which while with within work worked working years".split(" "));
+/** Words in text Remy is about to add that appear nowhere in what the student has shown (resume, approved memory, earlier
+ *  messages). Remy asks once what they actually did before drafting a line built on them. */
+export function newClaimWords(added: string, evidence: string): string[] {
+  const have = ` ${(evidence || "").toLowerCase().replace(/[^a-z0-9+#]+/g, " ")} `;
+  const out: string[] = [];
+  for (const w of (added || "").match(/[A-Za-z][A-Za-z0-9+#]{2,}/g) || []) {
+    const l = w.toLowerCase();
+    if (l.length < 4 && w !== w.toUpperCase()) continue; // short words count only as acronyms ("SQL", "BI")
+    if (PLAIN.has(l) || out.some((x) => x.toLowerCase() === l)) continue;
+    const stem = l.length > 5 ? l.slice(0, l.length - 2) : l; // "swaps" ~ "swap", "modeling" ~ "model"
+    if (!have.includes(` ${stem}`)) out.push(w);
+  }
+  return out;
+}
