@@ -1356,7 +1356,7 @@ export async function registerRoutes(_server: Server, app: Express) {
   });
 
   // ---------- simple app-owned sections ----------
-  const SECTIONS = ["profile", "settings", "tasks", "calendar", "tracker", "savedJobIds", "hiddenJobIds", "memory", "outreach", "onboarding", "started", "plan", "contacts", "builder", "pitch", "hours", "game", "coach", "pathPicks", "pathTest"] as const;
+  const SECTIONS = ["profile", "settings", "tasks", "calendar", "tracker", "savedJobIds", "hiddenJobIds", "memory", "outreach", "onboarding", "started", "plan", "contacts", "builder", "pitch", "hours", "game", "coach", "pathPicks", "pathTest", "log"] as const;
   // The shape each section must have, so one malformed save can't break later requests.
   // Objects keep unknown extra fields (loose) but every field the server relies on is checked.
   const str = (max = 600) => z.string().max(max);
@@ -1391,6 +1391,9 @@ export async function registerRoutes(_server: Server, app: Express) {
     pathTest: z.object({ first: z.enum(["new", "before"]).optional(), view: z.enum(["new", "before"]).optional(), seen: z.array(z.enum(["new", "before"])).max(2).optional(),
       secs: z.object({ new: z.number().min(0).max(1e7).optional(), before: z.number().min(0).max(1e7).optional() }).optional(), notNow: z.number().int().min(0).max(10).optional(),
       answer: z.object({ pick: z.enum(["new", "before", "same"]), sure: z.number().int().min(1).max(5), why: str(1000), at: str(40) }).optional() }),
+    // shortcut: the log rides in the workspace (delete, export and backup come free; a busy year is ~60 KB); move it to
+    // its own table if students near the cap.
+    log: z.array(z.object({ id: str(120), at: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), text: str(2000), kind: str(20), createdAt: str(40) }).passthrough()).max(1500),
     hours: z.array(z.object({ id: str(120), activity: str(120), hours: z.number().min(0).max(168), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), note: str(500).optional() })).max(2000),
     // Career quest: per week (Monday date) the starting counts and the missions finished; at most two years kept.
     game: z.object({ weeks: z.record(z.string().regex(/^\d{4}-\d{2}-\d{2}$/), z.object({ base: z.record(str(20), z.number().int().min(0).max(100000)), done: z.array(str(20)).max(12), missions: z.array(str(20)).max(5).optional() })).refine((r) => Object.keys(r).length <= 110, "too many weeks"), bestLevel: z.number().int().min(1).max(5).optional(),
