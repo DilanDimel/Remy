@@ -589,7 +589,7 @@ function Preferences({ onBack }: { onBack: () => void }) {
   const [yearOpen, setYearOpen] = useState(() => !year.length);
   const [timeline, setTimeline] = useState(splitList(p.timeline || ""));
   // Places near the student (their city and state), not Texas for everyone: shared/regions.ts.
-  const regionOpts = regionOptions(p.location || "");
+  const regionOpts = regionOptions(p.location || "", p.school || "");
   const [regions, setRegions] = useState(p.regions ? splitList(p.regions) : regionOpts.filter((r) => r === (p.location || "").split(",")[0].trim()));
   const [otherRegion, setOtherRegion] = useState("");
   const [types, setTypes] = useState(p.opportunityTypes ? splitList(p.opportunityTypes) : defaultTypes(p.goal, p.path));
