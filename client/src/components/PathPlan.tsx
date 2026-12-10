@@ -173,7 +173,7 @@ export function PathPlan() {
       {!unsure && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
 
       {unsure ? <NotSure year={year} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
-        <PathTree startId={next ? "s:" + next.title : undefined} grown={grown} total={treeTotal} steps={stepNodes} jobs={jobNodes} roots={rootNodes} later={<>
+        <PathTree nextId={next ? "s:" + next.title : undefined} grown={grown} total={treeTotal} steps={stepNodes} jobs={jobNodes} roots={rootNodes} later={<>
           <b>Grows next</b>
           {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b> {short(s.what)}{s.optional ? <em> (optional)</em> : null}</span>) : <span><b>After college</b> your first full-time role</span>}
         </>} />
