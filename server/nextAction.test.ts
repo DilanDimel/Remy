@@ -42,3 +42,13 @@ test("a plan to-do that names an opening the student can't pursue is skipped", (
   assert.equal(go(w, [job("a")], { a: fit(5, { closed: true }) }).title, "Explore openings that fit you");
   assert.equal(go(w, [job("a")], { a: fit(5) }).title, "Apply to Co a");
 });
+
+test("a 'pick openings' plan step becomes the best opening, one click away", () => {
+  const w = ws({ tasks: [{ id: "t", title: "Pick three paid DFW finance openings to target first", done: false, source: "AI plan (review)", why: "", link: "/opportunities" }] });
+  assert.equal(go(w, [job("a"), job("b")], { a: fit(3), b: fit(8) }).title, "Tailor your resume for Co b");
+  // With no fitting opening yet, the plan step stays.
+  assert.equal(go(w, [], {}).title, "Pick three paid DFW finance openings to target first");
+  // Real steps aren't touched.
+  const real = ws({ tasks: [{ id: "t", title: "Ask Professor Lee for a reference", done: false, source: "AI plan (review)", why: "", link: "/community" }] });
+  assert.equal(go(real, [job("a")], { a: fit(3) }).title, "Ask Professor Lee for a reference");
+});
