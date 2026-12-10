@@ -4,6 +4,7 @@ import type { PostHog } from "posthog-js/dist/module.full.no-external";
 import type { AppConfig, Me } from "@shared/types";
 import { tidyPath } from "./signals";
 import { tidyElements, tidyElementsChain } from "@shared/analyticsPrivacy";
+export { signinFailReason } from "@shared/analyticsPrivacy";
 
 let ph: PostHog | null = null;
 let starting = false;
@@ -71,7 +72,10 @@ export function trackAction(method: string, url: string) {
 }
 
 /** A named moment with a few plain values, e.g. track("rated", { place: "export", helpful: true }). */
-export function track(name: string, props: Record<string, string | number | boolean>) { ph?.capture(name, props); }
+export function track(name: string, props: Record<string, string | number | boolean>) {
+  if (ph) ph.capture(name, props);
+  else if (queued.length < 50) queued.push([name, props]); // e.g. a failed sign-in noticed before PostHog has loaded
+}
 
 export function trackDownload(url: string) {
   const fmt = url.match(/format=(\w+)/)?.[1];
