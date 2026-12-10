@@ -2628,8 +2628,10 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     const text = forSpeech(String(req.body?.text || ""));
     if (!text) bad("Nothing to read.");
     if (!(await allow("voice:" + ctx.me.id, 60, 60 * 60_000))) bad("Remy has read a lot out loud this hour. Try again a bit later.", 429);
-    // Students hear only lines already made (the tour and setup lines, Dilan Nov 28): they never buy new ElevenLabs speech.
-    const out = await speech(text, fetch, !(await admin.isOwner(ctx.me)));
+    // Everyone hears Remy read his chat replies (Dilan, Dec 10: released to students on the ElevenLabs grant, 33M credits/yr).
+    // Students also get a daily cap so one account can't drain the grant; owners don't. Cached lines (tour, setup) still cost nothing.
+    if (!(await admin.isOwner(ctx.me)) && !(await allow("voice-day:" + ctx.me.id, 200, 24 * 60 * 60_000))) bad("Remy has read a lot out loud today. Try again tomorrow.", 429);
+    const out = await speech(text, fetch);
     if (!out) return res.status(503).json({ message: "Remy's voice isn't available right now.", code: "voice-off" });
     res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400" }).send(out.mp3);
   }));
