@@ -42,7 +42,9 @@ export const shortSource = (source: string) => (/linkedin/i.test(source) ? "Link
 /** "Your resume says Summer Intern at TBC Bank" → "Summer Intern at TBC Bank"; "" when the conflict isn't phrased that way. */
 // "your resume says: UNO Club – TCU; your LinkedIn profile calls it TCU UNO League": only the resume's words, so the
 // explanation never lands in the text the student copies to LinkedIn (Dec 10 walkthrough).
-export const resumeSide = (conflict: string) => conflict.match(/^your resume says:?\s*(.+)$/i)?.[1].replace(/\s*[;,]\s*(but |while |whereas )?(your|the|their|on) (linkedin|profile|other)\b.*$/i, "").trim().replace(/[.]$/, "") || "";
+// Everything after a pointer to the other source ("; your LinkedIn profile calls it…", "(LinkedIn: …)", ", but your
+// profile says…", "; LinkedIn has … instead") is Remy's explanation, not the resume's words.
+export const resumeSide = (conflict: string) => conflict.match(/^your resume says:?\s*(.+)$/i)?.[1].replace(/\s*(?:[;,(—–]|\s-\s|\b(?:but|while|whereas|though|and)\b)[^;]*?\b(?:linkedin|profile|setup|sign-in|transcript|other source|your answers)\b.*$/i, "").trim().replace(/[.]$/, "") || "";
 const clip = (s: string, n = 40) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 /** Every open question, most important first. `today` is the student's day, YYYY-MM-DD. Snoozed ones are left out

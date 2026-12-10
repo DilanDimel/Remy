@@ -1,4 +1,5 @@
 import { go, uiFlags } from "../lib/router";
+import { isRequestNotAnswer } from "@shared/words";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FileText, GraduationCap, Mail, Mic, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
 import { canListen, useNarration, useVoice } from "../lib/voice";
@@ -906,7 +907,7 @@ function Questions({ onBack, onNext }: { onBack: () => void; onNext: () => void 
         if (!alreadyIn(before, a)) await save("profile", { ...w.profile, [target]: before ? `${before}, ${a}` : a });
       }
       if (a) {
-        const fact = { id: "f" + Date.now(), text: `${current} — ${a}`, category: "goal", source: toConfirm ? "Tapped one of Remy's suggested answers in setup: keep it only if it's true" : "Onboarding answer", status: toConfirm ? "suggested" : "approved", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+        const fact = { id: "f" + Date.now(), text: `${current} — ${a}`, category: "goal", source: toConfirm ? "Tapped one of Remy's suggested answers in setup: keep it only if it's true" : "Onboarding answer", status: toConfirm || isRequestNotAnswer(a) ? "suggested" : "approved", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
         await save("memory", [...w.memory, fact]);
       }
       setPending({ q: current, a, saved: true }); // the profile and memory saves worked: Remy's reply can say what happened
