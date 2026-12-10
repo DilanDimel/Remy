@@ -35,4 +35,6 @@ Paste 10 to 15 posts, captions or messages a founder actually wrote and liked, n
 
 One line per rejection or rewrite from Dilan or the team, newest first.
 
+- Dec 10 2026: "not every post should be an advertisement": thank-you and announcement posts get no product pitch, no sign-up line, no remyai.org push.
+
 - Nov 24 2026: launch reel v7 called "trash": too long a feature tour, small UI, AI voice. Show one job, big real screens, real people.

@@ -18,7 +18,7 @@ import { activityDays, dayOf, didToday, todayBrief } from "@shared/activity";
 import { useJobs } from "./lib/jobs";
 import { go, replaceRoute, useRoute } from "./lib/router";
 const PUBLIC = new Set(["/", "/signin", "/welcome", "/about", "/policies", "/privacy", "/terms", "/alumni", ...Object.keys(GUIDES)]);
-import { BetaBadge, Empty, Modal, Remy, Rich, Spinner } from "./components/common";
+import { BetaBadge, Empty, Logo, Modal, useTitle, Remy, Rich, Spinner } from "./components/common";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { QuickRate } from "./components/QuickRate";
 import { WhatsNew } from "./components/WhatsNew";
@@ -381,6 +381,7 @@ function Shell() {
   useDeviceLanguage();
   useEffect(() => { if (simple && path.startsWith("/rewards")) replaceRoute("/accounts?tab=achievements"); }, [simple, path]);
   const current = path.startsWith("/accounts") ? ACCOUNTS : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
+  useTitle(current.label);
   const pendingReview = w.applications.reduce((s, a) => s + a.changes.filter((c) => c.status === "pending").length, 0);
   const openSuggestions = w.suggestions.filter((s) => s.state === "open").length;
   const page = (() => {
@@ -410,7 +411,7 @@ function Shell() {
       <aside className="sidebar" aria-label="Main navigation">
         {sizing && <PanelResize side="nav" width={panels.widths.nav} onSize={(v) => panels.set("nav", v)} folded={collapsed} onFold={(f) => save("settings", { navCollapsed: f })} />}
         <div className="brand">
-          <span className="logo"><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
+          <span className="logo" aria-label="Remy"><Logo /><BetaBadge /></span>
           <button className="icon-btn" onClick={() => mid ? setMidOpen(!midOpen) : save("settings", { navCollapsed: !collapsed })} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} data-testid="button-toggle-nav">
             {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
           </button>
