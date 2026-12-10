@@ -62,7 +62,7 @@ export function serveStatic(app: Express, distPath = path.resolve(__dirname, "pu
     next();
   });
   // Browsers, Bing and feed readers still ask for /favicon.ico; the PNG is the same icon.
-  app.get("/favicon.ico", (_req, res) => res.redirect(301, "/favicon.png?v=head"));
+  app.get("/favicon.ico", (_req, res) => res.redirect(301, "/favicon.png?v=r"));
   // express.static skips dot-folders, so /.well-known (security.txt) gets its own mount.
   app.use("/.well-known", express.static(path.resolve(distPath, ".well-known"), FRESH));
   // No Last-Modified or ETag: the build stamps every file 1980-01-01 and ETags come from size + date, so a browser

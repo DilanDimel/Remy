@@ -3,7 +3,7 @@ import { Award, Check, ChevronDown, ShieldCheck } from "lucide-react";
 import { FIELD_GROUPS, fieldFor } from "@shared/fields";
 import { go } from "../lib/router";
 import { useOwnerView, useStore } from "../lib/store";
-import { BetaBadge, Remy } from "../components/common";
+import { BetaBadge, Logo, Remy, useTitle } from "../components/common";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { SignupBar, useTeam } from "./Info";
 import { FieldBrowser, LinkedInMark, applyHref } from "./Welcome";
@@ -23,7 +23,7 @@ function InstagramMark({ size = 18 }: { size?: number }) {
 export function Top({ inside, what = "#what" }: { inside: boolean; what?: string }) {
   return (
     <header className="lp2-top">
-      <a className="logo" href="/" aria-label="Remy home">Remy <BetaBadge /></a>
+      <a className="logo" href="/" aria-label="Remy home"><Logo /><BetaBadge /></a>
       <nav className="lp2-nav" aria-label="Main">
         <a className="hide-sm" href={what}>What Remy does</a>
         <a className="hide-sm" href="/about">About</a>
@@ -216,6 +216,7 @@ function TryLine({ t }: { t: [string, string, string, string] }) {
 }
 
 export default function Landing2() {
+  useTitle();
   const { config, me, ws } = useStore();
   const inside = !!(me && ws?.started);
   const team = useTeam();
