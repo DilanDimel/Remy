@@ -159,12 +159,15 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
     };
     return (
       <div className="stack">
-        {getLook() === "night" && <SeasonStrip w={w} />}
+        {getLook() === "night" && w.tracker.length > 0 && <SeasonStrip w={w} />}
         <div className="row-between tt-bar">
-          <div className="seg" role="group" aria-label="Show">
-            <button aria-pressed={only === "all"} onClick={() => setOnly("all")} data-testid="tracker-filter-all">All {rows.length}</button>
-            <button aria-pressed={only === "step"} onClick={() => setOnly("step")} data-testid="tracker-filter-step">Needs a step {rows.filter((r) => r.needsStep).length}</button>
-          </div>
+          {/* Dec 10 (Dilan): "All 0 · Needs a step 0" meant nothing. The filter only shows once there are rows, and says who has the next move. */}
+          {rows.length > 0 ? (
+            <div className="seg" role="group" aria-label="Show">
+              <button aria-pressed={only === "all"} onClick={() => setOnly("all")} data-testid="tracker-filter-all">All applications · {rows.length}</button>
+              <button aria-pressed={only === "step"} onClick={() => setOnly("step")} title="Rows where the next step is yours, like a follow-up or adding an interview date" data-testid="tracker-filter-step">Waiting on you · {rows.filter((r) => r.needsStep).length}</button>
+            </div>
+          ) : <span />}
           <div className="row">
             {rows.length > 0 && <button className="btn btn-secondary btn-sm" onClick={csv} data-testid="button-tracker-csv">Download CSV</button>}
             <button className="btn btn-primary btn-sm" onClick={() => setAdding(true)} data-testid="button-add-tracking"><Plus size={14} /> Add row</button>
@@ -195,7 +198,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
                 })}
               </tbody>
             </table>
-            {!shown.length && <p className="muted small tt-none">Nothing needs a step right now.</p>}
+            {!shown.length && <p className="muted small tt-none">Nothing is waiting on you right now. Follow-ups and interview dates show up here when they're due.</p>}
           </div>
         ) : (
           <div className="card tt-card" data-testid="tracker-empty">
@@ -551,14 +554,15 @@ function Todos() {
       {doneCount > 0 && <button className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => setShowDone((v) => !v)} data-testid="button-show-done">{showDone ? "Hide" : "Show"} completed ({doneCount})</button>}
     </div>
   );
-  if (!owner) return list;
+  // Four zero tiles with no to-dos said nothing (Dec 10, same as Tracker's "All 0"), so they wait for the first one.
+  if (!owner || !w.tasks.length) return list;
   // Owners (Dilan Nov 22: the other Progress tabs should match Applications): count tiles above the same list.
   return (
     <div className="stack">
       <div className="op-tiles pr-tiles" data-testid="todo-tiles">
         <div className="op-tile a"><b>{open.filter((t) => t.due && t.due < today).length}</b><span>Overdue</span></div>
         <div className="op-tile d"><b>{open.filter((t) => t.due && t.due >= today && t.due <= week).length}</b><span>Due this week</span></div>
-        <div className="op-tile b"><b>{open.length}</b><span>Open</span></div>
+        <div className="op-tile b"><b>{open.length}</b><span>Still to do</span></div>
         <div className="op-tile c"><b>{w.tasks.length - open.length}</b><span>Done</span></div>
       </div>
       {list}

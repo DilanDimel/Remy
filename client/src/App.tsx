@@ -1,3 +1,4 @@
+import { releasesOf } from "@shared/features";
 import { applyLook } from "@/lib/look";
 import { uiFlags } from "./lib/router";
 import { hideSplash } from "./lib/splash";
@@ -89,7 +90,8 @@ const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
  *  Achievements live in Account (Dilan, Dec 4), so there is no Extras group any more. */
 const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/calendar", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
-/** Dilan (Dec 4): in the main menu but marked locked until he has tested them. Owners can still open them to test. */
+/** Dilan (Dec 4): in the main menu but marked locked until he has tested them. Owners can still open them to test.
+ *  Each leaves the group by itself once its feature is released (Dec 10: Tracker and Community). */
 const UNTESTED = ["/progress", "/interview", "/community"];
 const SIMPLE_TABS = ["/", "/path", "/resume", "/opportunities", "/calendar"];
 const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
@@ -361,11 +363,15 @@ function Shell() {
   const access = useAccess();
   const collapsed = mid ? !midOpen : w.settings.navCollapsed;
   const simple = access("simple") === "open";
-  const locked = (n: { feature?: string; path?: string }) => (!!n.feature && access(n.feature) === "locked") || (simple && !!n.path && UNTESTED.includes(n.path));
+  const rel = releasesOf(config?.features);
+  const ownersNow = useOwnersOnly(); // the real owner switch: students still see "Coming soon" after the redesign release
+  const untested = UNTESTED.filter((p) => { const f = NAV.find((n) => n.path === p)?.feature; return !f || rel[f] !== "released"; });
+  const locked = (n: { feature?: string; path?: string }) => (!!n.feature && access(n.feature) === "locked") || (simple && !!n.path && untested.includes(n.path));
   const sizing = simple && ownerView && !mid && !isMobile; // owners on desktop can drag the menu and Remy's panel wider or narrower
   const panels = usePanelWidths(sizing);
   const allNav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden").map((n) => (simple && SIMPLE_NAME[n.path] ? { ...n, label: SIMPLE_NAME[n.path] } : n));
-  const nav = simple ? SIMPLE_NAV.flatMap((p) => allNav.filter((n) => n.path === p)) : allNav;
+  // Untested pages sit last, under their own heading; released ones join the main list.
+  const nav = simple ? [...SIMPLE_NAV.filter((p) => !untested.includes(p)), ...untested].flatMap((p) => allNav.filter((n) => n.path === p)) : allNav;
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
   // Phones keep five tabs. My Path is one of them for everyone (Dec 4 audit: owners had to hunt for it); Calendar sits in More.
@@ -411,7 +417,7 @@ function Shell() {
           </button>
         </div>
         {nav.map((n) => (<Fragment key={n.path}>
-          {simple && n.path === UNTESTED.find((p) => nav.some((x) => x.path === p)) && <div className="nav-group" data-testid="nav-untested-label">{access("tracker") === "open" ? t("Not tested yet") : t("Coming soon")}</div>}
+          {simple && n.path === untested.find((p) => nav.some((x) => x.path === p)) && <div className="nav-group" data-testid="nav-untested-label">{ownersNow ? t("Not tested yet") : t("Coming soon")}</div>}
           <a href={n.path} className="nav-item" aria-current={current.path === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
             <n.icon size={19} />
             <span className="nav-label">{t(n.label)}</span>
