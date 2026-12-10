@@ -20,7 +20,8 @@ import { many, remyLine } from "@shared/homeLine";
 import { nextAction } from "@shared/nextAction";
 import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
 import { OrgLogo } from "../components/OrgLogo";
-import { useCanGo, useSimple } from "../components/ComingSoon";
+import { LogCapture } from "../components/ExperienceLog";
+import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
 import { greetingFor } from "@shared/greeting";
 import { openingRanker } from "@shared/order";
 
@@ -61,6 +62,7 @@ export default function Home() {
   const mine = new Set([...w.savedJobIds, ...w.applications.map((a) => a.jobId)]);
   const closedSince = w.jobs.filter((j) => { const c = j.checks?.[0]; return mine.has(j.id) && !!c && c.at > from && (c.result === "closed-signal" || c.httpStatus === 404 || c.httpStatus === 410); }).length;
   const canGo = useCanGo();
+  const logOpen = useAccess()("log") === "open"; // Remy's log (owners first, Dec 10): the box under the next step
   const sinceRows: [string, string, string][] = [
     // These open the Openings page with the cards they count first (it shows 10 at a time).
     ...(newJobs ? [[`New openings for you`, String(newJobs), `/opportunities?show=new&since=${encodeURIComponent(from)}`] as [string, string, string]] : []),
@@ -188,6 +190,8 @@ export default function Home() {
           count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
           ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
       )}
+      {/* Remy's log (owners first, Dec 10): the same box as Tracker's Log tab, right on Home. */}
+      {simple && logOpen && <LogCapture compact onLogged={(e) => go(`/progress?tab=log&open=${e.id}`)} />}
       {ownerView && !simple && (
         // Redesign stage 2 (owners first, Nov 21): Remy himself says the one thing to do now, with one button.
         <section className={"hero2" + (starting.some((x) => !x.done) ? " has-track" : "")} aria-label="Next action" data-testid="hero2">
