@@ -126,7 +126,7 @@ export function glide(): () => void {
     if (before && before.at === location.href && !root.classList.contains("route-vt")) {
       for (const [el, top] of before.tops) {
         const dy = top - el.getBoundingClientRect().top;
-        if (el.isConnected && Math.abs(dy) > 2 && Math.abs(dy) < innerHeight)
+        if (el.isConnected && Math.abs(dy) > 2 && Math.abs(dy) < innerHeight && !el.closest("[data-no-glide]"))
           (el as HTMLElement).animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2, .8, .2, 1)" });
       }
     }
