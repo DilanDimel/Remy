@@ -48,6 +48,10 @@ export const FEATURES: Feature[] = [
   // students see them on Community and ask from their own mail app (server/alumni/alumni.ts). The alum's page (/alumni)
   // works for anyone with a link, since that's how alumni are recruited. No student page of its own.
   { key: "alumni", label: "Alumni from your school: ask an alum a question", path: "", release: "owners", teaser: "" },
+  // Who to contact (Dec 10, Julio's Dec 6 user testing: testers keep a contact next to every application): a "Who to
+  // contact" tab on each job (alumni there, people the student knows, the posting's own address) and "Add" on Tracker
+  // rows (client/src/components/JobPeople.tsx, shared/jobContacts.ts). No page.
+  { key: "contacts", label: "Who to contact on each job, and contacts on Tracker rows", path: "", release: "owners", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;

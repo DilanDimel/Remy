@@ -313,7 +313,7 @@ function YourAsks({ asks, setAsks }: { asks: MyAlumAsk[]; setAsks: (a: MyAlumAsk
   );
 }
 /** The student's question to one alum: a short draft from their own profile that they edit, then send themselves. */
-function AskAlum({ a, onClose, onAsked }: { a: AlumProfile; onClose: () => void; onAsked: (left: number) => void }) {
+export function AskAlum({ a, onClose, onAsked }: { a: AlumProfile; onClose: () => void; onAsked: (left: number) => void }) {
   const { ws, run } = useStore();
   const p = ws!.profile;
   const me = (p.preferredName || p.name || "").split(" ")[0];
