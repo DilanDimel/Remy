@@ -6,6 +6,7 @@ import { api, rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { canListen, useVoice } from "../lib/voice";
 import { FitTextarea } from "./FitTextarea";
+import { MeetingNotes, NotesRail, useMeetingsOpen } from "./MeetingNotes";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const ICON: Record<LogKind, typeof Star> = { service: HandHeart, event: CalendarDays, person: Users, project: Lightbulb, role: Star, award: Award, class: GraduationCap, work: Briefcase, other: NotebookPen };
@@ -147,6 +148,7 @@ export function LogTab({ query }: { query?: URLSearchParams }) {
   const { ws, save, run } = useStore();
   const w = ws!;
   const log = w.log || [];
+  const notesOn = useMeetingsOpen(); // meeting notes, owners first (MeetingNotes.tsx)
   const [open, setOpen] = useState<string>(query?.get("open") || "");
   const today = iso(new Date());
   const term = today.slice(5) >= "08-01" ? `${today.slice(0, 4)}-08-01` : `${today.slice(0, 4)}-01-01`;
@@ -175,6 +177,7 @@ export function LogTab({ query }: { query?: URLSearchParams }) {
       <div className="lg-grid">
         <div className="stack">
           <LogCapture onLogged={(e) => setOpen(e.id)} />
+          {notesOn && <MeetingNotes onLogged={setOpen} />}
           {!log.length && <section className="op-card lg-empty" data-testid="log-empty"><h3>What counts?</h3>
             <p className="small muted">More than you think. A volunteer shift, a club meeting where you ran something, a career fair, a coffee with an alum, a class project you're proud of, a new role. Most students forget these by the time they write a resume. Say it here the day it happens and I'll keep the hours, the names and the dates.</p></section>}
           {weeks.map(([k, items]) => (
@@ -197,6 +200,7 @@ export function LogTab({ query }: { query?: URLSearchParams }) {
           ))}
         </div>
         <aside className="stack lg-rail">
+          {notesOn && <NotesRail />}
           <section className="op-card" data-testid="log-ready"><h3>Ready for your resume</h3>
             {ready.length ? <ul className="lg-mini">{ready.slice(0, 4).map((e) => <li key={e.id}><button onClick={() => setOpen(e.id)} data-testid="button-log-ready"><b>{draftLine(e, linkLog(e, ctx)).line}</b><small>{draftLine(e, linkLog(e, ctx)).where}</small></button></li>)}</ul>
               : <p className="small muted">Nothing yet. Recurring things are ready after 3 visits or 10 hours; a role, award or project right away.</p>}

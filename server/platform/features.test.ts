@@ -55,7 +55,7 @@ test("releases: owners flip a feature, students can't, and locked interviews are
   const boss = await account("sb:rel-boss", "boss@release.test");
   const kid = await account("sb:rel-kid", "kid@release.test");
 
-  assert.deepEqual((await call("", "GET", "/api/config")).data.features, { redesign: "owners", interview: "locked", community: "released", app: "owners", places: "owners", guide: "released", competitions: "owners", rewards: "owners", languages: "owners", pagecheck: "released", explore: "released", simple: "owners", tracker: "released", alumni: "owners", log: "released", contacts: "released" });
+  assert.deepEqual((await call("", "GET", "/api/config")).data.features, { redesign: "owners", interview: "locked", community: "released", app: "owners", places: "owners", guide: "released", competitions: "owners", rewards: "owners", languages: "owners", pagecheck: "released", explore: "released", simple: "owners", tracker: "released", alumni: "owners", log: "released", contacts: "released", meetings: "owners" });
   assert.equal((await call(kid, "POST", "/api/admin/features", { key: "interview", state: "released" })).status, 403);
   assert.equal((await call(boss, "POST", "/api/admin/features", { key: "nope", state: "released" })).status, 400);
   assert.equal((await call(boss, "POST", "/api/admin/features", { key: "interview", state: "yes" })).status, 400);

@@ -52,6 +52,10 @@ export const FEATURES: Feature[] = [
   // contact" tab on each job (alumni there, people the student knows, the posting's own address) and "Add" on Tracker
   // rows (client/src/components/JobPeople.tsx, shared/jobContacts.ts). No page.
   { key: "contacts", label: "Who to contact on each job, and contacts on Tracker rows", path: "", release: "released", teaser: "" },
+  // Meeting notes (Dec 10, Dilan: "as soon as the meeting is done, AI is like: I looked through your notes and found this"):
+  // connect Granola, Otter, Read AI, Fireflies or Fathom, or upload a voice memo or paste notes; Remy finds the people and
+  // next steps for the student to approve, and each person gets a history on Community (shared/meetingNotes.ts). No page.
+  { key: "meetings", label: "Meeting notes: Remy reads your recordings and adds people and next steps", path: "", release: "owners", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;

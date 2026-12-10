@@ -6,6 +6,7 @@ import type { Express, NextFunction, Request, Response } from "express";
 import type { Server } from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import multer from "multer";
 import { fileFromJson, MAX_UPLOAD } from "./platform/upload";
@@ -114,6 +115,9 @@ import { capture, momentsOf, personFacts, posthogConfig, progressOf, signinEvent
 import { aiKeyMe, AI_ME } from "./platform/aiKey";
 import * as library from "./platform/library";
 import { talkLanguage } from "./coach/language";
+import * as meetLinks from "./meetings/links";
+import { fromFathom, readNotes, transcribe } from "./meetings/notes";
+import { isNotesTool, NOTE_TOOLS } from "@shared/meetingNotes";
 import { LANGUAGES, langOf, replyIn } from "@shared/i18n";
 
 // Email domains whose owners count as students of the partner school (TCU).
@@ -1396,7 +1400,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     onboarding: z.object({ step: z.number().int().min(0).max(50), done: z.boolean(), answers: z.array(z.object({ q: str(500), a: str(2000), toConfirm: z.boolean().optional() })).max(50), questions: z.array(str(500)).max(20), targets: z.array(str(40)).max(20).optional(), options: z.array(z.array(str(80)).max(4)).max(20).optional(), exploring: z.boolean().optional(), focus: z.enum(["resume", "openings", "interview", "direction", "explore"]).optional() }),
     started: z.boolean(),
     plan: z.looseObject({ nextAction: z.looseObject({ title: str(300), why: str(2000), link: str(300) }), careers: z.array(z.looseObject({ id: str(120), title: str(300) })).max(20), skills: z.array(z.looseObject({ id: str(120), name: str(300) })).max(30), academic: z.array(z.looseObject({ id: str(120), term: str(100) })).max(20) }),
-    contacts: z.array(z.looseObject({ id: str(120), name: str(200), title: str(300), org: str(300), email: str(320), why: str(2000), tags: z.array(str(120)).max(30), label: str(40), met: str(200).optional(), metOn: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional() })).max(1000),
+    contacts: z.array(z.looseObject({ id: str(120), name: str(200), title: str(300), org: str(300), email: str(320), why: str(2000), tags: z.array(str(120)).max(30), label: str(40), met: str(200).optional(), metOn: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional(),
+      history: z.array(z.looseObject({ id: str(120), on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), kind: z.enum(["met", "call", "email", "note"]), minutes: z.number().min(0).max(1440).optional(), where: str(200).optional(), topics: z.array(str(300)).max(10), source: str(200) })).max(200).optional() })).max(1000),
     pitch: z.object({ text: str(1200), at: str(40), slots: z.array(str(400)).max(4).optional() }),
     coach: z.object({ learned: z.array(z.enum(["asks", "star", "pitch"])).max(3) }),
     pathPicks: z.object({ field: str(60).optional(), liked: z.array(str(200)).max(100).optional(), passed: z.array(str(200)).max(100).optional(), skipped: z.array(str(300)).max(100).optional(),
@@ -3513,6 +3518,91 @@ Return JSON:
     await alumniOpen(ctx);
     res.json({ token: await alumni.makeInvite(`From ${firstName(ctx.ws) || "a student"} (student)`, ctx.me.id) });
   }));
+
+  // ---------- Meeting notes (owners first, Dec 10): notes apps, voice memos and pasted notes → people and next steps ----------
+  // server/meetings/. Nothing is saved for the student here: the read comes back for them to approve line by line.
+  const meetingsOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "meetings", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Meeting notes aren't open yet.", 404); };
+  const meetingsBack = (req: Request, tool: string) => { const host = String(req.headers.host || ""); return `${/^(localhost|127\.)/.test(host) ? "http" : "https"}://${host}/api/meetings/callback/${tool}`; };
+  const toolOf = (req: Request) => { const t = String(req.params.tool || ""); return isNotesTool(t) ? t : bad("Remy can't connect that app.", 404); };
+  app.get("/api/meetings", route(async (_req, res, ctx) => {
+    await meetingsOpen(ctx);
+    res.json({ sources: await meetLinks.sources(ctx.me.id), inbox: await meetLinks.inbox(ctx.me.id), voice: !!process.env.ELEVENLABS_API_KEY, links: meetLinks.linksReady() });
+  }));
+  app.post("/api/meetings/pull", route(async (req, res, ctx) => {
+    await meetingsOpen(ctx);
+    const r = await meetLinks.pull(ctx.me.id, meetingsBack(req, "x").replace(/\/x$/, ""));
+    res.json({ ...r, inbox: await meetLinks.inbox(ctx.me.id) });
+  }));
+  app.get("/api/meetings/connect/:tool", route(async (req, res, ctx) => {
+    await meetingsOpen(ctx);
+    const tool = toolOf(req);
+    if (!meetLinks.linksReady() || tool === "fathom") return res.redirect("/progress?tab=log&notes=failed");
+    try { res.redirect((await meetLinks.startLink(ctx.me.id, tool, meetingsBack(req, tool))) || "/progress?tab=log&notes=connected"); }
+    catch (e: any) { console.error(`meeting notes connect failed (${tool}):`, e?.message); res.redirect("/progress?tab=log&notes=failed"); }
+  }));
+  app.get("/api/meetings/callback/:tool", route(async (req, res, ctx) => {
+    const tool = toolOf(req);
+    if (req.query.error || !req.query.code) return res.redirect("/progress?tab=log&notes=cancelled");
+    let ok = false;
+    try { ok = await meetLinks.finishLink(ctx.me.id, tool, meetingsBack(req, tool), String(req.query.code), String(req.query.state || "")); }
+    catch (e: any) { console.error(`meeting notes sign-in failed (${tool}):`, e?.message); }
+    res.redirect(`/progress?tab=log&notes=${ok ? "connected" : "failed"}`);
+  }));
+  app.post("/api/meetings/fathom", route(async (req, res, ctx) => {
+    await meetingsOpen(ctx);
+    const k = String(req.body?.apiKey || "");
+    if (k.length < 10 || k.length > 300) bad("Paste the API key from Fathom → Settings → API Access.");
+    await meetLinks.linkFathom(ctx.me.id, k, meetingsBack(req, "x").replace(/\/api\/meetings\/callback\/x$/, ""));
+    res.json({ sources: await meetLinks.sources(ctx.me.id) });
+  }));
+  app.delete("/api/meetings/sources/:tool", route(async (req, res, ctx) => {
+    await meetLinks.unlink(ctx.me.id, toolOf(req));
+    res.json({ sources: await meetLinks.sources(ctx.me.id), inbox: await meetLinks.inbox(ctx.me.id) });
+  }));
+  app.post("/api/meetings/inbox/:id/dismiss", route(async (req, res, ctx) => {
+    await meetLinks.doneInbox(ctx.me.id, String(req.params.id));
+    res.json({ inbox: await meetLinks.inbox(ctx.me.id) });
+  }));
+  // Read notes: pasted text, or a meeting waiting in the inbox (its text is wiped once read).
+  app.post("/api/meetings/read", route(async (req, res, ctx) => {
+    await meetingsOpen(ctx);
+    if (!(await allow("meet-read:" + ctx.me.id, 30, 24 * 60 * 60_000))) bad("You've read a lot of notes today. Try again tomorrow.", 429);
+    const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
+    const today = centralToday();
+    const inboxId = String(req.body?.inboxId || "");
+    const m = inboxId ? await meetLinks.takeInbox(ctx.me.id, inboxId) : null;
+    if (inboxId && !m) bad("Those notes are gone. Look again from Tracker.", 404);
+    const text = m ? m.text : String(req.body?.text || "").slice(0, 200_000);
+    const label = NOTE_TOOLS.find((t) => t.key === m?.source)?.label;
+    const read = await readNotes(text, { title: m?.title || String(req.body?.title || "").slice(0, 120), on: m?.on || day(req.body?.on), minutes: m?.minutes || (Number(req.body?.minutes) > 0 ? Math.min(600, Math.round(Number(req.body.minutes))) : undefined), source: label ? `Your ${label} notes` : "Your notes" }, today);
+    res.json({ read });
+  }));
+  // A voice memo: ElevenLabs Scribe turns it into text (the grant), then the same read. The audio is deleted right after.
+  const audio = multer({ dest: os.tmpdir(), limits: { fileSize: 100 * 1024 * 1024 } });
+  app.post("/api/meetings/transcribe", (req, res, next) => audio.single("file")(req, res, (err: any) => (err ? res.status(err?.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ message: err?.code === "LIMIT_FILE_SIZE" ? "That recording is over 100 MB. Trim it, or upload a shorter part." : "Remy couldn't take that file. Try again." }) : next())),
+    route(async (req, res, ctx) => {
+      const f = (req as any).file as { path: string; originalname: string; mimetype: string } | undefined;
+      try {
+        await meetingsOpen(ctx);
+        if (!f) bad("Choose a recording first.");
+        if (!/^(audio|video)\//.test(f.mimetype) && !/\.(m4a|mp3|wav|aac|ogg|webm|mp4|mov|caf|flac)$/i.test(f.originalname)) bad("That isn't an audio file. Upload a voice memo (.m4a, .mp3, .wav).");
+        if (!(await allow("meet-audio:" + ctx.me.id, 8, 24 * 60 * 60_000))) bad("You've uploaded several recordings today. Try again tomorrow.", 429);
+        const t = await transcribe(f.path, f.originalname);
+        const read = await readNotes(t.text, { title: String(req.body?.title || "").slice(0, 120), on: /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.on || "")) ? String(req.body.on) : "", minutes: t.minutes || undefined, source: req.body?.recorded === "1" ? "Recorded in Remy" : "Your voice memo" }, centralToday());
+        res.json({ read });
+      } finally { if (f) fs.promises.unlink(f.path).catch(() => {}); }
+    }));
+  // Fathom sends each call here (signed). Not signed in: the link's private part says whose it is.
+  app.post("/api/meetings/hook/:hook", async (req, res) => {
+    try {
+      const o = await meetLinks.hookOwner(String(req.params.hook));
+      if (!o) return res.status(404).json({ message: "Unknown link" });
+      if (!meetLinks.fathomSigned(o.secret, req.headers as Record<string, string>, Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.from(JSON.stringify(req.body || {})))) return res.status(401).json({ message: "Bad signature" });
+      const m = fromFathom(req.body);
+      if (m) await meetLinks.keep(o.userId, "fathom", m);
+      res.json({ ok: true });
+    } catch (e: any) { console.error("Fathom hook failed:", e?.message); res.status(500).json({ message: "Try again" }); }
+  });
 
   // ---------- Google Calendar (Remy's own calendar in the student's Google account) ----------
   // shortcut: pending consent states live in memory (10 minutes, one server process); move to the DB if we run more than one.
