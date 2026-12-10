@@ -368,6 +368,10 @@ function profileSummary(ws: Workspace, outreach = false) {
 function addFact(ws: Workspace, text: string, category: MemoryFact["category"], source: string, status: MemoryFact["status"], conflict = "") {
   const t = text.trim();
   if (!t || ws.memory.some((m) => norm(m.text) === norm(t))) return false;
+  // An answer that is really a request ("add that I know Python") never becomes an approved fact, on any path that
+  // saves a student's answer (tailoring, outreach, story deck, check-in). Lines the student approved word for word stay.
+  const answer = t.includes(" — ") ? t.slice(t.lastIndexOf(" — ") + 3) : t;
+  if (status === "approved" && !/approved by student|confirmed/i.test(source) && isRequestNotAnswer(answer)) return false;
   ws.memory.push({ id: uid("f"), text: t.slice(0, 400), category, source, status, ...(conflict.trim() ? { conflict: conflict.trim().slice(0, 300) } : {}), createdAt: nowIso(), updatedAt: nowIso() });
   return true;
 }
