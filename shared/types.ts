@@ -422,6 +422,8 @@ export interface Contact {
   /** Where the student met them ("TCU career fair") and the date, YYYY-MM-DD (idea 18). */
   met?: string;
   metOn?: string;
+  /** Owners first (meeting notes, Dec 10): talks, emails and notes with this person, newest first (shared/meetingNotes.ts). */
+  history?: import("./meetingNotes").Touch[];
 }
 export interface OutreachDraft {
   id: string;
