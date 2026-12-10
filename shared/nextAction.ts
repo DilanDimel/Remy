@@ -18,6 +18,9 @@ const fmtDay = (d: string) => { const dt = new Date(d.length === 10 ? d + "T12:0
 export const interviewSoon = (w: Pick<Workspace, "calendar">, now = new Date()) =>
   w.calendar.find((c) => { const n = daysFrom(c.date, now); return c.kind === "Interview" && n !== null && n >= 0 && n <= 2; });
 
+/** A plan step that only asks them to go pick or shortlist openings ("Pick three paid DFW finance openings to target first"). */
+export const isPickOpenings = (t: string) => /\b(pick|choose|find|select|shortlist|browse|look (at|for|through)|identify|save)\b.{0,40}\b(openings?|jobs?|internships?|roles?|postings?|positions?)\b/i.test(t);
+
 export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: Record<string, JobFit | undefined>, o: { ownerView: boolean; now?: Date; /** false while Interview is locked for this person: prep points to Calendar instead. */ interviewOpen?: boolean; /** false while the Tracker is locked: plan to-dos without their own link aren't the next step. */ trackerOpen?: boolean }): NextAction {
   const now = o.now || new Date();
   const until = (d: string) => daysFrom(d, now);
@@ -48,12 +51,14 @@ export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: R
   };
   const moved = w.tracker.filter((t) => t.status !== "Saved").map((t) => t.company.toLowerCase());
   // The student's own plan comes first: its first to-do they haven't done (they can cross it off), then the plan's written next step.
-  const planTodo = w.tasks.find((t) => !t.done && t.source === "AI plan (review)" && !blocked(t.title) && (t.link || o.trackerOpen !== false));
+  // The best opening they haven't tailored for yet: the same one Jobs' "Remy's next step" names.
+  const best = [...(jobs || [])].filter((j) => fitsAll(j) && !w.applications.some((a) => a.jobId === j.id)).sort((a, b) => (fits[b.id]?.score || 0) - (fits[a.id]?.score || 0))[0];
+  const tailorBest = best && { title: `Tailor your resume for ${best.company}`, why: fits[best.id]?.why || "This is your closest fit among current openings.", link: `/resume?tab=tailor&job=${best.id}`, cta: "Start tailoring" };
+  // "Pick three openings to target" is homework; when Remy already has a fitting opening, the step is that opening, one click away.
+  const homework = (t: string) => !!tailorBest && isPickOpenings(t);
+  const planTodo = w.tasks.find((t) => !t.done && t.source === "AI plan (review)" && !blocked(t.title) && !homework(t.title) && (t.link || o.trackerOpen !== false));
   if (planTodo) return { title: planTodo.title, why: planTodo.why, link: planTodo.link || "/progress?tab=todos", cta: "Open" };
-  if (w.plan && !blocked(w.plan.nextAction.title) && !moved.some((c) => c && w.plan!.nextAction.title.toLowerCase().includes(c))) return { ...w.plan.nextAction, cta: "Open" };
-  if (!w.applications.length && jobs?.length) {
-    const best = [...jobs].filter(fitsAll).sort((a, b) => (fits[b.id]?.score || 0) - (fits[a.id]?.score || 0))[0];
-    if (best) return { title: `Tailor your resume for ${best.company}`, why: fits[best.id]?.why || "This is your closest fit among current openings.", link: `/resume?tab=tailor&job=${best.id}`, cta: "Start tailoring" };
-  }
+  if (w.plan && !blocked(w.plan.nextAction.title) && !homework(w.plan.nextAction.title) && !moved.some((c) => c && w.plan!.nextAction.title.toLowerCase().includes(c))) return { ...w.plan.nextAction, cta: "Open" };
+  if (tailorBest && (!w.applications.length || w.tasks.some((t) => !t.done && homework(t.title)) || homework(w.plan?.nextAction.title || ""))) return tailorBest;
   return { title: "Explore openings that fit you", why: "Save a few to compare deadlines and eligibility.", link: "/opportunities", cta: "Browse" };
 }
