@@ -161,28 +161,67 @@ export function dropDates(role: string, dates: string): string {
     .replace(/^[\s,.;|–—-]+|[\s,;|–—-]+$/g, "").replace(/(?<=[a-z]{3})\.$/, "").trim(); // "Finance." loses the period; "B.S." and "Co." keep it
 }
 
-/** "Add a bullet that I…", "can you change my resume": a request typed while Remy is asking a question. It must not be
- *  saved as the answer (Dec 10 walkthrough: a chat request became a line in the cover letter). */
+/** "Add a bullet that I…", "can you change my resume", "pls add Kubernetes", "agrega Python": a request typed while
+ *  Remy is asking a question. It must not be saved as the answer (Dec 10 walkthrough: a chat request became a line in the
+ *  cover letter). Stress test (script/claim-stress.ts): 20 kinds of students x 20 ways of asking, plus real answers
+ *  ("Put together the schedule", "Updated the inventory sheet") that must stay answers. */
+const FILLER = String.raw`^(?:(?:ok(?:ay)?|oh|hey|um+|so|and|also|actually|wait|just|pl(?:ea)?se?|pls|plz|now|then|remy)[,!.]?\s+)*`;
+// Verbs that are a request whenever they open the message ("Add Kubernetes", "include CPR").
+const ALWAYS = new RegExp(`${FILLER}(?:add|include|insert|remove|delete|rewrite|reword|replace|edit|update|mention|throw in|stick|swap|drop|take out|agrega|añade|anade|incluye|quita|elimina|cambia|escribe|pon|ajoute|ajouter|füge)\\b(?!\\s*\\?)`);
+// Verbs that also start real answers ("Put together a budget", "Change management…", "Made lattes"): a request only
+// with a cue that it's about the resume or Remy ("put X on there", "make it say", "say I used", "list X under skills").
+const CUED = new RegExp(`${FILLER}(?:put|change|make|fix|list|say|write|use|show|give|tell)\\b(?!\\s*\\?)`);
+const CUE = /\b(?:it|that|this|me|there|under|instead|too|also|as well|i (?:know|used|speak|have|did|am|was|can)|on (?:it|there|my|the)|to say|my (?:resume|cv|skills|letter|cover letter|profile)|the (?:resume|cv|letter|skills))\b/;
 export function isRequestNotAnswer(text: string): boolean {
-  const t = (text || "").trim().toLowerCase();
-  return /^(please\s+)?(add|remove|delete|change|edit|update|put|include|rewrite|reword|replace|fix|make)\b/.test(t)
-    || /^(can|could|would|will) you\b/.test(t) || /^i (want|need) you to\b/.test(t)
-    || /\b(to|on|in|from) my (resume|cv|cover letter)\b/.test(t);
+  const t = (text || "").trim().toLowerCase().replace(/[’]/g, "'");
+  if (!t) return false;
+  if (ALWAYS.test(t)) return true;
+  if (CUED.test(t) && CUE.test(t) && !/^(?:put together|made|change management)\b/.test(t)) return true;
+  return /^(?:(?:also|and|just|so|ok(?:ay)?)\s+)?(?:can|could|would|will|pls|please)\s+(?:you|u|ya)\b/.test(t)
+    || /^i(?:'d| would)? (?:want|need|like) (?:you|u|it|my resume|the resume|that|this) to\b/.test(t)
+    || /\b(?:to|on|in|onto|into|from|under) (?:my|the) (?:resume|cv|cover letter|letter|skills(?: section)?)\b/.test(t)
+    || /\b(?:a mi|en mi) (?:curr[ií]culum|cv|carta)\b/.test(t);
 }
 
 // Words that say nothing about what the student did, so they never count as a new claim.
-const PLAIN = new Set("about above after again also among analyzed and applied around assisted based been being built collaborated completed conducted created daily developed during each from have helped including into job managed monthly more other over part performed position prepared provided role student supported team that their them then they this through used using various weekly were when where which while with within work worked working years".split(" "));
+const PLAIN = new Set("about above after again also among analyzed and applied around assisted based been being built collaborated completed conducted created daily developed during each from have helped including into job monthly more other over part performed position prepared provided role student supported team that their them then they this through used using various weekly were when where which while with within work worked working years".split(" "));
 /** Words in text Remy is about to add that appear nowhere in what the student has shown (resume, approved memory, earlier
  *  messages). Remy asks once what they actually did before drafting a line built on them. */
 export function newClaimWords(added: string, evidence: string): string[] {
   const have = ` ${(evidence || "").toLowerCase().replace(/[^a-z0-9+#]+/g, " ")} `;
   const out: string[] = [];
-  for (const w of (added || "").match(/[A-Za-z][A-Za-z0-9+#]{2,}/g) || []) {
+  for (const w of (added || "").match(/[A-Za-z][A-Za-z0-9+#&]{2,}/g) || []) {
     const l = w.toLowerCase();
     if (l.length < 4 && w !== w.toUpperCase()) continue; // short words count only as acronyms ("SQL", "BI")
     if (PLAIN.has(l) || out.some((x) => x.toLowerCase() === l)) continue;
-    const stem = l.length > 5 ? l.slice(0, l.length - 2) : l; // "swaps" ~ "swap", "modeling" ~ "model"
+    const stem = l.length > 4 ? l.replace(/(?:ings?|ed|es|s|ers?)$/, "") : l; // "swaps" ~ "swap", "modeling" ~ "model"; not "Tableau" ~ "table"
     if (!have.includes(` ${stem}`)) out.push(w);
+  }
+  // Named things are one claim ("Employee of the Year", "Pro Tools", "Security+", "SHRM-CP"): their words appearing
+  // separately on the resume don't show them (2,484 real resumes, Dec 10).
+  const flat = ` ${(evidence || "").toLowerCase().replace(/\s+/g, " ")} `;
+  for (const n of (added || "").match(/\b[A-Z][\w'’]*(?:\s+(?:of|the|for|and|&|[A-Z][\w'’]*))*\s+[A-Z][\w'’]*|\b[A-Za-z]+[+]|\b[A-Z]{2,}-[A-Z]{2,}\b/g) || []) {
+    const words = n.split(/\s+/);
+    if (words.length > 1 && words.every((w) => /^(of|the|for|and|&)$/i.test(w) || PLAIN.has(w.toLowerCase()))) continue;
+    if (!flat.includes(n.toLowerCase()) && !out.includes(n)) out.push(n);
+  }
+  // Figures ("by 35%", "OSHA 30", "$12,000") the student never wrote, and short claim words the rule above skips.
+  for (const n of (added || "").match(/\$?\d[\d,.]*%?/g) || []) {
+    const bare = n.replace(/[$,%]/g, "").replace(/\.$/, "");
+    if (bare && !new RegExp(`(^|[^0-9])${bare.replace(/\./g, "\\.")}([^0-9]|$)`).test(evidence.replace(/,/g, "")) && !out.includes(n)) out.push(n);
+  }
+  // A list entry or a credential is one thing too ("Certifications: a real estate license", "Skills: CPR instruction",
+  // "I hold a Texas teaching certificate"), also in lower case.
+  for (const m of (added || "").matchAll(/(?:\b(?:skills|certifications?|licen[cs]es?|awards?|honors?|languages?|tools)\s*:|\b(?:earned|won|hold|holds|received|awarded|certified in)\b)\s*([^.;\n]+)/gi)) {
+    for (const item of m[1].split(/,|\band\b|\bwhich\b|\bfrom\b|\bat\b|\bin\b/)) {
+      const n = item.trim().replace(/^(?:a|an|the|my)\s+/i, "").replace(/[.!?)]+$/, "");
+      const content = n.split(/\s+/).filter((w) => w.length > 2 && !PLAIN.has(w.toLowerCase()));
+      if (content.length >= 2 && !flat.includes(` ${n.toLowerCase()}`) && !out.some((x) => x.toLowerCase() === n.toLowerCase())) out.push(n);
+    }
+  }
+  for (const m of (added || "").match(/\b(?:led|lead|ran|headed|ph\.?\s?d\.?|m\.?b\.?a\.?|master'?s|go|r|c\+\+|c#|ux|ui|qa|bi|ai|ml)(?![\w+#])/gi) || []) {
+    const l = m.toLowerCase().replace(/[.\s']/g, "");
+    if (!have.replace(/[.\s']/g, " ").split(" ").includes(l) && !have.includes(` ${m.toLowerCase()} `) && !out.includes(m)) out.push(m);
   }
   return out;
 }
