@@ -145,8 +145,10 @@ export const example = (major: string, year: string) => {
   // A typed major ("Biology") uses its field's example, in the student's own words.
   const known = EXAMPLES[major] ? major : fieldFor(major);
   const ex = known ? { ...EXAMPLES[known], ...(known !== major ? { field: major.toLowerCase() } : {}) } : EXAMPLES.Marketing;
-  const [title, where] = year === "senior" ? ex.grad : ex.intern;
-  return { ...ex, lookup: known || "Marketing", tryIt: TRY[known || "Marketing"] || TRY.Marketing, step: year === "freshman" && ex.first || ex.step, title, where, short: title.split(",")[0], due: where.split("· ")[1].replace("closes", "due"), years: year === "freshman" ? "freshmen" : year + "s" };
+  // An example shows only its city: a made-up closing date would read as a real deadline (and goes stale).
+  const [title, at] = year === "senior" ? ex.grad : ex.intern;
+  const where = at.split(" · ")[0];
+  return { ...ex, lookup: known || "Marketing", tryIt: TRY[known || "Marketing"] || TRY.Marketing, step: year === "freshman" && ex.first || ex.step, title, where, short: title.split(",")[0], due: "due in 3 weeks", years: year === "freshman" ? "freshmen" : year + "s" };
 };
 
 /** The year and major menus in "I'm a ___ studying ___": the dashed word opens a card list in the page's own look
@@ -270,7 +272,7 @@ export default function Landing2() {
               <a className="lp2-btn lp2-btn-lg" href={start} {...ext} data-testid="button-lp-start">{inside ? "Open my Remy" : "Show me my matches"}</a>
             </div>
             <div className="lk-results">
-              <div className="lk-card"><p className="lk-small">Openings that fit a {year}</p>
+              <div className="lk-card"><p className="lk-small">Example opening for a {year}</p>
                 <div className="lk-job"><div><b>{ex.title}</b><span>{ex.where}</span></div><span className="lk-ok">You qualify</span></div>
                 <p className="lk-why">It&rsquo;s open to {ex.years} in {ex.field}. That&rsquo;s you.</p>
                 <div className="lk-job lk-hide"><div><b>{ex.hidden[0]}</b><span>Hidden: {ex.hidden[1]}</span></div></div>

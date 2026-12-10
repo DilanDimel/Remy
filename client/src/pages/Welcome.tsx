@@ -8,6 +8,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { isNativeApp } from "../lib/native";
 import Landing2 from "./Landing2";
 import { inAppBrowser } from "@shared/inAppBrowser";
+import { signinFailReason, track } from "../lib/analytics";
 
 export function useGoogleButton(onCredential: (cred: string) => void) {
   const { config } = useStore();
@@ -82,9 +83,12 @@ function SignIn() {
   const codes = !!config?.emailCodes;
   const inApp = typeof navigator === "undefined" ? null : inAppBrowser(navigator.userAgent); // Google blocks sign-in in these
   const gis = !!config?.googleClientId && !inApp;
+  // A sign-in that didn't work, counted so the sign-up funnel shows where people get stuck (then the toast as before).
+  const failed = (method: string) => (e: any): never => { track("signin_failed", { method, reason: signinFailReason(e) }); throw e; };
   const google = useGoogleButton(async (credential) => {
+    track("signup_start", { method: "google" });
     setBusy("google");
-    const r = await run(() => api("POST", "/api/auth/google", { credential }));
+    const r = await run(() => api("POST", "/api/auth/google", { credential }).catch(failed("google")));
     if (r) setSession(r.me, r.workspace);
     setBusy("");
   });
@@ -102,19 +106,21 @@ function SignIn() {
     const p = SB[via];
     if (!providerOn(config, p)) return guest(via);
     setBusy(via);
+    track("signup_start", { method: p });
     startOAuth(p); // leaves the page
     setBusy("");
   };
   const magicTo = async (to: string) => {
     setBusy("Work/School Email");
-    const ok = await run(() => api("POST", "/api/auth/email/start", { email: to }).then(() => true));
+    track("signup_start", { method: "email_code" });
+    const ok = await run(() => api("POST", "/api/auth/email/start", { email: to }).then(() => true).catch(failed("email_code")));
     if (ok) { setSent(to); setCode(""); toast(codes ? "Check your inbox for a 6-digit code" : "Check your inbox for a sign-in link"); }
     setBusy("");
   };
   const magic = () => magicTo(email.trim());
   const verify = async (c = code) => {
     setBusy("Work/School Email");
-    const r = await run(() => api("POST", "/api/auth/email/verify", { email: sent, code: c }));
+    const r = await run(() => api("POST", "/api/auth/email/verify", { email: sent, code: c }).catch(failed("email_code")));
     if (r) setSession(r.me, r.workspace);
     setBusy("");
   };

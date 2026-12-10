@@ -25,6 +25,14 @@ test("posthog: clicked elements keep only Remy's button names, never words, link
   const els = tidyElements([{ tag_name: "a", $el_text: "Email jane@x.com", attr__href: "mailto:jane@x.com", attr__class: "btn", "attr__data-testid": "link-apply", nth_child: 2, nth_of_type: 1 }])!;
   assert.deepEqual(els, [{ tag_name: "a", "attr__data-testid": "link-apply", nth_child: 2, nth_of_type: 1 }]);
   assert.equal(tidyElements("x"), undefined);
+  const { signinFailReason } = await import("../../shared/analyticsPrivacy");
+  assert.equal(signinFailReason({ status: 400, code: "wrong", message: "That code doesn't match." }), "wrong_code");
+  assert.equal(signinFailReason({ status: 400, code: "expired" }), "expired");
+  assert.equal(signinFailReason({ message: "That sign-in took too long or was already used. Please try again." }), "expired");
+  assert.equal(signinFailReason({ message: "Sign-in was cancelled. Please try again." }), "cancelled");
+  assert.equal(signinFailReason({ status: 403, code: "beta" }), "not_invited");
+  assert.equal(signinFailReason({ status: 429, message: "Too many codes" }), "rate_limited");
+  assert.equal(signinFailReason({ message: "jane@x.com: something odd" }), "failed");
   const chain = tidyElementsChain('a.btn:attr__class="btn"attr__data-testid="link-apply"attr__href="mailto:jane@x.com"href="mailto:jane@x.com"nth-child="2"nth-of-type="1"text="Email jane";div:nth-child="1"nth-of-type="1"');
   assert.equal(chain, 'a:attr__data-testid="link-apply"nth-child="2"nth-of-type="1";div:nth-child="1"nth-of-type="1"');
   assert.ok(!chain!.includes("jane"));
