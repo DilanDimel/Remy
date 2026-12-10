@@ -54,7 +54,7 @@ test("theme follows the account, else the phone", () => {
 
 test("canGo: students are never sent to a locked page; owners in owner view are", () => {
   assert.equal(canGoFor(me(false), ws(), config(), "/interview?job=j1"), false);
-  assert.equal(canGoFor(me(false), ws(), config(), "/community"), false);
+  assert.equal(canGoFor(me(false), ws(), config({ features: { community: "locked" } }), "/community"), false);
   assert.equal(canGoFor(me(false), ws(), config({ features: { interview: "released" } }), "/interview"), true);
   assert.equal(canGoFor(me(true), ws(), config(), "/interview"), true);
   assert.equal(canGoFor(me(true), ws({}, { ownerView: false }), config(), "/interview"), false);
