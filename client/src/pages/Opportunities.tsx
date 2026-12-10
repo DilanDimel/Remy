@@ -22,6 +22,7 @@ import { Empty, Modal, Remy, RemyNext, Spinner, StatusChip, WorkingSteps, AreaTi
 import { MID_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
 import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
+import { JobPeople, peopleCount, useJobPeople } from "../components/JobPeople";
 
 type Kind = "all" | "jobs" | OpType;
 // The opening that's open: a phone's bottom sheet, or the right-hand pane on an open foldable or small tablet. One shared
@@ -467,6 +468,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
   const pick = useContext(PickCtx);
   const inPane = !!pick?.pane && keepPass; // list beside the job (open foldables)
   const phone = (useIsMobile() && keepPass) || inPane;
+  const contacts = useAccess()("contacts") === "open";
   const [ownSheet, setOwnSheet] = useState(defaultOpen);
   const sheet = pick ? (inPane ? pick.shown === j.id : pick.id === j.id) : ownSheet;
   const setSheet = (on: boolean) => pick ? pick.set(on ? j.id : null) : setOwnSheet(on);
@@ -544,6 +546,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       {moved && moved.adjustment !== 0 && <p className="xs muted row" style={{ gap: 4 }} data-testid="text-interest-moved">{moved.adjustment > 0 ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{moved.reasons[0]}</p>}
       {fit && fit.gaps.length > 0 && <p className="small muted"><strong>Gaps: </strong>{fit.gaps.slice(0, 3).join("; ")}</p>}
       </div>}
+      {phone && contacts && <PhonePeople j={j} />}
       {open && panel?.mode === "card" && <JobSummary j={j} fit={fit} acts={acts} canRate={canRate} />}
       {open && panel?.mode !== "card" && (
         <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 4 }}>
@@ -743,29 +746,44 @@ function JobHead({ j, fit, canRate, onPass, onClose }: { j: Job; fit?: JobFit; c
   );
 }
 
-const JD_TABS = [["over", "Overview"], ["asks", "What they ask for"], ["apply", "How to apply"]] as const;
+const JD_TABS = [["over", "Overview"], ["asks", "What they ask for"], ["apply", "How to apply"], ["people", "Who to contact"]] as const;
 /** Side panel (owners, default on a computer): fit first, the posting one tab away (Dec 3 mockup A). */
 function JobDetail({ j, fit, moved, canRate }: { j: Job; fit?: JobFit; moved?: JobRanking; canRate: boolean }) {
   const panel = useContext(PanelCtx)!;
   const acts = useJobActs(j);
   const [tab, setTab] = useState<(typeof JD_TABS)[number][0]>("over");
   const asks = quotesBySentence(j.requirements).length;
+  // Who to contact (Dec 10, Julio's ask): owners first behind the "contacts" release.
+  const contacts = useAccess()("contacts") === "open";
+  const people = peopleCount(useJobPeople(j));
   return (
     <div className="stack jd" data-testid="job-detail">
       <JobHead j={j} fit={fit} canRate={canRate} onPass={async () => panel.set(panel.next(j.id))} onClose={() => panel.set(null)} />
       <div className="jd-body stack">
         <JobFitBox j={j} fit={fit} moved={moved} />
         <div className="jd-tabs" role="tablist" aria-label="Job details">
-          {JD_TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-job-${k}`}>{l}{k === "asks" && asks > 0 && <em>{asks}</em>}</button>)}
+          {JD_TABS.filter(([k]) => k !== "people" || contacts).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} data-testid={`tab-job-${k}`}>{l}{k === "asks" && asks > 0 && <em>{asks}</em>}{k === "people" && people > 0 && <em>{people}</em>}</button>)}
         </div>
-        <div role="tabpanel">{tab === "over" ? <JobOverview j={j} /> : tab === "asks" ? <JobAsks j={j} /> : <JobHowTo j={j} acts={acts} canRate={canRate} />}</div>
+        <div role="tabpanel">{tab === "over" ? <JobOverview j={j} /> : tab === "asks" ? <JobAsks j={j} /> : tab === "people" ? <JobPeople j={j} /> : <JobHowTo j={j} acts={acts} canRate={canRate} />}</div>
       </div>
     </div>
   );
 }
 
+/** Phones (own design): who to contact sits in the job's sheet, one tap open, without opening the whole posting. */
+function PhonePeople({ j }: { j: Job }) {
+  const n = peopleCount(useJobPeople(j));
+  return (
+    <details className="jp-sheet" data-testid="job-people-phone">
+      <summary><b>Who to contact</b><span>{n ? `${n} ${n === 1 ? "person" : "people"}` : "Find someone"}</span></summary>
+      <JobPeople j={j} />
+    </details>
+  );
+}
+
 /** "In the card" (owners' choice): four facts, then the sections closed, any number open at once (Dec 3 mockup B). */
 function JobSummary({ j, fit, acts, canRate }: { j: Job; fit?: JobFit; acts: JobActs; canRate: boolean }) {
+  const contacts = useAccess()("contacts") === "open";
   const skills = postingSkills(j.requirements);
   const pay = jobPay(j);
   const facts = [
@@ -781,6 +799,7 @@ function JobSummary({ j, fit, acts, canRate }: { j: Job; fit?: JobFit; acts: Job
         <details><summary><b>Overview</b><span>{shortPlace(j.location)}{j.dates ? ` · ${j.dates}` : ""}</span></summary><JobOverview j={j} /></details>
         <details><summary><b>What they ask for</b><span>{skills.slice(0, 4).join(", ") || "Skills and eligibility"}</span></summary><JobAsks j={j} /></details>
         <details><summary><b>How to apply</b><span>{screeningFor(j)?.system || j.sourceName}</span></summary><JobHowTo j={j} acts={acts} canRate={canRate} /></details>
+        {contacts && <details><summary><b>Who to contact</b><span>Alumni, people you know, the posting</span></summary><JobPeople j={j} /></details>}
       </div>
     </div>
   );
@@ -789,6 +808,7 @@ function JobSummary({ j, fit, acts, canRate }: { j: Job; fit?: JobFit; acts: Job
 /** "Full page" (owners' choice): the posting to read on the left, fit and actions beside it (Dec 3 mockup C). */
 function JobPage({ j, fit, moved, canRate }: { j: Job; fit?: JobFit; moved?: JobRanking; canRate: boolean }) {
   const acts = useJobActs(j);
+  const contacts = useAccess()("contacts") === "open";
   const back = () => { const p = new URLSearchParams(location.search); p.delete("job"); go(`${location.pathname}${p.toString() ? `?${p}` : ""}`); };
   return (
     <div className="stack jd-page" data-testid="job-page">
@@ -804,6 +824,7 @@ function JobPage({ j, fit, moved, canRate }: { j: Job; fit?: JobFit; moved?: Job
         <aside className="stack jd-page-side">
           <JobFitBox j={j} fit={fit} moved={moved} />
           <div className="card card-pad stack-sm"><span className="jd-sub">How to apply</span><JobHowTo j={j} acts={acts} canRate={canRate} /></div>
+          {contacts && <div className="card card-pad stack-sm"><span className="jd-sub">Who to contact</span><JobPeople j={j} /></div>}
         </aside>
       </div>
     </div>
