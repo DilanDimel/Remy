@@ -4,7 +4,7 @@ import type { AppConfig, Me, Workspace } from "@shared/types";
 import { redesignOut, releasesOf } from "@shared/features";
 import { keepNewerJobFeedback } from "./jobFeedback";
 import { apiResult } from "./signals";
-import { trackDownload } from "./analytics";
+import { signinFailReason, track, trackDownload } from "./analytics";
 import { saveFileNative } from "./native";
 import { loadFreshOnNextPage } from "./router";
 
@@ -218,7 +218,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     lastLoad.current = Date.now();
     // Coming back from Remy's own Google sign-in with a problem (server/routes.ts signinError).
     const signinErr = new URLSearchParams(location.search).get("signin_error");
-    if (signinErr) { history.replaceState(null, "", location.pathname); toast(signinErr, true); }
+    if (signinErr) { history.replaceState(null, "", location.pathname); toast(signinErr, true); track("signin_failed", { method: "oauth", reason: signinFailReason({ message: signinErr }) }); }
     const m = await meCall;
     if (m.beta?.blocked) setBetaBlocked(`${m.beta.email || "This account"} isn't on Remy's beta tester list yet. Remy is invite-only during the beta: apply with the form, then sign in with this same email once you're accepted.`);
     setMe(m.me);

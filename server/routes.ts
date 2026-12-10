@@ -1356,7 +1356,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const email = emailOf(req), code = String(req.body?.code || "").replace(/\D/g, "");
       if (code.length !== 6) return res.status(400).json({ message: "Enter the 6-digit code from the email." });
       const r = await checkSigninCode(email, code);
-      if (r === "wrong") return res.status(400).json({ message: "That code doesn't match. Check the newest email from Remy." });
+      if (r === "wrong") return res.status(400).json({ message: "That code doesn't match. Check the newest email from Remy.", code: "wrong" });
       if (r !== "ok") return res.status(400).json({ message: "That code has expired. Ask for a new one.", code: "expired" });
       const me = (await userByEmail(email)) || { id: "sb:em-" + crypto.randomUUID(), kind: "supabase" as const, email, name: "", picture: "" };
       await signIn(req, res, me, "email_code");
@@ -3468,7 +3468,7 @@ Return JSON:
     const email = emailOf(req), code = String(req.body?.code || "").replace(/\D/g, "");
     if (code.length !== 6) return res.status(400).json({ message: "Enter the 6-digit code from the email." });
     const r = await checkSigninCode(email, code);
-    if (r === "wrong") return res.status(400).json({ message: "That code doesn't match. Check the newest email from Remy." });
+    if (r === "wrong") return res.status(400).json({ message: "That code doesn't match. Check the newest email from Remy.", code: "wrong" });
     if (r !== "ok") return res.status(400).json({ message: "That code has expired. Ask for a new one." });
     const key = await alumni.confirmAlum(email, String(req.body?.invite || ""));
     res.json({ key, me: await alumni.alumMe(key) });

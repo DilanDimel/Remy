@@ -18,3 +18,15 @@ export function tidyElementsChain(chain: unknown): string | undefined {
     return keep ? `${head}:${keep}` : head;
   }).join(";");
 }
+
+/** Why a sign-in didn't work, as a plain reason only: never the email, the code or the message text. */
+export function signinFailReason(e: { status?: number; code?: string; message?: string }): string {
+  if (e.code === "expired" || /took too long|expired/i.test(e.message || "")) return "expired";
+  if (e.code === "wrong") return "wrong_code";
+  if (e.code === "beta") return "not_invited";
+  if (e.status === 429) return "rate_limited";
+  if (/cancel/i.test(e.message || "")) return "cancelled";
+  if (/didn't finish in this browser/i.test(e.message || "")) return "other_browser";
+  if (/isn't set up/i.test(e.message || "")) return "not_set_up";
+  return "failed";
+}
