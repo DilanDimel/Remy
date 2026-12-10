@@ -711,7 +711,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .auth-stage .terms-card { max-width: 560px; display: grid; gap: 12px; padding: 24px 26px; max-height: calc(100dvh - 48px); grid-template-rows: auto minmax(min(40dvh, 240px), 1fr) auto auto; }
 .terms-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start; }
 .terms-head h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
-.terms-list { list-style: none; margin: 0; padding: 0 2px 0 0; display: grid; gap: 10px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.terms-list { list-style: none; margin: 0; padding: 0 2px 0 0; display: grid; gap: 10px; align-content: start; overflow-y: auto; }
 .terms-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: var(--text-sm); line-height: 1.5; }
 .terms-list b { font-size: var(--text-sm); }
 .terms-list span { color: var(--muted-text); }
@@ -1189,7 +1189,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 [data-theme="light"] .mobile-nav a[aria-current="page"] { color: var(--stage-deep) !important; background: var(--white) !important; box-shadow: inset 0 -2px 0 var(--fox-hot) !important; }
 [data-theme="light"] .mobile-nav a[aria-current="page"] svg { color: var(--fox-hot); }
 /* The grouped menu is taller than short laptop screens: let it scroll so "Back to Remy" is always reachable (Nov 7) */
-.adm-nav { overflow-y: auto; overscroll-behavior: contain; }
+.adm-nav { overflow-y: auto; } /* no overscroll-behavior: contain on in-page panels: with the page scrolled, a wheel over them could not scroll it back up (Dec 10). Keep it for pop-ups and sheets only. */
 .adm-nav nav a { padding: 8px 12px; }
 /* Owners' dashboard on a phone (Nov 7): a slim top bar (logo + Back to Remy) and the tabs as one row that scrolls
    sideways, instead of the full menu filling the first screen. Numbers two per row; filters share the row evenly. */
@@ -1825,13 +1825,13 @@ button.ms-text:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 @media (min-width: 1101px) {
   .page > .op-cols { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .op-cols > .stack, .op-cols > .op-rail { min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: static; padding: 2px 6px 16px 2px; margin: -2px -6px 0 -2px; }
+  .op-cols > .stack, .op-cols > .op-rail { min-height: 0; overflow-y: auto; position: static; padding: 2px 6px 16px 2px; margin: -2px -6px 0 -2px; }
   /* Cards fade out at the panel's edges instead of being cut by a hard line while the list scrolls (Dilan, Nov 27). */
   .op-cols > .stack { padding-top: 10px; -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 12px, var(--black) calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, transparent, var(--black) 12px, var(--black) calc(100% - 20px), transparent); }
   .page > .stack:has(> .r1 > .r1-grid), .page > .stack > .r1:has(> .r1-grid) { flex: 1 1 0; min-height: 0; }
   .r1 > :not(.r1-grid) { flex-shrink: 0; }
   .r1 > .r1-grid { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .r1-grid > * { min-height: 0; overflow-y: auto; overscroll-behavior: contain; position: static; }
+  .r1-grid > * { min-height: 0; overflow-y: auto; position: static; }
   .r1-grid > .r1-view { padding: 0 4px 16px 0; }
 }
 .redesign-2 .home-list-head { border-bottom: 0; padding-bottom: 4px; }
@@ -3738,8 +3738,12 @@ button.rw-item:not(:disabled) { cursor: pointer; }
   .adm2-add, .adm2-row-board { grid-template-columns: minmax(0, 1fr); }
   .adm2-board .adm-col { min-height: 120px; }
 }
-.adm2-fixed { height: calc(100vh - 52px); min-height: 560px; }
-.adm2-fixed > .adm2-row { min-height: 0; }
+/* One screen when it fits, never clipped (Dec 10, Dilan: Feature releases and the Students cards were cut off once the
+   tab outgrew the window). The tab is at least the window tall; cards above the last one keep their full height, and
+   the last row fills what is left (its lists scroll inside) but never gets shorter than 420px. More than that and the
+   page scrolls as usual. */
+.adm2-fixed > * { flex-shrink: 0; }
+@media (min-width: 901px) { .adm2-fixed > :last-child { flex: 1 1 0; min-height: 420px; contain: size; } } /* size: its own content never stretches it */
 .adm2-fixed .adm2-col, .adm2-fixed .adm2-card { min-height: 0; overflow: hidden; }
 .adm2-fixed .adm2-board { min-height: 0; }
 .adm2-fixed .adm2-board .adm-col { min-height: 0; overflow: auto; }
@@ -4449,7 +4453,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 /* Open foldables and small tablets (768 to 1,099 wide): Jobs shows the list beside the opening you tapped. */
 .op-cols.op-split { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
 .op-split > .stack .op-rail { position: static; }
-.op-pane { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.op-pane { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; }
 .op-pane .job-sheet .job-card { border: 1px solid var(--line); border-radius: 16px; padding: 18px; background: var(--surface); }
 .op-pane .job-sheet .job-top h3 { display: block; }
 .op-pane .job-sheet .job-acts { position: static; }
@@ -4459,7 +4463,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .op-cols.op-panel { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
 .op-panel > .stack .op-rail { position: static; }
 .op-panel .job-row[aria-current="true"] { box-shadow: none; border-color: color-mix(in srgb, var(--fox) 55%, var(--line)); background: color-mix(in srgb, var(--fox) 5%, var(--surface)); }
-.job-panel { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; scrollbar-width: thin; }
+.job-panel { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; scrollbar-width: thin; }
 .job-panel .jd { gap: 0; }
 .posting-text .posting-h { font-weight: 700; margin-top: 6px; }
 .jd .kv { grid-template-columns: max-content minmax(0, 1fr); }
@@ -4646,7 +4650,7 @@ html[data-look] { --paper-hl-action: #e6defa; }
   /* Home stays one screen (Dilan, Dec 3: "it doesn't need scrolling for anything"). Rows that don't fit still move out
      of sight whole (the one-screen rule above), but a row he opens no longer vanishes: that card turns into a short
      scrolling list and keeps the opened row in view. */
-  html[data-look="night"] .home-lists > section:has(.open, [aria-expanded="true"]) { display: block; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  html[data-look="night"] .home-lists > section:has(.open, [aria-expanded="true"]) { display: block; overflow-y: auto; scrollbar-width: thin; }
   html[data-look="night"] .home-lists .home-extra { display: none; }
   /* Tighter rows so three fit in the space a laptop leaves (each opening card was ~100 px). */
   html[data-look="night"] .home-lists .job-card.item { padding: 10px 12px; margin-bottom: 6px; }
@@ -4785,7 +4789,7 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
 .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr) 320px; }
 @container (max-width: 1150px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr) 290px; } }
 @container (max-width: 760px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
-.rm-side.rfp { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain; padding: 0; gap: 0; }
+.rm-side.rfp { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; padding: 0; gap: 0; }
 @media (max-width: 690px), (pointer: coarse) and (max-height: 500px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
 .rfp-in { display: flex; flex-direction: column; }
 .rfp-sec { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
