@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { replaceRoute, useRoute } from "../lib/router";
-import { GraduationCap, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
+import { GraduationCap, History, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
 import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { CopyButton, Empty, Modal, PageHead, RemyNext, Spinner, StatusChip } from "../components/common";
@@ -9,6 +9,7 @@ import { sameOrg, useJobs } from "../lib/jobs";
 import { go } from "../lib/router";
 import { useAccess } from "../components/ComingSoon";
 import { AlumCardView, inviteUrl } from "./Alumni";
+import { PersonHistory, useMeetingsOpen } from "../components/MeetingNotes";
 import type { AlumProfile, MyAlumAsk } from "@shared/types";
 
 
@@ -18,6 +19,8 @@ export default function Community() {
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const access = useAccess();
   const [adding, setAdding] = useState(false);
+  const notesOn = useMeetingsOpen(); // each person's history (meeting notes, owners first)
+  const [history, setHistory] = useState<Contact | null>(null);
   const [notNow, setNotNow] = useState("");
   const { jobs } = useJobs();
   const openAt = (org: string) => (jobs || []).filter((j) => org && sameOrg(j.company, org) && !w.hiddenJobIds.includes(j.id));
@@ -102,6 +105,7 @@ export default function Community() {
               <div className="row" style={{ marginTop: "auto" }}>
                 <button className="btn btn-primary btn-sm" onClick={() => writeTo(p)} data-testid="button-write-outreach"><PenLine size={14} /> Write an email</button>
                 <button className="btn btn-ghost btn-sm" onClick={() => draftTo(p)} data-testid="button-draft-outreach"><Sparkles size={14} /> Draft it for me</button>
+                {notesOn && <button className="btn btn-ghost btn-sm" onClick={() => setHistory(p)} data-testid="button-contact-history"><History size={14} /> History</button>}
                 <button className="icon-btn" onClick={() => save("contacts", w.contacts.filter((x) => x.id !== p.id))} aria-label="Remove contact"><Trash2 size={15} /></button>
               </div>
             </div>
@@ -155,6 +159,7 @@ export default function Community() {
         </Modal>
       )}
       {review && <ReviewModal draft={review} onClose={() => setReview(null)} />}
+      {history && <PersonHistory c={history} onClose={() => setHistory(null)} onWrite={() => { const p = history; setHistory(null); writeTo(p); }} />}
     </>
   );
 }
@@ -163,7 +168,7 @@ export default function Community() {
 const initialsOf = (name: string) => name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "•";
 /** Days since the student was last in touch with this person (met them or wrote to them), or null if unknown. */
 function lastTouch(w: Workspace, p: Contact): number | null {
-  const dates = [p.metOn || "", ...w.outreach.filter((o) => o.contactId === p.id).map((o) => o.createdAt.slice(0, 10))].filter(Boolean).sort();
+  const dates = [p.metOn || "", ...w.outreach.filter((o) => o.contactId === p.id).map((o) => o.createdAt.slice(0, 10)), ...(p.history || []).map((t) => t.on)].filter(Boolean).sort();
   const last = dates[dates.length - 1];
   return last ? Math.max(0, Math.floor((Date.now() - Date.parse(last + "T12:00")) / 864e5)) : null;
 }
