@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 // Clean addresses (/accounts?tab=data), using the browser's history. The server answers every
 // page path with the app (server/static.ts), so a reload or a shared link opens the right page.
@@ -48,6 +49,8 @@ let freshLoad: (() => boolean) | null = null;
 let lastPage = location.pathname + location.search;
 export function loadFreshOnNextPage(safe: () => boolean) { freshLoad = safe; }
 
+let routeVt: unknown = null; // the newest page-change transition (a quick second click replaces the first)
+
 export function go(to: string) {
   const url = clean(to);
   if (freshLoad?.() && url.split("#")[0] !== location.pathname + location.search) { location.assign(url); return; }
@@ -59,8 +62,16 @@ export function go(to: string) {
     history.pushState(null, "", url);
   }
   lastPage = location.pathname + location.search;
-  window.dispatchEvent(new Event(CHANGE));
-  if (!scrollToHash()) scrollTo(0);
+  const show = () => { window.dispatchEvent(new Event(CHANGE)); if (!scrollToHash()) scrollTo(0); };
+  // Full-motion devices: the old page fades out over the new one as it rises in (index.css "route-vt"), so changing pages
+  // or tabs reads as one continuous move, not a slide-deck cut (Dilan, Dec 10). Lite and still devices switch at once.
+  const root = document.documentElement;
+  const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+  if (!vt || root.dataset.motion !== "full" || root.classList.contains("job-vt")) { show(); return; }
+  root.classList.add("route-vt");
+  const t = vt.call(document, () => flushSync(show));
+  routeVt = t;
+  t.finished.finally(() => { if (routeVt === t) root.classList.remove("route-vt"); });
 }
 
 /** Changes the address without adding a Back step (for redirects). */
