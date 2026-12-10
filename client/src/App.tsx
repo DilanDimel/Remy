@@ -6,10 +6,10 @@ import {
   Award, BarChart3, Briefcase, CalendarDays, ChevronsLeft, ChevronsRight, Compass, FileText, Home as HomeIcon, Menu, Send,
   Check, Gauge, Info, Mic, Minus, ShieldCheck, UserCog, Users,
   ImagePlus, MessageCircle, MessageSquare, Search, ArrowRight, ChevronDown, Square,
-  Lock, History, Trash2,
+  Lock, History, Trash2, Volume2,
 } from "lucide-react";
 import { ThemeToggle } from "./components/ThemeToggle";
-import { canListen, speak, useVoice } from "./lib/voice";
+import { canListen, hush, say, speak, spoken, useVoice } from "./lib/voice";
 import { StoreProvider, api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore, type Theme } from "./lib/store";
 import { CAREER_QUEST_ON } from "@shared/game";
 import { resumeDiff } from "@shared/resumeDiff";
@@ -768,6 +768,8 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
                 </div>
               );
             })()}
+            {/* Dec 10: owners had no way to hear Remy outside the locked Interview tab. Voice stays owners-only (credits, Nov 27). */}
+            {m.role !== "user" && talkOn && <HearReply text={m.text} />}
             {/* What Remy did from this reply (redesign stage 6, owners first), each with Undo. */}
             <RemyDid m={m} />
             {m.role !== "user" && m.id === chat[chat.length - 1]?.id && !busy && (m.replies?.length ? <AskChips asks={m.replies} send={send} /> : <QuickRate place="coach" id={"coach:" + m.id} label="Helpful?" />)}
@@ -995,3 +997,13 @@ function OwnerTools({ onDone }: { onDone?: () => void }) {
   );
 }
 
+
+/** "Hear it" under one of Remy's chat replies: plays it in his voice (Arthur), or says in plain words why he stayed quiet. */
+function HearReply({ text }: { text: string }) {
+  const { toast } = useStore();
+  const [playing, setPlaying] = useState(false);
+  const on = useRef(false); on.current = playing;
+  useEffect(() => () => { if (on.current) hush(); }, []); // closing the chat stops him
+  const play = () => (playing ? hush() : say(spoken(text), { onStart: () => setPlaying(true), onEnd: () => setPlaying(false), onError: (why) => { setPlaying(false); toast(why, true); } }));
+  return <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={play} aria-pressed={playing} data-testid="button-hear-reply">{playing ? <><Square size={14} /> Stop</> : <><Volume2 size={14} /> Hear it</>}</button>;
+}
