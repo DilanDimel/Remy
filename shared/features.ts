@@ -38,11 +38,11 @@ export const FEATURES: Feature[] = [
   // Remy checks the page (Dec 4, Dilan picked "measure first, then AI looks"): lines left on the page, what an edit does to
   // it, fonts, sizes, indents and dates out of place, and what Claude Haiku sees by eye, checked against the measurements
   // (server/resume/pageCheck.ts, pageLook.ts). No page.
-  { key: "pagecheck", label: "Remy checks your page: room left, what looks off, and a look", path: "", release: "owners", teaser: "" },
+  { key: "pagecheck", label: "Remy checks your page: room left, what looks off, and a look", path: "", release: "released", teaser: "" },
   // Remy's log (Dec 10, Julio's #user-testing idea, Dilan: "somewhere they can track everything they do"): one place to
   // say what they did; Remy reads it, links it to the resume, contacts and calendar, and asks one or two questions
   // (shared/experienceLog.ts).
-  { key: "log", label: "Remy's log in Tracker: say what you did, Remy turns it into resume lines", path: "", release: "owners", teaser: "Say what you did today in one sentence. Remy keeps track and tells you when it's ready for your resume." },
+  { key: "log", label: "Remy's log in Tracker: say what you did, Remy turns it into resume lines", path: "", release: "released", teaser: "Say what you did today in one sentence. Remy keeps track and tells you when it's ready for your resume." },
   { key: "rewards", label: "Rewards", path: "/rewards", release: "owners", teaser: "Everything you can earn in Remy, in one place.", follows: "redesign" },
   // Alumni help students (Dec 7, Dilan): alumni join from an invite link with a one-minute card and a monthly cap;
   // students see them on Community and ask from their own mail app (server/alumni/alumni.ts). The alum's page (/alumni)
@@ -51,7 +51,7 @@ export const FEATURES: Feature[] = [
   // Who to contact (Dec 10, Julio's Dec 6 user testing: testers keep a contact next to every application): a "Who to
   // contact" tab on each job (alumni there, people the student knows, the posting's own address) and "Add" on Tracker
   // rows (client/src/components/JobPeople.tsx, shared/jobContacts.ts). No page.
-  { key: "contacts", label: "Who to contact on each job, and contacts on Tracker rows", path: "", release: "owners", teaser: "" },
+  { key: "contacts", label: "Who to contact on each job, and contacts on Tracker rows", path: "", release: "released", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;
