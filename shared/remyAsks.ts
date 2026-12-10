@@ -40,7 +40,9 @@ const inSentence = (src: string) => (/^[A-Z][a-z]/.test(src) && !/linkedin|hands
 export const sourceOf = (source: string) => source.replace(/ import$/, "");
 export const shortSource = (source: string) => (/linkedin/i.test(source) ? "LinkedIn" : /handshake/i.test(source) ? "Handshake" : sourceOf(source).replace(/\s*\(.*$/, ""));
 /** "Your resume says Summer Intern at TBC Bank" → "Summer Intern at TBC Bank"; "" when the conflict isn't phrased that way. */
-export const resumeSide = (conflict: string) => conflict.match(/^your resume says:?\s*(.+)$/i)?.[1].trim().replace(/[.]$/, "") || "";
+// "your resume says: UNO Club – TCU; your LinkedIn profile calls it TCU UNO League": only the resume's words, so the
+// explanation never lands in the text the student copies to LinkedIn (Dec 10 walkthrough).
+export const resumeSide = (conflict: string) => conflict.match(/^your resume says:?\s*(.+)$/i)?.[1].replace(/\s*[;,]\s*(but |while |whereas )?(your|the|their|on) (linkedin|profile|other)\b.*$/i, "").trim().replace(/[.]$/, "") || "";
 const clip = (s: string, n = 40) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 /** Every open question, most important first. `today` is the student's day, YYYY-MM-DD. Snoozed ones are left out

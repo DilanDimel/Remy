@@ -32,7 +32,7 @@ import { PanelResize, usePanelWidths } from "./components/PanelResize";
 import { Insider } from "./components/Insider";
 import { RemyAway } from "./components/RemyAway";
 import { Beta2Welcome } from "./components/Beta2Welcome";
-import { answer as answerTailor, endSession as endTailor, isAsking, onCloseRequest, onOpenRequest, useTailorSession } from "./lib/tailorChat";
+import { answer as answerTailor, endSession as endTailor, isAsking, stopForRequest, onCloseRequest, onOpenRequest, useTailorSession } from "./lib/tailorChat";
 import Welcome from "./pages/Welcome";
 import { GUIDES, GuidePage } from "./pages/Guides";
 import { Careers } from "./pages/Landing2";
@@ -672,7 +672,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
   // Owners: an empty chat starts at the top, so "Here's today" isn't scrolled out of view on short screens.
   useEffect(() => { if (stage2 && !chat.length && !busy) return; end.current?.scrollIntoView({ block: "end" }); }, [chat.length, busy, pending?.reply.length]);
   const send = async (text: string) => {
-    if (asking) { setMsg(""); await answerTailor(text, { setWs, run }); return; }
+    if (asking && !stopForRequest(text)) { setMsg(""); await answerTailor(text, { setWs, run }); return; }
     if (!text.trim() || busy) return;
     // A finished tailoring or outreach conversation is closed when the student starts chatting,
     // so the reply appears at the bottom instead of above it, out of view.
