@@ -1,5 +1,5 @@
-// Remy checks the page (owners first, `pagecheck`): owners get what's measured on their own PDF; students don't, until
-// the team releases it; a Word upload gets null (nothing of theirs to measure yet).
+// Remy checks the page (`pagecheck`, released to students Dec 10): owners and students get what's measured on their own
+// PDF; a Word upload gets null (nothing of theirs to measure yet).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
@@ -22,7 +22,7 @@ async function resumePdf(): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-test("page check: owners get the measured page; students don't yet; Word files get null", async (t) => {
+test("page check: owners and students get the measured page; Word files get null", async (t) => {
   process.env.OWNER_EMAILS = "owner@pagecheck.test,owner2@pagecheck.test";
   const app = express();
   app.use(express.json({ limit: "1mb" }));
@@ -51,6 +51,6 @@ test("page check: owners get the measured page; students don't yet; Word files g
   assert.deepEqual(facts.odd.map((o: any) => [o.kind, o.lines]), [["font", 2]]);
   assert.equal(facts.look, undefined); // no picture sent, so no look
 
-  assert.equal((await check(await signIn("sb:pc-student", "student@pagecheck.test", "application/pdf"))).status, 404);
+  assert.equal((await check(await signIn("sb:pc-student", "student@pagecheck.test", "application/pdf"))).status, 200);
   assert.equal(await (await check(await signIn("sb:pc-word", "owner2@pagecheck.test", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"))).json(), null);
 });
