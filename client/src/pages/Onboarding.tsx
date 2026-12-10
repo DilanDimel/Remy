@@ -955,6 +955,7 @@ function Questions({ onBack, onNext }: { onBack: () => void; onNext: () => void 
           <div className="row-between">
             <span className="row" style={{ gap: 6 }}>
               <button className="btn btn-ghost" disabled={!!pending} onClick={() => submit("")} data-testid="button-skip-question">Skip</button>
+              {idx >= 1 && <button className="btn btn-ghost" disabled={!!pending} onClick={onNext} title="You can answer more later in chat" data-testid="button-questions-enough">That's enough for now</button>}
               {ownerView && canListen && <button type="button" className={"btn btn-sm " + (voice.on ? "btn-primary remy-listening" : "btn-secondary")} onClick={voice.toggle} disabled={!!pending} aria-label={voice.on ? "Stop listening" : "Say your answer"} aria-pressed={voice.on} data-testid="button-answer-mic">{voice.on ? <Square size={16} /> : <Mic size={16} />} {voice.on ? "Listening…" : "Say it"}</button>}
             </span>
             <button className="btn btn-primary" disabled={!answer.trim() || !!pending} onClick={() => submit(answer)} data-testid="button-answer">Next <ArrowRight size={16} /></button>

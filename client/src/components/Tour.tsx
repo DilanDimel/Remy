@@ -53,6 +53,12 @@ const OWNER_STEPS: Step[] = [
   { path: "/calendar", spot: PANEL, title: "And I'm always here", text: "Ask me anything, or tell me to do it: \"fix my resume\", \"add a coffee chat Friday\", \"call me Dee\"." },
   { path: "/path", spot: "[data-testid=path-season]", title: "Your season", text: "Everything you do in Remy earns XP here, and every level adds something to my office. Come in, I'll show you around." },
 ];
+// Three stops, not ten (Dec 10, Intern Insider plan: setup 6 min to 3): your next step, a real opening, and Ask Remy.
+// The other pages explain themselves when first opened. Same words as before, so the cached voice lines still play.
+const lastStop = (s: Step): Step => ({ ...s, path: "/opportunities" });
+// Students see Keep and Pass on cards now too, so the openings stop says Keep (it said Save, a button they no longer have).
+const SHORT: Step[] = [STEPS[0], OWNER_STEPS[2], lastStop(STEPS[9])];
+const SHORT_OWNER: Step[] = [OWNER_STEPS[0], OWNER_STEPS[2], lastStop(OWNER_STEPS[8])];
 /** The tour's last button on My Path: Remy's office walk-through takes over (PathBoard listens). */
 export const PATH_WALK = "remy-path-walk";
 
@@ -83,7 +89,7 @@ export function RemyTour() {
   const access = useAccess();
   const { game } = useSimple(); // Simpler Remy without Extras has no season to show
   // A locked or owners-only page (shared/features.ts) has nothing to show yet, so the tour skips it.
-  const steps = (owner ? OWNER_STEPS : STEPS).filter((s) => { const f = featureAt(s.path); return (!f || access(f.key) === "open") && (game || s.spot !== "[data-testid=path-season]"); });
+  const steps = (owner ? SHORT_OWNER : SHORT).filter((s) => { const f = featureAt(s.path); return (!f || access(f.key) === "open") && (game || s.spot !== "[data-testid=path-season]"); });
   // Owners: the spot shows only once it has stopped moving, so it never flashes on the wrong thing while a page loads.
   const [settled, setSettled] = useState("");
   // The step lives here and moves right away; the server copy follows. So a slow or failed save can't freeze the
