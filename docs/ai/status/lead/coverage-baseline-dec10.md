@@ -4,3 +4,7 @@ Dilan: coverage must grow for every major, industry and location, not DFW financ
 catalog's student-level postings by setup field x US census region (plus Remote / unknown) and by state; owners read it at
 `/api/admin/openings?coverage=1`. Used as the before number for Phase 2 (new Workday/Oracle/iCIMS/SmartRecruiters boards).
 Owners-only admin data; nothing students see changes.
+
+Setup places (follow-up PR): `regionOptions(location, school)` no longer offers Texas places to a student whose location
+is outside the US or whose school is outside Texas (Texas stays the default only when nothing points elsewhere).
+The app's Preferences.tsx gets the location part through shared code; passing school there is left to Demetre (native/).

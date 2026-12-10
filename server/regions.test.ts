@@ -11,7 +11,10 @@ test("region choices: a student outside Texas gets their own city and state, not
   assert.deepEqual(regionOptions("Fort Worth, TX"), [...TEXAS_REGION_OPTS, "Remote", "Anywhere in the US"]);
   assert.equal(regionOptions("Lubbock, TX")[0], "Lubbock");
   assert.deepEqual(regionOptions(""), [...TEXAS_REGION_OPTS, "Remote", "Anywhere in the US"]);
-  assert.deepEqual(regionOptions("Lagos, Nigeria"), [...TEXAS_REGION_OPTS, "Remote", "Anywhere in the US"]);
+  assert.deepEqual(regionOptions("", "Texas Christian University"), [...TEXAS_REGION_OPTS, "Remote", "Anywhere in the US"]);
+  // Outside the US or at a school outside Texas: not Fort Worth (Dec 10).
+  assert.deepEqual(regionOptions("Lagos, Nigeria"), ["Remote", "Anywhere in the US"]);
+  assert.deepEqual(regionOptions("", "Ohio State University"), ["Remote", "Anywhere in the US"]);
 });
 
 const at = (regions: string, location: string) => { const ws = emptyWorkspace(); ws.profile.regions = regions; return regionMatch(ws, { location, format: "" } as never); };
