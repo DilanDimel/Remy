@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { glideFollows } from "./motion";
 import type { AppConfig, Me, Workspace } from "@shared/types";
 import { redesignOut, releasesOf } from "@shared/features";
 import { keepNewerJobFeedback } from "./jobFeedback";
@@ -40,7 +41,8 @@ if (typeof window !== "undefined") {
 let inFlight = 0; // requests (saves, Remy's streamed replies) still running: a quiet update waits for these
 export async function api<T = any>(method: string, url: string, body?: unknown, onLine?: (line: any) => void): Promise<T> {
   inFlight++;
-  try { return await callApi<T>(method, url, body, onLine); } finally { inFlight--; }
+  const landed = glideFollows(); // the answer to a click eases in when it arrives (lib/motion.ts)
+  try { return await callApi<T>(method, url, body, onLine && ((line: any) => { landed(); onLine(line); })); } finally { inFlight--; landed(); }
 }
 async function callApi<T>(method: string, url: string, body?: unknown, onLine?: (line: any) => void): Promise<T> {
   if (API_BASE === "__UNRESOLVED__") throw new ApiError("Backend connection was not configured. Please reopen the app.", 0);

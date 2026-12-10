@@ -89,15 +89,48 @@ export function startMotion(): () => void {
  *  row, a menu, Remy's reply, a page that was still loading. Only opacity and transform, run by the browser off the main
  *  thread. Skipped: elements with their own CSS animation (pages, toasts, pop-ups keep theirs), anything marked
  *  data-no-glide, tiny bits, and everything on "still". Lite fades only, a little faster, with no stagger. */
+let until = 0;
+const armed = () => { until = performance.now() + 700; };
+/** For api() in store.tsx: a request a click started (Think deeply, Explain fit, Build my path...) can answer seconds
+ *  later. Its answer should ease in too, so the click's window opens again when the answer (or each streamed line) lands. */
+export const glideFollows = () => {
+  if (performance.now() > until) return () => {};
+  return armed;
+};
+
 export function glide(): () => void {
   const root = document.documentElement;
-  let until = 0;
-  const armed = () => { until = performance.now() + 700; };
   const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") armed(); };
+  // Things around the click that move because of it (a card opening pushes the ones below down; a passed job leaves a
+  // gap the rest close) slide to their new place instead of jumping: where they were is noted on press, and once the
+  // page changes each one starts at its old spot and glides home (transform only). Full motion only.
+  let before: { at: string; tops: Map<Element, number> } | null = null;
+  const onPress = (e: PointerEvent) => {
+    armed();
+    before = null;
+    if (root.dataset.motion !== "full" || !(e.target instanceof Element)) return;
+    const tops = new Map<Element, number>();
+    for (let el: Element | null = e.target, lvl = 0; el?.parentElement && el !== document.body && lvl < 8; el = el.parentElement, lvl++)
+      for (const sib of el.parentElement.children) {
+        if (tops.size >= 48) break;
+        if (sib === el || tops.has(sib)) continue;
+        const r = sib.getBoundingClientRect();
+        if (r.height && r.bottom > 0 && r.top < innerHeight) tops.set(sib, r.top);
+      }
+    before = { at: location.href, tops };
+  };
   const seen = new WeakSet<Element>();
   const mo = new MutationObserver((records) => {
     const tier = root.dataset.motion;
     if (performance.now() > until || tier === "still" || !tier) return;
+    if (before && before.at === location.href && !root.classList.contains("route-vt")) {
+      for (const [el, top] of before.tops) {
+        const dy = top - el.getBoundingClientRect().top;
+        if (el.isConnected && Math.abs(dy) > 2 && Math.abs(dy) < innerHeight)
+          (el as HTMLElement).animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.2, .8, .2, 1)" });
+      }
+    }
+    before = null;
     const added: HTMLElement[] = [], retexted = new Set<HTMLElement>();
     for (const r of records) {
       // Words that change in place (React reuses the element: "No events" becomes "No openings") fade in too.
@@ -136,8 +169,8 @@ export function glide(): () => void {
   mo.observe(main, { childList: true, subtree: true, characterData: true });
   // Pop-ups rendered straight into <body> (menus, sheets) too.
   if (main !== document.body) mo.observe(document.body, { childList: true });
-  addEventListener("pointerdown", armed, true);
+  addEventListener("pointerdown", onPress, true);
   addEventListener("click", armed, true);
   addEventListener("keydown", onKey, true);
-  return () => { mo.disconnect(); removeEventListener("pointerdown", armed, true); removeEventListener("click", armed, true); removeEventListener("keydown", onKey, true); };
+  return () => { mo.disconnect(); removeEventListener("pointerdown", onPress, true); removeEventListener("click", armed, true); removeEventListener("keydown", onKey, true); };
 }
