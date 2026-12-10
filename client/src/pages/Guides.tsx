@@ -3,6 +3,7 @@
 // cycle: update "checked" and the facts together. Heads live in server/static.ts (HEADS), routes in App.tsx.
 import type { ReactElement, ReactNode } from "react";
 import { Page, Section } from "./Info";
+import { useTitle } from "../components/common";
 
 type Guide = { title: string; lead: string; checked: string; body: ReactElement<{ children: ReactNode }>; sources: [string, string][] };
 
@@ -104,6 +105,7 @@ export const GUIDES: Record<string, Guide> = {
 
 export function GuidePage({ path }: { path: string }) {
   const g = GUIDES[path];
+  useTitle(g.title);
   return (
     <Page title={g.title} lead={`${g.lead} Checked ${g.checked}; details change every cycle, so confirm on each source.`}>
       {g.body.props.children}

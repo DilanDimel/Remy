@@ -7,7 +7,7 @@ import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, t
 import { api, fmtDate, useStore } from "../lib/store";
 import { providerOn } from "../lib/signin";
 import { useRoute } from "../lib/router";
-import { CopyButton, Remy, Spinner } from "../components/common";
+import { CopyButton, Remy, Spinner, useTitle } from "../components/common";
 
 const KEY = "remy-alum-key";
 const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
@@ -32,6 +32,7 @@ export function AlumCardView({ a, action }: { a: Omit<AlumProfile, "id">; action
 }
 
 export default function AlumniPage() {
+  useTitle("Alumni");
   const { query } = useRoute();
   const invite = query.get("i") || "";
   const asOwner = query.get("as") === "owner";

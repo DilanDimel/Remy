@@ -3,7 +3,7 @@ import { FEATURES, RELEASES, releasesOf, type Release } from "@shared/features";
 import { AlertTriangle, ArrowLeft, ArrowRight, BarChart3, Briefcase, Check, GraduationCap, KanbanSquare, Server, Plus, RotateCcw, Trash2, UserCheck, Users } from "lucide-react";
 import { api, fmtDate, useStore } from "../lib/store";
 import { go, useRoute } from "../lib/router";
-import { BetaBadge, CopyButton, Empty, Modal, Remy, Rich, Spinner } from "../components/common";
+import { BetaBadge, CopyButton, Logo, useTitle, Empty, Modal, Remy, Rich, Spinner } from "../components/common";
 import { acceptDraft, acceptHtml } from "@shared/acceptEmail";
 import type { OwnerActivity, OwnerUse, PathTest } from "@shared/types";
 import { WhatsNew } from "../components/WhatsNew";
@@ -64,6 +64,7 @@ const GCAL_RESULT: Record<string, [string, boolean]> = {
 };
 
 export default function Admin() {
+  useTitle("Owners' dashboard");
   const { me, toast } = useStore();
   const { query } = useRoute();
   // Old links (Services and Database are now System) still open the right tab.
@@ -84,7 +85,7 @@ export default function Admin() {
   return (
     <div className="adm">
       <aside className="adm-nav">
-        <span className="logo"><span className="logo-text">Remy<b>.</b></span><BetaBadge /></span>
+        <span className="logo" aria-label="Remy"><Logo /><BetaBadge /></span>
         <span className="xs muted adm-role">Owners</span>
         <nav>
           {NAV_GROUPS.map(([group, keys]) => (

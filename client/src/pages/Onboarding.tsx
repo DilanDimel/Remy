@@ -9,7 +9,7 @@ import { alreadyIn, fitsField, inField, setupReply, tappedResumeClaim } from "@s
 import { defaultTypes, fieldFromMajor, guessYearFor, yearOptions } from "@shared/setupDefaults";
 import { api, FAR_ENOUGH_STEP, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { reloadJobs, useJobs } from "../lib/jobs";
-import { AiUnavailableNote, BetaBadge, Remy, Spinner, StatusChip, WorkingSteps } from "../components/common";
+import { AiUnavailableNote, BetaBadge, Logo, Remy, useTitle, Spinner, StatusChip, WorkingSteps } from "../components/common";
 import { ProfileImport, ResumeUpload } from "../components/Uploaders";
 import { atAlumniSchool, atTcu, pendingSchoolCode, SchoolVerify } from "../components/SchoolVerify";
 import { AskCard, useAsks } from "../components/RemyAsk";
@@ -34,6 +34,7 @@ import { degreeLine } from "@shared/searchFor";
 const STEPS = ["Your goal", "Your resume", "Review", "Preferences", "Questions", "Your plan"];
 
 export default function Onboarding() {
+  useTitle("Set up");
   const { ws, save, config } = useStore();
   const w = ws!;
   const step = w.onboarding.step;
@@ -95,7 +96,7 @@ export default function Onboarding() {
   return (
     <div className="ob">
       <div className="row-between" style={{ width: "100%", maxWidth: 740 }}>
-        <span className="logo"><span>Remy<b>.</b></span><BetaBadge /></span>
+        <span className="logo" aria-label="Remy"><Logo /><BetaBadge /></span>
         <ThemeToggle />
       </div>
       {!welcomeBack && (
@@ -149,7 +150,7 @@ function SetupNotebook({ shown, back }: { shown: number; back: boolean }) {
   return (
     <aside className="ob-note" aria-label="Your setup with Remy">
       {/* Light/dark stays in reach during setup (tester, Nov 25), as on the sign-in page. */}
-      <div className="row-between"><span className="logo"><span>Remy<b>.</b></span><BetaBadge /></span><ThemeToggle /></div>
+      <div className="row-between"><span className="logo" aria-label="Remy"><Logo /><BetaBadge /></span><ThemeToggle /></div>
       <div className="ob-note-remy">
         <Remy size={60} mood={shown === 5 ? "happy" : "wave"} />
         {voice.allowed && <button type="button" className="icon-btn ob-note-mute" onClick={voice.toggle} aria-pressed={!voice.muted} aria-label={voice.muted ? "Turn Remy's voice on" : "Mute Remy"} title={voice.muted ? "Turn Remy's voice on" : "Mute Remy"} data-testid="button-setup-voice">{voice.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}</button>}

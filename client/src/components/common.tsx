@@ -173,6 +173,12 @@ export function AiUnavailableNote() {
 }
 
 /** Remy is still in development; shown beside the logo everywhere. */
+/** Remy's one logo, the same on every page (Dec 10: Ashton's lowercase "remy." with a round orange dot). The dot takes the
+ *  colour each theme gives `.logo b`. */
+export const Logo = () => <span className="logo-text">remy<b aria-hidden="true" /></span>;
+/** The browser tab says which page you're on first, Remy last (Dec 10 research: tabs truncate from the right). */
+export const HOME_TITLE = "Remy · Find the jobs you can actually get";
+export function useTitle(page?: string, exact?: string) { const t = exact || (page ? `${page} · Remy` : HOME_TITLE); useEffect(() => { document.title = t; }, [t]); }
 export const BetaBadge = () => <span className="beta-badge" title="Remy is in development: features may change or be unfinished">Beta</span>;
 
 /** Remy's replies: **bold** and "•"/"-" bullet lines, nothing else (no links or HTML from the AI). */

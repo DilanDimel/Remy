@@ -303,6 +303,9 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .brand { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 14px; gap: 8px; }
 .logo { font-family: var(--font-display); font-weight: 800; font-size: 1.4rem; letter-spacing: -0.03em; color: var(--ink); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
 .logo b { color: var(--fox); }
+/* One logo everywhere (Dec 10, Ashton's design): lowercase "remy" in one fixed face on every look, and a round dot. */
+.logo .logo-text { font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 800; letter-spacing: -0.045em; text-transform: none; }
+.logo .logo-text b { display: inline-block; width: 0.26em; height: 0.26em; margin-left: 0.07em; border-radius: 50%; background: currentColor; vertical-align: baseline; }
 .beta-badge { font-family: var(--font-body, inherit); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--blue); background: var(--blue-bg); border-radius: 999px; padding: 2px 7px; line-height: 1.4; }
 .nav-collapsed .beta-badge { display: none; }
 .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; font-weight: 500; color: var(--ink); white-space: nowrap; font-size: var(--text-sm); position: relative; }

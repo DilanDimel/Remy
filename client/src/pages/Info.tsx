@@ -1,6 +1,6 @@
 import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Remy } from "../components/common";
+import { Logo, useTitle } from "../components/common";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { useOwnerView, useStore } from "../lib/store";
 import { BETA_TERMS_LEAD, termsFor } from "@shared/beta";
@@ -66,7 +66,7 @@ function DocPage({ title, lead, children }: { title: string; lead: string; child
     <div className="doc">
       {/* One header for everyone (Dilan, Nov 24): back to wherever you came from, and the other page one tap away. */}
       <header className="doc-top">
-        <a className="logo" href="/"><Remy size={26} /><span>Remy<b>.</b></span></a>
+        <a className="logo" href="/" aria-label="Remy home"><Logo /></a>
         <nav className="row small">
           {about ? <a className="doc-pill" href="/policies" data-testid="link-doc-privacy">Privacy & terms</a> : <a className="doc-pill" href="/about" data-testid="link-doc-about">About Remy</a>}
           <ThemeToggle />
@@ -99,6 +99,7 @@ export const TEAM: { name: string; role: string; photo: string; email?: string; 
 export const useTeam = () => { const owner = useOwnerView(); return TEAM.filter((m) => owner || !m.owners); };
 
 export function About() {
+  useTitle(undefined, "About Remy · RemyAI"); // the same words server/static.ts HEADS gives search engines
   const config = useStore()?.config;
   const team = useTeam();
   return (
@@ -149,6 +150,7 @@ export function About() {
 }
 
 export function Policies() {
+  useTitle("Privacy and terms");
   const config = useStore()?.config;
   return (
     <Page title="Privacy & terms" lead={`How Remy handles your information, and the rules for using it. Last updated ${UPDATED}.`}>
