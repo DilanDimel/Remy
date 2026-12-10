@@ -4960,39 +4960,40 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
   .mp-ch h2 { font-size: 1.05rem; }
 }
 /* My Path tree (Dec 10, Julio's idea): roots = skills, trunk = this semester, branches = jobs. */
-.pt { padding: 20px 22px 16px; --tree: color-mix(in oklab, var(--ink) 55%, var(--surface)); --leaf: var(--sage); }
+.pt { padding: 20px 22px 16px; scroll-margin-top: 84px; }
 .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .pt-head h2 { font-size: 1.15rem; margin: 0; }
 .pt-grown { display: grid; gap: 6px; min-width: 150px; font-size: var(--text-xs); color: var(--muted-text); text-align: right; }
 .pt-grown b { font-size: var(--text-base); color: var(--ink); }
 .pt-grown span { display: block; height: 5px; border-radius: 9px; background: var(--lav); overflow: hidden; }
-.pt-grown i { display: block; height: 100%; background: var(--leaf); border-radius: 9px; }
+.pt-grown i { display: block; height: 100%; background: var(--sage); border-radius: 9px; }
 .pt-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 20px; align-items: start; margin-top: 8px; }
 .pt-svg { width: 100%; height: auto; display: block; overflow: visible; }
-.pt-zone text { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; fill: var(--faint); }
-.pt-ground { stroke: var(--line); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
-.pt-trunk { fill: var(--tree); }
-.pt-branch, .pt-root { fill: none; stroke: var(--tree); stroke-linecap: round; stroke-width: 4; }
-.pt-root { stroke-width: 3; opacity: .55; }
-.pt-root.is-done { opacity: 1; stroke: var(--leaf); }
-.pt-branch.is-liked { stroke-width: 7; stroke: color-mix(in oklab, var(--leaf) 70%, var(--ink)); }
-.pt-branch.is-pruned { stroke-width: 2; stroke-dasharray: 4 7; opacity: .45; }
-.pt-leaves ellipse { fill: var(--leaf); }
+.pt-zone text { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; fill: var(--muted-text); }
+.pt-soil { fill: color-mix(in oklab, var(--cafe-floor) 22%, var(--surface)); }
+.pt-crown circle { fill: color-mix(in oklab, var(--cafe-tree) 34%, var(--surface)); }
+.pt-kept circle { fill: color-mix(in oklab, var(--cafe-tree) 80%, var(--surface)); }
+.pt-trunk, .pt-limb { fill: var(--cafe-wood); }
+.pt-root { fill: color-mix(in oklab, var(--cafe-wood) 75%, var(--surface)); }
+.pt-root.is-done { fill: var(--cafe-wood-3); }
+.pt-limb.is-pruned { fill: color-mix(in oklab, var(--cafe-wood) 35%, var(--surface)); }
+.pt-bark { fill: none; stroke: var(--cafe-wood-3); stroke-width: 2; stroke-linecap: round; opacity: .55; }
 .pt-node { cursor: pointer; outline: none; }
 .pt-hit { fill: transparent; }
-.pt-dot { fill: var(--surface); stroke: var(--tree); stroke-width: 2.5; transition: r var(--dur-2) var(--ease-out), fill var(--dur-2); }
-.pt-node.is-done .pt-dot, .pt-node.is-liked .pt-dot { fill: var(--leaf); stroke: var(--leaf); }
-.pt-node.is-next .pt-dot { fill: var(--hue-path); stroke: var(--hue-path); }
-.pt-node.is-pruned .pt-dot { stroke-dasharray: 3 4; opacity: .5; }
+.pt-dot { fill: var(--surface); stroke: var(--cafe-wood-3); stroke-width: 2.5; transition: fill var(--dur-2); }
+.pt-node.is-done .pt-dot, .pt-node.is-liked .pt-dot { fill: var(--sage); stroke: var(--surface); }
+.pt-node.is-next .pt-dot { fill: var(--hue-path); stroke: var(--surface); }
+.pt-node.is-pruned .pt-dot { stroke-dasharray: 3 4; stroke: color-mix(in oklab, var(--cafe-wood) 50%, var(--surface)); }
 .pt-tick { fill: none; stroke: var(--white); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .pt-pulse { fill: none; stroke: var(--hue-path); stroke-width: 2; opacity: .5; }
 .pt-node.sel .pt-dot { stroke: var(--ink); stroke-width: 3.5; }
 .pt-node:focus-visible .pt-dot { stroke: var(--fox); stroke-width: 4; }
 .pt-node:hover .pt-dot { stroke-width: 3.5; }
-.pt-label { fill: var(--ink); font-weight: 650; paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; pointer-events: none; }
-.pt-label.is-done, .pt-label.is-pruned { fill: var(--muted-text); font-weight: 550; }
-.pt-label.is-pruned { opacity: .7; }
-.pt-acts .btn svg { width: 14px; height: 14px; }
+.pt-tag { pointer-events: none; }
+.pt-tag rect { fill: var(--surface); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 1px 1.5px color-mix(in oklab, var(--ink) 12%, transparent)); }
+.pt-tag text { fill: var(--ink); font-weight: 650; }
+.pt-tag.is-done text, .pt-tag.is-pruned text { fill: var(--muted-text); font-weight: 550; }
+.pt-tag.is-pruned { opacity: .75; }
 .pt-sub { fill: var(--muted-text); font-weight: 500; font-size: .92em; }
 .pt-panel { border: 1px solid var(--line); border-radius: 14px; padding: 18px; background: var(--surface-2); display: grid; gap: 10px; align-content: start; scroll-margin: 90px; animation: pt-in var(--dur-3) var(--ease-out) both; }
 @keyframes pt-in { from { opacity: 0; transform: translateY(6px); } }
@@ -5008,19 +5009,20 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 .pt-src { font-size: var(--text-xs); color: var(--faint); }
 .pt-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--text-xs); color: var(--muted-text); margin-top: 6px; }
 .pt-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.pt-legend i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--tree); }
-.pt-legend .lg-done { background: var(--leaf); border-color: var(--leaf); }
+.pt-legend i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--cafe-wood-3); }
+.pt-legend .lg-done { background: var(--sage); border-color: var(--sage); }
 .pt-legend .lg-next { background: var(--hue-path); border-color: var(--hue-path); }
 .pt-legend .lg-pruned { border-style: dashed; opacity: .6; }
 .pt-later { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--muted-text); }
 .pt-later b { color: var(--ink); font-weight: 650; }
 .pt-later em { font-style: normal; color: var(--faint); }
-/* Grows in on open: trunk, then branches and roots draw, then nodes pop. Still tier and reduced motion skip it. */
-@keyframes pt-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Grows in on open: the crown fills out, limbs and roots grow, then the tags pop. Still tier and reduced motion skip it. */
+@keyframes pt-grow { from { opacity: 0; transform: scale(.6); } }
 @keyframes pt-pop { from { opacity: 0; transform: scale(.4); } }
 @keyframes pt-pulse { 0% { transform: scale(.85); opacity: .6; } 100% { transform: scale(1.5); opacity: 0; } }
-.pt-branch:not(.is-pruned), .pt-root { stroke-dasharray: 1; animation: pt-draw 700ms var(--ease-out) both; animation-delay: calc(200ms + var(--i) * 70ms); }
-.pt-node { transform-box: fill-box; transform-origin: center; animation: pt-pop var(--dur-3) var(--ease-out) both; animation-delay: calc(300ms + var(--i) * 45ms); }
+.pt-crown circle, .pt-kept circle { transform-box: fill-box; transform-origin: center; animation: pt-grow 520ms var(--ease-out) both; animation-delay: 160ms; }
+.pt-limb, .pt-root { transform-box: view-box; transform-origin: 50% 70%; animation: pt-grow 520ms var(--ease-out) both; animation-delay: calc(80ms + var(--i) * 50ms); }
+.pt-node, .pt-tag { transform-box: fill-box; transform-origin: center; animation: pt-pop var(--dur-3) var(--ease-out) both; animation-delay: calc(360ms + var(--i, 0) * 40ms); }
 .pt-pulse { transform-box: fill-box; transform-origin: center; animation: pt-pulse 1.8s ease-out infinite; }
 html[data-motion="still"] .pt *, html[data-motion="still"] .pt { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .pt * { animation: none !important; } }

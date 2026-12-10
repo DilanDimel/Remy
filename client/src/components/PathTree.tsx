@@ -1,7 +1,8 @@
 // My Path as a tree (Dec 10, Julio's user-testing idea: "a tree that has branches on how you can improve your path";
-// Dilan: "like Yggdrasil"). Roots = what you know (skills, certificates), trunk = this semester's steps, branches = the
-// jobs your major leads to. Tapping any part opens it beside the tree (computers) or under it (phones) with the same
-// actions the old rows had. Layout only: PathPlan builds the nodes and their panels.
+// Dilan: "like Yggdrasil"). Drawn as a real tree, not a diagram (Dilan, Dec 10: "does not look like a tree"): a tapered
+// bark trunk, limbs into a leafy crown, roots in the soil. Roots = what you know (skills, certificates), trunk = this
+// semester's steps, limbs = the jobs your major leads to. Tapping any part opens it beside the tree (computers) or under
+// it (phones) with the same actions the old rows had. Layout only: PathPlan builds the nodes and their panels.
 import { useRef, useState, type ReactNode } from "react";
 import { PHONE_QUERY, useMedia } from "../hooks/use-mobile";
 
@@ -11,10 +12,10 @@ export type TreeNode = { id: string; label: string; short?: string; sub?: string
 type Pt = [number, number];
 // Two drawings, each at true size: a phone gets its own tree, not the desktop one shrunk to unreadable labels.
 const G = {
-  desk: { w: 760, h: 604, x: 380, ground: 462, fork: 292, stepY: [432, 380, 328], stepR: 13, tipR: 16, font: 13,
-    tips: [[78, 236], [218, 170], [380, 128], [542, 170], [682, 236]] as Pt[], roots: [[130, 522], [285, 548], [475, 548], [630, 522]] as Pt[] },
-  phone: { w: 358, h: 520, x: 179, ground: 396, fork: 250, stepY: [368, 320, 272], stepR: 12, tipR: 13, font: 11.5,
-    tips: [[38, 190], [108, 138], [179, 106], [250, 138], [320, 190]] as Pt[], roots: [[46, 452], [134, 476], [224, 476], [312, 452]] as Pt[] },
+  desk: { w: 760, h: 660, x: 380, ground: 452, fork: 262, base: 74, neck: 34, stepY: [418, 364, 310], stepR: 13, tipR: 17, font: 13, limb: 15, crownR: 82,
+    tips: [[96, 222], [222, 120], [380, 70], [538, 120], [664, 222]] as Pt[], roots: [[120, 560], [272, 596], [488, 596], [640, 560]] as Pt[] },
+  phone: { w: 358, h: 560, x: 179, ground: 410, fork: 250, base: 46, neck: 22, stepY: [380, 332, 284], stepR: 11, tipR: 13, font: 11.5, limb: 9, crownR: 46,
+    tips: [[44, 206], [108, 132], [179, 92], [250, 132], [314, 206]] as Pt[], roots: [[46, 488], [134, 516], [224, 516], [312, 488]] as Pt[] },
 };
 
 /** Words for a label of `max` characters a line, at most `lines` lines (the last one ends in "…" if cut). */
@@ -26,6 +27,26 @@ function wrap(s: string, max: number, lines = 2) {
   }
   return out.length > lines ? [...out.slice(0, lines - 1), out[lines - 1] + "…"] : out;
 }
+
+/** A tapered limb along a cubic curve: w0 wide at the start, w1 at the end, so it looks grown, not stroked. */
+function limb(p0: Pt, p1: Pt, p2: Pt, p3: Pt, w0: number, w1: number) {
+  const n = 22, left: string[] = [], right: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    const x = u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0];
+    const y = u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1];
+    const dx = 3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+    const dy = 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+    const len = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2;
+    left.push(`${(x - (dy / len) * w).toFixed(1)} ${(y + (dx / len) * w).toFixed(1)}`);
+    right.unshift(`${(x + (dy / len) * w).toFixed(1)} ${(y - (dx / len) * w).toFixed(1)}`);
+  }
+  return `M${left.join("L")}L${right.join("L")}Z`;
+}
+
+/** A leaf clump around a point: a few overlapping circles, the same every render. */
+const clump = ([x, y]: Pt, r: number) => [[0, 0, 1], [-0.62, 0.18, 0.72], [0.62, 0.18, 0.72], [-0.3, -0.5, 0.7], [0.32, -0.48, 0.68], [0, 0.42, 0.66]]
+  .map(([dx, dy, k]) => [x + dx * r, y + dy * r, k * r] as const);
 
 export function PathTree({ steps, jobs, roots, grown, total, later, startId }: {
   steps: TreeNode[]; jobs: TreeNode[]; roots: TreeNode[]; grown: number; total: number; later: ReactNode; startId?: string;
@@ -39,6 +60,8 @@ export function PathTree({ steps, jobs, roots, grown, total, later, startId }: {
   const pick = (id: string) => { setSel(id); if (phone) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })); };
   const picked = all.find((n) => n.id === sel) || all[0];
   const tips = g.tips.slice(0, jobs.length), rts = g.roots.slice(0, roots.length);
+  const F = g.font, lh = F * 1.3;
+
   const node = (n: TreeNode, [cx, cy]: Pt, r: number, kind: string, i: number) => (
     <g key={n.id} className={`pt-node pt-n-${kind} is-${n.state}` + (n.id === picked?.id ? " sel" : "")} style={{ "--i": i } as React.CSSProperties}
       role="button" tabIndex={0} aria-pressed={n.id === picked?.id} aria-label={`${n.label}${n.sub ? `, ${n.sub}` : ""}`}
@@ -49,15 +72,37 @@ export function PathTree({ steps, jobs, roots, grown, total, later, startId }: {
       {(n.state === "done" || n.state === "liked") && <path className="pt-tick" d={`M${cx - r * 0.4} ${cy}l${r * 0.28} ${r * 0.3} ${r * 0.52}-${r * 0.6}`} />}
     </g>
   );
-  // above: y is where the last line sits, so tip labels stay clear of the branch coming up from below.
-  const label = (lines: string[], x: number, y: number, cls: string, anchor: "middle" | "start" = "middle", sub?: string, above = false) => (
-    <text className={"pt-label " + cls} x={x} y={above ? y - (lines.length - 1 + (sub ? 1.05 : 0)) * g.font * 1.25 : y} textAnchor={anchor} fontSize={g.font} aria-hidden="true">
-      {lines.map((l, i) => <tspan key={i} x={x} dy={i ? g.font * 1.25 : 0}>{l}</tspan>)}
-      {sub && <tspan className="pt-sub" x={x} dy={g.font * 1.3}>{sub}</tspan>}
-    </text>
-  );
-  const branch = ([tx, ty]: Pt) => `M${g.x} ${g.fork}C${g.x} ${g.fork - 50} ${tx} ${ty + (g.fork - ty) * 0.55} ${tx} ${ty}`;
-  const root = ([tx, ty]: Pt) => `M${g.x} ${g.ground}C${g.x} ${g.ground + 40} ${tx} ${ty - 50} ${tx} ${ty}`;
+  // A label is a small paper tag (opaque, so it reads over bark and leaves). x is its centre, or its left edge with start.
+  const tag = (lines: string[], x: number, y: number, state: TreeState, sub?: string, start = false, key?: string) => {
+    const wid = Math.max(...lines.map((l) => l.length), sub ? sub.length * 0.92 : 0) * F * 0.52 + 18;
+    const hi = (lines.length + (sub ? 1 : 0)) * lh + 10, left = start ? x : x - wid / 2;
+    const tx = start ? left + 9 : x;
+    return (
+      <g key={key} className={"pt-tag is-" + state} aria-hidden="true">
+        <rect x={left} y={y} width={wid} height={hi} rx={8} />
+        <text x={tx} y={y + 4 + F} textAnchor={start ? "start" : "middle"} fontSize={F}>
+          {lines.map((l, i) => <tspan key={i} x={tx} dy={i ? lh : 0}>{l}</tspan>)}
+          {sub && <tspan className="pt-sub" x={tx} dy={lh}>{sub}</tspan>}
+        </text>
+      </g>
+    );
+  };
+  const limbTo = ([tx, ty]: Pt, i: number) => {
+    const side = Math.sign(tx - g.x), spread = side * g.neck * 0.3;
+    return limb([g.x + spread, g.fork + 6], [g.x + spread, g.fork - (g.fork - ty) * 0.35], [tx - side * Math.abs(tx - g.x) * 0.15, ty + (g.fork - ty) * 0.45], [tx, ty], i === 2 ? g.neck * 0.8 : g.limb, g.limb * 0.35);
+  };
+  const rootTo = ([tx, ty]: Pt) => {
+    const side = Math.sign(tx - g.x) || 1;
+    return limb([g.x + side * g.base * 0.25, g.ground - 6], [g.x + side * g.base * 0.6, g.ground + (ty - g.ground) * 0.35], [tx - side * 30, ty - (ty - g.ground) * 0.45], [tx, ty], g.limb * 1.2, 2);
+  };
+  // Crown: one leafy cloud behind every limb (smaller where a job was pruned), then a denser clump on each job you kept.
+  const crown = tips.flatMap(([tx, ty], i) => clump([tx, ty + g.crownR * 0.15], jobs[i].state === "pruned" ? g.crownR * 0.55 : g.crownR));
+  const mid = tips[1]?.[1] ?? g.fork, top = tips[2]?.[1] ?? g.fork;
+  const fill = ([[g.x - g.crownR * 1.2, mid + g.crownR * 0.6], [g.x + g.crownR * 1.2, mid + g.crownR * 0.6], [g.x, top + g.crownR]] as Pt[]).flatMap((p) => clump(p, g.crownR * 0.8));
+  const trunkD = `M${g.x - g.base / 2} ${g.ground + 4}C${g.x - g.base * 0.32} ${g.ground - 40} ${g.x - g.neck * 0.7} ${g.fork + 70} ${g.x - g.neck / 2} ${g.fork}`
+    + `L${g.x + g.neck / 2} ${g.fork}C${g.x + g.neck * 0.7} ${g.fork + 70} ${g.x + g.base * 0.32} ${g.ground - 40} ${g.x + g.base / 2} ${g.ground + 4}Z`;
+  const barkD = `M${g.x - g.base * 0.12} ${g.ground - 8}C${g.x - g.neck * 0.2} ${g.ground - 70} ${g.x - g.neck * 0.25} ${g.fork + 60} ${g.x - g.neck * 0.1} ${g.fork + 14}`
+    + `M${g.x + g.base * 0.2} ${g.ground - 14}C${g.x + g.neck * 0.3} ${g.ground - 60} ${g.x + g.neck * 0.2} ${g.fork + 90} ${g.x + g.neck * 0.15} ${g.fork + 40}`;
 
   return (
     <section className="card pt" aria-labelledby="pt-title" data-testid="path-tree">
@@ -67,22 +112,22 @@ export function PathTree({ steps, jobs, roots, grown, total, later, startId }: {
       </div>
       <div className="pt-body">
         <svg className="pt-svg" viewBox={`0 0 ${g.w} ${g.h}`} role="group" aria-label="Your path as a tree">
-          {!phone && <g className="pt-zone" aria-hidden="true">
-            <text x={8} y={24}>BRANCHES · JOBS</text><text x={8} y={g.fork + 60}>TRUNK · THIS SEMESTER</text><text x={8} y={g.ground + 30}>ROOTS · WHAT YOU KNOW</text>
-          </g>}
-          <line className="pt-ground" x1={phone ? 10 : 150} x2={g.w - (phone ? 10 : 40)} y1={g.ground} y2={g.ground} />
-          {rts.map((p, i) => <path key={i} className={`pt-root is-${roots[i].state}`} d={root(p)} pathLength={1} style={{ "--i": i } as React.CSSProperties} />)}
-          {tips.map((p, i) => <path key={i} className={`pt-branch is-${jobs[i].state}`} d={branch(p)} pathLength={1} style={{ "--i": i } as React.CSSProperties} />)}
-          {tips.map(([tx, ty], i) => jobs[i].state === "liked" && <g key={"l" + i} className="pt-leaves" aria-hidden="true">
-            {[-1, 1].map((s) => <ellipse key={s} cx={tx + s * (g.tipR + 9)} cy={ty + 6} rx={9} ry={4.5} transform={`rotate(${s * 28} ${tx + s * (g.tipR + 9)} ${ty + 6})`} />)}
-          </g>)}
-          <path className="pt-trunk" d={`M${g.x - 9} ${g.ground}L${g.x - 5} ${g.fork}L${g.x + 5} ${g.fork}L${g.x + 9} ${g.ground}Z`} />
+          <rect className="pt-soil" x={0} y={g.ground} width={g.w} height={g.h - g.ground} rx={14} aria-hidden="true" />
+          <g className="pt-crown" aria-hidden="true">{[...crown, ...fill].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
+          {rts.map((p, i) => <path key={i} className={`pt-root is-${roots[i].state}`} d={rootTo(p)} style={{ "--i": i } as React.CSSProperties} />)}
+          {tips.map((p, i) => <path key={i} className={`pt-limb is-${jobs[i].state}`} d={limbTo(p, i)} style={{ "--i": i } as React.CSSProperties} />)}
+          <path className="pt-trunk" d={trunkD} />
+          <path className="pt-bark" d={barkD} aria-hidden="true" />
+          <g className="pt-kept" aria-hidden="true">
+            {tips.flatMap(([tx, ty], i) => jobs[i].state === "liked" ? clump([tx, ty], g.crownR * 0.5).map(([x, y, r], k) => <circle key={i + "-" + k} cx={x} cy={y} r={r} />) : [])}
+          </g>
           {steps.map((n, i) => node(n, [g.x, g.stepY[i]], g.stepR, "step", i))}
-          {steps.map((n, i) => label([n.short || n.label], g.x + g.stepR + 12, g.stepY[i] + g.font * 0.35, "pt-step-l is-" + n.state, "start", phone ? undefined : n.sub))}
+          {steps.map((n, i) => tag(phone ? wrap(n.short || n.label, 19, 2) : [n.short || n.label], g.x + g.neck / 2 + 18, g.stepY[i] - (phone ? (wrap(n.short || n.label, 19, 2).length * lh) / 2 + 5 : lh + 5), n.state, phone ? undefined : n.sub, true, n.id))}
           {tips.map((p, i) => node(jobs[i], p, g.tipR, "job", i + 3))}
-          {tips.map(([tx, ty], i) => label(wrap(jobs[i].short || jobs[i].label, phone ? 11 : 20, phone ? 3 : 2), tx, ty - g.tipR - (jobs[i].state === "liked" ? 14 : 10), "is-" + jobs[i].state, "middle", phone ? undefined : jobs[i].sub, true))}
-          {rts.map((p, i) => node(roots[i], p, phone ? 9 : 10, "root", i + 8))}
-          {rts.map(([tx, ty], i) => label(wrap(roots[i].short || roots[i].label, phone ? 12 : 18, phone ? 3 : 2), tx, ty + (phone ? 22 : 26), "is-" + roots[i].state))}
+          {tips.map(([tx, ty], i) => tag(wrap(jobs[i].short || jobs[i].label, phone ? 12 : 20, 2), tx, ty + g.tipR + 6, jobs[i].state, phone ? undefined : jobs[i].sub, false, jobs[i].id))}
+          {rts.map((p, i) => node(roots[i], p, phone ? 9 : 11, "root", i + 8))}
+          {rts.map(([tx, ty], i) => tag(wrap(roots[i].short || roots[i].label, phone ? 12 : 22, 2), tx, ty + (phone ? 13 : 16), roots[i].state, undefined, false, roots[i].id))}
+          {!phone && <g className="pt-zone" aria-hidden="true"><text x={14} y={g.ground + 26}>ROOTS · WHAT YOU KNOW</text></g>}
         </svg>
         <aside ref={panel} key={picked?.id} className="pt-panel" aria-live="polite" data-testid="tree-panel">{picked?.panel}</aside>
       </div>
