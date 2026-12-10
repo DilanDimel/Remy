@@ -102,7 +102,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const split = useMedia(MID_QUERY) && owner;
   const [pickId, setPickId] = useState<string | null>(focus);
   const [pane, setPane] = useState<HTMLElement | null>(null);
-  const desk = !useIsMobile() && !useMedia(MID_QUERY);
+  // Both hooks run every render: a short-circuit skipped useMedia on phones and crashed resizing across the breakpoint.
+  const mobile = useIsMobile(), mid = useMedia(MID_QUERY);
+  const desk = !mobile && !mid;
   const jobView = byType && desk ? getJobView() : null;
   const [panelId, setPanelId] = useState<string | null>(jobView === "panel" ? focus : null);
   useEffect(() => { if (jobView === "panel" && focus) setPanelId(focus); }, [focus]);
