@@ -3,7 +3,7 @@ import { uiFlags } from "./lib/router";
 import { hideSplash } from "./lib/splash";
 import { Fragment, Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
-  Award, BarChart3, Briefcase, CalendarDays, ChevronsLeft, ChevronsRight, Compass, FileText, Home as HomeIcon, Menu, Send,
+  Award, BarChart3, Briefcase, CalendarDays, ChevronsLeft, ChevronsRight, Compass, FileText, Home as HomeIcon, Menu, NotebookPen, Send,
   Check, Gauge, Info, Mic, Minus, ShieldCheck, UserCog, Users,
   ImagePlus, MessageCircle, MessageSquare, Search, ArrowRight, ChevronDown, Square,
   Lock, History, Trash2, Volume2,
@@ -51,6 +51,7 @@ import type { ChatAction, Me, Workspace } from "@shared/types";
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const Community = lazy(() => import("./pages/Community"));
 const CalendarPage = lazy(() => import("./pages/Calendar"));
+const LogPage = lazy(() => import("./pages/Log"));
 const Progress = lazy(() => import("./pages/Progress"));
 const Interview = lazy(() => import("./pages/Interview"));
 const Accounts = lazy(() => import("./pages/Accounts"));
@@ -82,13 +83,15 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
   { path: "/interview", label: "Interview", icon: Mic, feature: "interview" },
   { path: "/community", label: "Community", icon: Users, feature: "community" },
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
+  // Owners first (Dec 10): Remy's log, one place to say what you did.
+  { path: "/log", label: "Log", icon: NotebookPen, feature: "log" },
   { path: "/progress", label: "Progress", icon: BarChart3, feature: "tracker" },
 ];
 /** The phone tab bar, like the phone app (Dilan, Nov 25); every other page is a tile in More. */
 const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
  *  Achievements live in Account (Dilan, Dec 4), so there is no Extras group any more. */
-const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/calendar", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
+const SIMPLE_NAV = ["/", "/log", "/path", "/resume", "/opportunities", "/calendar", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
 /** Dilan (Dec 4): in the main menu but marked locked until he has tested them. Owners can still open them to test. */
 const UNTESTED = ["/progress", "/interview", "/community"];
 const SIMPLE_TABS = ["/", "/path", "/resume", "/opportunities", "/calendar"];
@@ -361,7 +364,8 @@ function Shell() {
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
   // Phones keep five tabs. My Path is one of them for everyone (Dec 4 audit: owners had to hunt for it); Calendar sits in More.
-  const tabs = simple ? SIMPLE_TABS : TABS;
+  // Remy's log (owners first, Dec 10): the daily habit gets a phone tab; Calendar moves to the menu while it's open.
+  const tabs = simple ? (access("log") === "open" ? ["/", "/log", "/path", "/resume", "/opportunities"] : SIMPLE_TABS) : TABS;
   const tabFor = simple ? (p: string) => p : tabOf;
   const t = useT();
   useDeviceLanguage();
@@ -376,6 +380,7 @@ function Shell() {
       case "/opportunities": return <Opportunities query={query} />;
       case "/community": return <Community />;
       case "/calendar": return <CalendarPage />;
+      case "/log": return <LogPage query={query} />;
       case "/progress": return <Progress />;
       // Simpler Remy: Achievements is a tab in Account (Dilan, Dec 4); old /rewards links land there.
       case "/rewards": return simple ? <Accounts query={new URLSearchParams("tab=achievements")} /> : <Rewards query={query} />;

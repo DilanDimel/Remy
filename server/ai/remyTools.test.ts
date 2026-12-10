@@ -181,3 +181,15 @@ test("Remy's first hello without a resume says the matches came from the major, 
   assert.match(hello.text, /^Hi Maya\. From your major, year and the places you chose, I found 1 internship that could fit you\./);
   assert.match(hello.text, /Add your resume/);
 });
+
+test("Remy logs what the student did from chat, says when it's ready for the resume, and undoes it", () => {
+  const ws = emptyWorkspace();
+  ws.log = ["Sep 13", "Oct 4"].map((d, i) => ({ id: `l${i}`, at: i ? "2026-10-04" : "2026-09-13", text: `Volunteered at Tarrant Area Food Bank for 3 hours on ${d}`, kind: "service" as const, org: "Tarrant Area Food Bank", hours: 3, createdAt: "" }));
+  assert.deepEqual(chatActions([{ kind: "log", text: "Volunteered at Tarrant Area Food Bank for 3 hours" }]), [{ kind: "log", text: "Volunteered at Tarrant Area Food Bank for 3 hours" }]);
+  const r = doActions(ws, [{ kind: "log", text: "Volunteered at Tarrant Area Food Bank for 3 hours" }], find, TODAY);
+  assert.equal(r.did.length, 1, JSON.stringify(r.notes));
+  assert.match(r.did[0].label, /ready for your resume$/);
+  assert.equal(ws.log.length, 3);
+  assert.equal(undoDid(ws, r.did[0]), null);
+  assert.equal(ws.log.length, 2);
+});

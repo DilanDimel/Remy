@@ -20,6 +20,7 @@ import { many, remyLine } from "@shared/homeLine";
 import { nextAction } from "@shared/nextAction";
 import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
 import { OrgLogo } from "../components/OrgLogo";
+import { LogCapture } from "./Log";
 import { useCanGo, useSimple } from "../components/ComingSoon";
 import { greetingFor } from "@shared/greeting";
 import { openingRanker } from "@shared/order";
@@ -188,6 +189,8 @@ export default function Home() {
           count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
           ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
       )}
+      {/* Owners first (Dec 10): Remy's log, the same box as the Log page, right on Home. */}
+      {ownerView && simple && canGo("/log") && <LogCapture compact onLogged={(e) => go(`/log?open=${e.id}`)} />}
       {ownerView && !simple && (
         // Redesign stage 2 (owners first, Nov 21): Remy himself says the one thing to do now, with one button.
         <section className={"hero2" + (starting.some((x) => !x.done) ? " has-track" : "")} aria-label="Next action" data-testid="hero2">

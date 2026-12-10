@@ -39,6 +39,10 @@ export const FEATURES: Feature[] = [
   // it, fonts, sizes, indents and dates out of place, and what Claude Haiku sees by eye, checked against the measurements
   // (server/resume/pageCheck.ts, pageLook.ts). No page.
   { key: "pagecheck", label: "Remy checks your page: room left, what looks off, and a look", path: "", release: "owners", teaser: "" },
+  // Remy's log (Dec 10, Julio's #user-testing idea, Dilan: "somewhere they can track everything they do"): one place to
+  // say what they did; Remy reads it, links it to the resume, contacts and calendar, and asks one or two questions
+  // (shared/experienceLog.ts).
+  { key: "log", label: "Remy's log: say what you did, Remy turns it into resume lines", path: "/log", release: "owners", teaser: "Say what you did today in one sentence. Remy keeps track and tells you when it's ready for your resume." },
   { key: "rewards", label: "Rewards", path: "/rewards", release: "owners", teaser: "Everything you can earn in Remy, in one place.", follows: "redesign" },
   // Alumni help students (Dec 7, Dilan): alumni join from an invite link with a one-minute card and a monthly cap;
   // students see them on Community and ask from their own mail app (server/alumni/alumni.ts). The alum's page (/alumni)
