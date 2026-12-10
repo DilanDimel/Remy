@@ -4848,7 +4848,7 @@ html[data-look] [data-testid="notice-filtered"] .btn-sm { display: inline-flex; 
 
 /* Area hues (polish pass): one quiet colour per place, from the gem tokens. Each is used as a soft tile (12% over the
    surface, 20% in dark) with the full colour for its icon or number. Orange stays the one action colour. */
-html[data-look] { --hue-jobs: var(--gem-blue); --hue-resume: var(--fox); --hue-track: var(--gem-green); --hue-cal: var(--gem-violet); --hue-path: var(--gem-gold); --hue-int: var(--gem-teal); --hue-people: var(--gem-pink); --hue-acct: var(--gem-sky); --tile: 12%; --h: var(--fox); }
+html[data-look] { --hue-jobs: var(--gem-blue); --hue-resume: var(--gem-ruby); --hue-track: var(--gem-green); --hue-cal: var(--gem-violet); --hue-path: var(--gem-gold); --hue-int: var(--gem-teal); --hue-people: var(--gem-pink); --hue-acct: var(--gem-sky); --tile: 12%; --h: var(--fox); }
 html[data-look][data-theme="dark"] { --tile: 20%; }
 /* Fix 2: one empty state everywhere (NN/g: say what will appear, then one direct next step). A coloured icon tile, a
    title and one line, the action on the right. Same component (Empty in common.tsx) on every page. */
@@ -5053,12 +5053,30 @@ html[data-motion="still"] .pt *, html[data-motion="still"] .pt { animation: none
 html[data-look] .area-tile { display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; margin-right: 12px; vertical-align: -6px; border-radius: var(--r-8); background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: var(--h); }
 html[data-look] .area-tile svg { width: 19px; height: 19px; }
 html[data-look] h1:has(> .area-tile) { display: flex; align-items: center; }
-html[data-look] .nav-item[aria-current="page"][data-testid="nav-opportunities"] svg { color: var(--hue-jobs); }
-html[data-look] .nav-item[aria-current="page"][data-testid="nav-resumecv"] svg { color: var(--hue-resume); }
-html[data-look] .nav-item[aria-current="page"][data-testid="nav-progress"] svg { color: var(--hue-track); }
-html[data-look] .nav-item[aria-current="page"][data-testid="nav-calendar"] svg { color: var(--hue-cal); }
-html[data-look] .nav-item[aria-current="page"][data-testid="nav-mypath"] svg { color: var(--hue-path); }
-html[data-look] .nav-item[aria-current="page"][data-testid="nav-interview"] svg { color: var(--hue-int); }
+/* Coloured menu icons (Dilan, Dec 10, style A): every page's icon wears its gem hue, the same hue as its title tile, in the
+   side bar, the phone tab bar and the More sheet, for students and owners, light and dark. Home and the homepage keep the
+   one orange (so Resume is ruby). The page you're on gets a soft tint of its hue instead of the grey row. */
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid] { --nh: currentColor; }
+:is(.sidebar, .mobile-nav, .more-sheet) :is([data-testid$="-home"], [data-testid$="-homepage"]) { --nh: var(--fox); }
+:is(.sidebar, .mobile-nav, .more-sheet) :is([data-testid$="-mypath"], [data-testid="mobile-tour"], [data-testid="button-whats-new"]) { --nh: var(--gem-gold); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid$="-resume"] { --nh: var(--gem-ruby); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid$="-jobs"] { --nh: var(--gem-blue); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid$="-calendar"] { --nh: var(--gem-violet); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid$="-tracker"] { --nh: var(--gem-green); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid$="-community"] { --nh: var(--gem-pink); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid$="-interview"] { --nh: var(--gem-teal); }
+:is(.sidebar, .mobile-nav, .more-sheet) :is([data-testid$="-account"], [data-testid$="-feedback"], [data-testid="more-about"]) { --nh: var(--gem-sky); }
+:is(.sidebar, .mobile-nav, .more-sheet) [data-testid="more-policies"] { --nh: var(--gem-green); }
+/* Light theme: a touch deeper so thin strokes hold 3:1 on paper (gold and sky are pale at full strength). */
+:root:not([data-theme="dark"]) :is(.sidebar, .mobile-nav, .more-sheet) [data-testid] { --ni: color-mix(in oklab, var(--nh) 82%, var(--ink)); }
+[data-theme="dark"] :is(.sidebar, .mobile-nav, .more-sheet) [data-testid] { --ni: var(--nh); }
+:is(.sidebar .nav-item, .mobile-nav a, .more-sheet .nav-item, .more-tile)[data-testid] > svg:not(.nav-lock) { color: var(--ni) !important; }
+.sidebar .nav-item[data-testid][aria-current="page"] { background: color-mix(in oklab, var(--nh) 13%, var(--surface)) !important; color: var(--ink) !important; }
+.sidebar .nav-item[data-testid][aria-current="page"]::before { display: none; }
+.mobile-nav a[data-testid][aria-current="page"] { color: var(--ink) !important; background: color-mix(in oklab, var(--nh) 15%, var(--surface)) !important; box-shadow: none !important; }
+html.redesign-2 .mobile-nav a[data-testid][aria-current="page"] { background: none !important; }
+html.redesign-2 .mobile-nav a[data-testid][aria-current="page"] svg { background: color-mix(in oklab, var(--nh) 16%, transparent) !important; }
+.more-tile[data-testid][aria-current="page"] { border-color: var(--nh); box-shadow: inset 0 0 0 1px var(--nh); }
 /* Jobs: the type says it once, coloured by kind; the search line isn't a box. */
 html[data-look] .op-type em { display: none; }
 html[data-look] .op-type[data-kind] { --h: var(--hue-jobs); background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: var(--h); border-color: transparent; }
