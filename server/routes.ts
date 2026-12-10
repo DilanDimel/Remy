@@ -98,7 +98,8 @@ import { askedLength, keepAskedLength } from "./coach/outreachAsk";
 import { noUpgrade } from "./coach/noUpgrade";
 import { needsFullPosting, readFullPosting } from "./jobs/fullPosting";
 import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP, CATALOG_BOARD, discoverJobs, EMPLOYERS, FIELD_CHECK_SYSTEM, fieldCheckPrompt, fieldCheckReply, type FieldCheck, isEmptyListing, refillEmpty, kindOf, studentRead, USAJOBS } from "./jobs/sources";
-import { catalogStats, catalogTick } from "./jobs/catalog";
+import { catalogPostings, catalogStats, catalogTick } from "./jobs/catalog";
+import { coverage } from "./jobs/coverage";
 import { emailReady, logEmail, sendEmail } from "./notify/email";
 import { codeEmail } from "./notify/layout";
 import { currentResumeDocx, docxStyle, editResumeDocx } from "./resume/docxEdit";
@@ -990,6 +991,8 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.json({
       summary: await openingsSummary(),
       catalog: await catalogStats().catch(() => null),
+      // ?coverage=1: catalog postings by field x region, to measure reach for every student (Dec 10).
+      ...(s("coverage") ? { coverage: coverage(await catalogPostings(undefined, true)) } : {}),
       openings: await listOpenings({ company: s("company"), industry: s("industry"), careerPath: s("path"), status: status === "open" || status === "closed" || status === "unchecked" ? status : undefined, limit: Number(s("limit")) || undefined }),
     });
   }));
