@@ -14,7 +14,10 @@ import { go } from "../lib/router";
 import { PageHead, RemyNext, Spinner } from "./common";
 import { useCanGo } from "./ComingSoon";
 import { money, useFieldData } from "./DailyPath";
+import { PathTree, type TreeNode } from "./PathTree";
 
+/** Short tree labels: "Financial and investment analysts" → "Financial analysts", "Accountants and auditors" → "Accountants". */
+const shortJob = (t: string) => { const [l, r] = t.split(" and "); return !r ? t : l.includes(" ") ? l : r.includes(" ") ? `${l} ${r.split(" ").pop()}` : l; };
 const short = (s: string) => s.split(/[;(]| — /)[0].trim();
 const dayOf = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
 /** "Tech and IT" → "tech and IT": lower-case for the middle of a sentence, but keep acronyms (IT, CRNA, NP). */
@@ -84,18 +87,73 @@ export function PathPlan() {
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
 
   // This semester: three steps a student can do and date, never a bare fact.
-  const steps: { title: string; why: string; act?: { label: string; run: () => void } }[] = [];
-  if (rec && year <= 4) steps.push({ title: rec.open ? `Save 3 ${rec.label.toLowerCase()} internships and apply to 1` : `Get ready for ${rec.label.toLowerCase()} internships in ${rec.opens}`, why: rec.forYear ? `${rec.forYear.split(". ")[0].replace(/\.$/, "")}.` : `They usually open ${rec.window}, ${rec.ahead}.`, act: { label: rec.open ? "See open internships" : "Polish your resume", run: () => go(rec.open ? "/opportunities?kind=jobs" : "/resume?tab=base") } });
+  const steps: { title: string; short?: string; why: string; act?: { label: string; run: () => void } }[] = [];
+  if (rec && year <= 4) steps.push({ short: rec.open ? "Save 3 internships, apply to 1" : `Get ready for ${rec.opens}`, title: rec.open ? `Save 3 ${rec.label.toLowerCase()} internships and apply to 1` : `Get ready for ${rec.label.toLowerCase()} internships in ${rec.opens}`, why: rec.forYear ? `${rec.forYear.split(". ")[0].replace(/\.$/, "")}.` : `They usually open ${rec.window}, ${rec.ahead}.`, act: { label: rec.open ? "See open internships" : "Polish your resume", run: () => go(rec.open ? "/opportunities?kind=jobs" : "/resume?tab=base") } });
   // Community is still locked for students, so "Find someone" opens a LinkedIn people search for their school and field.
   const people = canGo("/community") ? { label: "Find someone", run: () => go("/community") } : { label: "Find on LinkedIn", run: () => openOut(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent([p.school.split(/[(·,]/)[0].trim(), road?.label || p.major].filter(Boolean).join(" "))}`) };
-  steps.push({ title: `Talk to one person who works in ${road || p.major.trim() ? midSentence(field) : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: an upperclassman in your major.", act: people });
+  steps.push({ short: "Talk to one person in the field", title: `Talk to one person who works in ${road || p.major.trim() ? midSentence(field) : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: an upperclassman in your major.", act: people });
   steps.push(w.resume
-    ? { title: "Save 2 openings you'd apply to next summer", why: "Saving them puts their deadlines on your Calendar, so nothing sneaks up on you.", act: { label: "See openings", run: () => go("/opportunities") } }
-    : { title: "Add your resume", why: "Remy checks every opening against it and shows you what to fix first.", act: { label: "Add resume", run: () => go("/resume") } });
+    ? { short: "Save 2 openings", title: "Save 2 openings you'd apply to next summer", why: "Saving them puts their deadlines on your Calendar, so nothing sneaks up on you.", act: { label: "See openings", run: () => go("/opportunities") } }
+    : { short: "Add your resume", title: "Add your resume", why: "Remy checks every opening against it and shows you what to fix first.", act: { label: "Add resume", run: () => go("/resume") } });
   const mile = road?.steps.find((s) => s.year === year);
   const shown = steps.filter((s) => !skip.includes(s.title)).slice(0, 3);
   const doneCount = shown.filter((s) => task(s.title)?.done).length;
   const next = shown.find((s) => !task(s.title)?.done);
+
+  // The tree (Dec 10, Julio): every part opens its own panel with the same actions the rows had.
+  const when = (s: (typeof steps)[number]) => { const t = task(s.title); return t?.due ? `On your calendar ${new Date(t.due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}` : ""; };
+  const stepNodes: TreeNode[] = shown.map((s, i) => {
+    const t = task(s.title), done = !!t?.done;
+    return { id: "s:" + s.title, label: s.title, short: s.short, sub: done ? "Done" : s === next ? "Do next" : when(s) || "Not planned yet", state: done ? "done" : s === next ? "next" : "open", panel: <>
+      <span className="pt-kick">Trunk · this semester, step {i + 1} of {shown.length}</span>
+      <h3>{s.title}</h3><p>{s.why}</p>
+      {done ? <div className="pt-acts"><button className="btn btn-secondary btn-sm" onClick={() => toggle(s.title, s.why)} data-testid="button-path-done">Mark not done</button></div> : <>
+        <div className="pt-acts">{s.act && <button className={"btn btn-sm " + (s === next ? "btn-primary" : "btn-secondary")} onClick={s.act.run} data-testid="button-path-move">{s.act.label}</button>}
+          <button className="btn btn-secondary btn-sm" onClick={() => toggle(s.title, s.why)} data-testid="button-path-done"><Check /> Mark done</button></div>
+        <div className="pt-acts">{t?.due ? <span className="lab">{when(s)}</span> : <><span className="lab">When?</span>
+          <button className="btn btn-ghost btn-sm" onClick={() => add(s.title, s.why, "Prepare", dayOf(2))} data-testid="button-path-when">This week</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => add(s.title, s.why, "Prepare", dayOf(9))} data-testid="button-path-when-next">Next week</button></>}
+          <button className="btn btn-ghost btn-sm quiet" onClick={() => skipStep(s.title)} data-testid="button-path-skip">Not for me</button></div>
+      </>}
+    </> };
+  });
+  const jobNodes: TreeNode[] = roles.slice(0, 5).map((o) => {
+    const yes = liked.includes(o.title), no = passed.includes(o.title);
+    return { id: "j:" + o.soc, label: o.title, short: shortJob(o.title), sub: no ? "Not for me" : o.wage ? `${money(o.wage)}${o.change ? ` · ${o.change > 0 ? "+" : ""}${o.change}%` : ""}` : "", state: yes ? "liked" : no ? "pruned" : "open", panel: <>
+      <span className="pt-kick">Branch · a job {midSentence(field)} leads to</span>
+      <h3>{o.title}</h3>
+      <p>{yes ? "On your tree. Remy also looks for these openings." : no ? "Pruned. Remy won't search for it. Tap \"Sounds like me\" to grow it back." : "Does it sound like you? Your answer grows or prunes this branch, and Remy searches for what you keep."}</p>
+      <div className="pt-facts"><div><b>{o.wage ? money(o.wage) : "Not listed"}</b><small>median pay</small></div><div><b>{o.change ? `${o.change > 0 ? "+" : ""}${o.change}%` : "Flat"}</b><small>by 2035</small></div><div><b>{o.openings ? Math.round(o.openings * 1000).toLocaleString("en-US") : "?"}</b><small>jobs a year</small></div></div>
+      <div className="pt-acts mp-like" role="group" aria-label={`Does ${o.title} sound like you?`}>
+        <button className={"btn btn-sm " + (yes ? "btn-primary" : "btn-secondary")} aria-pressed={yes} onClick={() => rate(o.title, "yes")} data-testid="button-path-like"><ThumbsUp /> Sounds like me</button>
+        <button className={"btn btn-ghost btn-sm" + (no ? " off" : "")} aria-pressed={no} onClick={() => rate(o.title, "no")} data-testid="button-path-unlike"><ThumbsDown /> Not for me</button>
+        <button className="btn btn-ghost btn-sm" onClick={() => go(`/opportunities?role=${encodeURIComponent(o.title)}`)} data-testid="button-path-openings">See openings</button>
+      </div>
+      <span className="pt-src">Pay and growth: US Bureau of Labor Statistics</span>
+    </> };
+  });
+  const rootNodes: TreeNode[] = [
+    ...skills.slice(0, cert || toAdd.length ? 3 : 4).map((s): TreeNode => { const t = task(`Learn: ${s.name}`), done = s.has || !!t?.done; return { id: "k:" + s.name, label: s.name, short: s.name.replace(/^Microsoft /, ""), state: done ? "done" : "open", panel: <>
+      <span className="pt-kick">Root · a skill {midSentence(field)} internships ask for</span>
+      <h3>{s.name}</h3><p>{s.has ? "Already on your resume. This root feeds every branch." : t?.done ? "Learned. Add it to your resume's skills when you're ready." : "Postings for these jobs often ask for it, and it isn't on your resume yet. Strong roots help every branch."}</p>
+      {!s.has && <div className="pt-acts">
+        {!t && <button className="btn btn-secondary btn-sm" onClick={() => add(`Learn: ${s.name}`, "Postings in your field ask for it", "Prepare")} data-testid="button-path-skill">Add step</button>}
+        <button className="btn btn-ghost btn-sm" onClick={() => toggle(`Learn: ${s.name}`, "Postings in your field ask for it")} data-testid="button-path-skill-done">{t?.done ? "Mark not learned" : "I've learned it"}</button>
+      </div>}
+    </> }; }),
+    ...toAdd.map((c): TreeNode => ({ id: "c:" + c, label: c, state: "open", panel: <>
+      <span className="pt-kick">Root · a certificate you've earned</span>
+      <h3>{c}</h3><p>On your LinkedIn, not on your resume yet. You've earned it, so list it.</p>
+      <div className="pt-acts"><button className="btn btn-primary btn-sm" onClick={() => addToResume(c)} data-testid="button-path-cert-add"><FilePlus /> Add to resume</button></div>
+    </> })),
+    ...(cert ? [{ id: "c:" + cert.name, label: cert.name, short: cert.name.split(/[(:]/)[0].trim(), state: "open" as const, panel: <>
+      <span className="pt-kick">Root · a certificate worth getting</span>
+      <h3>{cert.name}</h3><p>{cert.when}</p>
+      <div className="pt-acts"><a className="btn btn-secondary btn-sm" href={cert.source} target="_blank" rel="noreferrer" data-testid="link-path-cert"><Award /> See how to get it</a></div>
+    </> }] : []),
+  ].slice(0, 4);
+  const grown = stepNodes.filter((n) => n.state === "done").length + jobNodes.filter((n) => n.state === "liked").length + rootNodes.filter((n) => n.state === "done").length;
+  const treeTotal = stepNodes.length + jobNodes.length + rootNodes.length;
 
   return (
     <div className="stack mp" data-testid="path-plan">
@@ -115,89 +173,10 @@ export function PathPlan() {
       {!unsure && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
 
       {unsure ? <NotSure year={year} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
-        <section className="card mp-card" aria-labelledby="mp-now">
-          <div className="mp-ch"><h2 id="mp-now">This semester</h2><span className="mp-meta">{doneCount} of {shown.length} done</span></div>
-          <p className="mp-lead">Steps most {midSentence(field)} {YEARS[year].toLowerCase()}s take now. Pick when you'll do each one.</p>
-          <div className="mp-bar" aria-hidden="true"><i style={{ width: `${(doneCount / Math.max(1, shown.length)) * 100}%` }} /></div>
-          <ol className="mp-rows">{shown.map((s) => {
-            const t = task(s.title), done = !!t?.done;
-            return (
-              <li key={s.title} className={"mp-row" + (done ? " done" : "")}>
-                <button className={"mp-check" + (done ? " done" : "")} onClick={() => toggle(s.title, s.why)} aria-label={done ? `Mark "${s.title}" not done` : `Mark "${s.title}" done`} data-testid="button-path-done">{done && <Check />}</button>
-                <div>
-                  <b>{s.title}</b><span className="mp-why">{s.why}</span>
-                  {!done && <div className="mp-when">
-                    {t?.due ? <span>On your calendar {new Date(t.due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span> : <>
-                      <span>When?</span>
-                      <button className="btn btn-ghost btn-sm" onClick={() => add(s.title, s.why, "Prepare", dayOf(2))} data-testid="button-path-when">This week</button>
-                      <button className="btn btn-ghost btn-sm" onClick={() => add(s.title, s.why, "Prepare", dayOf(9))} data-testid="button-path-when-next">Next week</button>
-                    </>}
-                    <button className="btn btn-ghost btn-sm quiet" onClick={() => skipStep(s.title)} data-testid="button-path-skip">Not for me</button>
-                  </div>}
-                </div>
-                {!done && s.act && s !== next && <div className="mp-act"><button className="btn btn-secondary btn-sm" onClick={s.act.run} data-testid="button-path-move">{s.act.label}</button></div>}
-              </li>
-            );
-          })}</ol>
-        </section>
-
-        <section className="card mp-card" aria-labelledby="mp-jobs">
-          <div className="mp-ch"><h2 id="mp-jobs">Jobs your major leads to</h2><span className="mp-meta">Pay and growth: US Bureau of Labor Statistics</span></div>
-          <p className="mp-lead">Tell Remy which sound like you.</p>
-          {!careers ? <div className="row" style={{ padding: "14px 0" }}><Spinner /> <span className="muted small">Loading jobs…</span></div> : (
-            <ul className="mp-rows">{roles.slice(0, 5).map((o) => (
-              <li key={o.soc} className="mp-row mp-job">
-                <div><b>{o.title}</b>
-                  <span className="mp-facts">{o.wage ? `${money(o.wage)} median` : "Pay not listed"}{o.change ? <> · <span className={o.change > 0 ? "up" : ""}>{o.change > 0 ? "+" : ""}{o.change}%</span> by 2035</> : null}{o.openings ? ` · ${Math.round(o.openings * 1000).toLocaleString("en-US")} openings a year` : ""}</span>
-                </div>
-                <div className="mp-pay" aria-hidden="true"><span><i style={{ width: `${((o.wage || 0) / topPay) * 100}%` }} /></span></div>
-                <div className="mp-act">
-                  <button className="btn btn-secondary btn-sm" onClick={() => go(`/opportunities?role=${encodeURIComponent(o.title)}`)} data-testid="button-path-openings">Openings</button>
-                  <div className="row mp-like" role="group" aria-label={`Does ${o.title} sound like you?`}>
-                    <button className={"btn btn-ghost btn-sm" + (liked.includes(o.title) ? " on" : "")} aria-pressed={liked.includes(o.title)} onClick={() => rate(o.title, "yes")} data-testid="button-path-like"><ThumbsUp /> Sounds like me</button>
-                    <button className={"btn btn-ghost btn-sm" + (passed.includes(o.title) ? " off" : "")} aria-pressed={passed.includes(o.title)} onClick={() => rate(o.title, "no")} data-testid="button-path-unlike"><ThumbsDown /> Not for me</button>
-                  </div>
-                </div>
-              </li>
-            ))}</ul>
-          )}
-          <button className="mp-find" onClick={() => go("/path?tab=explore")} data-testid="button-path-whatis"><Search /> Heard of a job but not sure what it is? e.g. FP&amp;A, actuary</button>
-        </section>
-
-        <div className="mp-two">
-          <section className="card mp-card" aria-labelledby="mp-learn">
-            <div className="mp-ch"><h2 id="mp-learn">Learn on the way</h2>{skills.length > 0 && <span className="mp-meta">{skills.filter((s) => s.has).length} of {skills.length} on your resume</span>}</div>
-            <p className="mp-lead">What {midSentence(field)} internships ask for. One at a time.</p>
-            <ul className="mp-rows">
-              {skills.map((s) => { const t = task(`Learn: ${s.name}`), done = s.has || !!t?.done; return (
-                <li key={s.name} className={"mp-row" + (done ? " done" : "")}>
-                  {/* The circle works like the ones above: tap it once you've learned it (Dec 7: it looked tappable and wasn't). */}
-                  {s.has ? <span className="mp-check done" aria-hidden="true"><Check /></span>
-                    : <button className={"mp-check" + (done ? " done" : "")} onClick={() => toggle(`Learn: ${s.name}`, "Postings in your field ask for it")} aria-label={done ? `Mark ${s.name} not learned` : `Mark ${s.name} learned`} data-testid="button-path-skill-done">{done && <Check />}</button>}
-                  <div><b>{s.name}</b><span className="mp-why">{s.has ? "Already on your resume" : t?.done ? "Learned. Add it to your resume's skills when you're ready." : "Postings for these jobs often ask for it. Not on your resume yet."}</span></div>
-                  {!s.has && !t && <div className="mp-act"><button className="btn btn-secondary btn-sm" onClick={() => add(`Learn: ${s.name}`, "Postings in your field ask for it", "Prepare")} data-testid="button-path-skill">Add step</button></div>}
-                </li>); })}
-              {toAdd.map((c) => (
-                <li key={c} className="mp-row" data-testid="row-path-cert-add">
-                  <span className="mp-check mp-cert" aria-hidden="true"><Award /></span>
-                  <div><b>{c}</b><span className="mp-why">On your LinkedIn, not on your resume yet. You've earned it, so list it.</span></div>
-                  <div className="mp-act"><button className="btn btn-secondary btn-sm" onClick={() => addToResume(c)} data-testid="button-path-cert-add"><FilePlus /> Add to resume</button></div>
-                </li>
-              ))}
-              {cert && <li className="mp-row">
-                <span className="mp-check mp-cert" aria-hidden="true"><Award /></span>
-                <div><b><a href={cert.source} target="_blank" rel="noreferrer">{cert.name}</a></b><span className="mp-why">{cert.when}</span></div>
-              </li>}
-              {mile && <li className="mp-foot" data-testid="text-path-optional">Optional this year: {mile.what}</li>}
-            </ul>
-          </section>
-          <section className="card mp-card" aria-labelledby="mp-later">
-            <div className="mp-ch"><h2 id="mp-later">Later</h2><span className="mp-meta">What most {midSentence(field)} students do next</span></div>
-            <div className="mp-later">{later.map((s, i) => (
-              <div key={s.what} className={i === 0 ? "now" : ""}><b>{YEARS[s.year]}</b><small>{short(s.what)}</small></div>
-            ))}{!later.length && <div><b>After college</b><small>Your first full-time role</small></div>}</div>
-          </section>
-        </div>
+        <PathTree nextId={next ? "s:" + next.title : undefined} grown={grown} total={treeTotal} steps={stepNodes} jobs={jobNodes} roots={rootNodes} later={<>
+          <b>Grows next</b>
+          {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b> {short(s.what)}{s.optional ? <em> (optional)</em> : null}</span>) : <span><b>After college</b> your first full-time role</span>}
+        </>} />
       </>)}
     </div>
   );
