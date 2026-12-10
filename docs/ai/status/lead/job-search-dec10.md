@@ -1,0 +1,1 @@
+Jobs search reaches every opening and the posting text, with short forms ("IB", "FP&A", "SWE") (`shared/jobSearch.ts`, `client/src/pages/Opportunities.tsx`); cards and the job summary say "Found today / N days ago". From the Dec 10 walkthrough ("investment banking" found nothing). Tests: `server/job-search.test.ts`.
