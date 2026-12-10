@@ -3,7 +3,8 @@
 // long, who they met. Then it checks it against everything the account already knows (the resume, earlier log
 // entries, contacts, the calendar, saved openings), decides whether it's ready for the resume yet, and picks the one
 // or two questions that would make it better. Every resume line uses only the student's own words and numbers.
-import type { CalItem, Contact, ResumeDoc } from "./types";
+import type { CalItem, Contact, ResumeDoc, Task } from "./types";
+import { addStoryEntry } from "./storyEntry";
 
 export type LogKind = "service" | "event" | "person" | "project" | "role" | "award" | "class" | "work" | "other";
 export interface LogPerson { name: string; title?: string; org?: string }
@@ -296,4 +297,28 @@ export function seasonNumbers(log: LogEntry[], from: string) {
     events: s.filter((e) => e.kind === "event" || e.kind === "person").length,
     places: new Set(s.map((e) => norm(e.org)).filter(Boolean)).size,
   };
+}
+
+const STORY_KIND: Partial<Record<LogKind, string>> = { service: "volunteer", work: "job", project: "project", role: "club", award: "award" };
+/** Puts the approved line on the resume: under the entry it already matches, else as a new entry in its section
+ *  (the same way story-to-bullets adds one). The caller saves it with PUT /api/resume/doc. */
+export function addLogLine(doc: ResumeDoc, e: LogEntry, l: LogLinks, line: string): ResumeDoc {
+  const text = line.trim();
+  if (!text) return doc;
+  if (l.onResume) {
+    const sections = doc.sections.map((s) => ({ ...s, entries: s.entries.map((r) => (r.id === l.onResume!.entryId ? { ...r, bullets: [...r.bullets, { id: `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, text }] } : r)) }));
+    return { ...doc, sections };
+  }
+  const d = draftLine(e, l).entry!;
+  const [start, end] = d.dates.split(" – ");
+  return addStoryEntry(doc, { kind: STORY_KIND[e.kind] || "job", org: d.org, role: d.role, start, end: end || "", city: "" }, [text]);
+}
+
+/** Someone the student met gets a thank-you to-do for the next day (research: within 24 hours). Its id ties it to the
+ *  entry, so undoing the entry in chat takes the to-do away too. Nothing is ever sent for the student. */
+export function thankYouTask(e: LogEntry): Task | null {
+  const p = e.people?.[0];
+  if (e.kind !== "person" || !p) return null;
+  const d = new Date(e.at + "T12:00Z"); d.setUTCDate(d.getUTCDate() + 1);
+  return { id: `t-${e.id}`, title: `Send ${p.name} a thank-you`, why: `You met ${p.name.split(" ")[0]}${p.org ? ` (${p.org})` : ""}. A short note within a day is remembered; it opens in your own mail.`, due: d.toISOString().slice(0, 10), category: "Connect", done: false, source: "log", link: `/progress?tab=log&open=${e.id}` };
 }

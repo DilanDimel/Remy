@@ -10,7 +10,8 @@ import { MIN_FOR_RATE, keptUntracked, replyStats } from "@shared/progress";
 import { scoreInterview } from "@shared/interview";
 import { OrgLogo } from "../components/OrgLogo";
 import { JobsSeg } from "./Opportunities";
-import { useCanGo, useSimple } from "../components/ComingSoon";
+import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
+import { LogTab } from "../components/ExperienceLog";
 import { trackerCsv, trackerRows } from "@shared/trackerTable";
 import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
 import { getLook } from "../lib/look";
@@ -23,11 +24,14 @@ const STATUS_HELP: Record<string, string> = {
   "No reply": "You stopped waiting: no answer after you applied.",
   Offer: "A written offer of employment or internship.",
 };
-type Tab = "tracker" | "email" | "todos" | "hours";
+type Tab = "log" | "tracker" | "email" | "todos" | "hours";
 
 export default function Progress() {
   const { query } = useRoute();
-  const tab = (query.get("tab") as Tab) || "tracker";
+  // Remy's log (owners first, Dec 10): Tracker's first tab, "track everything you do". Old hours stay under it until moved.
+  const log = useAccess()("log") === "open";
+  const asked = query.get("tab") as Tab | null;
+  const tab: Tab = (asked === "log" && !log) || !asked ? (log ? "log" : "tracker") : asked;
   const { ws } = useStore();
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const open = ws!.suggestions.filter((s) => s.state === "open").length;
@@ -41,16 +45,17 @@ export default function Progress() {
   return (
     <>
       {owner && <JobsSeg at="applied" />}
-      <PageHead hue="track" icon={<BarChart3 />} title={name} line={name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">Every application in one table. Edit any cell.</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>} />
+      <PageHead hue="track" icon={<BarChart3 />} title={name} line={name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">{log ? "Everything you do and every application, in one place." : "Every application in one table. Edit any cell."}</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>} />
       <div className="tabs" role="tablist">
-        {([["tracker", "Applications"], ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ["hours", "Hours"]] as [Tab, string][]).map(([k, l]) => (
+        {([...(log ? [["log", "Log"]] : []), ["tracker", "Applications"], ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ...(log ? [] : [["hours", "Hours"]])] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(`/progress?tab=${k}`)} data-testid={`tab-progress-${k}`}>{l}</button>
         ))}
       </div>
       {tab === "tracker" && <Tracker kept={kept} start={start} />}
       {tab === "email" && <EmailUpdates />}
       {tab === "todos" && <Todos />}
-      {tab === "hours" && <Hours />}
+      {tab === "log" && log && <LogTab query={query} />}
+      {(tab === "hours" || (tab === "log" && log && !!ws!.hours?.length)) && <Hours />}
     </>
   );
 }

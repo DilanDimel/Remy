@@ -5549,6 +5549,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 
 /* ---------------------------------------------------------------- Remy's log (owners first, Dec 10) */
 .lg { display: grid; gap: 16px; --h: var(--hue-path); }
+.lg-say { margin: 0; }
 .lg-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .lg-capture { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 12px; }
 .lg-capture-head { display: grid; gap: 4px; }

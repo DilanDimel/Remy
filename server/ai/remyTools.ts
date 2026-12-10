@@ -2,7 +2,7 @@ import type { ChatDid, Job, MoreAction, TrackStatus, Workspace } from "@shared/t
 import { uid } from "../platform/ids";
 import { PREP_HEAD, quietOn } from "@shared/remyOffers";
 import { firstName } from "@shared/names";
-import { linkLog, readLog, readiness } from "@shared/experienceLog";
+import { linkLog, readLog, readiness, thankYouTask } from "@shared/experienceLog";
 
 // Owners (Nov 23, Dilan: "every feature on the website connected to the AI"): the rest of what a student can do on
 // the site, done by Remy from chat with Undo. Builds on server/ai/chatDo.ts (save, tailor, to-dos, name, theme…).
@@ -14,7 +14,7 @@ const PREF_NAME: Record<PrefField, string> = { regions: "Places you want", oppor
 const LIST_FIELDS = new Set<PrefField>(["regions", "opportunityTypes", "avoid", "dreamEmployers", "interests"]);
 export const TRACK_STATUSES: TrackStatus[] = ["Saved", "Applied", "Received", "Heard back", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const GO_LINK = /^\/(resume|interview|opportunities|path|community|calendar|progress|accounts|log)?(\?[\w=&%.+-]{0,160})?$/;
+const GO_LINK = /^\/(resume|interview|opportunities|path|community|calendar|progress|accounts)?(\?[\w=&%.+-]{0,160})?$/;
 const START = ["resumeFix", "interview", "tour"] as const;
 export const MORE_KINDS = new Set<string>(["interest", "unhide", "prefs", "nudges", "careerTime", "textsOff", "quiet", "track", "moveEvent", "removeEvent", "prep", "dropTask", "roleOff", "cardNote", "restDays", "dropContact", "due", "hours", "log", "career", "contact", "forget", "go", "start"]);
 
@@ -185,8 +185,10 @@ export function doMore(ws: Workspace, a: MoreAction, findJob: (ws: Workspace, id
     const l = linkLog(e, { log: ws.log || [], resume: ws.resume?.doc, contacts: ws.contacts, calendar: ws.calendar, savedCompanies: ws.jobs.filter((j) => saved.has(j.id)).map((j) => j.company) });
     const r = readiness(e, l);
     (ws.log ||= []).unshift(e);
+    const thanks = thankYouTask(e);
+    if (thanks) ws.tasks.push(thanks);
     const tail = r.state === "ready" ? " · ready for your resume" : r.state === "growing" ? ` · ${l.thread.length} of 3 visits` : "";
-    return did("log", e.id, `Logged: ${a.text.slice(0, 80)}${a.text.length > 80 ? "…" : ""}${tail}`, `/log?open=${e.id}`);
+    return did("log", e.id, `Logged: ${a.text.slice(0, 80)}${a.text.length > 80 ? "…" : ""}${tail}`, `/progress?tab=log&open=${e.id}`);
   }
   if (a.kind === "hours") {
     if (a.date > today) return { note: "I only log hours you've already done, so I didn't add that." };
@@ -302,7 +304,7 @@ export function undoMore(ws: Workspace, d: ChatDid): string | null | false {
     case "prep": { const c = ws.calendar.find((x) => x.id === d.ref); if (c) c.notes = old; return null; }
     case "due": { const t = ws.tasks.find((x) => x.id === d.ref); if (t) t.due = old; return null; }
     case "hours": ws.hours = (ws.hours || []).filter((h) => h.id !== d.ref); return null;
-    case "log": ws.log = (ws.log || []).filter((e) => e.id !== d.ref); return null;
+    case "log": ws.log = (ws.log || []).filter((e) => e.id !== d.ref); ws.tasks = ws.tasks.filter((t) => t.id !== `t-${d.ref}`); return null;
     case "career": if (ws.plan) ws.plan.chosenCareerId = old || undefined; return null;
     case "contact": ws.contacts = ws.contacts.filter((c) => c.id !== d.ref); return null;
     case "dropTask": { const o = JSON.parse(old); if (!ws.tasks.some((t) => t.id === d.ref)) ws.tasks.splice(o.i, 0, o.t); return null; }

@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, Award, BadgeCheck, Briefcase, CalendarDays, Check, Clock, FileText, GraduationCap, HandHeart, Lightbulb, Mic, NotebookPen, Square, Sparkles, Star, Trash2, UserPlus, Users } from "lucide-react";
 import type { Contact, Workspace } from "@shared/types";
-import { KIND_LABEL, answer, draftLine, fmtHours, linkLog, monthDay, nextQuestions, readLog, readiness, seasonNumbers, type Chip, type LogEntry, type LogKind, type LogQuestion } from "@shared/experienceLog";
-import { rid, useStore } from "../lib/store";
+import { KIND_LABEL, addLogLine, answer, thankYouTask, draftLine, fmtHours, linkLog, monthDay, nextQuestions, readLog, readiness, seasonNumbers, type Chip, type LogEntry, type LogKind, type LogQuestion } from "@shared/experienceLog";
+import { api, rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { canListen, useVoice } from "../lib/voice";
-import { PageHead } from "../components/common";
-import { FitTextarea } from "../components/FitTextarea";
+import { FitTextarea } from "./FitTextarea";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const ICON: Record<LogKind, typeof Star> = { service: HandHeart, event: CalendarDays, person: Users, project: Lightbulb, role: Star, award: Award, class: GraduationCap, work: Briefcase, other: NotebookPen };
@@ -37,6 +36,8 @@ export function LogCapture({ onLogged, compact }: { onLogged?: (e: LogEntry) => 
   const submit = () => run(async () => {
     const e = readLog(text, today, rid("lg"));
     await save("log", [e, ...(w.log || [])]);
+    const t = thankYouTask(e);
+    if (t) await save("tasks", [...w.tasks, t]);
     setText(""); onLogged?.(e);
   });
   return (
@@ -60,7 +61,7 @@ export function LogCapture({ onLogged, compact }: { onLogged?: (e: LogEntry) => 
 
 /** Remy's read of one entry: what he understood, what it links to, whether it's resume-ready, and his questions. */
 function RemyRead({ e, head = true, onChange }: { e: LogEntry; head?: boolean; onChange: (e: LogEntry) => void }) {
-  const { ws, save, run } = useStore();
+  const { ws, save, run, setWs } = useStore();
   const w = ws!;
   const l = linkLog(e, ctxOf(w));
   const r = head ? readiness(e, l) : { state: "log" as const, why: `Counted in your ${e.org} total. The newest visit carries the resume suggestion.` };
@@ -69,6 +70,11 @@ function RemyRead({ e, head = true, onChange }: { e: LogEntry; head?: boolean; o
   const [typing, setTyping] = useState<{ q: string; chip: Chip } | null>(null);
   const [typed, setTyped] = useState("");
   const [line, setLine] = useState<string | null>(null);
+  // The line goes on the real resume (PUT /api/resume/doc, like Path's certificates); no resume yet sends them to make one.
+  const addIt = () => (w.resume ? run(async () => {
+    setWs(await api("PUT", "/api/resume/doc", { doc: addLogLine(w.resume!.doc, e, l, line ?? d.line), base: w.resume!.editedAt || w.resume!.uploadedAt }));
+    onChange({ ...e, resume: "added" });
+  }, `Added to ${d.where} on your resume`) : go("/resume"));
   const pick = (q: LogQuestion, c: Chip) => (c.type ? (setTyping({ q: q.id, chip: c }), setTyped("")) : onChange(answer(e, q.id, c)));
   const addContact = (i: number) => run(async () => {
     const p = e.people![i];
@@ -98,7 +104,7 @@ function RemyRead({ e, head = true, onChange }: { e: LogEntry; head?: boolean; o
             : <button className="btn btn-secondary btn-sm" onClick={() => addContact(i)} data-testid="button-log-add-contact"><UserPlus size={14} /> Save to Community</button>}
         </div>
       ))}
-      {e.kind === "person" && <p className="lg-next small" data-testid="log-followup"><Clock size={13} /> I'll remind you to send {e.people?.[0]?.name.split(" ")[0] || "them"} a thank-you by {monthDay(iso(new Date(new Date(e.at + "T12:00").getTime() + 2 * 864e5)))}. Nothing is sent for you.</p>}
+      {e.kind === "person" && <p className="lg-next small" data-testid="log-followup"><Clock size={13} /> Sending {e.people?.[0]?.name.split(" ")[0] || "them"} a thank-you is in your To-dos{w.tasks.find((t) => t.id === `t-${e.id}`) ? ` for ${monthDay(w.tasks.find((t) => t.id === `t-${e.id}`)!.due)}` : ""}. Nothing is sent for you.</p>}
       {qs.length > 0 && <div className="lg-qs" data-testid="log-questions">
         {qs.map((q) => (
           <div key={q.id} className="lg-q" data-testid={`log-q-${q.id}`}>
@@ -121,7 +127,7 @@ function RemyRead({ e, head = true, onChange }: { e: LogEntry; head?: boolean; o
                 <FitTextarea className="textarea" value={line ?? d.line} onChange={(x) => setLine(x.target.value)} aria-label="Resume line" data-testid="input-log-line" /></div>
             </div>
             <span className="xs muted">Only your words and the numbers you gave. Nothing is added until you press Add.</span>
-            <div className="row"><button className="btn btn-primary btn-sm" onClick={() => onChange({ ...e, resume: "added" })} data-testid="button-log-resume-add">Add to my resume</button>
+            <div className="row"><button className="btn btn-primary btn-sm" onClick={addIt} disabled={!(line ?? d.line).trim()} data-testid="button-log-resume-add">Add to my resume</button>
               <button className="btn btn-ghost btn-sm" onClick={() => onChange({ ...e, resume: "dismissed" })} data-testid="button-log-resume-no">Keep it in my log</button></div>
           </>}
         </> : r.state === "growing" ? <>
@@ -136,7 +142,8 @@ function RemyRead({ e, head = true, onChange }: { e: LogEntry; head?: boolean; o
 const headOf = (e: LogEntry, log: LogEntry[]) => !e.org || !log.some((x) => x.id !== e.id && x.org?.toLowerCase() === e.org!.toLowerCase() && (x.at > e.at || (x.at === e.at && x.createdAt > e.createdAt)));
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 
-export default function LogPage({ query }: { query?: URLSearchParams }) {
+/** Tracker's Log tab (Dilan, Dec 10: the log lives in Tracker, the one place students track everything). */
+export function LogTab({ query }: { query?: URLSearchParams }) {
   const { ws, save, run } = useStore();
   const w = ws!;
   const log = w.log || [];
@@ -164,8 +171,7 @@ export default function LogPage({ query }: { query?: URLSearchParams }) {
   const weekName = (k: string) => { const now = new Date(today + "T12:00"); now.setDate(now.getDate() - now.getDay()); const s = iso(now); return k === s ? "This week" : k === iso(new Date(now.getTime() - 7 * 864e5)) ? "Last week" : `Week of ${monthDay(k)}`; };
   return (
     <div className="lg" data-testid="page-log">
-      <PageHead hue="path" icon={<NotebookPen />} title="Log" testid="log-head"
-        line={<p className="op-say"><b>{n.entries ? `${n.entries} thing${n.entries === 1 ? "" : "s"} logged this term.` : "Everything you do, in one place."}</b> {ready.length ? `${ready.length} ${ready.length === 1 ? "is" : "are"} ready for your resume.` : "I'll tell you when something is ready for your resume."}</p>} />
+      <p className="op-say lg-say" data-testid="log-head"><b>{n.entries ? `${n.entries} thing${n.entries === 1 ? "" : "s"} logged this term.` : "Everything you do, in one place."}</b> {ready.length ? `${ready.length} ${ready.length === 1 ? "is" : "are"} ready for your resume.` : "I'll tell you when something is ready for your resume."}</p>
       <div className="lg-grid">
         <div className="stack">
           <LogCapture onLogged={(e) => setOpen(e.id)} />
