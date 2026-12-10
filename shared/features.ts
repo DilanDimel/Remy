@@ -11,7 +11,7 @@ export const FEATURES: Feature[] = [
   // It has no page, so "locked" means the same as owners-only here.
   { key: "redesign", label: "The Big Upgrade: the new Remy and Rewards (whole app)", path: "", release: "owners", teaser: "" },
   { key: "interview", label: "Interview", path: "/interview", release: "locked", teaser: "Practice a real mock interview with Remy for the jobs you want, out loud, with feedback on every answer." },
-  { key: "community", label: "Community", path: "/community", release: "locked", teaser: "Keep track of everyone you meet, and Remy tells you what to say, when to follow up and how to stay in touch." },
+  { key: "community", label: "Community", path: "/community", release: "released", teaser: "Keep track of everyone you meet, and Remy tells you what to say, when to follow up and how to stay in touch." },
   // The phone app (native/), released to students on its own (Dilan, Nov 24). No page; until "released" students who sign
   // in to the app see "The new app is almost here" and a link to the website.
   { key: "app", label: "Phone app", path: "", release: "owners", teaser: "" },
@@ -34,7 +34,7 @@ export const FEATURES: Feature[] = [
   // year and city and sees rough matches; Home and Opportunities ask for the resume to show how their experience fits. No page.
   { key: "explore", label: "Explore for now: start without a resume (rough matches)", path: "", release: "released", teaser: "" },
   // Tracker (Progress, Dilan Dec 4): locked for students until he has tested the new Tracker; owners keep it.
-  { key: "tracker", label: "Tracker", path: "/progress", release: "locked", teaser: "Every application and to-do in one place, with Remy telling you what to do next." },
+  { key: "tracker", label: "Tracker", path: "/progress", release: "released", teaser: "Every application and to-do in one place, with Remy telling you what to do next." },
   // Remy checks the page (Dec 4, Dilan picked "measure first, then AI looks"): lines left on the page, what an edit does to
   // it, fonts, sizes, indents and dates out of place, and what Claude Haiku sees by eye, checked against the measurements
   // (server/resume/pageCheck.ts, pageLook.ts). No page.
