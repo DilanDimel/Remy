@@ -134,8 +134,16 @@ function Root() {
   // keep the student look.
   const ownerView = useOwnerView();
   useEffect(() => { document.documentElement.classList.toggle("redesign-2", ownerView); }, [ownerView]);
-  // Owners: motion sized to the device (lib/motion.ts), so slow laptops and phones stay smooth.
-  useEffect(() => (ownerView ? startMotion() : undefined), [ownerView]);
+  // Everyone: motion sized to the device (lib/motion.ts), so slow laptops and phones stay smooth, and what a click opens
+  // eases in (Dec 10: was owners only).
+  useEffect(() => { const stop = startMotion(); return stop; }, []);
+  // Signed in: once things are quiet, fetch the pages that load on demand, so a first visit to Calendar or Account opens
+  // at once instead of flashing a spinner. Not on Data saver.
+  useEffect(() => {
+    if (loading || signedOut || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const id = setTimeout(() => { for (const load of [() => import("./pages/Calendar"), () => import("./pages/Accounts"), () => import("./pages/Progress"), () => import("./pages/Interview"), () => import("./pages/Community")]) load().catch(() => {}); }, 4000);
+    return () => clearTimeout(id);
+  }, [loading, signedOut]);
   // Owners comparing looks (lib/look.ts): only in Simpler Remy, so students never see one. Here, not in Shell, so setup gets it too.
   const simpleOn = useAccess()("simple") === "open";
   useEffect(() => { applyLook(ownerView && simpleOn); }, [ownerView, simpleOn]);
