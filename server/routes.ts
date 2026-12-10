@@ -27,7 +27,7 @@ import { dropDuplicatePostings } from "./jobs/dedupe";
 import { employerPreferences, interestContext, interestEnabled, ownInterest } from "./jobs/ranking";
 import { keepQuestions, skippedPrefs } from "@shared/setupReply";
 import { newsMark } from "@shared/news";
-import { isNonAnswer } from "@shared/words";
+import { isNonAnswer, isRequestNotAnswer, newClaimWords } from "@shared/words";
 import { altFor, askFor, cleanAsk, draftOk, ownDraftProblem, usableAnswer } from "./ai/bulletDraft";
 import { WEAK } from "@shared/bullets";
 import { STORY_ASK, STORY_PARTS, findLine, namesNew, sameLine } from "@shared/stories";
@@ -273,6 +273,19 @@ async function withAi<T>(ctx: Ctx, purpose: string, fn: () => Promise<T>): Promi
 // Remy edits the resume from the student's own words (redesign stage 3: asked for in Remy's chat). Returns a draft;
 // nothing is saved until the student taps "Use this" (the page saves it with PUT /api/resume/doc). Remy never adds
 // facts the student didn't give: a missing detail comes back as a question instead (AI asks, never assumes).
+// Dec 10 walkthrough: "add that I analyzed interest rate swaps in Power BI" got a ready-to-save line. A line built on
+// things the student never showed (resume, kept memory, earlier messages) gets one question first; their answer, now in
+// the chat, lets the next draft through. Asked once: a reply to the question is never questioned again.
+const CLAIM_CHECK = "Before I add this:";
+function unshownClaims(ws: Workspace, next: ResumeDoc): string[] {
+  const lastAi = [...ws.chat].reverse().find((m) => m.role === "assistant");
+  if (lastAi?.text.startsWith(CLAIM_CHECK)) return [];
+  const before = new Set(resumeToText(ws.resume!.doc).split("\n"));
+  const added = resumeToText(next).split("\n").filter((l) => !before.has(l)).join(" ");
+  const shown = [ws.resume!.rawText || "", resumeToText(ws.resume!.doc), ...approvedFacts(ws), ...ws.chat.filter((m) => m.role === "user").map((m) => m.text)].join(" ");
+  return newClaimWords(added, shown);
+}
+
 async function proposeResumeEdit(ctx: Ctx, instruction: string, source: string): Promise<{ doc: ResumeDoc; applied: number; summary: string; question: string }> {
     const doc: ResumeDoc = JSON.parse(JSON.stringify(ctx.ws.resume!.doc));
     const outline = {
@@ -2726,11 +2739,13 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     let reply = String(out.reply || "Sorry — I couldn't form a reply.");
     let resumeProposal: { doc: ResumeDoc; summary: string; base: string } | undefined;
     const edit = String(out.resumeEdit || "").trim();
+    let fresh: string[] = [];
     if (edit && ctx.ws.resume && inOwnerView()) {
       const said = [...ctx.ws.chat.slice(-4).filter((m) => m.role === "user").map((m) => m.text), message].join(" / ").slice(0, 2000);
       try {
         const p = await proposeResumeEdit(ctx, edit.slice(0, 1200), said);
         if (p.question) reply = p.question;
+        else if (p.applied && (fresh = unshownClaims(ctx.ws, p.doc)).length) reply = `${CLAIM_CHECK} ${fresh.slice(0, 3).join(", ")} ${fresh.length > 1 ? "aren't" : "isn't"} on your resume yet. What did you actually do there, in your own words? Interviewers ask about every line, so I'll write it from your answer.`;
         else if (p.applied) { resumeProposal = { doc: p.doc, summary: p.summary, base: ctx.ws.resume.editedAt || ctx.ws.resume.uploadedAt }; reply = `${p.summary || "Here's the change."} Tap "Use this" to save it to your resume.`; }
         else reply = "I couldn't make that change without adding something you didn't say. Which line or job do you mean, and what exactly should it say?";
       } catch {
@@ -3105,7 +3120,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     }
     // Answers the student gave Remy before/while tailoring become approved facts,
     // so the letter can use them and the claim checker treats them as evidence.
-    const answers = (Array.isArray(body.answers) ? body.answers : []).map((x: any) => ({ q: String(x?.q || "").slice(0, 200), a: String(x?.a || "").trim().slice(0, 800) })).filter((x: any) => x.a && !isNonAnswer(x.a));
+    const answers = (Array.isArray(body.answers) ? body.answers : []).map((x: any) => ({ q: String(x?.q || "").slice(0, 200), a: String(x?.a || "").trim().slice(0, 800) })).filter((x: any) => x.a && !isNonAnswer(x.a) && !isRequestNotAnswer(x.a)); // a request typed mid-questions is not a fact (Dec 10)
     for (const x of answers) {
       // A new answer to "Where I learned Excel" replaces the old one (same question, the student's latest word).
       if (/^Where I learned /.test(x.q)) ctx.ws.memory = ctx.ws.memory.filter((m) => !m.text.startsWith(`${x.q} — `));
@@ -3154,7 +3169,7 @@ Return JSON:
 {"strongestMatch":{"text":"one sentence: the single strongest truthful connection, never saying where or how a skill was learned","requirementId":"r1","evidenceBulletId":"b..."},
  "changes":[{"bulletId":"","revised":"","requirementId":"","reason":"why this change helps for this posting"}],
  "gaps":[{"requirementId":"","note":"honest gap and how to address it without exaggerating, written to the student as you"}],
- "coverLetter":"3-4 short paragraphs separated by blank lines, under 330 words, starting 'Dear ${job.company} Recruiting Team,' and ending with a sign-off using the student's name",
+ "coverLetter":"3-4 short paragraphs separated by blank lines, under 330 words, starting 'Dear ${job.company} Recruiting Team,' and ending with a sign-off using the student's name exactly as \"${(ctx.ws.resume?.doc.contact.name || ctx.ws.profile.name || "").trim().replace(/"/g, "")}\" (their resume name, not an account username)",
  "personalize":[]}`,
         4500,
         process.env.OR_AI_TAILOR_CHAIN, // optional stronger model for tailoring only (see render.yaml)
