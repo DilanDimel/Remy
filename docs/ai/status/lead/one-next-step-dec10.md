@@ -1,0 +1,1 @@
+Home next step = one click to a job (Dec 10, Intern Insider plan Phase 1, both views + app via shared code): a plan step that only says to pick/shortlist openings (`isPickOpenings` in `shared/nextAction.ts`) gives way to the best-fit opening not tailored yet, the same rule Jobs uses. Tests: `server/nextAction.test.ts`.
