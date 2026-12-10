@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, Fragment } from "react";
+import { foundWhen, matchesSearch } from "@shared/jobSearch";
 import { createPortal, flushSync } from "react-dom";
 import { useAccess, useCanGo } from "../components/ComingSoon";
 import { searchFor } from "@shared/searchFor";
@@ -156,13 +157,14 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
     .filter((j) => (showHidden ? true : !w.hiddenJobIds.includes(j.id)))
     // From My Path the list is exactly what was counted there, so a remembered "Saved only" doesn't apply.
     .filter((j) => !savedOnly || !!role || w.savedJobIds.includes(j.id))
-    .filter((j) => !q || `${j.title} ${j.company} ${j.location}`.toLowerCase().includes(q.toLowerCase()))
+    .filter((j) => !q || matchesSearch(j, q))
     .filter((j) => !role || isRoleOpening(role, j));
   // Postings that definitely rule the student out are hidden; elsewhere-only ones too, if asked.
   // Owners (Nov 23 PM review): "All 21", 7 cards, "Hiding 10", "14 more outside DFW" didn't add up. With "Only where I
   // want to work" on, the tab counts and the hidden line count only your places, so cards + hidden = the tab count.
   // "Only where I want to work" means only there (Dilan, Nov 27): "Worth relocating for" shows once it's off.
-  const inArea = (j: { id: string }) => !myRegions || fits[j.id]?.regionMatch !== false;
+  // A search looks everywhere Remy found openings, not only the student's places (Dec 10 walkthrough).
+  const inArea = (j: { id: string }) => !myRegions || !!q.trim() || fits[j.id]?.regionMatch !== false;
   const ineligible = base.filter((j) => fits[j.id]?.excluded && (!owner || inArea(j)));
   // Outside the student's places with no reason from their relocation answer: behind the "N more" link.
   const elsewhere = base.filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch === false);
@@ -525,7 +527,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
         <div className="stack-sm" style={{ minWidth: 0, flex: 1 }}>
           <div className="row"><span className="xs muted">{j.company}{byType ? "" : ` · ${kindLabel[j.kind]}`}</span>{byType && <span className="op-type" data-kind={type.type} title={type.why ? `Remy: ${type.why}` : undefined} data-testid="job-type">{opLabel(type.type)}{type.why && <em> · {type.why}</em>}</span>}<StatusChip label={j.label} />{roughChip}{eligChip(fit)}</div>
           <h3 title={shortTitle(j.title, j.company) !== j.title ? j.title : undefined}>{shortTitle(j.title, j.company)}</h3>
-          <div className="row small muted"><span className="row" style={{ gap: 4 }} title={j.location}><MapPin size={14} style={{ flex: "none" }} />{keepPass ? shortPlace(j.location) : j.location || "Location not stated"}</span>{j.dates && <span>· {j.dates}</span>}{j.kind !== "event" && <span data-testid="job-pay" style={pay ? { color: "var(--ink)", fontWeight: 700 } : undefined}>· {pay ? `Pay: ${pay}` : "Pay not listed"}</span>}</div>
+          <div className="row small muted"><span className="row" style={{ gap: 4 }} title={j.location}><MapPin size={14} style={{ flex: "none" }} />{keepPass ? shortPlace(j.location) : j.location || "Location not stated"}</span>{j.dates && <span>· {j.dates}</span>}{j.kind !== "event" && <span data-testid="job-pay" style={pay ? { color: "var(--ink)", fontWeight: 700 } : undefined}>· {pay ? `Pay: ${pay}` : "Pay not listed"}</span>}{foundWhen(j.foundAt) && <span data-testid="job-found">· {foundWhen(j.foundAt)}</span>}</div>
         </div>
         {j.deadline && <span className={"chip " + (d !== null && d < 0 ? "chip-bad" : d !== null && d <= 7 ? "chip-setup" : "chip-plain")}>{d !== null && d < 0 ? "Deadline passed" : `Due ${fmtDate(j.deadline)}${d === 0 ? " · today" : d !== null ? ` · ${d}d` : ""}`}</span>}
       </div>
@@ -791,7 +793,7 @@ function JobSummary({ j, fit, acts, canRate }: { j: Job; fit?: JobFit; acts: Job
   const facts = [
     fit && skills.length ? [`${skills.filter((k) => fit.matched.includes(k)).length} of ${skills.length} skills`, skills.slice(0, 4).join(", ")] : null,
     fit && fit.eligibility !== "unknown" ? [eligWord(fit), fit.eligibilityNote] : null,
-    [shortPlace(j.location) || "Location not stated", [j.format, j.kind !== "event" ? (pay || "Pay not listed") : ""].filter(Boolean).join(" · ")],
+    [shortPlace(j.location) || "Location not stated", [j.format, j.kind !== "event" ? (pay || "Pay not listed") : "", foundWhen(j.foundAt)].filter(Boolean).join(" · ")],
     ["Still open", stillOpen(j).replace(/^Yes, /, "")],
   ].filter(Boolean) as string[][];
   return (
