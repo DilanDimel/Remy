@@ -151,7 +151,7 @@ p, li { max-width: 72ch; }
   min-height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 700; font-size: var(--text-sm);
   transition: background 0.15s, border-color 0.15s, transform 0.1s; white-space: nowrap;
 }
-.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:active:not(:disabled) { transform: scale(.97); }
 .btn-primary { background: var(--plum); color: var(--plum-ink); }
 .btn-primary:hover:not(:disabled) { background: var(--plum-dark); }
 .btn-secondary { background: var(--surface); color: var(--plum); border: 1px solid var(--line); }
@@ -5159,6 +5159,29 @@ html.job-vt::view-transition-old(job-panel):only-child { animation: var(--dur-2)
 @keyframes jd-in { from { opacity: 0; transform: translateX(24px); } }
 @keyframes jd-out { to { opacity: 0; transform: translateX(24px); } }
 @keyframes jd-fade-out { to { opacity: 0; } }
+
+/* Every click feels continuous (Dec 10, Dilan: clicking through "feels like a slide deck"). For everyone, both views.
+   - Page and tab changes (router.ts go, full motion only): the old screen fades out over the new one, which rises in with
+     the page's own fade-up. Lite and still devices switch at once.
+   - Whatever a click opens (a tab's contents, a panel, a row, Remy's reply) eases in: glide() in lib/motion.ts.
+   - Presses give a little under the pointer; picked tabs, switches and nav items ease into their colours.
+   - Pop-ups rise in, phone sheets slide up, opened <details> fade in.
+   Only opacity and transform move; colours ease on small controls only. */
+/* The old screen sits on top (normal blending, not the default plus-lighter that washes both out) and fades away. */
+html.route-vt::view-transition-old(root) { animation: var(--dur-2) var(--ease-out) both rt-out; mix-blend-mode: normal; z-index: 1; }
+html.route-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@keyframes rt-out { to { opacity: 0; } }
+.page.fade-up { animation-duration: var(--dur-3); animation-timing-function: var(--ease-out); }
+.btn { transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+:where(.icon-btn, .tab, .seg button, .nav-item, .mobile-nav a, .chip, .more-tile) { transition: background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+:where(.icon-btn, .tab, .seg button, button.chip, .more-tile):active:not(:disabled) { transform: scale(.96); }
+:where(.nav-item, .mobile-nav a):active { transform: scale(.98); }
+.modal { animation: modal-in var(--dur-3) var(--ease-out) backwards; }
+.modal-back:has(.more-sheet, .job-sheet) > .modal { animation-name: sheet-in; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@keyframes sheet-in { from { transform: translateY(32px); } }
+details[open] > :not(summary) { animation: fade-in var(--dur-2) var(--ease-out) backwards; }
+html[data-motion="lite"] :is(.modal, .modal-back:has(.more-sheet, .job-sheet) > .modal) { animation-name: fade-in; }
 
 /* Remy (Scholar): blinks and ear twitches are short one-off classes from scholar.ts, not endless loops that redraw
    him 60 times a second. On a small Remy (chat, avatars) breathing and bobbing move him under half a pixel, so they
