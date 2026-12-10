@@ -655,7 +655,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
   const lastAi = [...chat].reverse().find((m) => m.role !== "user")?.id;
   // Owners: talk to Remy. A message you said out loud gets its answer read back.
   const talked = useRef<string | null>(null);
-  const talkOn = useOwnersOnly(); // talking to Remy (his answer read back) is owners only for now: ElevenLabs credits
+  const talkOn = useOwnersOnly(); // talking to Remy by mic is owners only for now; "Hear it" on replies is for everyone (Dec 10)
   const voice = useVoice(setMsg, (t) => { talked.current = lastAi || ""; send(t); }, (m) => toast(m, true));
   useEffect(() => {
     if (talked.current === null || !lastAi || lastAi === talked.current || busy) return;
@@ -784,7 +784,7 @@ function Assistant({ page, onMinimize, flyIn }: { page: string; onMinimize: () =
               );
             })()}
             {/* Dec 10: owners had no way to hear Remy outside the locked Interview tab. Voice stays owners-only (credits, Nov 27). */}
-            {m.role !== "user" && talkOn && <HearReply text={m.text} />}
+            {m.role !== "user" && <HearReply text={m.text} />}
             {/* What Remy did from this reply (redesign stage 6, owners first), each with Undo. */}
             <RemyDid m={m} />
             {m.role !== "user" && m.id === chat[chat.length - 1]?.id && !busy && (m.replies?.length ? <AskChips asks={m.replies} send={send} /> : <QuickRate place="coach" id={"coach:" + m.id} label="Helpful?" />)}
