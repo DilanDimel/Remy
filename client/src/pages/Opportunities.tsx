@@ -24,6 +24,7 @@ import { MID_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
 import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
 import { JobPeople, peopleCount, useJobPeople } from "../components/JobPeople";
+import { useSponsors, useVisaMode, VisaHistory } from "../components/Intl";
 
 type Kind = "all" | "jobs" | OpType;
 // The opening that's open: a phone's bottom sheet, or the right-hand pane on an open foldable or small tablet. One shared
@@ -124,6 +125,10 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const [showImport, setShowImport] = useState(query.get("import") === "1");
   const [showHidden, setShowHidden] = useState(false);
   const [showIneligible, setShowIneligible] = useState(false);
+  // Owners (Dec 11): international students can keep only employers that have filed for H-1B visas before.
+  const visa = useVisaMode();
+  const [sponsoredOnly, setSponsoredOnly] = useState(false);
+  const sponsor = useSponsors(visa ? (jobs || []).map((j) => j.company) : []);
   const regions = w.profile.regions.trim();
   // Not remembered: "Show all locations" lasts this visit, so the student's places always apply when they come back.
   const [myRegions, setMyRegions] = useState<boolean>(!!regions && !regions.split(/[,;/]+/).some((r) => /^\s*anywhere\b/i.test(r) && !/^\s*anywhere in (?!the\b|us\b|usa\b|u\.s|united|america)[a-z]+\s*$/i.test(r)));
@@ -133,7 +138,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   useEffect(() => { if (keptLink) setSavedOnly(keptLink === "1"); }, [keptLink]);
   // The best 10 first, then 10 more at a time (99 cards were 40 phone screens long); a new search or filter starts over.
   const [shown, setShown] = useState(10);
-  useEffect(() => { setShown(10); }, [kind, q, savedOnly, myRegions, showHidden, showIneligible, role]);
+  useEffect(() => { setShown(10); }, [kind, q, savedOnly, myRegions, showHidden, showIneligible, role, sponsoredOnly]);
   const setKind = (k: Kind) => go(`/opportunities?kind=${k}${role ? `&role=${encodeURIComponent(role)}` : ""}`);
   const [finding, setFinding] = useState(false);
   // Dream employers with nothing in the list: say so instead of staying silent. Only once the list has loaded
@@ -158,7 +163,8 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
     // From My Path the list is exactly what was counted there, so a remembered "Saved only" doesn't apply.
     .filter((j) => !savedOnly || !!role || w.savedJobIds.includes(j.id))
     .filter((j) => !q || matchesSearch(j, q))
-    .filter((j) => !role || isRoleOpening(role, j));
+    .filter((j) => !role || isRoleOpening(role, j))
+    .filter((j) => !visa || !sponsoredOnly || !!sponsor(j.company));
   // Postings that definitely rule the student out are hidden; elsewhere-only ones too, if asked.
   // Owners (Nov 23 PM review): "All 21", 7 cards, "Hiding 10", "14 more outside DFW" didn't add up. With "Only where I
   // want to work" on, the tab counts and the hidden line count only your places, so cards + hidden = the tab count.
@@ -231,6 +237,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
         <div className="row">
           <input className="input opp-search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search openings" data-testid="input-search-jobs" />
           <label className={"row small" + (owner ? " hide-phone" : "")}><input type="checkbox" checked={savedOnly} onChange={(e) => setSavedOnly(e.target.checked)} data-testid="checkbox-saved-only" /> {owner ? `Kept only${w.savedJobIds.length ? ` (${w.savedJobIds.length})` : ""}` : "Saved only"}</label>
+          {visa && <label className="row small"><input type="checkbox" checked={sponsoredOnly} onChange={(e) => setSponsoredOnly(e.target.checked)} data-testid="checkbox-sponsored" /> Sponsored visas before</label>}
           {regions && <label className="row small" title={`Your regions: ${regions}`}><input type="checkbox" checked={myRegions} onChange={(e) => setMyRegions(e.target.checked)} data-testid="checkbox-my-regions" /> {regions.length <= 28 ? `Only ${regions}` : "Only where I want to work"}</label>}
           {w.hiddenJobIds.length > 0 && <label className="row small"><input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> Show ones I'm not interested in</label>}
         </div>
@@ -685,6 +692,7 @@ function JobAsks({ j }: { j: Job }) {
       {!j.requirements.length && <p className="small muted">Remy couldn't pick out skills from this posting.</p>}
       <span className="jd-sub">Eligibility</span>
       {rules.length ? rules.map((e, i) => <div key={i} className="quote">“{e}”</div>) : <p className="small muted">No class year, degree or work authorization rule in the posting.</p>}
+      <VisaHistory j={j} />
     </div>
   );
 }
