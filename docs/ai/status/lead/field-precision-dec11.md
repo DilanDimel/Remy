@@ -8,3 +8,4 @@ Ran fieldMatch for 30 majors over 322 real postings from 400 Greenhouse/Lever/As
 - otherDiscipline: engineering majors see their own discipline and close ones only.
 - NEEDS_MAJOR: vet, nursing, geology, robotics/vision, trading, biology, chemistry titles need a matching major.
 - NEAR and the duties fallback skip ANY_MAJOR titles; sources.ts SENIOR drops licensed therapists, pharmacists, optometrists, audiologists, NPs.
+- Dec 11 (later): last 37 untagged live titles tagged (ministry, intervention, university relations, e-commerce, e-discovery, ag); reinstatement notices junk; student boards drop provost/dean/director titles.
