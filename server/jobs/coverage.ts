@@ -35,16 +35,17 @@ export const regionOf = (location: string) => { const s = stateOf(location); ret
 export type Coverage = { postings: number; byRegion: Record<string, number>; byField: Record<string, Record<string, number>>; byState: Record<string, number>; bySource: Record<string, number>; untagged: { titles: string[]; words: [string, number][] }; viaDuties: number };
 
 /** The fields a posting counts for, the way students see it (fit.ts fieldMatch): its title, else (a title that names
- *  no field, like "Summer Intern 2027") its duties, else every major's part-time list (cashier, lifeguard), else "Other". */
-export function fieldsOf(r: Pick<Raw, "title" | "text">): string[] {
+ *  no field, like "Summer Intern 2027") its duties, else every major's part-time list (cashier, lifeguard), else the
+ *  fields tagged when it was read (tagFields.ts), else "Other". */
+export function fieldsOf(r: Pick<Raw, "title" | "text" | "fields">): string[] {
   const title = r.title || "";
   let hits = FIELD_SEARCH.filter((_, i) => FIELD_TITLES[i][1].test(title));
   if (!hits.length && r.text) { const f = dutyFields(duties(r.text)); hits = FIELD_SEARCH.filter((_, i) => f.has(FIELD_TITLES[i][1])); }
-  return hits.length ? [...new Set(hits)] : ANY_MAJOR.test(title) ? ["any major (part-time)"] : GENERAL.test(title) ? ["any major (general)"] : ["Other"];
+  return hits.length ? [...new Set(hits)] : ANY_MAJOR.test(title) ? ["any major (part-time)"] : GENERAL.test(title) ? ["any major (general)"] : r.fields?.length ? r.fields : ["Other"];
 }
 
 /** Counts postings by field x region (fields with no match go under "Other"). */
-export function coverage(all: Pick<Raw, "title" | "location" | "text" | "ats">[]): Coverage {
+export function coverage(all: Pick<Raw, "title" | "location" | "text" | "ats" | "fields">[]): Coverage {
   // Test and ad-spam postings never reach students (sources.ts drops them from every search), so they aren't counted.
   const raws = all.filter((r) => !junkTitle(r.title || ""));
   const out: Coverage = { postings: raws.length, byRegion: {}, byField: {}, byState: {}, bySource: {}, untagged: { titles: [], words: [] }, viaDuties: 0 };

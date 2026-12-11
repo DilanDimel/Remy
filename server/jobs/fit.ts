@@ -304,6 +304,8 @@ export const namesNoField = (title: string, text = "") => !FIELD_TITLES.some(([,
 export const FIELD_TITLES: [RegExp, RegExp][] = FIELDS.map(([who, title]) => [who, title]);
 // The search word for each FIELD_TITLES row, in the same order.
 export const FIELD_SEARCH = FIELDS.map(([, , word]) => word);
+/** The title rules of the fields an opening was tagged with at ingest. */
+export const taggedTitles = (fields: string[] = []) => fields.map((f) => FIELD_TITLES[FIELD_SEARCH.indexOf(f)]?.[1]).filter((t): t is RegExp => !!t);
 
 /** Postings the student pasted in themselves are never hidden by field or type: they chose them. */
 const studentAdded = (job: Job) => job.origin === "imported" && !/job board|researcher/i.test(job.sourceName || "");
@@ -373,6 +375,11 @@ export function fieldMatch(ws: Workspace, job: Job): boolean | null {
   if ((!chosen.length && !liked.length) || job.kind === "event") return null;
   if (otherDiscipline(chosenFieldText(p), job.title) || (chosen.length && needsOtherMajor(chosenFieldText(p), job.title))) return false;
   if ([...chosen, ...liked].some((t) => t.test(job.title))) return true;
+  // Tagged at ingest (tagFields.ts) because no word rule placed its title: its fields decide, and "fits every major" hides it from no one.
+  if (job.fields?.length) {
+    if (job.fields.includes("any major (general)")) return null;
+    if (taggedTitles(job.fields).some((t) => [...chosen, ...liked].includes(t))) return true;
+  }
   // A title that names no field ("Summer Intern 2027", "Associate") is judged by its duties, as the search does
   // (sources.ts discoverJobs): it used to be found for the student and then hidden as "not in your field".
   if (job.postingText && !ANY_MAJOR.test(job.title) && !FIELD_TITLES.some(([, t]) => t.test(job.title)) && (() => { const d = dutyFields(duties(job.postingText!)); return [...chosen, ...liked].some((t) => d.has(t)); })()) return true;
