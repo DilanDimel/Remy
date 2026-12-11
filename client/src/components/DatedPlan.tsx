@@ -26,10 +26,10 @@ export function DatedPlan({ items, task, add }: { items: PlanItem[]; task: (titl
             return (
               <li key={i.id} className={"mp-row dp-row" + (t?.done ? " done" : "")} data-testid={`row-plan-${i.kind}`}>
                 <span className="dp-day"><small>by</small>{planDay(i.by)}</span>
-                <div><b>{i.title}</b><span className="mp-why">{i.why}{i.sure === false && <em className="dp-check"> Last year's dates. Check the site.</em>}</span>
-                  {i.source && <a className="dp-src" href={i.source} target="_blank" rel="noreferrer">Source</a>}</div>
+                <div><b>{i.title}</b><span className="mp-why">{i.why}{i.sure === false && <em className="dp-check"> Last year's dates. Check the site.</em>}
+                  {i.source && <> <a className="dp-src" href={i.source} target="_blank" rel="noreferrer">Source</a></>}</span></div>
                 <div className="mp-act">
-                  {i.link && <button className="btn btn-ghost btn-sm" onClick={() => go(i.link!)} data-testid="button-plan-go">Open</button>}
+                  {i.link && <button className="btn btn-ghost btn-sm" onClick={() => go(i.link!)} data-testid="button-plan-go">{i.link.startsWith("/resume") ? "Open resume" : i.link.startsWith("/opportunities") ? "See openings" : "Open"}</button>}
                   {on ? <span className="dp-on"><Check /> On your calendar</span>
                     : <button className="btn btn-secondary btn-sm" onClick={() => add(i.title, i.why, CAT[i.kind], i.by)} data-testid="button-plan-add"><CalendarPlus /> Add to calendar</button>}
                 </div>

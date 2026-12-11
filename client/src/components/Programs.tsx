@@ -6,14 +6,16 @@ import { closedNow, closesBy, monthName } from "@shared/programs";
 import type { Program } from "@shared/programsData";
 import type { Task } from "@shared/types";
 
-export function ProgramsCard({ list, task, add }: { list: Program[]; task: (title: string) => Task | undefined; add: (title: string, why: string, category: Task["category"], due: string) => unknown }) {
+// `more`: some programs are already on "Your dates" above, so this card lists only the rest (Dec 11: the same
+// fellowships showed twice, once in each card).
+export function ProgramsCard({ list, more, task, add }: { list: Program[]; more?: boolean; task: (title: string) => Task | undefined; add: (title: string, why: string, category: Task["category"], due: string) => unknown }) {
   const [all, setAll] = useState(false);
   if (!list.length) return null;
-  const shown = all ? list : list.slice(0, 5);
+  const shown = all ? list : list.slice(0, 3);
   return (
     <section className="card mp-card" aria-labelledby="pg-h" data-testid="programs-card">
-      <div className="mp-ch"><h2 id="pg-h">Early programs for you</h2><span className="mp-meta">{list.length} that take your year</span></div>
-      <p className="mp-lead">Insight days, sophomore programs, fellowships and government internships. Many close months before summer.</p>
+      <div className="mp-ch"><h2 id="pg-h">{more ? "More early programs" : "Early programs for you"}</h2><span className="mp-meta">{list.length} {more ? "more " : ""}that take your year</span></div>
+      <p className="mp-lead">{more ? "The ones with dates are already above. These are the rest: insight days, fellowships and government internships." : "Insight days, sophomore programs, fellowships and government internships. Many close months before summer."}</p>
       <ul className="mp-rows">{shown.map((p) => {
         const title = `Apply to ${p.org}: ${p.name}`, shut = closedNow(p), by = shut ? "" : closesBy(p), t = task(title);
         const facts = [shut ? `Closed for this year (usually ${monthName(p.opens) ? `${monthName(p.opens)} to ` : ""}${monthName(p.closes)})` : p.closes ? `Usually closes in ${monthName(p.closes)}` : "No set deadline posted", p.paid ? "Paid" : "", p.who ? `Who: ${p.who}` : "", p.field === "Any field" ? "Any major" : ""].filter(Boolean).join(" · ");
@@ -29,7 +31,7 @@ export function ProgramsCard({ list, task, add }: { list: Program[]; task: (titl
           </li>
         );
       })}</ul>
-      {list.length > 5 && <button className="btn btn-ghost btn-sm dp-more" onClick={() => setAll(!all)} data-testid="button-programs-more">{all ? "Show fewer" : `Show all ${list.length}`}</button>}
+      {list.length > 3 && <button className="btn btn-ghost btn-sm dp-more" onClick={() => setAll(!all)} data-testid="button-programs-more">{all ? "Show fewer" : `Show all ${list.length}`}</button>}
     </section>
   );
 }
