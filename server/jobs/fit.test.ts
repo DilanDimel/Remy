@@ -935,6 +935,7 @@ test("fields: real feed titles land in the right majors only (Dec 11 feed check)
   assert.equal(is({ major: "Computer Science" }, "Data Science - Intern (Summer 2027)"), true);
   assert.equal(is({ major: "Studio Art" }, "Product Design Intern (Summer 2027)"), true);
   assert.equal(is({ major: "Human Resources" }, "Talent Acquisition Intern"), true);
+  assert.equal(is({ major: "Economics" }, "Economist (Recent Graduate)"), true);
 });
 
 test("fields: duties count only for the fields they lean on most", () => {

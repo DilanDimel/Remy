@@ -11,6 +11,8 @@ import { htmlToText } from "../resume/parse";
 import { payLine, withPay } from "@shared/pay";
 import { r2Store } from "../platform/r2";
 import { abroad, inUS } from "./fit";
+import { aiClassify, tagUntagged, type Classify } from "./tagFields";
+import { fieldsOf } from "./coverage";
 import { collegeRole, eachQuery, fetchBoard, SCHOOL_QUERIES, junkTitle, studentTitle, usajobsState, withDetail, type Raw } from "./sources";
 
 type Ats = "usajobs" | "greenhouse" | "lever" | "ashby" | "workable" | "recruitee" | "smartrecruiters" | "workday" | "oracle" | "bamboohr" | "breezy" | "jazzhr" | "paylocity" | "rippling" | "applitrack" | "ukg" | "adp" | "icims" | "successfactors" | "phenom" | "taleo" | "amazon" | "apple" | "schoolspring" | "jobaps" | "edjoin" | "nystate" | "applicantpro" | "pageup" | "jobvite" | "eightfold" | "jibe";
@@ -504,7 +506,7 @@ export type Meta = { parts: Record<string, PartStats> };
 /** Reads every board in one part. Workable and Paylocity turn fast bursts away (HTTP 429), so each of them (and the other SLOW systems) gets its own
  *  lane, one board at a time. */
 const SLOW: Ats[] = ["workable", "paylocity", "icims", "successfactors", "schoolspring", "edjoin", "nystate", "pageup", "jibe"];
-export async function readPart(p: number, boards = CATALOG, read = readBoard, pause: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms))) {
+export async function readPart(p: number, boards = CATALOG, read = readBoard, pause: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)), classify: Classify = aiClassify) {
   const mine = boards.filter((b) => partOf(b) === p);
   const kept: Raw[] = [];
   let reached = 0, postings = 0;
@@ -522,6 +524,8 @@ export async function readPart(p: number, boards = CATALOG, read = readBoard, pa
   // 4 boards at a time: gentle on each system, and the hour has room for it.
   const slow = SLOW.map(async (ats) => { for (const b of mine.filter((x) => x.ats === ats)) { await one(b); await pause(1500); } });
   await Promise.all([...Array.from({ length: 4 }, worker), ...slow]);
+  // Every opening leaves here with a field (or is dropped as not a student job), so none is hidden from every student.
+  kept.splice(0, kept.length, ...(await tagUntagged(kept, classify)));
   return { kept, stats: { at: new Date().toISOString(), boards: mine.length, reached, postings, kept: kept.length, texas: kept.filter((r) => TEXAS.test(r.location)).length } as PartStats };
 }
 
@@ -552,6 +556,9 @@ async function tick(store: NonNullable<ReturnType<typeof r2Store>>, read: typeof
   const { kept, stats } = await readPart(p, allBoards(), read, pause);
   // A part where most boards failed (an outage on our side) keeps its last good copy and is tried again next hour.
   if (stats.reached < stats.boards / 3) { console.warn(`catalog: part ${p} reached only ${stats.reached}/${stats.boards}, kept the old copy`); return null; }
+  // The guard behind tagFields.ts: an untagged opening here means the chain broke (the meter shows it under "Other").
+  const untagged = kept.filter((r) => fieldsOf(r)[0] === "Other").length;
+  if (untagged) console.error(`catalog: part ${p} has ${untagged} untagged openings`);
   await store.put(`catalog/part-${p}`, kept);
   // Memory after this part is loaded, kept in R2 so it survives redeploys (DigitalOcean's logs don't).
   stats.rssMb = Math.round(process.memoryUsage().rss / 1e6);
