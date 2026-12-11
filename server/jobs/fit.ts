@@ -230,7 +230,7 @@ export function regionMatch(ws: Workspace, job: Job): boolean | null {
 // Fields follow the National Career Clusters (Advance CTE, 2024), split where college students commonly go.
 // Each row: [what the student says (major, roles, interests), job titles that belong to it, Workday search word].
 const FIELDS: [RegExp, RegExp, string][] = [
-  [/financ|bank|invest|m&a|capital|fintech|account|econ|wealth|cpa/i, /financ|bank|invest|m&a|merger|capital|equity|credit|(?:financial|finance|investment|credit|equity|research|risk|budget|pricing|valuation|treasury|fp&a|accounting|banking|business|portfolio|quantitative|quant|tax) analyst|summer analyst|analyst (?:program|intern)|account|bookkeep|audit|(?<!non-)tax|assurance|advisory|treasury|fp&a|valuation|trading|\btraders?\b|risk|wealth|asset|\bfund\b|corporate development|strategy|business (?:analyst|analysis|banking|valuation|finance)|\bteller\b|payroll|billing|cost (?:containment|specialist|account)|mortgage|annuit|insurance|underwrit|(?:loan|mortgage|real estate) closing|lending|loan|collections|benefits advisor/i, "finance"],
+  [/financ|bank|invest|m&a|capital|fintech|account|econ|wealth|cpa/i, /financ|bank|invest|m&a|merger|capital|equity|credit|(?:financial|finance|investment|credit|equity|research|risk|budget|pricing|valuation|treasury|fp&a|accounting|banking|business|portfolio|quantitative|quant|tax) analyst|summer analyst|analyst (?:program|intern)|account|bookkeep|audit|(?<!non-)tax|assurance|advisory|treasury|fp&a|valuation|trading|\btraders?\b|risk|wealth|asset|\bfund\b|corporate development|strategy|business (?:analyst|analysis|banking|valuation|finance)|\bteller\b|payroll|billing|cost (?:containment|specialist|account)|mortgage|annuit|insurance|underwrit|(?:loan|mortgage|real estate) closing|lending|loan|collections|benefits advisor|economists?\b|economics|economic (?:analyst|research|consult)/i, "finance"],
   [/quant|math|statistic|actuar|physics/i, /quant|research|trading|analyst|data|actuar|statistic|model/i, "quantitative"],
   // "marketing", not bare "market": "middle-market" and "capital markets" are finance words.
   [/marketing|market research|brand|advertis|social media|public relations|\bpr\b|strategic communication|\bseo\b|lead generation|digital media/i, /marketing|market research|brand|e-?commerce|growth|content|social|communication|advertis|creative|public relations|\bpr\b|digital|campaign|audience/i, "marketing"],
@@ -304,6 +304,8 @@ export const namesNoField = (title: string, text = "") => !FIELD_TITLES.some(([,
 export const FIELD_TITLES: [RegExp, RegExp][] = FIELDS.map(([who, title]) => [who, title]);
 // The search word for each FIELD_TITLES row, in the same order.
 export const FIELD_SEARCH = FIELDS.map(([, , word]) => word);
+/** The title rules of the fields an opening was tagged with at ingest. */
+export const taggedTitles = (fields: string[] = []) => fields.map((f) => FIELD_TITLES[FIELD_SEARCH.indexOf(f)]?.[1]).filter((t): t is RegExp => !!t);
 
 /** Postings the student pasted in themselves are never hidden by field or type: they chose them. */
 const studentAdded = (job: Job) => job.origin === "imported" && !/job board|researcher/i.test(job.sourceName || "");
@@ -373,6 +375,11 @@ export function fieldMatch(ws: Workspace, job: Job): boolean | null {
   if ((!chosen.length && !liked.length) || job.kind === "event") return null;
   if (otherDiscipline(chosenFieldText(p), job.title) || (chosen.length && needsOtherMajor(chosenFieldText(p), job.title))) return false;
   if ([...chosen, ...liked].some((t) => t.test(job.title))) return true;
+  // Tagged at ingest (tagFields.ts) because no word rule placed its title: its fields decide, and "fits every major" hides it from no one.
+  if (job.fields?.length) {
+    if (job.fields.includes("any major (general)")) return null;
+    if (taggedTitles(job.fields).some((t) => [...chosen, ...liked].includes(t))) return true;
+  }
   // A title that names no field ("Summer Intern 2027", "Associate") is judged by its duties, as the search does
   // (sources.ts discoverJobs): it used to be found for the student and then hidden as "not in your field".
   if (job.postingText && !ANY_MAJOR.test(job.title) && !FIELD_TITLES.some(([, t]) => t.test(job.title)) && (() => { const d = dutyFields(duties(job.postingText!)); return [...chosen, ...liked].some((t) => d.has(t)); })()) return true;
