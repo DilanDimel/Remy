@@ -16094,3 +16094,9 @@ workday	3m|wd1|Search	3M
 workday	target|wd5|targetcareers	Target
 workday	salesforce|wd12|External_Career_Site	Salesforce
 workday	hntb|wd5|hntb_careers	HNTB
+workday	nvidia|wd5|NVIDIAExternalCareerSite	NVIDIA
+workday	lbwl|wd12|BWLCareers	Lansing Board of Water & Light
+workday	brookfield|wd5|brookfieldproperties	Brookfield Properties
+workday	tapestry|wd108|Tapestry_Careers	Tapestry
+lever	duetti	Duetti
+greenhouse	lincolnavenue	Lincoln Avenue Capital
