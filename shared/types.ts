@@ -360,6 +360,8 @@ export interface TrackItem {
   followed?: string[];
   /** A follow-up date the student picked (YYYY-MM-DD), instead of the one Remy worked out (shared/followUp.ts). */
   followOn?: string;
+  /** Owners (Dec 11): "After the offer" steps the student ticked (shared/lastMile.ts). */
+  lastMile?: string[];
 }
 export interface Suggestion {
   id: string;
