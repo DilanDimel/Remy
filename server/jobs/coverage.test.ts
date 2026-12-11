@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { coverage, regionOf, stateOf } from "./coverage";
+import { coverage, fieldsOf, regionOf, stateOf } from "./coverage";
+import { studentTitle } from "./sources";
 
 test("coverage: state and region from any US location", () => {
   assert.equal(stateOf("Columbus, OH"), "OH");
@@ -27,4 +28,19 @@ test("coverage: field x region counts, every field", () => {
   assert.ok(c.untagged.words.some(([w]) => w === "summer"));
   assert.equal(c.byField.nursing.Midwest, 1);
   assert.equal(c.byField.software.West, 1);
+});
+
+test("fieldsOf: title, then duties, then every major's part-time list, else Other", () => {
+  assert.deepEqual(fieldsOf({ title: "Ramp Agent (Part-Time)", text: "" }), ["aviation"]);
+  assert.deepEqual(fieldsOf({ title: "Child Welfare Internship", text: "" }), ["social work"]);
+  assert.ok(fieldsOf({ title: "Summer Intern 2027", text: "You will teach in our classroom." }).includes("education"));
+  assert.deepEqual(fieldsOf({ title: "Part-Time Cashier", text: "" }), ["any major (part-time)"]);
+  assert.deepEqual(fieldsOf({ title: "Intern", text: "" }), ["Other"]);
+  const c = coverage([{ title: "Intern", location: "Austin, TX", text: "Teach in our classroom." }, { title: "Teaching Intern", location: "Austin, TX" }]);
+  assert.equal(c.viaDuties, 1);
+});
+
+test("studentTitle: licensed doctors, faculty and office heads aren't student roles, even part-time", () => {
+  for (const t of ["Part-Time Dentist", "Physician   Part Time Or Prn", "Part-Time Lecturer - Management", "Post Doctoral Fellow", "Director of Student Affairs", "Part-Time Florence Chiropractor"]) assert.equal(studentTitle(t), false, t);
+  for (const t of ["Physician Assistant Student Intern", "Student Lead - Rec Center", "Assistant Superintendent (New Grad 2027)", "Part-Time Cashier"]) assert.equal(studentTitle(t), true, t);
 });

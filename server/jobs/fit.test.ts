@@ -895,3 +895,9 @@ test("field titles: common student jobs in every field are recognized (live cata
   assert.ok(!FIELD_TITLES.some(([who, t]) => /hospitality/.test(who.source) && t.test("Server Engineer Intern")));
   assert.ok(field("General Dentist (Full Time)").length === 0 || !FIELD_TITLES.some(([who, t]) => /pre-\?med/.test(who.source) && /dentist/i.test(t.source)));
 });
+
+test("any-major jobs: a cashier or lifeguard job is in every field for a part-time seeker, not for an internship seeker", () => {
+  const j = job({ title: "Lifeguard - Part Time" });
+  assert.equal(fieldMatch(student({ major: "Finance", targetRoles: "", interests: "", opportunityTypes: "Part-time / campus jobs" }), j), true);
+  assert.equal(fieldMatch(student({ major: "Finance", targetRoles: "", interests: "", opportunityTypes: "Internships" }), j), false);
+});
