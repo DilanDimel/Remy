@@ -53,6 +53,7 @@ import * as features from "./platform/features";
 import * as alumni from "./alumni/alumni";
 import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
+import { followUpsDue } from "@shared/followUp";
 import * as signals from "./jobs/signals";
 import { acceptHtml } from "@shared/acceptEmail";
 import { recordError } from "./platform/admin";
@@ -643,7 +644,9 @@ export async function registerRoutes(_server: Server, app: Express) {
       if (!(await beta.emailAllowed(u.email))) continue; // no emails to accounts outside the Founding Cohort
       const ws = await loadWorkspace(u.id);
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
-      const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""));
+      // Follow-ups (owners first, Dec 11): only when the release is open for this person (a real owner, or released).
+      const followOpen = accessOf(await features.releases(), "followups", await admin.isOwner({ kind: "google", email: u.email })) === "open";
+      const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
       if (!d) continue;
       try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
       await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), ...(isOwner ? { emails: logEmail(ws, "digest", d.subject) } : {}) } as any);
@@ -1399,7 +1402,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     }),
     tasks: z.array(z.looseObject({ id: str(120), title: str(300), why: str(2000), due: str(10), category: z.enum(["Explore", "Prepare", "Apply", "Connect", "Academic"]), done: z.boolean(), source: str(200), link: str(500).optional() })).max(500),
     calendar: z.array(z.looseObject({ id: str(120), title: str(300), date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/), time: z.string().regex(/^(\d{2}:\d{2})?$/), kind: z.enum(["Deadline", "Event", "Task", "Interview", "Advising"]), source: str(200), linkedId: str(120).optional(), notes: str(4000).optional() })).max(1000),
-    tracker: z.array(z.looseObject({ id: str(120), company: str(200), role: str(300), jobId: str(120).optional(), applicationId: str(120).optional(), status: TRACK, notes: str(4000), recovery: z.enum(["added", "dismissed"]).optional(), events: z.array(z.looseObject({ id: str(120), at: str(40), status: TRACK, source: str(300), evidence: str(2000).optional() })).max(200) })).max(500),
+    tracker: z.array(z.looseObject({ id: str(120), company: str(200), role: str(300), jobId: str(120).optional(), applicationId: str(120).optional(), status: TRACK, notes: str(4000), recovery: z.enum(["added", "dismissed"]).optional(), followed: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(10).optional(), followOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), events: z.array(z.looseObject({ id: str(120), at: str(40), status: TRACK, source: str(300), evidence: str(2000).optional() })).max(200) })).max(500),
     savedJobIds: ids,
     hiddenJobIds: ids,
     memory: z.array(z.looseObject({ id: str(120).optional(), text: str(2000) })).max(300),

@@ -3,6 +3,7 @@ import { firstName } from "@shared/names";
 import { quietOn } from "@shared/remyOffers";
 import { LINKEDIN_RECHECK_DAYS } from "@shared/linkedin";
 import { brandEmail, label, para, rows } from "./layout";
+import type { FollowUp } from "@shared/followUp";
 
 const days = (from: string, to: string) => Math.round((Date.parse(to + "T12:00:00Z") - Date.parse(from + "T12:00:00Z")) / 864e5);
 
@@ -48,7 +49,8 @@ const nice = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US
 
 /** Weekly digest: on the student's career-time day (Sunday if none), once a week, only when there's news. */
 /** `branded` (owners while it's tested) adds Remy's branded HTML; students keep the plain-text email. */
-export function weeklyDigest(ws: Workspace, today: string, weekday: number, host: string, branded = false, account = "") {
+/** `follow` (owners first, Dec 11): follow-ups due this week (shared/followUp.ts), passed only when that release is open. */
+export function weeklyDigest(ws: Workspace, today: string, weekday: number, host: string, branded = false, account = "", follow: FollowUp[] = []) {
   if (!ws.settings.notify.weeklyPlan || !ws.onboarding.done || quietOn(ws.settings, today)) return null;
   if (weekday !== (ws.settings.careerTime?.day ?? 0) || ws.lastDigest === today) return null;
   const since = ws.lastDigestAt || new Date(Date.parse(today + "T12:00:00Z") - 7 * 864e5).toISOString();
@@ -59,17 +61,19 @@ export function weeklyDigest(ws: Workspace, today: string, weekday: number, host
   // Saved openings Remy's background check found closed since the last digest.
   const saved = new Set([...ws.savedJobIds, ...ws.applications.map((a) => a.jobId)]);
   const closed = ws.jobs.filter((j) => { const c = j.checks?.[0]; return saved.has(j.id) && !!c && c.at > since && (c.result === "closed-signal" || c.httpStatus === 404 || c.httpStatus === 410); });
-  if (!fresh.length && !soon.length && !closed.length) return null;
+  if (!fresh.length && !soon.length && !closed.length && !follow.length) return null;
   const name = firstName(ws) || (branded && account.trim().split(/\s+/)[0]) || "there";
   const parts = [
     fresh.length ? `${fresh.length} new opening${fresh.length > 1 ? "s" : ""} for you:\n${fresh.slice(0, 3).map((j) => `• ${j.title} at ${j.company}`).join("\n")}` : "",
     soon.length ? `Closing in the next 7 days:\n${soon.map((c) => `• ${c.title} (${c.date})`).join("\n")}` : "",
+    follow.length ? `Follow-ups to send this week:\n${follow.slice(0, 5).map((f) => `• ${f.title} (${f.in < 0 ? "late" : nice(f.due)})`).join("\n")}` : "",
     closed.length ? `No longer open (Remy checked the pages):\n${closed.slice(0, 3).map((j) => `• ${j.title} at ${j.company}`).join("\n")}` : "",
     ws.linkedin && days(ws.linkedin.at.slice(0, 10), today) >= LINKEDIN_RECHECK_DAYS ? `Your LinkedIn check is over a month old. Save a fresh PDF from LinkedIn and upload it on the Resume page to see what's missing.` : "",
   ].filter(Boolean);
   // A real employer in the subject is what gets an email opened ("Frost Bank and 2 more new openings for you").
   const lead = (j: { company: string; title: string }) => j.company.trim() || j.title;
   const subject = fresh.length ? `${lead(fresh[0])}${fresh.length > 1 ? ` and ${fresh.length - 1} more new opening${fresh.length > 2 ? "s" : ""}` : fresh[0].company.trim() ? `: ${fresh[0].title}` : ""} for you`
+    : follow.length ? `${follow.length} follow-up${follow.length > 1 ? "s" : ""} to send this week`
     : soon.length ? `${soon[0].title}${soon.length > 1 ? ` and ${soon.length - 1} more deadline${soon.length > 2 ? "s" : ""}` : ""} this week`
     : `${lead(closed[0])} closed its posting`;
   const text = `Hi ${name},\n\n${parts.join("\n\n")}\n\nOpen Remy: https://${host}/\n\nYou get this because the weekly digest is on. Turn it off in Account → Appearance & alerts.\n\nRemy`;
@@ -81,6 +85,7 @@ export function weeklyDigest(ws: Workspace, today: string, weekday: number, host
       para("Here's what changed since last week."),
       fresh.length ? label(`${fresh.length} new opening${fresh.length > 1 ? "s" : ""} for you`) + rows(fresh.slice(0, 3).map(job)) : "",
       soon.length ? label("Closing in the next 7 days") + rows(soon.map((c) => ({ title: c.title, sub: `Closes ${nice(c.date)}` }))) : "",
+      follow.length ? label("Follow-ups to send") + para("A short note keeps an application from going quiet. Remy drafted each one in Tracker.", true) + rows(follow.slice(0, 5).map((f) => ({ title: f.title, sub: f.in < 0 ? `${-f.in} day${f.in === -1 ? "" : "s"} late` : `By ${nice(f.due)}`, href: `https://${host}/progress?tab=tracker` }))) : "",
       closed.length ? label("No longer open") + para("Remy checked the pages and these postings are gone.", true) + rows(closed.slice(0, 3).map((j) => ({ title: j.title, sub: j.company }))) : "",
       ws.linkedin && days(ws.linkedin.at.slice(0, 10), today) >= LINKEDIN_RECHECK_DAYS ? label("LinkedIn") + para("Your LinkedIn check is over a month old. Save a fresh PDF from LinkedIn and upload it on the Resume page to see what's missing.") : "",
     ].filter(Boolean),

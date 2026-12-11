@@ -13,6 +13,8 @@ import { JobsSeg } from "./Opportunities";
 import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
 import { AddPerson } from "../components/JobPeople";
 import { LogTab } from "../components/ExperienceLog";
+import { FollowCell, FollowModal, FollowStrip } from "../components/FollowUps";
+import { followUpFor, type FollowUp } from "@shared/followUp";
 import { trackerCsv, trackerRows } from "@shared/trackerTable";
 import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
 import { getLook } from "../lib/look";
@@ -154,6 +156,9 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
   // Who to contact (Dec 10, Julio): an empty Contact cell offers "+ Add" for owners first ("contacts" release).
   const contactsOpen = useAccess()("contacts") === "open";
   const [personAt, setPersonAt] = useState("");
+  // Follow-ups (owners first, Dec 11): a dated follow-up on every sent application ("followups" release).
+  const followOpen = useAccess()("followups") === "open";
+  const [follow, setFollow] = useState<FollowUp | null>(null);
   if (simple) {
     // Simpler Remy: one table, every cell editable (company, role, stage), the next step worked out from dates.
     const rows = trackerRows(w);
@@ -169,6 +174,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
     return (
       <div className="stack">
         {getLook() === "night" && w.tracker.length > 0 && <SeasonStrip w={w} />}
+        {followOpen && <FollowStrip onOpen={setFollow} />}
         <div className="row-between tt-bar">
           {/* Dec 10 (Dilan): "All 0 · Needs a step 0" meant nothing. The filter only shows once there are rows, and says who has the next move. */}
           {rows.length > 0 ? (
@@ -189,13 +195,14 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
               <tbody>
                 {shown.map((r) => {
                   const t = w.tracker.find((x) => x.id === r.id)!;
+                  const f = followOpen ? followUpFor(t, w) : null;
                   return (
                     <tr key={r.id} data-testid="row-tracker">
                       <td data-label="Company"><input className="tt-in tt-strong" defaultValue={r.company} aria-label="Company" onBlur={(e) => e.target.value.trim() && e.target.value !== t.company && edit(t.id, { company: e.target.value.trim() })} data-testid="input-tt-company" /></td>
                       <td data-label="Role"><input className="tt-in" defaultValue={r.role} placeholder="Role" aria-label="Role" onBlur={(e) => e.target.value !== t.role && edit(t.id, { role: e.target.value.trim() })} data-testid="input-tt-role" /></td>
                       <td data-label="Stage"><select className="select tt-stage" value={r.stage} onChange={(e) => setStatus(t, e.target.value as TrackStatus)} aria-label="Stage" data-testid="select-track-status">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
                       <td data-label="Applied" className="muted">{r.applied ? fmtDate(r.applied) : "–"}</td>
-                      <td data-label="Next step" className={r.needsStep ? "tt-next" : "muted"}>{r.next || "–"}</td>
+                      <td data-label="Next step" className={r.needsStep ? "tt-next" : "muted"}>{f ? <FollowCell f={f} onOpen={() => setFollow(f)} /> : r.next || "–"}</td>
                       <td data-label="Contact">{r.contact ? (r.email ? <a href={`mailto:${r.email}`}>{r.contact}</a> : r.contact) : contactsOpen ? <button className="op-link link-btn tt-add" onClick={() => setPersonAt(r.company)} data-testid="button-tt-add-contact">+ Add</button> : <span className="muted">–</span>}</td>
                       <td className="tt-act">
                         {r.stage === "Interview" && canPractice && <button className="btn btn-ghost btn-sm" onClick={() => go("/interview")} data-testid="button-tt-practice">Practice</button>}
@@ -208,6 +215,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
               </tbody>
             </table>
             {personAt && <AddPerson org={personAt} onClose={() => setPersonAt("")} />}
+            {follow && <FollowModal f={follow} onClose={() => setFollow(null)} />}
             {!shown.length && <p className="muted small tt-none">Nothing is waiting on you right now. Follow-ups and interview dates show up here when they're due.</p>}
           </div>
         ) : (
