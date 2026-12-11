@@ -9,6 +9,7 @@ import { providerOn } from "../lib/signin";
 import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner, useTitle } from "../components/common";
 import { RoutedList } from "../components/AlumniQuestions";
+import { HubAma, HubHiring, HubImpact, HubPeers, HubTabs, type HubTab } from "../components/AlumniHub";
 
 const KEY = "remy-alum-key";
 const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
@@ -214,6 +215,8 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
   const pause = () => preview ? setMe({ ...me, status: me.status === "paused" ? "live" : "paused" }) : call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
   const del = () => preview ? setSure(false) : call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
   const first = me.card.name.split(" ")[0];
+  const hub = preview && new URLSearchParams(location.search).get("hub") === "1";
+  const [tab, setTab] = useState<HubTab>((new URLSearchParams(location.search).get("tab") as HubTab) || "Questions");
   const status = { live: ["Live", "chip-live"], paused: ["Paused", "chip-plain"], pending: ["Being checked", "chip-verify"], new: ["", ""] }[me.status];
   return (
     <div className="stack" data-testid="alumni-home">
@@ -228,6 +231,8 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
         <div className="al-tile"><b>{me.helped}</b><span>Students helped</span></div>
         <div className="al-tile"><b>{me.asks.length}</b><span>Asks so far</span></div>
       </div>
+      {hub && <HubTabs tab={tab} setTab={setTab} />}
+      {hub && tab === "Your impact" ? <HubImpact /> : hub && tab === "Hiring" ? <HubHiring /> : hub && tab === "Ask me anything" ? <HubAma /> : hub && tab === "Alumni in your field" ? <HubPeers /> :
       <div className="al-cols">
         <div>
           {qs.length > 0 && <div data-testid="alumni-routed"><div className="al-sec" style={{ marginTop: 0 }}>Questions for you</div>
@@ -251,7 +256,7 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
           </div>
         </div>
         <div className="al-prev"><span>Your card, as students see it</span><AlumCardView a={{ ...me.card, cap: me.cap, left: Math.max(0, me.cap - me.thisMonth) }} /></div>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -5956,3 +5956,25 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   .lc-style { max-width: none; }
 }
 @media (max-width:400px){.al-tile{padding:10px}.al-tile b{font-size:18px;white-space:nowrap}}
+/* Alumni hub PREVIEW (Dec 11 mockups, preview branch only) */
+.alh-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:2px 0 14px;overflow-x:auto;scrollbar-width:none}
+.alh-tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font-size:var(--text-sm);font-weight:700;color:var(--muted-text);cursor:pointer;white-space:nowrap;min-height:44px}
+.alh-tabs button.on{color:var(--ink);border-bottom-color:var(--fox)}
+.alh-cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.alh-note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.alh-note-top{display:flex;justify-content:space-between;width:100%;gap:8px;font-size:var(--text-sm)}.alh-note-top small{color:var(--muted-text);font-size:var(--text-xs)}
+.alh-mail{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:var(--text-sm);line-height:1.5}
+.alh-mail p{margin:8px 0 0}.alh-mail small{display:block;margin-top:10px;color:var(--muted-text);font-size:var(--text-xs)}
+.alh-toggle{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.alh-rules{margin:0;padding-left:18px;font-size:var(--text-sm);color:var(--muted-text);display:flex;flex-direction:column;gap:4px}
+.alh-role{display:block;font-size:var(--text-base)}.alh-meta{display:block;color:var(--muted-text);font-size:var(--text-xs)}
+.alh-by{display:flex;align-items:center;gap:8px}.al-av.sm{width:28px;height:28px;font-size:11px}
+.alh-q{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:var(--text-sm)}
+.alh-q.mini{padding:8px 10px;align-items:center}
+.alh-votes{display:inline-flex;align-items:center;gap:4px;font-weight:800;font-size:var(--text-xs);color:var(--fox-deep);background:var(--fox-soft);border-radius:999px;padding:4px 9px;flex:none}
+.alh-ans{margin:0;font-size:var(--text-sm);line-height:1.5;background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.alh-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.alh-door{display:flex;align-items:center;justify-content:space-between;gap:14px}.alh-door p{margin:2px 0 0}
+@media (max-width:900px){.alh-cols,.alh-strip{grid-template-columns:1fr}}
+@media (max-width:690px){.alh-door{flex-direction:column;align-items:stretch}.alh-tabs{margin:2px -16px 14px;padding:0 16px}}
+.alh-link{display:inline-flex;align-items:center;gap:4px;margin-top:4px;color:var(--fox-deep);font-weight:700}

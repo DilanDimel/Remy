@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { replaceRoute, useRoute } from "../lib/router";
+import { HubForStudents } from "../components/AlumniHub";
 import { GraduationCap, History, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
 import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
@@ -246,6 +247,7 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
       <h2>Alumni from your school</h2>
       <p className="op-say"><b>{open} {open === 1 ? "alum" : "alumni"} can help this month.</b> Ask one small question. Most answer within a few days.</p>
       <AskQuestions alumni={open} />
+      {new URLSearchParams(location.search).get("hub") === "1" && <HubForStudents />}
       {list.some((a) => a.left > 0) && <h3 className="al-sec">Or write to one alum yourself</h3>}
       {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} />}
       <div className="al-filters">
