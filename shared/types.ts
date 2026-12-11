@@ -356,6 +356,10 @@ export interface TrackItem {
   askedAt?: string;
   /** Two weeks after applying with no news: the student added a follow-up to-do or said it isn't needed. */
   followUp?: "added" | "dismissed";
+  /** Owners first (follow-ups, Dec 11): the days the student said they sent a follow-up (YYYY-MM-DD), oldest first. */
+  followed?: string[];
+  /** A follow-up date the student picked (YYYY-MM-DD), instead of the one Remy worked out (shared/followUp.ts). */
+  followOn?: string;
 }
 export interface Suggestion {
   id: string;
