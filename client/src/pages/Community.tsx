@@ -10,6 +10,7 @@ import { go } from "../lib/router";
 import { useAccess } from "../components/ComingSoon";
 import { AlumCardView, inviteUrl } from "./Alumni";
 import { PersonHistory, useMeetingsOpen } from "../components/MeetingNotes";
+import { AskQuestions } from "../components/AlumniQuestions";
 import type { AlumProfile, MyAlumAsk } from "@shared/types";
 
 
@@ -236,7 +237,7 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
     location.href = `mailto:?subject=${encodeURIComponent("Would you help students from our school?")}&body=${encodeURIComponent(body)}`;
   };
   if (!list) return <div className="row"><Spinner /></div>;
-  if (!list.length) return <>{fallback}<div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div></>;
+  if (!list.length) return <>{fallback}<AskQuestions alumni={0} /><div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div></>;
   const fields = [...new Set(list.map((a) => a.major).filter(Boolean))].slice(0, 6);
   const shown = list.filter((a) => (!field || a.major === field) && (!find.trim() || `${a.title} ${a.company} ${a.city} ${a.name}`.toLowerCase().includes(find.trim().toLowerCase())));
   const open = list.filter((a) => a.left > 0).length;
@@ -244,6 +245,8 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
     <section className="stack-sm" data-testid="community-school-alumni">
       <h2>Alumni from your school</h2>
       <p className="op-say"><b>{open} {open === 1 ? "alum" : "alumni"} can help this month.</b> Ask one small question. Most answer within a few days.</p>
+      <AskQuestions alumni={open} />
+      {list.some((a) => a.left > 0) && <h3 className="al-sec">Or write to one alum yourself</h3>}
       {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} />}
       <div className="al-filters">
         {fields.length > 1 && <div className="al-qs">{["", ...fields].map((f) => <button key={f || "any"} className={field === f ? "on" : ""} aria-pressed={field === f} onClick={() => setField(f)} data-testid={`button-alumni-field-${f || "any"}`}>{f || "Any field"}</button>)}</div>}
@@ -288,7 +291,7 @@ function YourAsks({ asks, setAsks }: { asks: MyAlumAsk[]; setAsks: (a: MyAlumAsk
   };
   return (
     <div className="op-card al-asks" data-testid="alumni-your-asks">
-      <span className="op-kick">Your questions</span>
+      <span className="op-kick">Alumni you wrote to</span>
       {shown.map((a) => (
         <div className="al-ask" key={a.id} data-testid="alumni-your-ask">
           <div className="al-ask-top">
