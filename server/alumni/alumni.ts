@@ -71,6 +71,8 @@ async function byKey(key: string) {
 }
 /** The alum's id from their page key (for the questions routed to them, server/alumni/routing.ts). */
 export const alumIdOf = async (key: string) => String((await byKey(key)).id);
+/** The alum's id and email from their page key (hub tabs, server/alumni/hub.ts). */
+export const alumOf = async (key: string) => { const r = await byKey(key); return { id: String(r.id), email: String(r.email) }; };
 export async function alumMe(key: string): Promise<AlumMe> {
   const r = await byKey(key);
   await closeStale();

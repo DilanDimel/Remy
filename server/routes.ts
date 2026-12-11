@@ -52,6 +52,7 @@ import * as beta from "./platform/beta";
 import * as features from "./platform/features";
 import * as alumni from "./alumni/alumni";
 import * as routing from "./alumni/routing";
+import * as hub from "./alumni/hub";
 import { fieldsOf as alumFieldsOf } from "@shared/alumQuestion";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
@@ -3502,7 +3503,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       res.status(e?.status || 500).json({ message: e?.status ? e.message : "Something went wrong. Please try again." });
     }
   };
-  // Owners' "Alumni" view: their own alum page from their Remy sign-in (no email code), hidden from students.
+  // The alum's own page, opened with the private key on their device.
   app.post("/api/alumni/me", alumRoute((req) => alumni.alumMe(String(req.body?.key || ""))));
   app.post("/api/alumni/me/card", alumRoute((req) => alumni.saveAlum(String(req.body?.key || ""), req.body)));
   app.post("/api/alumni/me/ask", alumRoute((req) => alumni.alumCloseAsk(String(req.body?.key || ""), String(req.body?.id || ""), String(req.body?.state || ""))));
@@ -3518,6 +3519,12 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     return { questions: await routing.questionsFor(id) };
   }));
   app.post("/api/alumni/me/pause", alumRoute((req) => alumni.pauseAlum(String(req.body?.key || ""), req.body?.paused === true)));
+  // Alumni hub tabs (server/alumni/hub.ts): Your impact and Hiring. Open once "alumnihub" is released, or for an owner's email.
+  const hubAlum = async (req: Request) => { const a = await alumni.alumOf(String(req.body?.key || "")); if (!(await hub.hubOpenFor(a.email))) bad("Not open yet.", 404); return a; };
+  app.post("/api/alumni/me/hub", alumRoute(async (req) => { const a = await alumni.alumOf(String(req.body?.key || "")); return hub.alumHub(a.id, a.email); }));
+  app.post("/api/alumni/me/jobs", alumRoute(async (req) => { const a = await hubAlum(req); await hub.saveJob(a.id, req.body?.job); return hub.alumHub(a.id, a.email); }));
+  app.post("/api/alumni/me/jobs/close", alumRoute(async (req) => { const a = await hubAlum(req); await hub.closeJob(a.id, String(req.body?.id || "")); return hub.alumHub(a.id, a.email); }));
+  app.post("/api/alumni/me/referrals", alumRoute(async (req) => { const a = await hubAlum(req); await hub.decideReferral(a.id, String(req.body?.id || ""), String(req.body?.state || "")); return hub.alumHub(a.id, a.email); }));
   app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
   // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
   const alumniOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "alumni", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Alumni aren't open yet.", 404); };
@@ -3540,8 +3547,18 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     res.json({ email: r.email, linkedin: r.linkedin, name: r.name });
   }));
   app.get("/api/alumni/asks", route(async (_req, res, ctx) => { await alumniOpen(ctx); res.json({ asks: await alumni.myAsks(ctx.me.id) }); }));
+  // Alumni hub for students (owners-only "alumnihub"): hiring notes from alumni, and a referral ask once an alum answered them.
+  const hubOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "alumnihub", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Not open yet.", 404); };
+  app.get("/api/alumni/jobs", route(async (_req, res, ctx) => { await hubOpen(ctx); res.json({ jobs: await hub.studentJobs(ctx.me.id) }); }));
+  app.post("/api/alumni/jobs/:id/refer", route(async (req, res, ctx) => {
+    await hubOpen(ctx);
+    if (!(await allow("alum-refer:" + ctx.me.id, 5, 24 * 60 * 60_000))) bad("You've asked for several referrals today. Give them a few days.", 429);
+    const p = ctx.ws.profile;
+    res.json(await hub.askReferral(ctx.me.id, [firstName(ctx.ws), p.classYear?.toLowerCase(), p.major].filter(Boolean).join(", "), String(req.params.id), req.body?.applied === true));
+  }));
   app.post("/api/alumni/asks/:id", route(async (req, res, ctx) => {
     await alumniOpen(ctx);
+    if (req.body?.next && accessOf(await features.releases(), "alumnihub", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) === "open") await hub.setNext(ctx.me.id, String(req.params.id), req.body.next);
     res.json({ asks: await alumni.studentCloseAsk(ctx.me.id, String(req.params.id), String(req.body?.state || ""), String(req.body?.outcome || "")) });
   }));
   app.post("/api/alumni/invite", route(async (_req, res, ctx) => {

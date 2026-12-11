@@ -791,3 +791,14 @@ export interface AlumAnswer { name: string; line: string; kind: "alum" | "studen
 export interface AlumQuestion { id: string; topic: string; body: string; at: string; days: number; state: "open" | "answered" | "closed" | "reported"; waiting: number; tried: number; passesIn: number; answers: AlumAnswer[] }
 /** A question as the alum or helper who has it sees it. left = days before it passes on. */
 export interface RoutedQuestion { id: string; student: string; topic: string; body: string; at: string; days: number; state: "waiting" | "answered"; answer: string; helped: boolean; left: number }
+
+/** Alumni hub, part 1 (Dec 11, Dilan picked "Impact, Hiring, student strip"): what a student did after an alum helped,
+ *  "my team is hiring" notes that always link the public posting, and referral offers only after a real exchange. */
+export const ALUM_NEXT = { applied: "Applied", interview: "Got an interview", offer: "Got an offer", plan: "Changed my plan" } as const;
+export type AlumNext = keyof typeof ALUM_NEXT;
+export interface AlumImpactItem { who: string; at: string; line: string; next: AlumNext | ""; kind: "ask" | "question" }
+export interface AlumJob { id: string; role: string; place: string; link: string; note: string; refer: number; at: string; daysLeft: number; open: boolean }
+export interface AlumReferral { id: string; jobId: string; role: string; student: string; at: string; state: "open" | "referred" | "no" }
+export interface AlumHub { open: boolean; impact: AlumImpactItem[]; jobs: AlumJob[]; referrals: AlumReferral[]; referredThisMonth: number }
+/** A hiring note as students see it; canRefer is true only once this alum has answered this student. */
+export interface StudentAlumJob extends AlumJob { alumId: string; name: string; line: string; canRefer: boolean; asked: boolean; left: number }
