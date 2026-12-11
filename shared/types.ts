@@ -783,3 +783,9 @@ export type AlumAskState = "open" | "replied" | "quiet" | "answered" | "cant";
 export interface AlumMe { email: string; status: "new" | "pending" | "live" | "paused"; card: AlumCard; cap: number; notify: boolean; thisMonth: number; helped: number; invite: string; asks: { id: string; student: string; topic: string; at: string; state: AlumAskState; outcome: string }[] }
 /** One of the student's own asks, newest first, with where to write a follow-up or thank-you. */
 export interface MyAlumAsk { id: string; name: string; topic: string; at: string; days: number; state: AlumAskState; outcome: string; email: string; linkedin: string }
+
+/** Alumni routing (Dec 11): one coached question sent to matched alumni and student helpers (server/alumni/routing.ts). */
+export interface AlumAnswer { name: string; line: string; kind: "alum" | "student"; answer: string; at: string }
+export interface AlumQuestion { id: string; topic: string; body: string; at: string; days: number; state: "open" | "answered" | "closed"; waiting: number; tried: number; passesIn: number; answers: AlumAnswer[] }
+/** A question as the alum or helper who has it sees it. left = days before it passes on. */
+export interface RoutedQuestion { id: string; student: string; topic: string; body: string; at: string; days: number; state: "waiting" | "answered"; answer: string; helped: boolean; left: number }
