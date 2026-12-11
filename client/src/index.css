@@ -4976,8 +4976,15 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 .dp-on { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--muted-text); white-space: nowrap; }
 .dp-on svg { width: 14px; height: 14px; }
 .dp-more { margin: 4px 0 12px; }
-.dp .mp-act .btn svg { width: 15px; height: 15px; }
+:is(.dp, [data-testid=programs-card]) .mp-act .btn svg { width: 15px; height: 15px; }
 @media (max-width: 700px) { .mp-row.dp-row { grid-template-columns: 56px minmax(0, 1fr); } }
+/* International student mode (Dec 11, owners). */
+.intl-secs { margin: 4px 0 16px; }
+.intl-secs summary b { white-space: normal; }
+.intl-secs details > p, .intl-secs details > a { margin: 0 14px; display: block; }
+.intl-secs details > a { margin-bottom: 12px; margin-top: 4px; }
+.visa-hist { display: flex; flex-direction: column; gap: 4px; }
+.visa-hist p { margin: 0; }
 /* My Path tree (Dec 10, Julio's idea): roots = skills, trunk = this semester, branches = jobs. */
 .pt { padding: 20px 22px 16px; scroll-margin-top: 84px; }
 .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }

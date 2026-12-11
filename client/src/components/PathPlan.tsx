@@ -15,6 +15,10 @@ import { PageHead, RemyNext, Spinner } from "./common";
 import { useAccess, useCanGo } from "./ComingSoon";
 import { DatedPlan } from "./DatedPlan";
 import { datedPlan } from "@shared/datedPlan";
+import { intlPlan } from "@shared/intl";
+import { IntlGuide, useVisaMode } from "./Intl";
+import { programPlan, programsFor } from "@shared/programs";
+import { ProgramsCard } from "./Programs";
 import { money, useFieldData } from "./DailyPath";
 import { PathTree, type TreeNode } from "./PathTree";
 
@@ -88,7 +92,10 @@ export function PathPlan() {
   const rec = recruitingFor([road?.label, about].filter(Boolean).join(" "), year);
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
   const planOpen = useAccess()("plan") === "open";
-  const dates = useMemo(() => (planOpen ? datedPlan({ field: [road?.label, about].filter(Boolean).join(" "), year, graduation: p.graduation, road }) : []), [planOpen, road, about, year, p.graduation]);
+  const visa = useVisaMode();
+  const programsOpen = useAccess()("programs") === "open";
+  const programs = useMemo(() => (programsOpen ? programsFor({ about: [road?.label, about, p.interests].filter(Boolean).join(" "), year, workAuth: p.workAuth }) : []), [programsOpen, road, about, p.interests, year, p.workAuth]);
+  const dates = useMemo(() => (planOpen ? datedPlan({ field: [road?.label, about].filter(Boolean).join(" "), year, graduation: p.graduation, road, extra: [...(visa ? intlPlan({ workAuth: p.workAuth, year, graduation: p.graduation }) : []), ...programPlan(programs.slice(0, 6))] }) : []), [planOpen, road, about, year, p.graduation, visa, p.workAuth, programs]);
 
   // This semester: three steps a student can do and date, never a bare fact.
   const steps: { title: string; short?: string; why: string; act?: { label: string; run: () => void } }[] = [];
@@ -182,6 +189,8 @@ export function PathPlan() {
           {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b> {short(s.what)}{s.optional ? <em> (optional)</em> : null}</span>) : <span><b>After college</b> your first full-time role</span>}
         </>} />
         {planOpen && <DatedPlan items={dates} task={task} add={add} />}
+        {programsOpen && <ProgramsCard list={programs} task={task} add={add} />}
+        <IntlGuide />
       </>)}
     </div>
   );

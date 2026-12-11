@@ -54,6 +54,7 @@ import * as alumni from "./alumni/alumni";
 import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
+import { SPONSOR_SOURCE, sponsorHistory } from "./intl/sponsors";
 import * as signals from "./jobs/signals";
 import { acceptHtml } from "@shared/acceptEmail";
 import { recordError } from "./platform/admin";
@@ -2561,6 +2562,12 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     }
   }));
   // "What can I do with my major?" — the jobs that hire most in their fields, or a field they browse.
+  // Owners (Dec 11, gap 4): has this employer filed H-1B work-visa applications? DOL LCA data, server/intl/sponsors.ts.
+  app.post("/api/intl/sponsors", route(async (req, res, ctx) => {
+    if (accessOf(await features.releases(), "intl", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Not open yet.", 404);
+    const names = z.array(z.string().max(120)).max(600).parse(req.body?.companies || []);
+    res.json({ sponsors: Object.fromEntries([...new Set(names)].map((c) => [c, sponsorHistory(c)])), source: SPONSOR_SOURCE });
+  }));
   app.get("/api/careers", route(async (req, res, ctx) => { res.json(careersFor(ctx.ws, String(req.query.field || "").slice(0, 80))); }));
   // "What does a ___ actually do?" in plain words, with the government's numbers when the job is one it tracks.
   // The answer is about the job, not the student, so it's shared between students and asked once.
