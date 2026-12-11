@@ -3,12 +3,13 @@
 // pause, their own link to pass on, and delete. The key from the server stays on this device (server/alumni/alumni.ts).
 import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile, type RoutedQuestion } from "@shared/types";
+import { ALUM_CAPS, ALUM_HELPS, type AlumHub, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile, type RoutedQuestion } from "@shared/types";
 import { api, fmtDate, useStore } from "../lib/store";
 import { providerOn } from "../lib/signin";
 import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner, useTitle } from "../components/common";
 import { RoutedList } from "../components/AlumniQuestions";
+import { HubHiring, HubImpact, HubTabs, type HubTab } from "../components/AlumniHub";
 
 const KEY = "remy-alum-key";
 const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
@@ -28,6 +29,18 @@ const sampleMe = (school: string): AlumMe => ({
 const SAMPLE_QS: RoutedQuestion[] = [
   { id: "q1", student: "Ava, sophomore, Finance", topic: "Recruiting timeline", body: "I'm a sophomore in finance and I've applied to two bank programs. Should I also apply to advisory roles this cycle, or focus on banks first?", at: new Date().toISOString(), days: 0, state: "waiting", answer: "", helped: false, left: 3 },
 ];
+const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
+/** Sample hub tabs for the owners' preview (feature "alumnihub"), same shape the server sends a real alum. */
+const SAMPLE_HUB: AlumHub = {
+  open: true, referredThisMonth: 0,
+  impact: [
+    { who: "Maya, junior, Finance", at: ago(2), line: "Your tip on the timeline got me to apply early.", next: "interview", kind: "ask" },
+    { who: "Leo, sophomore, Accounting", at: ago(9), line: "Thank you, the timeline you sent helped me plan my spring.", next: "applied", kind: "ask" },
+    { who: "Ava, sophomore, Finance", at: ago(23), line: "", next: "", kind: "question" },
+  ],
+  jobs: [{ id: "j1", role: "Summer Analyst, 2027", place: "Dallas, TX", link: "https://careers.example.com/jobs/2214", note: "Small team, lots of client time. Happy to say what the interviews are like.", refer: 2, at: ago(3), daysLeft: 27, open: true }],
+  referrals: [{ id: "r1", jobId: "j1", role: "Summer Analyst, 2027", student: "Maya, junior, Finance", at: ago(1), state: "open" }],
+};
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
 /** One alum as students see them (Community and the alum's own preview). */
@@ -215,6 +228,22 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
   };
   const pause = () => preview ? setMe({ ...me, status: me.status === "paused" ? "live" : "paused" }) : call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
   const del = () => preview ? setSure(false) : call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
+  // Hub tabs (owners-only "alumnihub"): the server says whether they're open for this alum.
+  const [hub, setHub] = useState<AlumHub | null>(preview ? SAMPLE_HUB : null);
+  const [tab, setTab] = useState<HubTab>("Questions");
+  useEffect(() => { if (!preview) api<AlumHub>("POST", "/api/alumni/me/hub", { key: k }).then(setHub, () => {}); }, [k]);
+  const hubTry = async (fn: () => Promise<AlumHub>): Promise<string | null> => { try { setHub(await fn()); return null; } catch (e: any) { return e.message; } };
+  const saveJob = async (j: { id: string; role: string; place: string; link: string; note: string; refer: number }) => {
+    if (!preview) return hubTry(() => api<AlumHub>("POST", "/api/alumni/me/jobs", { key: k, job: j }));
+    if (!j.role.trim() || !j.link.trim()) return "Add the role and the link to the public posting.";
+    const link = /^https?:\/\//.test(j.link) ? j.link : `https://${j.link}`;
+    setHub({ ...hub!, jobs: [{ ...j, link, id: j.id || String(Date.now()), at: new Date().toISOString(), daysLeft: 30, open: true }, ...hub!.jobs.filter((x) => x.id !== j.id)] });
+    return null;
+  };
+  const closeJob = (id: string) => preview ? setHub({ ...hub!, jobs: hub!.jobs.map((x) => (x.id === id ? { ...x, open: false } : x)) })
+    : void hubTry(() => api<AlumHub>("POST", "/api/alumni/me/jobs/close", { key: k, id }));
+  const decide = (id: string, state: "referred" | "no") => preview ? setHub({ ...hub!, referrals: hub!.referrals.map((r) => (r.id === id ? { ...r, state } : r)) })
+    : void hubTry(() => api<AlumHub>("POST", "/api/alumni/me/referrals", { key: k, id, state }));
   const first = me.card.name.split(" ")[0];
   const status = { live: ["Live", "chip-live"], paused: ["Paused", "chip-plain"], pending: ["Being checked", "chip-verify"], new: ["", ""] }[me.status];
   return (
@@ -230,6 +259,9 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
         <div className="al-tile"><b>{me.helped}</b><span>Students helped</span></div>
         <div className="al-tile"><b>{me.asks.length}</b><span>Asks so far</span></div>
       </div>
+      {hub?.open && <HubTabs tab={tab} setTab={setTab} asks={hub.referrals.filter((r) => r.state === "open").length} />}
+      {hub?.open && tab === "Your impact" ? <HubImpact hub={hub} notify={me.notify} />
+        : hub?.open && tab === "Hiring" ? <HubHiring hub={hub} name={me.card.name} line={[me.card.year && `Class of ${me.card.year}`, me.card.major].filter(Boolean).join(" · ")} onSave={saveJob} onClose={closeJob} onDecide={decide} /> :
       <div className="al-cols">
         <div>
           {qs.length > 0 && <div data-testid="alumni-routed"><div className="al-sec" style={{ marginTop: 0 }}>Questions for you</div>
@@ -253,7 +285,7 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
           </div>
         </div>
         <div className="al-prev"><span>Your card, as students see it</span><AlumCardView a={{ ...me.card, cap: me.cap, left: Math.max(0, me.cap - me.thisMonth) }} /></div>
-      </div>
+      </div>}
     </div>
   );
 }

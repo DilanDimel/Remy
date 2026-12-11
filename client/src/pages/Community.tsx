@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { replaceRoute, useRoute } from "../lib/router";
+import { StudentHub } from "../components/AlumniHub";
 import { GraduationCap, History, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
 import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
@@ -11,7 +12,7 @@ import { useAccess } from "../components/ComingSoon";
 import { AlumCardView, inviteUrl } from "./Alumni";
 import { PersonHistory, useMeetingsOpen } from "../components/MeetingNotes";
 import { AskQuestions } from "../components/AlumniQuestions";
-import type { AlumProfile, MyAlumAsk } from "@shared/types";
+import { ALUM_NEXT, type AlumNext, type AlumProfile, type MyAlumAsk } from "@shared/types";
 
 
 export default function Community() {
@@ -222,6 +223,7 @@ function Alumni({ onAdd }: { onAdd: () => void }) {
  *  Asking counts toward the alum's monthly cap and opens the question in the student's own mail app or LinkedIn. */
 function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
   const { ws, run } = useStore();
+  const hubOpen = useAccess()("alumnihub") === "open";
   const [list, setList] = useState<AlumProfile[] | null>(null);
   const [field, setField] = useState("");
   const [find, setFind] = useState("");
@@ -246,8 +248,9 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
       <h2>Alumni from your school</h2>
       <p className="op-say"><b>{open} {open === 1 ? "alum" : "alumni"} can help this month.</b> Ask one small question. Most answer within a few days.</p>
       <AskQuestions alumni={open} />
+      {hubOpen && <StudentHub onAsk={(id) => { const a = list.find((x) => x.id === id); if (a) setAsking(a); }} />}
       {list.some((a) => a.left > 0) && <h3 className="al-sec">Or write to one alum yourself</h3>}
-      {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} />}
+      {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} hub={hubOpen} />}
       <div className="al-filters">
         {fields.length > 1 && <div className="al-qs">{["", ...fields].map((f) => <button key={f || "any"} className={field === f ? "on" : ""} aria-pressed={field === f} onClick={() => setField(f)} data-testid={`button-alumni-field-${f || "any"}`}>{f || "Any field"}</button>)}</div>}
         <input className="input al-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a company, role or city" aria-label="Search alumni" data-testid="input-alumni-search" />
@@ -267,17 +270,19 @@ const ASK_TOPICS = [seasonTopic(), "How did you get your internship?", "What's t
 
 /** The student's asks, each with an ending (Dec 8 research: 95% of replies come within 2 days, one follow-up at day 7 adds
  *  about half again, a third one hurts; a real thank-you keeps alumni helping). Remy drafts; the student sends from their own mail. */
-function YourAsks({ asks, setAsks }: { asks: MyAlumAsk[]; setAsks: (a: MyAlumAsk[]) => void }) {
+function YourAsks({ asks, setAsks, hub }: { asks: MyAlumAsk[]; setAsks: (a: MyAlumAsk[]) => void; hub?: boolean }) {
   const { ws, run } = useStore();
   const me = (ws!.profile.preferredName || ws!.profile.name || "").split(" ")[0];
   const [thanking, setThanking] = useState("");
   const [line, setLine] = useState("");
+  // What they did next (alumni hub): shows on the alum's "Your impact" tab with their thank-you line.
+  const [next, setNext] = useState<AlumNext | "">("");
   const [later, setLater] = useState<string[]>([]);
   const shown = [...asks.filter((a) => a.state === "open"), ...asks.filter((a) => a.state !== "open" && a.days <= 30)].slice(0, 4);
   if (!shown.length) return null;
   const close = async (a: MyAlumAsk, state: "replied" | "quiet", outcome = "") => {
-    const r = await run(() => api<{ asks: MyAlumAsk[] }>("POST", `/api/alumni/asks/${a.id}`, { state, outcome }));
-    if (r) { setAsks(r.asks); setThanking(""); setLine(""); }
+    const r = await run(() => api<{ asks: MyAlumAsk[] }>("POST", `/api/alumni/asks/${a.id}`, { state, outcome, ...(hub && next ? { next } : {}) }));
+    if (r) { setAsks(r.asks); setThanking(""); setLine(""); setNext(""); }
   };
   const mail = (a: MyAlumAsk, subject: string, body: string) => {
     if (a.email) location.href = `mailto:${a.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -310,6 +315,8 @@ function YourAsks({ asks, setAsks }: { asks: MyAlumAsk[]; setAsks: (a: MyAlumAsk
           {(thanking === a.id || (a.state === "answered" && !a.outcome)) && <div className="stack-sm al-thank">
             <label className="small" htmlFor={`thank-${a.id}`}>{thanking === a.id ? "Great. Say thanks while it's fresh." : `${first(a)} says they answered. Say thanks?`} One line on what helped shows up on their alumni page (optional).</label>
             <input id={`thank-${a.id}`} className="input" value={line} onChange={(e) => setLine(e.target.value)} maxLength={200} placeholder="Your tip on the timeline got me to apply early." data-testid="input-ask-thanks" />
+            {hub && <div className="stack-sm"><span className="xs muted">What did you do next? (optional, they'll see it)</span>
+              <div className="al-qs" role="group" aria-label="What you did next">{(Object.keys(ALUM_NEXT) as AlumNext[]).map((n) => <button type="button" key={n} className={next === n ? "on" : ""} aria-pressed={next === n} onClick={() => setNext(next === n ? "" : n)} data-testid={`button-ask-next-${n}`}>{ALUM_NEXT[n]}</button>)}</div></div>}
             <div className="row" style={{ gap: 8 }}>
               {(a.email || a.linkedin) && <button className="btn btn-primary btn-sm" onClick={() => thank(a)} data-testid="button-ask-thank">Write my thank-you</button>}
               <button className="btn btn-ghost btn-sm" onClick={() => close(a, "replied", line.trim())} data-testid="button-ask-save">Just save</button>

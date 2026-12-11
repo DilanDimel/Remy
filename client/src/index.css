@@ -5956,3 +5956,25 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   .lc-style { max-width: none; }
 }
 @media (max-width:400px){.al-tile{padding:10px}.al-tile b{font-size:18px;white-space:nowrap}}
+/* Alumni hub, part 1 (Dec 11): alum tabs and the students' strip (client/src/components/AlumniHub.tsx) */
+.alh-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:2px 0 14px;overflow-x:auto;scrollbar-width:none}
+.alh-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:8px 12px;font-size:var(--text-sm);font-weight:700;color:var(--muted-text);cursor:pointer;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.alh-tabs button.on{color:var(--ink);border-bottom-color:var(--fox)}
+.alh-tabs button:focus-visible{outline:2px solid var(--fox);outline-offset:-2px}
+.alh-dot{min-width:18px;height:18px;border-radius:999px;background:var(--fox);color:var(--surface);font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+.alh-cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.alh-note{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.alh-note-top{display:flex;justify-content:space-between;width:100%;gap:8px;font-size:var(--text-sm)}.alh-note-top small{color:var(--muted-text);font-size:var(--text-xs);flex:none}
+.alh-mail{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:var(--text-sm);line-height:1.5}
+.alh-mail p{margin:8px 0 0}.alh-mail small{display:block;margin-top:10px;color:var(--muted-text);font-size:var(--text-xs)}
+.alh-toggle{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.alh-rules{margin:0;padding-left:18px;font-size:var(--text-sm);color:var(--muted-text);display:flex;flex-direction:column;gap:4px}
+.alh-span{grid-column:1 / -1}
+.alh-role{display:block;font-size:var(--text-base)}.alh-meta{display:block;color:var(--muted-text);font-size:var(--text-xs)}
+.alh-link{display:inline-flex;align-items:center;gap:4px;margin-top:4px;color:var(--fox-deep);font-weight:700;overflow-wrap:anywhere}
+.alh-by{display:flex;align-items:center;gap:8px;min-width:0}.al-av.sm{width:28px;height:28px;font-size:11px}
+.alh-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.alh-door{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
+.alh-door-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:900px){.alh-cols,.alh-strip{grid-template-columns:1fr}}
+@media (max-width:690px){.alh-tabs{margin:2px -16px 14px;padding:0 16px}}
