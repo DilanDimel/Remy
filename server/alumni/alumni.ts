@@ -63,13 +63,6 @@ export async function confirmAlum(email: string, invite: string, name = ""): Pro
   if (name) await q("UPDATE alumni SET card=$2 WHERE email=$1 AND card='{}'", [e, JSON.stringify({ name: clip(name, 80) })]);
   return key;
 }
-/** Owners' "Alumni" view (Dec 8, Dilan): their own real alum page, opened by their Remy sign-in instead of an email code.
- *  Marked via='owner' so it goes live without a check but never shows to students or takes their asks. */
-export async function ownerAlum(email: string): Promise<string> {
-  const key = await confirmAlum(email, "");
-  await q("UPDATE alumni SET via='owner' WHERE email=$1 AND via=''", [email.toLowerCase()]);
-  return key;
-}
 async function byKey(key: string) {
   const k = clip(key, 64);
   const r = k.length >= 20 ? await q1("SELECT * FROM alumni WHERE key_hash=$1", [sha(k)]) : undefined;
@@ -178,11 +171,13 @@ export async function alumniAdmin() {
                             (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.state IN ('replied','answered')) AS replied,
                             (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.state = 'quiet') AS quiet
                           FROM alumni a LEFT JOIN alumni_invites i ON i.token = a.via ORDER BY a.created_at DESC`);
-  const joined = people.filter((p) => p.status !== "new");
+  // Owner preview pages from before Dec 11 (via='owner') aren't real alumni: listed so owners can remove them, never counted.
+  const real = people.filter((p) => p.via !== "owner");
+  const joined = real.filter((p) => p.status !== "new");
   return {
-    funnel: { links: invites.length, opened: invites.reduce((n, i) => n + i.opens, 0), joined: joined.length, live: people.filter((p) => p.status === "live").length, asked: people.filter((p) => p.asks > 0).length, replied: people.filter((p) => p.replied > 0).length },
+    funnel: { links: invites.length, opened: invites.reduce((n, i) => n + i.opens, 0), joined: joined.length, live: real.filter((p) => p.status === "live").length, asked: real.filter((p) => p.asks > 0).length, replied: real.filter((p) => p.replied > 0).length },
     invites: invites.map((i) => ({ token: String(i.token), label: String(i.label), opens: i.opens, joined: i.joined, at: new Date(i.created_at).toISOString(), owners: String(i.made_by).includes("@") })),
-    alumni: people.map((p) => { const c = cardOf(p.card); return { id: String(p.id), email: String(p.email), status: String(p.status), name: c.name || "", line: [c.school, c.year, c.company].filter(Boolean).join(" · "), via: p.via === "owner" ? "Owner preview" : p.via_label ? `Invite link: ${p.via_label}` : "No invite link", used: p.used, cap: p.cap, asks: p.asks, replied: p.replied, quiet: p.quiet }; }),
+    alumni: people.map((p) => { const c = cardOf(p.card); return { id: String(p.id), email: String(p.email), status: String(p.status), name: c.name || "", line: [c.school, c.year, c.company].filter(Boolean).join(" · "), via: p.via === "owner" ? "Old owner preview: safe to remove" : p.via_label ? `Invite link: ${p.via_label}` : "No invite link", used: p.used, cap: p.cap, asks: p.asks, replied: p.replied, quiet: p.quiet }; }),
   };
 }
 /** Owners approve (live), pause or remove someone. */

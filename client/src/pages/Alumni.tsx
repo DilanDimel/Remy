@@ -15,6 +15,19 @@ const blank: AlumCard = { name: "", school: "Texas Christian University", year: 
 export const inviteUrl = (token: string) => `${location.origin}/alumni?i=${token}`;
 /** "Jan 1": when a full alum's monthly asks open again. */
 export const nextMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** Owners' "Alumni" view (Dec 11, Dilan: owners must never be asked to sign up): a preview with sample data. Nothing here
+ *  calls the server, so no alum row is made and nothing is saved. */
+const sampleMe = (school: string): AlumMe => ({
+  email: "", status: "live", cap: 3, notify: true, thisMonth: 1, helped: 4, invite: "",
+  card: { name: "Jordan Ellis", school, year: "2022", major: "Finance", title: "Financial Analyst", company: "Northwind Partners", city: "Dallas, TX", helps: ["Answer questions by email", "Recruiting timeline for my field"], note: "Ask me about recruiting timelines.", reach: "email", linkedin: "" },
+  asks: [
+    { id: "s1", student: "Maya, junior, Finance", topic: "How did you get your internship?", at: new Date(Date.now() - 864e5).toISOString(), state: "open", outcome: "" },
+    { id: "s2", student: "Leo, sophomore, Accounting", topic: "What's the first year like?", at: new Date(Date.now() - 9 * 864e5).toISOString(), state: "replied", outcome: "Thank you, the timeline you sent helped me plan my spring." },
+  ],
+});
+const SAMPLE_QS: RoutedQuestion[] = [
+  { id: "q1", student: "Ava, sophomore, Finance", topic: "Recruiting timeline", body: "I'm a sophomore in finance and I've applied to two bank programs. Should I also apply to advisory roles this cycle, or focus on banks first?", at: new Date().toISOString(), days: 0, state: "waiting", answer: "", helped: false, left: 3 },
+];
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 
 /** One alum as students see them (Community and the alum's own preview). */
@@ -47,11 +60,12 @@ export default function AlumniPage() {
   });
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!asOwner);
+  const { ws } = useStore();
+  if (asOwner && !me) setMe(sampleMe(ws?.profile.school || "Your school"));
   useEffect(() => {
     if (invite) api<{ label: string }>("GET", `/api/alumni/invite/${encodeURIComponent(invite)}`).then((r) => setFrom(r.label), (e) => setErr(e.message));
-    // An owner's "Alumni" view: their own alum page from their Remy sign-in (server/alumni/alumni.ts ownerAlum).
-    if (asOwner) { api<{ key: string; me: AlumMe }>("POST", "/api/alumni/owner").then((r) => signedIn(r.key, r.me), (e) => setErr(e.message)).finally(() => setLoading(false)); return; }
+    if (asOwner) return;
     if (!key) { setLoading(false); return; }
     api<AlumMe>("POST", "/api/alumni/me", { key }).then(setMe, () => { localStorage.removeItem(KEY); setKey(""); }).finally(() => setLoading(false));
   }, []);
@@ -59,12 +73,12 @@ export default function AlumniPage() {
   const gone = () => { localStorage.removeItem(KEY); setKey(""); setMe(null); };
   const body = loading ? <div className="row" style={{ justifyContent: "center" }}><Spinner /></div>
     : !me ? <Join invite={invite} from={from} onIn={signedIn} />
-    : me.status === "new" || editing ? <CardForm k={key} me={me} onSaved={(m) => { setMe(m); setEditing(false); }} onBack={me.status === "new" ? undefined : () => setEditing(false)} />
-    : <Home k={key} me={me} setMe={setMe} onEdit={() => setEditing(true)} onGone={gone} />;
+    : me.status === "new" || editing ? <CardForm k={key} me={me} preview={asOwner} onSaved={(m) => { setMe(m); setEditing(false); }} onBack={me.status === "new" ? undefined : () => setEditing(false)} />
+    : <Home k={key} me={me} preview={asOwner} setMe={setMe} onEdit={() => setEditing(true)} onGone={gone} />;
   return (
     <div className="landing-screen al-stage" data-testid="page-alumni">
       <div className={`landing-card fade-up${me ? " al-wide" : ""}`}>
-        {asOwner && me && <div className="al-owner" data-testid="alumni-owner-view"><span><b>Alumni view.</b> This is your own alum page, exactly as alumni see it. Students never see your card.</span><a className="btn btn-secondary btn-sm" href="/" data-testid="button-alumni-back-to-remy">Back to Remy</a></div>}
+        {asOwner && me && <div className="al-owner" data-testid="alumni-owner-view"><span><b>Alumni view.</b> A preview of an alum's page with sample data. Nothing here is saved, and you aren't added as an alum.</span><a className="btn btn-secondary btn-sm" href="/" data-testid="button-alumni-back-to-remy">Back to Remy</a></div>}
         {err && <div className="notice notice-warn" role="alert" data-testid="alumni-error">{err}</div>}
         {body}
         {!(me && (me.status === "new" || editing)) && <div className="landing-foot"><p className="xs muted">RemyAI is a career coach for college students. Remy never sends email for students, and never shares your email outside Remy. <a className="auth-link" href="/policies">Privacy and terms</a></p></div>}
@@ -125,7 +139,7 @@ const addToLinkedIn = (since: string) => {
   return `https://www.linkedin.com/profile/add?${q}`;
 };
 
-function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: (m: AlumMe) => void; onBack?: () => void }) {
+function CardForm({ k, me, preview, onSaved, onBack }: { k: string; me: AlumMe; preview?: boolean; onSaved: (m: AlumMe) => void; onBack?: () => void }) {
   const [c, setC] = useState<AlumCard>({ ...blank, ...me.card, helps: me.card.helps?.length ? me.card.helps : blank.helps });
   const [cap, setCap] = useState(me.cap || 3);
   const [notify, setNotify] = useState(me.notify !== false);
@@ -136,7 +150,7 @@ function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: 
     <label className="al-f"><small>{label}</small><input className="input" value={String(c[k2] || "")} onChange={set(k2)} placeholder={ph} data-testid={`input-alum-${k2}`} /></label>
   );
   const toggle = (h: string) => setC({ ...c, helps: c.helps.includes(h) ? c.helps.filter((x) => x !== h) : [...c.helps, h] });
-  const save = async () => { setBusy(true); setMsg(""); try { onSaved(await api<AlumMe>("POST", "/api/alumni/me/card", { key: k, card: c, cap, notify })); } catch (e: any) { setMsg(e.message); } finally { setBusy(false); } };
+  const save = async () => { if (preview) return onSaved({ ...me, card: c, cap, notify }); setBusy(true); setMsg(""); try { onSaved(await api<AlumMe>("POST", "/api/alumni/me/card", { key: k, card: c, cap, notify })); } catch (e: any) { setMsg(e.message); } finally { setBusy(false); } };
   return (
     <div className="al-cols" data-testid="alumni-card-form">
       <div>
@@ -173,16 +187,18 @@ function CardForm({ k, me, onSaved, onBack }: { k: string; me: AlumMe; onSaved: 
 }
 
 const ASK_STATE: Record<AlumAskState, [string, string]> = { open: ["Waiting", "chip-plain"], replied: ["You helped", "chip-live"], answered: ["Answered", "chip-live"], quiet: ["No reply", "chip-plain"], cant: ["Passed", "chip-plain"] };
-function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: (m: AlumMe) => void; onEdit: () => void; onGone: () => void }) {
+function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe; preview?: boolean; setMe: (m: AlumMe) => void; onEdit: () => void; onGone: () => void }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState("");
   const call = async (what: string, fn: () => Promise<void>) => { setBusy(what); try { await fn(); } finally { setBusy(""); } };
-  const close = (id: string, state: "answered" | "cant") => call(id, async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/ask", { key: k, id, state })));
+  const close = (id: string, state: "answered" | "cant") => preview ? setMe({ ...me, asks: me.asks.map((a) => (a.id === id ? { ...a, state } : a)) })
+    : call(id, async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/ask", { key: k, id, state })));
   // Questions Remy routed to them (server/alumni/routing.ts): answer here, or "Not this time" passes it on.
-  const [qs, setQs] = useState<RoutedQuestion[]>([]);
+  const [qs, setQs] = useState<RoutedQuestion[]>(preview ? SAMPLE_QS : []);
   const [qErr, setQErr] = useState("");
-  useEffect(() => { api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/questions", { key: k }).then((r) => setQs(r.questions), () => {}); }, [k]);
+  useEffect(() => { if (preview) return; api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/questions", { key: k }).then((r) => setQs(r.questions), () => {}); }, [k]);
   const answer = async (id: string, text: string | null) => {
+    if (preview) { setQs(text === null ? qs.filter((x) => x.id !== id) : qs.map((x) => (x.id === id ? { ...x, state: "answered", answer: text } : x))); return true; }
     try {
       const r = await api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/reply", text === null ? { key: k, id, skip: true } : { key: k, id, answer: text });
       setQs(r.questions); setQErr("");
@@ -191,11 +207,12 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
     } catch (e: any) { setQErr(e.message); return false; }
   };
   const flag = async (id: string, why: string) => {
+    if (preview) return setQs(qs.filter((x) => x.id !== id));
     try { setQs((await api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/report", { key: k, id, why })).questions); setQErr(""); }
     catch (e: any) { setQErr(e.message); }
   };
-  const pause = () => call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
-  const del = () => call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
+  const pause = () => preview ? setMe({ ...me, status: me.status === "paused" ? "live" : "paused" }) : call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
+  const del = () => preview ? setSure(false) : call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
   const first = me.card.name.split(" ")[0];
   const status = { live: ["Live", "chip-live"], paused: ["Paused", "chip-plain"], pending: ["Being checked", "chip-verify"], new: ["", ""] }[me.status];
   return (

@@ -94,19 +94,6 @@ test("alumni: every ask gets an ending; can't-help frees the slot; young alumni 
   await deleteAlum(key);
 });
 
-test("alumni: an owner's preview page goes live but never shows to students", async () => {
-  const { ownerAlum } = await import("./alumni");
-  const k = await ownerAlum("Owner@remyai.org");
-  const me = await saveAlum(k, { card: { ...card, name: "Owner Preview" }, cap: 2 });
-  assert.equal(me.status, "live");
-  const id = (await alumniAdmin()).alumni.find((a) => a.name === "Owner Preview")!;
-  assert.equal(id.via, "Owner preview");
-  assert.equal((await liveAlumni()).some((a) => a.name === "Owner Preview"), false);
-  await assert.rejects(askAlum(id.id, "s20", "Sam", "x"), /isn't taking/);
-  assert.equal((await alumMe(await ownerAlum("owner@remyai.org"))).card.name, "Owner Preview"); // same page again, new key
-  await assert.rejects(alumMe(k), /expired/);
-});
-
 test("alumni: joining with LinkedIn starts the card with their name, and never overwrites one", async () => {
   const k = await confirmAlum("li@example.com", "", "Robin Lee");
   assert.equal((await alumMe(k)).card.name, "Robin Lee");
@@ -114,4 +101,17 @@ test("alumni: joining with LinkedIn starts the card with their name, and never o
   const k2 = await confirmAlum("li@example.com", "", "Robin Lee");
   assert.equal((await alumMe(k2)).card.name, "Robin L.");
   await deleteAlum(k2);
+});
+
+test("alumni: an old owner preview page is listed for removal but never counted or shown to students", async () => {
+  const { q } = await import("../platform/sql");
+  const k = await confirmAlum("old-owner@remyai.org", "");
+  await saveAlum(k, { card: { ...card, name: "Old Owner" }, cap: 2 });
+  const before = (await alumniAdmin()).funnel.joined;
+  await q("UPDATE alumni SET via='owner' WHERE email='old-owner@remyai.org'");
+  const adm = await alumniAdmin();
+  assert.equal(adm.funnel.joined, before - 1);
+  assert.match(adm.alumni.find((a) => a.name === "Old Owner")!.via, /safe to remove/);
+  assert.equal((await liveAlumni()).some((a) => a.name === "Old Owner"), false);
+  await deleteAlum(k);
 });
