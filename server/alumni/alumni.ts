@@ -13,6 +13,9 @@ const MONTH = "date_trunc('month', now())";
 // An ask the alum turned down doesn't count toward their monthly cap.
 const COUNTS = "state <> 'cant'";
 /** Asks nobody closed in 14 days count as no reply (Dec 8 research: PushFar and Alumnifire close requests at about 2 weeks). */
+/** Asks plus routed questions this month that count toward an alum's cap (a "can't" frees the slot). x is the SQL for their id. */
+export const USED = (x: string) => `((SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = ${x} AND k.at >= ${MONTH} AND k.${COUNTS})
+  + (SELECT count(*)::int FROM alumni_routes r WHERE r.who = ${x} AND r.at >= ${MONTH} AND r.state <> 'cant'))`;
 const closeStale = () => q("UPDATE alumni_asks SET state='quiet', closed_at=now() WHERE state='open' AND at < now() - interval '14 days'");
 const fail = (message: string, status = 400): never => { throw Object.assign(new Error(message), { status }); };
 const clip = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -73,11 +76,13 @@ async function byKey(key: string) {
   if (!r) fail("This alumni page link has expired. Confirm your email again to open it.", 401);
   return r!;
 }
+/** The alum's id from their page key (for the questions routed to them, server/alumni/routing.ts). */
+export const alumIdOf = async (key: string) => String((await byKey(key)).id);
 export async function alumMe(key: string): Promise<AlumMe> {
   const r = await byKey(key);
   await closeStale();
   const asks = await q(`SELECT id, student, topic, at, state, outcome FROM alumni_asks WHERE alum_id=$1 ORDER BY at DESC LIMIT 20`, [r.id]);
-  const month = await q1(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH} AND ${COUNTS}`, [r.id]);
+  const month = await q1(`SELECT ${USED("$1")} AS n`, [r.id]);
   const helped = await q1(`SELECT count(DISTINCT student_id)::int AS n FROM alumni_asks WHERE alum_id=$1 AND ${COUNTS}`, [r.id]);
   const own = await q1("SELECT token FROM alumni_invites WHERE made_by=$1 ORDER BY created_at LIMIT 1", [r.id]);
   return {
@@ -120,7 +125,7 @@ export const recent = (year: string, now = new Date().getFullYear()) => { const 
 /** Live alumni with asks left this month first. shortcut: one school (TCU) for now, filter by the student's school once a second school joins. */
 export async function liveAlumni(): Promise<AlumProfile[]> {
   const rows = await q(
-    `SELECT a.id, a.card, a.cap, (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH} AND k.${COUNTS}) AS used
+    `SELECT a.id, a.card, a.cap, ${USED("a.id")} AS used
      FROM alumni a WHERE a.status = 'live' AND a.via <> 'owner' ORDER BY a.created_at`,
   );
   return rows
@@ -132,7 +137,7 @@ export async function askAlum(alumId: string, studentId: string, student: string
   return tx(async (run) => {
     const r = (await run("SELECT id, email, card, cap, status, notify, via FROM alumni WHERE id=$1 FOR UPDATE", [clip(alumId, 40)]))[0];
     if (!r || r.status !== "live" || r.via === "owner") return fail("This alum isn't taking questions right now.", 404);
-    const used = (await run(`SELECT count(*)::int AS n FROM alumni_asks WHERE alum_id=$1 AND at >= ${MONTH} AND ${COUNTS}`, [r.id]))[0].n;
+    const used = (await run(`SELECT ${USED("$1")} AS n`, [r.id]))[0].n;
     const again = (await run(`SELECT 1 FROM alumni_asks WHERE alum_id=$1 AND student_id=$2 AND at >= ${MONTH}`, [r.id, studentId]))[0];
     if (!again && used >= r.cap) fail("They've helped all the students they can this month. Try them again next month.", 409);
     if (!again) await run("INSERT INTO alumni_asks (alum_id, student_id, student, topic) VALUES ($1,$2,$3,$4)", [r.id, studentId, clip(student, 80), clip(topic, 120)]);
@@ -168,7 +173,7 @@ export async function alumniAdmin() {
   const invites = await q(`SELECT i.token, i.label, i.made_by, i.opens, i.created_at, (SELECT count(*)::int FROM alumni a WHERE a.via = i.token AND a.status <> 'new') AS joined
                            FROM alumni_invites i ORDER BY i.created_at DESC`);
   const people = await q(`SELECT a.id, a.email, a.status, a.via, a.card, a.cap, a.created_at, i.label AS via_label,
-                            (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.at >= ${MONTH} AND k.${COUNTS}) AS used,
+                            ${USED("a.id")} AS used,
                             (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id) AS asks,
                             (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.state IN ('replied','answered')) AS replied,
                             (SELECT count(*)::int FROM alumni_asks k WHERE k.alum_id = a.id AND k.state = 'quiet') AS quiet

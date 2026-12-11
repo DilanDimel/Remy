@@ -588,7 +588,35 @@ function AlumniTab() {
             </div></td></tr>)}</tbody></table>
           : <p className="small muted">Nobody yet. Share a link above; people show up here once they confirm their email.</p>}
       </section>
+      <AlumniQuestionsCard />
     </div>
+  );
+}
+
+type QuestionsData = { stats: { asked: number; answered: number; byStudents: number; helpers: number; medianHours: number | null; passedOn: number }; questions: { id: string; student: string; topic: string; body: string; state: string; at: string; tried: number; answers: number }[] };
+/** Routed questions (Dec 11): how many get answered, how fast, how often helpers stepped in; owners can take one down. */
+function AlumniQuestionsCard() {
+  const { run } = useStore();
+  const [d, , setD] = useLoad<QuestionsData>("/api/admin/alumni/questions");
+  if (!d) return null;
+  const s = d.stats;
+  const remove = async (id: string) => { const r = await run(() => api<QuestionsData>("POST", `/api/admin/alumni/questions/${id}/remove`)); if (r) setD(r); };
+  return (
+    <section className="adm2-card" data-testid="alumni-questions-admin">
+      <h2>Routed questions</h2>
+      <p className="small muted">Each question goes to the 3 best-matched alumni, with student helpers filling in. Anyone quiet for 3 days is passed over.</p>
+      <div className="al-funnel">
+        {([[s.asked, "Questions"], [s.answered, "Answered"], [s.asked ? `${Math.round((s.answered / s.asked) * 100)}%` : "–", "Answer rate"], [s.medianHours == null ? "–" : s.medianHours < 1 ? "<1h" : s.medianHours < 48 ? `${s.medianHours}h` : `${Math.round(s.medianHours / 24)}d`, "Typical first answer"], [s.passedOn, "Passed on"], [s.helpers, "Student helpers"]] as const).map(([n, l]) => <div className="al-tile" key={l}><b>{n}</b><span>{l}</span></div>)}
+      </div>
+      {d.questions.length ? <table className="al-tbl"><thead><tr><th>Question</th><th className="hide-p">Asked</th><th>Answered</th><th /></tr></thead>
+        <tbody>{d.questions.map((x) => <tr key={x.id}>
+          <td><b>{x.body.length > 110 ? x.body.slice(0, 108) + "…" : x.body}</b><small>{x.student} · {x.topic}</small></td>
+          <td className="hide-p">{fmtDate(x.at.slice(0, 10))}</td>
+          <td title="Answers, out of everyone it was sent to">{x.answers} of {x.tried}{x.state !== "open" && <small>{x.state === "answered" ? "Helped" : "Closed"}</small>}</td>
+          <td><button className="btn btn-ghost btn-sm" onClick={() => remove(x.id)} aria-label="Take this question down" title="Take it down (abuse, contact details)" data-testid="button-question-remove"><Trash2 size={14} /></button></td>
+        </tr>)}</tbody></table>
+        : <p className="small muted">No questions yet. Students ask from Community.</p>}
+    </section>
   );
 }
 

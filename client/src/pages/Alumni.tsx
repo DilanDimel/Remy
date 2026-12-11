@@ -3,11 +3,12 @@
 // pause, their own link to pass on, and delete. The key from the server stays on this device (server/alumni/alumni.ts).
 import { useEffect, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
-import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile } from "@shared/types";
+import { ALUM_CAPS, ALUM_HELPS, type AlumAskState, type AlumCard, type AlumMe, type AlumProfile, type RoutedQuestion } from "@shared/types";
 import { api, fmtDate, useStore } from "../lib/store";
 import { providerOn } from "../lib/signin";
 import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner, useTitle } from "../components/common";
+import { RoutedList } from "../components/AlumniQuestions";
 
 const KEY = "remy-alum-key";
 const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
@@ -177,6 +178,18 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
   const [busy, setBusy] = useState("");
   const call = async (what: string, fn: () => Promise<void>) => { setBusy(what); try { await fn(); } finally { setBusy(""); } };
   const close = (id: string, state: "answered" | "cant") => call(id, async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/ask", { key: k, id, state })));
+  // Questions Remy routed to them (server/alumni/routing.ts): answer here, or "Not this time" passes it on.
+  const [qs, setQs] = useState<RoutedQuestion[]>([]);
+  const [qErr, setQErr] = useState("");
+  useEffect(() => { api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/questions", { key: k }).then((r) => setQs(r.questions), () => {}); }, [k]);
+  const answer = async (id: string, text: string | null) => {
+    try {
+      const r = await api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/reply", text === null ? { key: k, id, skip: true } : { key: k, id, answer: text });
+      setQs(r.questions); setQErr("");
+      setMe(await api<AlumMe>("POST", "/api/alumni/me", { key: k }));
+      return true;
+    } catch (e: any) { setQErr(e.message); return false; }
+  };
   const pause = () => call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
   const del = () => call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
   const first = me.card.name.split(" ")[0];
@@ -196,7 +209,10 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
       </div>
       <div className="al-cols">
         <div>
-          <div className="al-sec" style={{ marginTop: 0 }}>Recent asks</div>
+          {qs.length > 0 && <div data-testid="alumni-routed"><div className="al-sec" style={{ marginTop: 0 }}>Questions for you</div>
+            {qErr && <div className="notice notice-warn" role="alert">{qErr}</div>}
+            <RoutedList list={qs} onReply={answer} /></div>}
+          <div className="al-sec" style={qs.length ? undefined : { marginTop: 0 }}>Recent asks</div>
           {me.asks.length ? <div className="al-list">{me.asks.slice(0, 6).map((a) => <div className="al-li" key={a.id} data-testid="alum-ask">
             <div><b>{a.student || "A student"}</b><small>{[a.topic, fmtDate(a.at.slice(0, 10))].filter(Boolean).join(" · ")}</small>{a.outcome && <p className="al-quote">"{a.outcome}"</p>}</div>
             {a.state === "open" ? <div className="al-li-acts">

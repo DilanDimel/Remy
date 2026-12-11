@@ -5811,3 +5811,22 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .mn-person b { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.02em; }
 .mn-person > span:not(.mn-av) { display: grid; gap: 2px; min-width: 0; }
 .mn-s .btn.disabled { opacity: .5; pointer-events: none; }
+
+/* Alumni routing (Dec 11): the coached question box, answers, helpers and the alum's "Questions for you". */
+.al-askq{display:flex;flex-direction:column;gap:12px}
+.al-coach{list-style:none;margin:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2);border-radius:12px}
+.al-coach li{display:flex;gap:8px;align-items:flex-start;font-size:var(--text-sm);color:var(--ink);line-height:1.4}
+.al-coach li svg{flex:none;margin-top:2px;color:var(--muted-text)}
+.al-coach li.must svg{color:var(--fox-deep)}
+.al-coach li.ok svg{color:var(--online)}
+.al-answer{background:var(--surface-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.al-answer p{margin:0;white-space:pre-wrap;line-height:1.5;font-size:var(--text-sm)}
+.al-answer small{color:var(--muted-text);display:block}
+.al-answer small svg{vertical-align:-2px;margin-right:4px}
+.al-helper{display:flex;flex-direction:column;gap:12px}
+.al-helper .row-between{gap:12px}
+.al-routed{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.al-routed:first-child{border-top:0;padding-top:0}
+.al-routed>small{color:var(--muted-text)}
+.al-routed .al-li-acts{justify-content:flex-start;align-items:center}
+@media (max-width:690px){.al-helper .row-between{flex-direction:column;align-items:flex-start}.al-askq .al-row{flex-direction:column;align-items:stretch}.al-askq .al-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.al-askq .al-qs button{white-space:nowrap}}

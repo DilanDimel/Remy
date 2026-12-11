@@ -51,6 +51,8 @@ import * as contrib from "./platform/contrib";
 import * as beta from "./platform/beta";
 import * as features from "./platform/features";
 import * as alumni from "./alumni/alumni";
+import * as routing from "./alumni/routing";
+import { fieldsOf as alumFieldsOf } from "@shared/alumQuestion";
 import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
@@ -1035,6 +1037,13 @@ export async function registerRoutes(_server: Server, app: Express) {
     await alumni.makeInvite(label, me);
     await admin.logAction(me, "alumni: made an invite link", label.slice(0, 80));
     res.json(await alumni.alumniAdmin());
+  }));
+  app.get("/api/admin/alumni/questions", route(async (_req, res, ctx) => { owner(ctx); res.json(await routing.questionsAdmin()); }));
+  app.post("/api/admin/alumni/questions/:id/remove", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    await routing.removeQuestion(String(req.params.id));
+    await admin.logAction(me, "alumni: removed a question", String(req.params.id));
+    res.json(await routing.questionsAdmin());
   }));
   app.post("/api/admin/alumni/:id", route(async (req, res, ctx) => {
     const me = owner(ctx);
@@ -3504,6 +3513,12 @@ Return JSON:
   app.post("/api/alumni/me", alumRoute((req) => alumni.alumMe(String(req.body?.key || ""))));
   app.post("/api/alumni/me/card", alumRoute((req) => alumni.saveAlum(String(req.body?.key || ""), req.body)));
   app.post("/api/alumni/me/ask", alumRoute((req) => alumni.alumCloseAsk(String(req.body?.key || ""), String(req.body?.id || ""), String(req.body?.state || ""))));
+  app.post("/api/alumni/me/questions", alumRoute(async (req) => ({ questions: await routing.questionsFor(await alumni.alumIdOf(String(req.body?.key || ""))) })));
+  app.post("/api/alumni/me/reply", alumRoute(async (req) => {
+    const id = await alumni.alumIdOf(String(req.body?.key || ""));
+    await routing.reply(id, String(req.body?.id || ""), req.body?.skip === true ? null : String(req.body?.answer || ""));
+    return { questions: await routing.questionsFor(id) };
+  }));
   app.post("/api/alumni/me/pause", alumRoute((req) => alumni.pauseAlum(String(req.body?.key || ""), req.body?.paused === true)));
   app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
   // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
@@ -3534,6 +3549,35 @@ Return JSON:
   app.post("/api/alumni/invite", route(async (_req, res, ctx) => {
     await alumniOpen(ctx);
     res.json({ token: await alumni.makeInvite(`From ${firstName(ctx.ws) || "a student"} (student)`, ctx.me.id) });
+  }));
+
+  // Alumni routing (Dec 11, server/alumni/routing.ts): one coached question goes to 3 matched alumni or student helpers,
+  // answers come back inside Remy, and a quiet person is passed over after 3 days.
+  const askerOf = (ctx: Ctx) => {
+    const p = ctx.ws.profile, year = p.classYear || classYearOf(ctx.ws);
+    return { id: ctx.me.id, who: [firstName(ctx.ws), year?.toLowerCase(), p.major].filter(Boolean).join(", "), year, fields: alumFieldsOf(p.major, p.targetRoles), name: firstName(ctx.ws) || "A student", line: [year, p.major].filter(Boolean).join(" · ") };
+  };
+  app.get("/api/alumni/questions", route(async (_req, res, ctx) => {
+    await alumniOpen(ctx);
+    res.json({ questions: await routing.myQuestions(ctx.me.id), helper: await routing.helperOf(ctx.me.id), forMe: await routing.questionsFor(ctx.me.id) });
+  }));
+  app.post("/api/alumni/questions", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    if (!(await allow("alum-question:" + ctx.me.id, 3, 7 * 24 * 60 * 60_000))) bad("You've sent 3 questions this week. Give people a few days to answer.", 429);
+    res.json({ questions: await routing.askQuestion(askerOf(ctx), String(req.body?.topic || ""), String(req.body?.body || "")) });
+  }));
+  app.post("/api/alumni/questions/:id", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    res.json({ questions: await routing.closeQuestion(ctx.me.id, String(req.params.id), String(req.body?.state || "")) });
+  }));
+  app.post("/api/alumni/helper", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    res.json({ helper: await routing.setHelper(askerOf(ctx), req.body?.on === true), forMe: await routing.questionsFor(ctx.me.id) });
+  }));
+  app.post("/api/alumni/helper/reply", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    await routing.reply(ctx.me.id, String(req.body?.id || ""), req.body?.skip === true ? null : String(req.body?.answer || ""));
+    res.json({ forMe: await routing.questionsFor(ctx.me.id) });
   }));
 
   // ---------- Meeting notes (owners first, Dec 10): notes apps, voice memos and pasted notes → people and next steps ----------
