@@ -131,7 +131,8 @@ export type LetterParts = Partial<Record<LetterPart, string>>;
 export function assembleLetter(parts: LetterParts, f: Pick<LetterFacts, "company" | "name">): string {
   const body = LETTER_PARTS.map((p) => (parts[p] || "").trim()).filter(Boolean);
   if (!body.length) return "";
-  return [`Dear ${f.company.trim() || "Hiring"} Recruiting Team,`, ...body, `Sincerely,\n${(f.name || "").trim()}`.trim()].join("\n\n");
+  // "The Texas Tribune" → "Dear Texas Tribune Recruiting Team," (live AI test, Dec 11).
+  return [`Dear ${f.company.trim().replace(/^the\s+/i, "") || "Hiring"} Recruiting Team,`, ...body, `Sincerely,\n${(f.name || "").trim()}`.trim()].join("\n\n");
 }
 
 const STOP = new Set("and or the a an of to in for with on at by from as is are be your you our we will ability experience skills skill strong excellent knowledge work working preferred required plus etc".split(" "));
