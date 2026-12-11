@@ -70,7 +70,7 @@ import {
   aiParseResume, chooseReading, extractSkills, skillsPosition, graduationOf, gpaOf, majorsOf, majorInFile, minorsOf, preCollegeIds, normalizeResumeText, parseQuality, primaryEducation, highSchoolEducation, resumeToText, rulesParse, schoolName,
   stillMissing, nameCase,
 } from "./resume/resume";
-import { atsChecks, claimCheck } from "./ai/claims";
+import { atsChecks, claimCheck, letterCheck } from "./ai/claims";
 import { assembleLetter, guideFor, LETTER_PARTS, STYLES, styleOf, type LetterPart, type LetterParts, type LetterStyle } from "@shared/coverLetter";
 import { CHECKIN_KINDS, cleanCheckin } from "./coach/checkin";
 import { checkinProposals } from "@shared/checkin";
@@ -455,27 +455,8 @@ function changeFlags(ws: Workspace, c: BulletChange): ClaimFlag[] {
   return claimCheck(text, evidenceOf(ws), { original: c.original, entryContext: entryContextOf(ws, c.bulletId), postingText: job ? [job.summary, ...job.requirements.map((r) => r.quote)].join(" ") : "", owner: inOwnerView() });
 }
 function letterFlagsFor(ws: Workspace, app: Application, job: Job) {
-  // A "Dear Hiring Manager," greeting isn't a claim; it's set aside before checking (a "manager" claim elsewhere still counts).
-  const letter = app.letter.replace(/^\s*(?:dear\s+)?hiring\s+manager\s*[,:]?\s*$/gim, "");
-  // The posting's own names ("your Commercial Banking team") aren't claims about the student: name flags only, whole words.
-  // Skills, titles and credentials the posting mentions still need the student's evidence.
-  const words = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9&]+/g, " ")} `;
-  const posting = words([job.postingText, job.summary, ...job.requirements.map((r) => r.quote)].filter(Boolean).join(" "));
-  return claimCheck(letter, evidenceOf(ws), {
-    allowedNames: [job.company, job.title, job.location, job.dates, ws.profile.school, ws.profile.name, ws.profile.preferredName, ws.profile.classYear, ...job.requirements.map((r) => r.keyword)].filter(Boolean),
-    postingText: [job.summary, job.dates, job.deadlineText, ...job.requirements.map((r) => r.quote), ...job.eligibility].filter(Boolean).join("\n"),
-    postingNumbersOk: true,
-    employer: job.company,
-    owner: inOwnerView(),
-  }).filter((f) => {
-    if (f.type !== "name") return true;
-    const t = words(f.term).trim();
-    if (t.length < 3 || !posting.includes(` ${t} `)) return true;
-    // Only where the letter speaks of the employer's own group ("your Commercial Banking team", "the Risk division"),
-    // never as something the student did ("I interned at Goldman Sachs" stays flagged even if the posting names Goldman).
-    const l = words(letter);
-    return !(l.includes(` your ${t} `) || new RegExp(` ${t} (?:team|group|division|department|program|office|practice|unit) `).test(l));
-  });
+  const p = ws.profile;
+  return letterCheck(app.letter, evidenceOf(ws), job, [p.school, p.name, p.preferredName, p.classYear], inOwnerView());
 }
 function refreshAts(ws: Workspace, app: Application) {
   const job = findJob(ws, app.jobId);
