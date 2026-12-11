@@ -98,10 +98,35 @@ export const TEAM: { name: string; role: string; photo: string; email?: string; 
 // Demetre and Julio show only in owner view until the lawyer clears work authorization (Nov 24); Ashton public since Dec 4 (Dilan). Roles from the Nov 27 roles draft.
 export const useTeam = () => { const owner = useOwnerView(); return TEAM.filter((m) => owner || !m.owners); };
 
+// Public thanks for what Demetre and Julio built or shaped (Dilan, Dec 11). Contributions only: no titles or roles here
+// (Julio can't hold an official role). `owners: true` items name owners-first features students can't see yet.
+export const CREDITS: { name: string; what: string; items: { text: string; owners?: true }[] }[] = [
+  { name: "Demetre Dondoladze", what: "Built and designed", items: [
+    { text: "Remy's phone app" },
+    { text: "the website's cleaner look and phone layout" },
+    { text: "the \u201cYou're offline\u201d note" },
+    { text: "checks on Remy's database and backups" },
+    { text: "better matching for events and competitions" },
+  ] },
+  { name: "Julio Renovato", what: "Ideas and user testing behind", items: [
+    { text: "exploring Remy before you have a resume" },
+    { text: "telling Remy what you did and getting resume lines from it" },
+    { text: "the simpler five-place layout" },
+    { text: "the fixes to My Path" },
+    { text: "interview practice", owners: true },
+    { text: "My Path as a tree and as an ability map", owners: true },
+    { text: "writing your cover letter with Remy", owners: true },
+    { text: "Remy's log in Tracker", owners: true },
+    { text: "who to contact on each job", owners: true },
+  ] },
+];
+const listOf = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
+
 export function About() {
   useTitle(undefined, "About Remy · RemyAI"); // the same words server/static.ts HEADS gives search engines
   const config = useStore()?.config;
   const team = useTeam();
+  const owner = useOwnerView();
   return (
     <Page title="About Remy" lead={`Remy is an AI career coach for college students: he maps out your path, finds real openings that fit you and helps you apply honestly. ${config?.beta?.open ? "Remy is free during beta, and anyone can sign up and start right away." : "Remy is free during beta, and invite-only for now."}`}>
       <Section title="Why we built it">
@@ -116,7 +141,8 @@ export function About() {
           <li><b>Does things for you, and shows you what he did.</b> Ask Remy in chat to add a to-do, save an opening or update your plan, and he does it. Every action is listed so you can undo it. He also reaches out first with reminders and what to do next.</li>
           <li><b>Helps you reach out.</b> Remy helps write the first email to people you've met. You approve every word and send it yourself from your own email.</li>
           <li><b>Keeps you on track.</b> A plan, deadlines and reminders in one place, and achievements for real steps like your first application or first interview. A few of them earn Remy a new outfit.</li>
-          <li><b>Coming soon:</b> an application tracker, interview practice built from real postings, and Community for alumni connections.</li>
+          <li><b>Tracks your applications.</b> Tracker keeps every application and its next step in one place, and Community keeps the people you've met so you can follow up.</li>
+          <li><b>Coming soon:</b> interview practice built from real postings.</li>
         </ul>
       </Section>
       <Section title="Our promises">
@@ -144,6 +170,13 @@ export function About() {
             </figure>
           ))}
         </div>
+      </Section>
+      <Section title="With help from">
+        <ul className="stack-sm" style={{ paddingLeft: 18 }} data-testid="about-credits">
+          {CREDITS.map((c) => (
+            <li key={c.name}><b>{c.name}.</b> {c.what} {listOf(c.items.filter((i) => owner || !i.owners).map((i) => i.text))}.</li>
+          ))}
+        </ul>
       </Section>
     </Page>
   );
