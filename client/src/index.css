@@ -4985,6 +4985,18 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 .intl-secs details > a { margin-bottom: 12px; margin-top: 4px; }
 .visa-hist { display: flex; flex-direction: column; gap: 4px; }
 .visa-hist p { margin: 0; }
+/* After the offer (Dec 11, owners): Tracker rows marked Offer. */
+.lm .dp-month { margin-top: 8px; }
+.lm-steps { list-style: none; margin: 0; padding: 0; }
+.lm-steps > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.lm-steps > li:first-child { border-top: 0; }
+.lm-steps > li.done b { color: var(--muted-text); font-weight: 600; }
+.lm-row { display: flex; gap: 10px; align-items: flex-start; font-size: var(--text-sm); }
+.lm-row input { margin-top: 3px; flex: none; }
+.lm-more { grid-column: 1 / -1; padding-left: 24px; }
+.lm-more p { margin: 0; }
+.lm-more .btn, .lm-more a { align-self: flex-start; }
+.lm-script { white-space: pre-wrap; font: inherit; font-size: var(--text-sm); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; }
 /* My Path tree (Dec 10, Julio's idea): roots = skills, trunk = this semester, branches = jobs. */
 .pt { padding: 20px 22px 16px; scroll-margin-top: 84px; }
 .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
