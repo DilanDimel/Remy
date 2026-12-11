@@ -7,7 +7,7 @@ import { postingLines } from "@shared/postingText";
 import { payLine, payOf, withPay } from "@shared/pay";
 import { topSkills } from "@shared/requirements";
 import { uid } from "../platform/ids";
-import { abroad, COUNTRY_IN_TEXT, FIELD_SEARCH, FIELD_TITLES, regionMatch, chosenFieldText, relocateReason, typeMatch, duties } from "./fit";
+import { abroad, COUNTRY_IN_TEXT, FIELD_SEARCH, FIELD_TITLES, regionMatch, chosenFieldText, relocateReason, typeMatch, duties, dutyFields } from "./fit";
 import { displayCompany } from "@shared/org";
 import { jsonSafe, q, q1 } from "../platform/sql";
 import { r2Get, r2Put } from "../platform/r2";
@@ -73,7 +73,7 @@ export const DEFAULT_BOARDS: Board[] = EMPLOYERS.length ? EMPLOYERS : [
 // The last words are first jobs in fields whose titles carry no student word: aviation and sports (the 11,000-resume test found none).
 const EARLY = /\b(junior|trainee|part[- ]?time|student (?:worker|assistant|employee)|work[- ]study|(?:teaching|research|marketing|legal|administrative) assistant|intern(ship)?s?|co-?op|new grad(uate)?|early career|entry[- ]level|campus|university|student|summer analyst|analyst program|rotational|apprentice|fellow(ship)?|insight|cadets?|recruits?|extern(ship)?s?|nurse residen\w*|graduate nurse|nurse intern|new grad rn|freshm[ae]n|sophomores?|first[- ]year|discover\w*|explore|launch|ambassadors?|leadership program|diversity program|pathways|recent graduate|trainee|flight attendants?|ramp agents?|first officers?|(?:certified )?flight instructors?|ticket sales (?:representative|associate|consultant|executive|account executive)s?|game ?day crew|grounds crew|aircraft (?:maintenance )?(?:technician|mechanic)s?|a&p (?:technician|mechanic)s?|line (?:maintenance )?technicians?|aviation maintenance technicians?)\b/i;
 // Licensed doctors and faculty aren't student roles even when part-time ("Part-Time Dentist", "Part-Time Lecturer").
-const SENIOR = /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|vp|vice president|professor|lecturer|faculty|ii|iii|iv|physician(?!'?s? assistant)|dentist|periodontist|orthodontist|endodontist|surgeon|psychiatrist|veterinarian|(?:gastroenter|cardi|dermat|neur|onc|anesthesi|radi|urol|ophthalm|pulmon|nephr|rheumat|endocrin|hospital)ologist|hospitalist|chiropractor|tele-?(?:medicine|health|\w+ology)|\bimlc\b|subject matter expert|\bsme\b|\bbcba\b|post[- ]?doc\w*)\b/i;
+const SENIOR = /\b(senior|sr\.?|staff|principal|lead|manager|director|head of|vp|vice president|professor|lecturer|faculty|ii|iii|iv|physician(?!'?s? assistant)|dentist|periodontist|orthodontist|endodontist|surgeon|psychiatrist|veterinarian|(?:gastroenter|cardi|dermat|neur|onc|anesthesi|radi|urol|ophthalm|pulmon|nephr|rheumat|endocrin|hospital)ologist|hospitalist|chiropractor|pharmacist|optometrist|audiologist|nurse practitioner|licensed (?:[\w&]+ )*(?:therapist|counselor|social worker|psychologist)|lcsw|lpc|lmft|tele-?(?:medicine|health|\w+ology)|\bimlc\b|subject matter expert|\bsme\b|\bbcba\b|post[- ]?doc\w*)\b/i;
 /** A title a student could hold: early-career words, and not senior unless it's an internship, co-op or new-grad role. */
 // "Student" lets a senior word through only as the role ("Student Lead"), not in an office name ("Director of Student Affairs").
 export const studentTitle = (title: string) => EARLY.test(title) && !(SENIOR.test(title) && !/intern|co-?op|new grad|student(?! (?:affairs|employment|aid|records|services|life|success|center|engagement|activities|union|housing|conduct|development|wellbeing|wellness))/i.test(title));
@@ -722,15 +722,15 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
         }
         if (!where(r.location)) continue;
         // The duties are read once per posting (they were read again for every field the student chose).
-        let dutyText: string | undefined;
-        const inDuties = () => { dutyText ??= duties(r.text); return titleFits.some((t) => t.test(dutyText!)); };
-        if (titleFits.length && !titleFits.some((t) => t.test(r.title)) && !inDuties()) continue;
+        let dutySet: Set<RegExp> | undefined;
+        const dutiesFit = () => { dutySet ??= dutyFields(duties(r.text)); return titleFits.some((t) => dutySet!.has(t)); };
+        if (titleFits.length && !titleFits.some((t) => t.test(r.title)) && !dutiesFit()) continue;
         const same = `${b.company}|${r.title}|${r.location}`.toLowerCase();
         if (known.has(same)) continue;
         known.add(same);
         const hay = `${r.title} ${r.text.slice(0, 3000)}`.toLowerCase();
         // Passing the field check counts: a "Brand Intern" is marketing even if the word "marketing" never appears.
-        const rel = fields.filter((f) => hay.includes(f)).length + (titleFits.some((t) => t.test(r.title)) ? 2 : inDuties() ? 1 : 0)
+        const rel = fields.filter((f) => hay.includes(f)).length + (titleFits.some((t) => t.test(r.title)) ? 2 : dutiesFit() ? 1 : 0)
           + 3 * specific.filter((w) => w.test(r.title)).length;
         const ats = r.ats || b.ats;
         const job: Job = {
