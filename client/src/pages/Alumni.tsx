@@ -63,6 +63,8 @@ export default function AlumniPage() {
   const [loading, setLoading] = useState(!asOwner);
   const { ws } = useStore();
   if (asOwner && !me) setMe(sampleMe(ws?.profile.school || "Your school"));
+  // Opened straight from a link, the workspace can arrive after the sample: fill in the owner's school once it does.
+  if (asOwner && me?.card.school === "Your school" && ws?.profile.school) setMe({ ...me, card: { ...me.card, school: ws.profile.school } });
   useEffect(() => {
     if (invite) api<{ label: string }>("GET", `/api/alumni/invite/${encodeURIComponent(invite)}`).then((r) => setFrom(r.label), (e) => setErr(e.message));
     if (asOwner) return;
