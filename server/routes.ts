@@ -53,7 +53,6 @@ import * as features from "./platform/features";
 import * as alumni from "./alumni/alumni";
 import * as routing from "./alumni/routing";
 import { fieldsOf as alumFieldsOf } from "@shared/alumQuestion";
-import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
 import { SPONSOR_SOURCE, sponsorHistory } from "./intl/sponsors";
@@ -1042,18 +1041,6 @@ export async function registerRoutes(_server: Server, app: Express) {
     await admin.logAction(me, `alumni: ${String(req.body?.status || "")}`, String(req.params.id));
     res.json(await alumni.alumniAdmin());
   }));
-  // My Path testers (Dec 7): who compares New vs Before, their answers, and the invite link.
-  app.get("/api/admin/testers", route(async (_req, res, ctx) => { const me = owner(ctx); res.json(await testers.overview(me, process.env.PUBLIC_HOST || "remyai.org")); }));
-  app.post("/api/admin/testers", route(async (req, res, ctx) => {
-    const me = owner(ctx);
-    if (req.body?.renew === true) { await testers.inviteCode(me, true); await admin.logAction(me, "testers: new invite link"); }
-    else {
-      if (typeof req.body?.on !== "boolean") bad("Say on: true or false.");
-      await testers.setTester(me, String(req.body?.email || ""), req.body.on);
-      await admin.logAction(me, req.body.on ? "testers: added" : "testers: removed");
-    }
-    res.json(await testers.overview(me, process.env.PUBLIC_HOST || "remyai.org"));
-  }));
   app.post("/api/admin/beta", route(async (req, res, ctx) => {
     const me = owner(ctx);
     const r = await beta.add(me, String(req.body?.emails || ""), String(req.body?.note || ""));
@@ -1145,34 +1132,6 @@ export async function registerRoutes(_server: Server, app: Express) {
   app.post("/api/admin/hours", route(async (req, res, ctx) => { const me = owner(ctx); await admin.logPast(me, req.body || {}); res.json(await admin.team(me)); }));
   app.delete("/api/admin/hours/:id", route(async (req, res, ctx) => { const me = owner(ctx); await admin.removeEntry(me, String(req.params.id)); res.json(await admin.team(me)); }));
 
-  // My Path testers: redeem an invite link, get a first version (half New, half Before), and answer once.
-  const isTester = async (ctx: Ctx) => !!ctx.me.owner || !!(await testers.testerWhy(ctx.me.email || "", !!ctx.ws.insider));
-  app.post("/api/testers/join", route(async (req, res, ctx) => {
-    if (ctx.me.kind !== "google" && ctx.me.kind !== "supabase") bad("Sign in with your email first.", 401);
-    await testers.redeem(ctx.me.email, String(req.body?.code || ""));
-    res.json({ me: { ...ctx.me, tester: true }, workspace: ctx.ws });
-  }));
-  app.post("/api/testers/start", route(async (_req, res, ctx) => {
-    if (!(await isTester(ctx))) bad("My Path testing is for beta testers.", 403);
-    if (!ctx.ws.pathTest?.first) {
-      const first = await testers.pickFirst();
-      ctx.ws.pathTest = { ...ctx.ws.pathTest, first, view: first, seen: [first] };
-      await ctx.save();
-    }
-    res.json(ctx.ws);
-  }, { serial: true }));
-  app.post("/api/testers/answer", route(async (req, res, ctx) => {
-    if (!(await isTester(ctx))) bad("My Path testing is for beta testers.", 403);
-    const pick = String(req.body?.pick || ""), sure = Number(req.body?.sure), why = String(req.body?.why || "").trim().slice(0, 1000);
-    if (!["new", "before", "same"].includes(pick)) bad("Pick New, Before or About the same.");
-    if (!Number.isInteger(sure) || sure < 1 || sure > 5) bad("Pick how sure you are, 1 to 5.");
-    ctx.ws.pathTest = { ...ctx.ws.pathTest, answer: { pick: pick as "new", sure, why, at: new Date().toISOString() } };
-    await ctx.save();
-    // Also in Owners → Errors & feedback, like the Insider check-in.
-    await recordError("feedback", "path-compare", `My Path: ${pick === "same" ? "About the same" : pick === "new" ? "New" : "Before"}, sure ${sure}/5${why ? ` — ${why}` : ""}`, ctx.me.email || "", ctx.me.id);
-    res.json(ctx.ws);
-  }));
-
   app.get("/api/me", async (req, res, next) => {
     try {
       const me = await identify(req);
@@ -1196,9 +1155,7 @@ export async function registerRoutes(_server: Server, app: Express) {
         for (const a of stale) refreshAts(ws, a);
         ws = await saveSections(me.id, { applications: ws.applications }); // once per student, so later saves don't bring the old line back
       }
-      // My Path testers (Dec 7): beta-form applicants, Beta Insiders and anyone an owner or the invite link added.
-      const tester = await testers.testerWhy(me.email || "", !!ws.insider);
-      res.json({ me: tester ? { ...me, tester: true } : me, workspace: ws });
+      res.json({ me, workspace: ws });
     } catch (e) { next(e); }
   });
 

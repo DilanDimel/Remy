@@ -5,7 +5,7 @@ import { api, fmtDate, useStore } from "../lib/store";
 import { go, useRoute } from "../lib/router";
 import { BetaBadge, CopyButton, Logo, useTitle, Empty, Modal, Remy, Rich, Spinner } from "../components/common";
 import { acceptDraft, acceptHtml } from "@shared/acceptEmail";
-import type { OwnerActivity, OwnerUse, PathTest } from "@shared/types";
+import type { OwnerActivity, OwnerUse } from "@shared/types";
 import { WhatsNew } from "../components/WhatsNew";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { greetingFor } from "@shared/greeting";
@@ -342,7 +342,6 @@ function BetaTab() {
         </div>
         <Releases />
       </section>
-      <TestersCard />
       <div className="adm2-row adm2-row-sys">
         <section className="adm2-card" data-testid="students-list">
           <div className="adm2-h"><h3>Who's in</h3>{k && k.team > 0 && <span className="xs muted">Includes the team ({k.team})</span>}
@@ -450,51 +449,6 @@ function WeeksCard({ weeks }: { weeks?: Week[] }) {
   );
 }
 
-type TesterPerson = { email: string; name: string; major: string; year: string; why: "applied" | "insider" | "added" | ""; tester: boolean; test: PathTest | null };
-type TestersData = { link: string; applicants: number; applicantsWithAccount: number; testers: number; picks: { new: number; before: number; same: number }; medianSecs: { new: number | null; before: number | null }; people: TesterPerson[] };
-const WHY: Record<TesterPerson["why"], string> = { applied: "applied through the beta form", insider: "Beta Insider", added: "added by an owner or the invite link", "": "switched off" };
-const mins = (s: number | null) => (s == null ? "—" : s < 60 ? `${s}s` : `${Math.round(s / 60)} min`);
-
-/** My Path testers (Dec 7): who compares New vs Before, what they picked, and the invite link Julio sends. */
-function TestersCard() {
-  const { run, toast } = useStore();
-  const [d, , setD] = useLoad<TestersData>("/api/admin/testers");
-  const [email, setEmail] = useState("");
-  if (!d) return null;
-  const set = async (e: string, on: boolean) => { const r = await run(() => api<TestersData>("POST", "/api/admin/testers", { email: e, on })); if (r) { setD(r); setEmail(""); } };
-  const renew = async () => { const r = await run(() => api<TestersData>("POST", "/api/admin/testers", { renew: true })); if (r) { setD(r); toast("New link made. The old one no longer works."); } };
-  return (
-    <section className="adm2-card stack" data-testid="testers-card" style={{ marginBottom: 14, flex: "none" }}>
-      <div className="adm2-h"><h3>My Path testers</h3>
-        <span className="row" style={{ gap: 6, flexWrap: "wrap" }}><CopyButton text={d.link} label="Copy tester invite link" /><button className="btn btn-ghost btn-sm" onClick={renew} data-testid="button-testers-renew">New link</button></span>
-      </div>
-      <p className="xs muted" style={{ margin: 0 }}>Testers can switch My Path between New and Before, then say which helped more. Everyone who applied through the beta form and every Beta Insider starts as a tester. Whoever signs in with the invite link becomes one.</p>
-      <div className="tst-sum">
-        <div><b>{d.applicants}</b><small>applied through the beta form</small></div>
-        <div><b>{d.applicantsWithAccount}</b><small>of them have an account</small></div>
-        <div><b>{d.picks.new} / {d.picks.before} / {d.picks.same}</b><small>chose New / Before / Same</small></div>
-        <div><b>{mins(d.medianSecs.new)} · {mins(d.medianSecs.before)}</b><small>median time on My Path, New · Before</small></div>
-      </div>
-      <div className="tst" role="table" aria-label="Testers">
-        <div className="tst-row h" role="row"><span>Student</span><span>Major · year</span><span>Seen</span><span>Answer</span><span>Tester</span></div>
-        {d.people.length === 0 && <p className="xs muted">No testers with an account yet. Send the invite link.</p>}
-        {d.people.map((p) => (
-          <div className="tst-row" role="row" key={p.email}>
-            <span>{p.name || p.email}<small>{p.name ? `${p.email} · ` : ""}{WHY[p.why]}</small></span>
-            <span>{[p.major, p.year].filter(Boolean).join(" · ") || "—"}</span>
-            <span>{p.test?.seen?.length ? p.test.seen.map((v) => (v === "new" ? "New" : "Before")).join(", ") : "Not yet"}</span>
-            <span title={p.test?.answer?.why || ""}>{p.test?.answer ? `${{ new: "New", before: "Before", same: "Same" }[p.test.answer.pick]} · sure ${p.test.answer.sure}/5` : "Not yet"}</span>
-            <span><button className={"btn btn-sm " + (p.tester ? "btn-secondary" : "btn-ghost")} aria-pressed={p.tester} onClick={() => set(p.email, !p.tester)} data-testid={`button-tester-${p.email}`}>{p.tester ? "On" : "Off"}</button></span>
-          </div>
-        ))}
-      </div>
-      <form className="row" style={{ gap: 6, flexWrap: "nowrap" }} onSubmit={(e) => { e.preventDefault(); if (email.trim()) set(email.trim(), true); }}>
-        <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} style={{ flex: 1, minWidth: 0 }} placeholder="Add a tester by email" aria-label="Add a tester by email" data-testid="input-tester-email" />
-        <button className="btn btn-secondary btn-sm" disabled={!email.trim()} data-testid="button-tester-add"><Plus size={14} /> Add</button>
-      </form>
-    </section>
-  );
-}
 
 type Split = { label: string; applied: number; accepted: number };
 type Funnel = { applied: number; accepted: number; next: number; declined: number; waiting: number; feedback: number; on_list: number; signed_in: number; set_up: number; active_week: number; bySchool: Split[]; byYear: Split[]; bySource: Split[]; byStuck: Split[] };

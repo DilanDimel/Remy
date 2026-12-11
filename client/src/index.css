@@ -5129,6 +5129,27 @@ html[data-motion="still"] .pw-node, html[data-motion="still"] .pw-zone, html[dat
   .pw .pw-points { grid-template-columns: auto auto auto; gap: 8px; margin-top: -6px; } .pw .pw-points i { grid-row: auto; width: 10px; height: 10px; } .pw .pw-points b { font-size: var(--text-sm); } }
 /* The key sits beside the map on wide screens and above it once the panel drops under the map (Dec 11). */
 .pw .pw-top { display: none; }
+/* Dec 11 live scroll: below 1180px a tapped circle's panel opened far under the map, so nothing seemed to happen. It slides up over the map instead. */
+@media (max-width: 1180px) { .pw aside.pt-panel:not(.pw-side), .pv aside.pt-panel { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 640px; margin: 0 auto; max-height: 58vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px color-mix(in oklab, var(--ink) 22%, transparent); animation: pw-sheet var(--dur-2) var(--ease-out) both; } }
+@media (max-width: 690px) { .pw aside.pt-panel:not(.pw-side), .pv aside.pt-panel { left: 8px; right: 8px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-height: 52vh; } }
+@keyframes pw-sheet { from { opacity: 0; transform: translateY(24px); } }
+/* My Path versions (owners, Dec 11): the switch and the four mockup maps, on paper, ink and one orange. */
+.pv-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pv-switch .chip-on { background: var(--ink); color: var(--surface); border: 1px solid var(--ink); }
+.pv-body { display: grid; gap: 16px; }
+.pv-body.has-panel { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
+@media (max-width: 1180px) { .pv-body.has-panel { grid-template-columns: minmax(0, 1fr); } }
+.pv-stage { border-radius: 16px; border: 1px solid var(--line); padding: 10px; --pv-bg: var(--surface-2); background: radial-gradient(circle, color-mix(in oklab, var(--ink) 9%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--pv-bg); }
+.pv-stage svg { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; font-family: var(--font-body); }
+@media (min-width: 700px) { .pv-stage svg { max-height: calc(100vh - 150px); } }
+.pv .pv-ink { fill: var(--ink); font-weight: 700; } .pv .pv-mut { fill: var(--muted-text); font-weight: 600; } .pv .pv-big { fill: var(--ink); font-weight: 800; }
+.pv .pv-ink, .pv .pv-mut, .pv .pv-big, .pv .pv-tag { paint-order: stroke; stroke: var(--pv-bg); stroke-width: 4px; stroke-linejoin: round; }
+.pv .pv-tag { font-weight: 800; letter-spacing: .08em; }
+.pv .pv-band { fill: var(--muted-text); font-weight: 800; letter-spacing: .14em; }
+.pv .pruned { opacity: .4; }
+.pv .pv-n { cursor: pointer; outline: none; }
+.pv .pv-n:focus-visible > :nth-child(2), .pv .pv-n:hover > circle:first-child { stroke: var(--ink); stroke-width: 2; }
+.pv .pv-pulse { stroke: color-mix(in oklab, var(--fox) 40%, transparent); }
 @media (max-width: 1180px) { .pw .pw-top { display: grid; animation: none; } .pw .pw-side { display: none; } }
 /* Later years: one row per year, not a line of fragments (Dec 11, "the bottom looks confusing"). */
 .pw .pt-later { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
