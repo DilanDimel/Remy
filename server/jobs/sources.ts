@@ -195,7 +195,7 @@ async function workday(b: Board, field: string): Promise<Raw[]> {
   const applied = { ...(param ? { [param]: facets[param] } : {}), ...usFacet(all) };
   let query = param ? field : `${field} intern`.trim();
   const out: Raw[] = [];
-  for (const offset of [0, 20]) {
+  for (const offset of [0, 20, 40]) { // up to the catalog's 50 a board (catalog.ts PER_BOARD)
     let page = (await list(applied, query, offset)).jobPostings || [];
     // Nothing for "finance" among this employer's internships: show its internships and let the title checks decide.
     if (!page.length && !offset && param && query) page = (await list(applied, (query = ""), 0)).jobPostings || [];
