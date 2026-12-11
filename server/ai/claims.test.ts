@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { claimCheck } from "./claims";
+import { claimCheck, letterCheck } from "./claims";
 
 const evidence = fs.readFileSync(path.join(import.meta.dirname, "..", "sample-resume.txt"), "utf8") + "\nClass year: Sophomore";
 const workStudy = "Provide administrative and operational support to faculty and staff within the College of Education department";
@@ -183,4 +183,28 @@ test("AI test, Nov 27: a number spelled out, an intern's internship, and quoted 
   assert.deepEqual(claimCheck("I did a finance internship at KPMG.", "Finance Intern, KPMG"), []);
   assert.deepEqual(claimCheck("Start with the goal: 'The project was X.' Then say what you did.", "x"), []);
   assert.ok(claimCheck("I worked at Goldman Sachs.", "Barista").length > 0);
+});
+
+// Live AI test of the cover letter coach (Dec 11, 18 fields): true lines that were flagged, and the made-up ones that must stay flagged.
+test("letterCheck: words about the employer, its short names and the student's school pass; made-up claims don't", () => {
+  const job = (company: string) => ({ company, title: "Intern", summary: "", requirements: [] as { quote: string }[] });
+  const terms = (l: string, ev: string, company: string) => letterCheck(l, ev, job(company), ["State University"]).map((f) => f.term);
+  // Clean: school then "and I'd", possessives, nicknames, initials, employer sentences, digits for words, ESL.
+  assert.deepEqual(terms("I'm a CS sophomore at Georgia Tech and I'd like to join.", "CS sophomore, Georgia Tech.", "Plaidwork"), []);
+  assert.deepEqual(terms("I'm applying to Stephens' analyst program.\nStephens is a leading investment bank and I believe I fit.", "Finance junior. Fund analyst.", "Stephens Inc."), []);
+  assert.deepEqual(terms("Habitat Dallas's builds are why I'm applying. I've swung a hammer on three of your builds.", "Volunteer build day x3 with Habitat.", "Habitat for Humanity Dallas"), []);
+  assert.deepEqual(terms("I'm applying for the DSO's internship.\nThe DSO's Young Strings program got me into violin.", "Violin junior.", "Dallas Symphony Orchestra"), []);
+  assert.deepEqual(terms("Topo's TikToks about old packs are why I'm applying.", "Marketing sophomore.", "Topo Designs"), []);
+  assert.deepEqual(terms("Deloitte is a Big 4 firm.", "Accounting junior.", "Deloitte"), []);
+  assert.deepEqual(terms("Lennox makes HVAC systems, and that is the work I want.", "ME sophomore.", "Lennox"), []);
+  assert.deepEqual(terms("Plaidwork's payroll API is the kind of system I like.", "Built a Flask app.", "Plaidwork"), []);
+  assert.deepEqual(terms("I built three-statement models and coded 200 survey responses.", "Built 3-statement models. Coded survey data, 200 responses.", "Stephens Inc."), []);
+  assert.deepEqual(terms("I tutored English and I'm fluent in Spanish.\n\nCatholic Charities helps people.", "ESL tutor, 1 year. Fluent Spanish.", "Catholic Charities Fort Worth"), []);
+  assert.deepEqual(terms("Dear The Texas Tribune Recruiting Team,\nI write for the paper.", "Writes for the paper.", "The Texas Tribune"), []);
+  // Still flagged: inventions, also inside a sentence led by the employer.
+  assert.ok(terms("I also led a team of 15 engineers at Google.", "Built a Flask app.", "Plaidwork").includes("Google"));
+  assert.ok(terms("I interned at Google.", "Skills: Google Classroom", "KIPP").includes("Google"));
+  assert.ok(terms("Lennox is growing, and as Lead Engineer I owned the HVAC redesign.", "ME sophomore.", "Lennox").length);
+  assert.ok(terms("Deloitte would gain someone proficient in SAP.", "Accounting junior.", "Deloitte").includes("sap"));
+  assert.ok(terms("Deloitte's clients would get a CPA-certified analyst.", "Accounting junior.", "Deloitte").some((t) => /certified/i.test(t)));
 });

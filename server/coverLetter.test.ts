@@ -62,6 +62,7 @@ test("whole letter: length for the field, unwritten parts, and which requirement
 test("assembled letter: greeting, the student's paragraphs in order, sign-off, nothing added", () => {
   const l = assembleLetter({ close: "Thank you.", opening: "Hi there.", why: "" }, { company: "Acme", name: "Ana Ruiz" });
   assert.equal(l, "Dear Acme Recruiting Team,\n\nHi there.\n\nThank you.\n\nSincerely,\nAna Ruiz");
+  assert.match(assembleLetter({ opening: "Hi." }, { company: "The Texas Tribune", name: "A" }), /^Dear Texas Tribune Recruiting Team,/);
   assert.equal(assembleLetter({}, { company: "Acme" }), "");
 });
 

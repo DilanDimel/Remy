@@ -3,7 +3,7 @@
 // Deterministic and free: it runs the same guards the server runs, on lines the way the AI writes them.
 // Run: npx tsx script/claim-stress.ts [--json out.json]
 import fs from "node:fs";
-import { claimCheck } from "../server/ai/claims";
+import { claimCheck, letterCheck } from "../server/ai/claims";
 import { isRequestNotAnswer, newClaimWords } from "../shared/words";
 import { resumeSide } from "../shared/remyAsks";
 
@@ -117,8 +117,14 @@ export function run(): Row[] {
       }
       // 2) Cover letter: compared to the whole resume; the posting's own numbers may be quoted.
       const letter = `Dear Hiring Manager,\nI am excited to apply for the ${p.role} role at ${p.company}. ${c.letter} I would bring the same care I showed at my last job.\nSincerely,\n${p.name}`;
-      const lf = claimCheck(letter.replace(/^\s*(?:dear\s+)?hiring\s+manager\s*[,:]?\s*$/gim, ""), ev, { allowedNames: [p.company, p.role, p.school, p.name], postingText: p.posting, postingNumbersOk: true, employer: p.company });
+      const job = { company: p.company, title: p.role, summary: p.posting, requirements: [] };
+      const lf = letterCheck(letter, ev, job, [p.school, p.name]);
       rows.push({ field: p.field, path: "cover letter", kind: c.kind, term: c.term, ok: lf.length > 0, detail: c.letter });
+      // The same claim inside a sentence about the employer, which the letter check otherwise sets aside (Dec 11).
+      const about = `${p.company}'s team is growing, and ${c.letter.charAt(0).toLowerCase() === "i" && c.letter[1] === " " ? c.letter : c.letter.charAt(0).toLowerCase() + c.letter.slice(1)}`;
+      const third = `${p.company} would gain someone who says: ${c.letter}`;
+      for (const [path, l] of [["cover letter, employer sentence", about], ["cover letter, about the hire", third]] as const)
+        rows.push({ field: p.field, path, kind: c.kind, term: c.term, ok: letterCheck(`Dear Hiring Manager,\n${l}\nSincerely,\n${p.name}`, ev, job, [p.school, p.name]).length > 0, detail: l });
       // 3) Chat resume edit ("add a line that I…"): words the student never showed get one question first.
       rows.push({ field: p.field, path: "chat edit", kind: c.kind, term: c.term, ok: newClaimWords(c.chat, ev).length > 0, detail: c.chat });
       // 4) Tailoring question mode: a typed request must stop the questions, never become an answer.
