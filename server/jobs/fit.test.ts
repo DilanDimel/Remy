@@ -901,3 +901,9 @@ test("any-major jobs: a cashier or lifeguard job is in every field for a part-ti
   assert.equal(fieldMatch(student({ major: "Finance", targetRoles: "", interests: "", opportunityTypes: "Part-time / campus jobs" }), j), true);
   assert.equal(fieldMatch(student({ major: "Finance", targetRoles: "", interests: "", opportunityTypes: "Internships" }), j), false);
 });
+
+test("general internships that name no field anywhere are never hidden by field", () => {
+  const fin = student({ major: "Finance", targetRoles: "", interests: "" });
+  assert.equal(fieldMatch(fin, job({ title: "2027 Summer Internship" })), null);
+  assert.equal(fieldMatch(fin, job({ title: "2027 Summer Internship", postingText: "You will write code for our robotics team." })), false);
+});
