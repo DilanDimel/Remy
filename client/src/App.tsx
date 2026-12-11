@@ -68,9 +68,6 @@ import { startMotion } from "./lib/motion";
 import { useDeviceLanguage, useT } from "./lib/i18n";
 import { FirstLanguage } from "./components/LanguageChoice";
 
-// A tester invite link (/path?tester=CODE) is read as the page loads, before sign-in or a page can rewrite the address.
-const TESTER_KEY = "remy-tester-invite";
-try { const c = new URLSearchParams(location.search).get("tester"); if (c && /^[\w-]{6,40}$/.test(c)) localStorage.setItem(TESTER_KEY, c); } catch { /* private mode */ }
 
 // feature: a key in shared/features.ts; owners release it (or lock it with a teaser) from Admin → Beta.
 const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: string }[] = [
@@ -309,16 +306,6 @@ function Shell() {
     api("POST", `/api/nudges/${encodeURIComponent(nudgeAnswer.id)}`, { answer: nudgeAnswer.a }).catch(() => {});
     if (nudgeAnswer.a === "later") toast("Okay, not now. Remy won't bring that opening up again.");
   }, []);
-  // My Path tester invite (Dec 7): the link's code waits (even through sign-in) until there's an account to add.
-  const { setSession } = useStore();
-  useEffect(() => {
-    const code = (() => { try { return localStorage.getItem(TESTER_KEY); } catch { return null; } })();
-    if (!code || !me || (me.kind !== "google" && me.kind !== "supabase")) return;
-    try { localStorage.removeItem(TESTER_KEY); } catch { /* private mode */ }
-    api<{ me: Me; workspace: Workspace }>("POST", "/api/testers/join", { code })
-      .then((r) => { setSession(r.me, r.workspace); toast("You're a My Path tester. Try both versions, then tell us which helped more."); })
-      .catch((e) => toast(e?.message || "That tester link didn't work."));
-  }, [me?.id]);
   // Not now from a deadline reminder email: stop reminders for those deadlines.
   useEffect(() => {
     const skip = new URLSearchParams(location.search).get("skip");

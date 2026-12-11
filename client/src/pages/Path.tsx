@@ -13,13 +13,11 @@ import { PathBoard } from "../components/PathBoard";
 import { MissionBoard, useGameRecord } from "../components/Game";
 import { useSimple } from "../components/ComingSoon";
 import { PathPlan as PathPlanPage } from "../components/PathPlan";
-import { PathCompare } from "../components/PathCompare";
 
 type Tab = "academic" | "career" | "skills" | "future" | "road";
 
 export default function PathPage({ query }: { query: URLSearchParams }) {
   const { simple, game } = useSimple();
-  const { me } = useStore();
   // "Heard of a job but not sure what it is?" opens the job explorer (Dec 7: in the plan it went nowhere).
   if (simple && query.get("tab") === "explore") return (
     <div className="stack mp" data-testid="path-explore-page">
@@ -27,21 +25,19 @@ export default function PathPage({ query }: { query: URLSearchParams }) {
       <div className="card card-pad"><Explore /></div>
     </div>
   );
-  // My Path testers (Dec 7): New (the plan) or Before (the Dec 3 layout, cleaned of the game). Nobody else sees a change.
-  if (simple && (me?.tester || me?.owner)) return <PathCompare renderNew={() => <PathPlanPage />} renderBefore={() => <GamePath query={new URLSearchParams()} clean />} />;
   return simple ? <PathPlanPage /> : <GamePath query={query} />; // Dec 4: Remy's office is gone; everyone gets the plan
 }
 
-function GamePath({ query, clean = false }: { query: URLSearchParams; clean?: boolean }) {
+function GamePath({ query }: { query: URLSearchParams }) {
   const { ws, setWs, run, config } = useStore();
   const w = ws!;
   // Decided once per visit: adding a role from "Start here" mustn't make the card jump while the student is using it.
   const [unsure] = useState(() => !!w.onboarding.exploring || !w.profile.targetRoles.trim());
-  const stage4 = useOwnerView() || clean; // redesign stage 4 (owners first): Future of your field folds into the career tab
+  const stage4 = useOwnerView(); // redesign stage 4 (owners first): Future of your field folds into the career tab
   const asked = (query.get("tab") as Tab) || (stage4 ? "road" : "career");
   // Redesign stage 7 (owners first): the daily round takes the page; the weekly career quest keeps its record here.
   const play = stage4 && query.get("play") === "1";
-  useGameRecord(w, stage4 && !clean);
+  useGameRecord(w, stage4);
   const tab: Tab = stage4 && asked === "future" ? "career" : asked;
   const [busy, setBusy] = useState(false);
   // Same rule as the server: no path until Remy knows something about the student.
@@ -60,10 +56,10 @@ function GamePath({ query, clean = false }: { query: URLSearchParams; clean?: bo
   if (stage4 && !query.get("tab")) return (
     <>
       <div className="pm-head">
-        <div><h1>My Path</h1>{!clean && <p className="op-say hide-phone"><b>Every step anywhere in Remy earns XP.</b> Every level gives you something new.</p>}</div>
+        <div><h1>My Path</h1>{<p className="op-say hide-phone"><b>Every step anywhere in Remy earns XP.</b> Every level gives you something new.</p>}</div>
         {knows && <button className="btn btn-secondary" onClick={generate} disabled={busy || !config?.ai.available} data-testid="button-refresh-path">{busy ? <Spinner /> : w.plan ? <RotateCcw size={16} /> : <Sparkles size={16} />} {w.plan ? "Refresh Remy's suggestions" : "Build my path"}</button>}
       </div>
-      <PathBoard clean={clean} />
+      <PathBoard />
     </>
   );
   return (
