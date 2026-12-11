@@ -38,6 +38,9 @@ export function guessStyle(text: string): LetterStyle {
   ];
   return rules.find(([, r]) => r.test(t))?.[0] ?? "general";
 }
+/** The job title decides first; the posting's other words only when the title says nothing ("Research Assistant Intern"
+ *  at a hospital is a science letter even if the summary mentions patients). */
+export const styleForJob = (title: string, rest: string): LetterStyle => { const t = guessStyle(title); return t !== "general" ? t : guessStyle(`${title} ${rest}`); };
 
 export type PartGuide = { title: string; job: string; ask: string[]; shape: string };
 const BASE: Record<LetterPart, PartGuide> = {
