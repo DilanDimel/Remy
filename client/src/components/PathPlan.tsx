@@ -12,7 +12,9 @@ import type { PathFeel, PathPicks, ResumeDoc, Task } from "@shared/types";
 import { api, rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { PageHead, RemyNext, Spinner } from "./common";
-import { useCanGo } from "./ComingSoon";
+import { useAccess, useCanGo } from "./ComingSoon";
+import { DatedPlan } from "./DatedPlan";
+import { datedPlan } from "@shared/datedPlan";
 import { money, useFieldData } from "./DailyPath";
 import { PathTree, type TreeNode } from "./PathTree";
 
@@ -85,6 +87,8 @@ export function PathPlan() {
   // The road's name and the student's own major both count ("Tech and IT" alone matched no season, so CS majors lost step 1).
   const rec = recruitingFor([road?.label, about].filter(Boolean).join(" "), year);
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
+  const planOpen = useAccess()("plan") === "open";
+  const dates = useMemo(() => (planOpen ? datedPlan({ field: [road?.label, about].filter(Boolean).join(" "), year, graduation: p.graduation, road }) : []), [planOpen, road, about, year, p.graduation]);
 
   // This semester: three steps a student can do and date, never a bare fact.
   const steps: { title: string; short?: string; why: string; act?: { label: string; run: () => void } }[] = [];
@@ -177,6 +181,7 @@ export function PathPlan() {
           <b>Grows next</b>
           {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b> {short(s.what)}{s.optional ? <em> (optional)</em> : null}</span>) : <span><b>After college</b> your first full-time role</span>}
         </>} />
+        {planOpen && <DatedPlan items={dates} task={task} add={add} />}
       </>)}
     </div>
   );
