@@ -11,7 +11,7 @@ import { htmlToText } from "../resume/parse";
 import { payLine, withPay } from "@shared/pay";
 import { r2Store } from "../platform/r2";
 import { abroad, inUS } from "./fit";
-import { collegeRole, eachQuery, fetchBoard, SCHOOL_QUERIES, studentTitle, usajobsState, withDetail, type Raw } from "./sources";
+import { collegeRole, eachQuery, fetchBoard, SCHOOL_QUERIES, junkTitle, studentTitle, usajobsState, withDetail, type Raw } from "./sources";
 
 type Ats = "usajobs" | "greenhouse" | "lever" | "ashby" | "workable" | "recruitee" | "smartrecruiters" | "workday" | "oracle" | "bamboohr" | "breezy" | "jazzhr" | "paylocity" | "rippling" | "applitrack" | "ukg" | "adp" | "icims" | "successfactors" | "phenom" | "taleo" | "amazon" | "apple" | "schoolspring" | "jobaps" | "edjoin" | "nystate" | "applicantpro" | "pageup" | "jobvite" | "eightfold" | "jibe";
 export type CatalogBoard = { ats: Ats; slug: string; company: string };
@@ -485,7 +485,7 @@ export async function keep(b: CatalogBoard, raws: Raw[]): Promise<Raw[]> {
     if (out.length >= PER_BOARD) break;
     // A posting listed without a clear place ("" on iCIMS, "Medical Plaza North" or "2 Locations" on Workday)
     // gets it from its full posting; one in a named foreign place is skipped.
-    if (!r.url || !(r.student || studentTitle(r.title)) || (!inUS(r.location) && (!r.detail || abroad(r.location)))) continue;
+    if (!r.url || junkTitle(r.title) || !(r.student || studentTitle(r.title)) || (!inUS(r.location) && (!r.detail || abroad(r.location)))) continue;
     if (!r.text && r.detail) {
       if (details++ >= DETAILS_PER_BOARD) continue;
       try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; if (d.title) r.title = d.title; if (d.company) r.company = d.company; } catch { continue; }
