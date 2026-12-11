@@ -59,18 +59,18 @@ export const FEATURES: Feature[] = [
   // The gaps from the competitor research (Dec 11, Dilan: "Sure, why not add later now"). Each is owners-only until released.
   // Follow-ups: a dated follow-up on every sent application, a draft that opens in the student's mail app, and nudges on
   // Home and in the weekly email (shared/followUp.ts). No page.
-  { key: "followups", label: "Follow-ups: a dated follow-up on every application, drafted for your mail app", path: "", release: "owners", teaser: "" },
+  { key: "followups", label: "Follow-ups: a dated follow-up on every application, drafted for your mail app", path: "", release: "released", teaser: "" },
   // Dated plan: My Path's tree turned into "do this by this date" for the student's major, year and field (shared/datedPlan.ts).
-  { key: "plan", label: "Dated plan on My Path: what to do by when, for your major and year", path: "", release: "owners", teaser: "" },
+  { key: "plan", label: "Dated plan on My Path: what to do by when, for your major and year", path: "", release: "released", teaser: "" },
   // Early programs: sophomore and first-year programs, insight weeks and pipelines for every field, with when they open
   // and close (shared/programs.ts).
-  { key: "programs", label: "Early programs and deadlines for every field", path: "", release: "owners", teaser: "" },
+  { key: "programs", label: "Early programs and deadlines for every field", path: "", release: "released", teaser: "" },
   // International students: visa sponsorship history on openings, a "sponsors visas" filter, and CPT, OPT and H-1B dates
   // (shared/intl.ts).
-  { key: "intl", label: "International students: sponsorship history, CPT and OPT dates", path: "", release: "owners", teaser: "" },
+  { key: "intl", label: "International students: sponsorship history, CPT and OPT dates", path: "", release: "released", teaser: "" },
   // Last mile: after an offer, relocation and housing questions, the offer deadline, first-week steps and return-offer
   // check-ins (shared/lastMile.ts).
-  { key: "lastmile", label: "After the offer: relocation, housing, first weeks and the return offer", path: "", release: "owners", teaser: "" },
+  { key: "lastmile", label: "After the offer: relocation, housing, first weeks and the return offer", path: "", release: "released", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;
