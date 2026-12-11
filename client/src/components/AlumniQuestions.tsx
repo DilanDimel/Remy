@@ -14,7 +14,10 @@ const ago = (d: number) => (d === 0 ? "today" : d === 1 ? "yesterday" : `${d} da
 type Polished = { polished: string; flags: string[] };
 
 export function AskQuestions({ alumni }: { alumni: number }) {
-  const { run } = useStore();
+  const { run, ws } = useStore();
+  // The example speaks in the student's own year and major, not one field's (build for every major).
+  const year = (ws?.profile.classYear || "").toLowerCase(), major = ws?.profile.major || "";
+  const example = `I'm a ${year || "student"}${major ? ` in ${major}` : ""} and I've applied to three summer programs. What should I focus on to land one for next summer?`;
   const [data, setData] = useState<{ questions: AlumQuestion[]; helper: boolean; forMe: RoutedQuestion[] } | null>(null);
   const [topic, setTopic] = useState<string>(QUESTION_TOPICS[0]);
   // From a job's "Who to contact" tab: /community?ask=<company> starts the question for the student to finish.
@@ -54,7 +57,7 @@ export function AskQuestions({ alumni }: { alumni: number }) {
         </div>
         <div className="al-qs" role="radiogroup" aria-label="What it's about">{QUESTION_TOPICS.map((t) => <button key={t} role="radio" className={topic === t ? "on" : ""} aria-checked={topic === t} onClick={() => setTopic(t)} data-testid="button-question-topic">{t}</button>)}</div>
         <textarea className="textarea" value={body} onChange={(e) => setBody(e.target.value)} maxLength={1200} style={{ minHeight: 110 }} aria-label="Your question" autoFocus={new URLSearchParams(location.search).has("ask")}
-          placeholder="I'm a sophomore in finance and I've applied to three summer programs. Should I focus on banks or Big 4 for next summer?" data-testid="input-question" />
+          placeholder={example} data-testid="input-question" />
         {body.trim() && <ul className="al-coach" aria-live="polite" data-testid="question-coach">
           {coach.tips.length ? coach.tips.map((t) => <li key={t.id} className={t.block ? "must" : ""}><Lightbulb size={14} aria-hidden /> {t.say}</li>)
             : <li className="ok"><Check size={14} aria-hidden /> Clear and specific. Good to send.</li>}

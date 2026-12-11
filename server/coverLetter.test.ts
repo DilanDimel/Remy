@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createSession, emptyWorkspace, ensureUser, saveWorkspace } from "./platform/db";
 import { registerRoutes } from "./routes";
-import { assembleLetter, checkLetter, checkPart, guessStyle, guideFor, postingCoverage, starterFor, STYLES, LETTER_PARTS } from "../shared/coverLetter";
+import { assembleLetter, checkLetter, checkPart, guessStyle, styleForJob, guideFor, postingCoverage, starterFor, STYLES, LETTER_PARTS } from "../shared/coverLetter";
 import type { Requirement } from "../shared/types";
 
 process.env.OWNER_EMAILS = "boss@letter.test";
@@ -59,6 +59,11 @@ test("whole letter: length for the field, unwritten parts, and which requirement
   assert.ok(long.notes.some((n) => n.level === "fix" && /aim for 150-300/.test(n.text)));
 });
 
+test("style: the job title wins over the posting's other words", () => {
+  assert.equal(styleForJob("Research Assistant Intern", "Help run patient studies at the hospital."), "science");
+  assert.equal(styleForJob("Summer Intern", "Work with patients on the nursing floor."), "health");
+});
+
 test("assembled letter: greeting, the student's paragraphs in order, sign-off, nothing added", () => {
   const l = assembleLetter({ close: "Thank you.", opening: "Hi there.", why: "" }, { company: "Acme", name: "Ana Ruiz" });
   assert.equal(l, "Dear Acme Recruiting Team,\n\nHi there.\n\nThank you.\n\nSincerely,\nAna Ruiz");
@@ -66,7 +71,7 @@ test("assembled letter: greeting, the student's paragraphs in order, sign-off, n
   assert.equal(assembleLetter({}, { company: "Acme" }), "");
 });
 
-test("routes: owners save their paragraphs; students can't until it's released", async (t) => {
+test("routes: owners and students save their paragraphs (released Dec 11)", async (t) => {
   const app = express();
   app.use(express.json());
   const server = createServer(app);
@@ -94,6 +99,5 @@ test("routes: owners save their paragraphs; students can't until it's released",
   assert.equal(own.data.application.coach.style, "general");
   assert.deepEqual(own.data.application.coach.parts, { opening: "I'm a junior at TCU." });
   assert.equal(own.data.application.letter, "", "saving paragraphs never changes the letter itself");
-  assert.equal((await call(kid, "PUT", "/api/applications/app_1/coach", body)).status, 404);
-  assert.equal((await call(kid, "POST", "/api/applications/app_1/coach/feedback", { ...body, part: "opening" })).status, 404);
+  assert.equal((await call(kid, "PUT", "/api/applications/app_1/coach", body)).status, 200, "released to students (migration 034)");
 });
