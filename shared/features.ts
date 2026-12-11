@@ -70,6 +70,10 @@ export const FEATURES: Feature[] = [
   { key: "intl", label: "International students: sponsorship history, CPT and OPT dates", path: "", release: "released", teaser: "" },
   // Last mile: after an offer, relocation and housing questions, the offer deadline, first-week steps and return-offer
   // check-ins (shared/lastMile.ts).
+  // Write your cover letter with Remy (Dec 11, Julio: "instead of Remy making the whole cover letter it will be more of a
+  // tool on how to write it"): pick a letter style for the field, then write each paragraph with Remy's questions, a
+  // template, instant checks, feedback and a check against the posting (shared/coverLetter.ts). No page.
+  { key: "coverletter", label: "Write your cover letter with Remy: questions, templates and feedback for each paragraph", path: "", release: "owners", teaser: "" },
   { key: "lastmile", label: "After the offer: relocation, housing, first weeks and the return offer", path: "", release: "released", teaser: "" },
 ];
 

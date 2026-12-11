@@ -332,6 +332,8 @@ export interface Application {
   audit?: { at: string; findings: { claim: string; why: string }[] };
   versions: AppVersion[];
   staleReason?: string;
+  /** Write it with Remy (shared/coverLetter.ts): the student's own paragraphs and letter style, saved as they write. */
+  coach?: { style: string; parts: Partial<Record<"opening" | "match" | "more" | "why" | "close", string>>; at: string };
 }
 
 /** "Received" = an automatic confirmation; "Heard back" = a person replied (not yet an interview); "No reply" = the student stopped waiting. */
