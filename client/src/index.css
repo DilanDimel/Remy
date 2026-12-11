@@ -5073,6 +5073,58 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 html[data-motion="still"] .pt *, html[data-motion="still"] .pt { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .pt * { animation: none !important; } }
 @media (max-width: 1180px) { .pt-body { grid-template-columns: 1fr; } }
+/* My Path ability map (Dec 11, Julio: an RPG ability tree focused on jobs). Owners only for now. Night stage in both
+   themes, one gem colour per job cluster, a fox-orange hub. */
+.pw-stage { border-radius: 16px; background: radial-gradient(60% 55% at 50% 45%, var(--stage-2) 0%, var(--stage-deep) 75%); padding: 8px; }
+.pw-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pw-points { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 8px; justify-content: end; font-size: var(--text-xs); color: var(--muted-text); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.pw-points i { grid-row: span 2; width: 14px; height: 14px; background: var(--fox); transform: rotate(45deg); border-radius: 3px; }
+.pw-points b { font-size: 1.35rem; color: var(--ink); letter-spacing: 0; text-transform: none; line-height: 1.1; }
+.pw-points small { font-size: var(--text-sm); color: var(--muted-text); font-weight: 600; }
+.pw-ring { fill: none; stroke: color-mix(in oklab, var(--fox) 45%, transparent); stroke-width: 2; }
+.pw-ring-in { stroke: color-mix(in oklab, var(--paper) 14%, transparent); stroke-width: 1.5; stroke-dasharray: 2 6; }
+.pw-core { fill: color-mix(in oklab, var(--fox) 22%, var(--stage-deep)); stroke: var(--fox); stroke-width: 2.5; }
+.pw-you { fill: var(--paper); font-weight: 800; }
+.pw-sub { fill: color-mix(in oklab, var(--paper) 70%, transparent); font-weight: 600; }
+.pw-you, .pw-sub, .pw-name, .pw-title { paint-order: stroke; stroke: var(--stage-deep); stroke-width: 4px; stroke-linejoin: round; }
+.pw-name { fill: color-mix(in oklab, var(--paper) 82%, transparent); font-weight: 600; }
+.pw-name tspan + tspan { fill: color-mix(in oklab, var(--paper) 58%, transparent); font-weight: 500; }
+.pw-title { fill: var(--paper); font-weight: 750; }
+.pw-links line { stroke: color-mix(in oklab, var(--g) 45%, transparent); stroke-width: 2; stroke-dasharray: 1 7; stroke-linecap: round; }
+.pw-links line.is-liked { stroke: var(--g); stroke-dasharray: none; }
+.pw-links line.is-pruned { opacity: .3; }
+.pw-zone { fill: color-mix(in oklab, var(--g) 9%, transparent); stroke: color-mix(in oklab, var(--g) 40%, transparent); stroke-width: 1.5; }
+.pw-cluster.is-liked .pw-zone { fill: color-mix(in oklab, var(--g) 16%, transparent); stroke: var(--g); }
+.pw-cluster.is-pruned { opacity: .38; }
+.pw-cluster.is-pruned .pw-zone { stroke-dasharray: 4 5; }
+.pw-wire { stroke: color-mix(in oklab, var(--g) 50%, transparent); stroke-width: 2; }
+.pw-node { cursor: pointer; outline: none; --g: var(--fox); }
+.pw-cluster .pw-node { --g: inherit; }
+.pw-hit { fill: transparent; }
+.pw-dot { fill: var(--stage-deep); stroke: var(--g); stroke-width: 2.5; transition: fill var(--dur-2) var(--ease-out); }
+.pw-ico { color: var(--g); }
+.pw-node.is-done .pw-dot, .pw-node.is-liked .pw-dot { fill: var(--g); }
+.pw-node.is-done .pw-ico, .pw-node.is-liked .pw-ico { color: var(--stage-deep); }
+.pw-node.is-next .pw-dot { fill: color-mix(in oklab, var(--gem-gold) 22%, var(--stage-deep)); stroke: var(--gem-gold); stroke-width: 3.5; }
+.pw-node.is-next .pw-ico { color: var(--gem-gold); }
+.pw-pulse { fill: none; stroke: var(--gem-gold); stroke-width: 2; animation: pw-pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.pw-node.is-locked .pw-dot { stroke: color-mix(in oklab, var(--paper) 22%, transparent); }
+.pw-node.is-locked .pw-ico { color: color-mix(in oklab, var(--paper) 40%, transparent); }
+.pw-node.is-pruned .pw-dot { stroke-dasharray: 3 3; }
+.pw-node:hover .pw-dot { stroke-width: 3.5; }
+.pw-node.sel .pw-dot { stroke: var(--paper); stroke-width: 3.5; }
+.pw-node:focus-visible .pw-dot { stroke: var(--paper); stroke-width: 4; }
+.pw-guide .g-hub { background: color-mix(in oklab, var(--fox) 25%, var(--surface)); border: 2px solid var(--fox); border-radius: 50%; }
+.pw-guide .g-job { background: var(--gem-sky); transform: rotate(45deg) scale(.8); border-radius: 4px; }
+.pw-guide .g-cost { background: var(--stage); border: 1px solid var(--line); border-radius: 6px; }
+.pw-key .lg-open { border-color: var(--gem-sky); }
+.pw-key .lg-locked { border-color: var(--faint); border-style: dotted; }
+.pw-node, .pw-cluster .pw-zone { animation: pw-pop var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 25ms); transform-box: fill-box; transform-origin: center; }
+@keyframes pw-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes pw-pulse { from { opacity: .8; transform: scale(.85); } to { opacity: 0; transform: scale(1.35); } }
+html[data-motion="still"] .pw-node, html[data-motion="still"] .pw-zone, html[data-motion="still"] .pw-pulse { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pw-node, .pw-zone, .pw-pulse { animation: none; } }
+@media (max-width: 700px) { .pw-stage { margin: 0 -6px; padding: 4px; } .pw-points { justify-content: start; } }
 @media (max-width: 700px) {
   .pt { padding: 16px 14px 14px; }
   .pt-grown { text-align: left; width: 100%; justify-content: start; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; }
