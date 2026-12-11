@@ -3,7 +3,7 @@
 // that shows jobs to students of that field (fit.ts FIELD_TITLES) matches it, so the meter measures what students see;
 // one posting can count for several fields, so a gap like
 // "nursing in the Midwest" shows up as a number before and after new job sources are added.
-import { ANY_MAJOR, duties, FIELD_SEARCH, FIELD_TITLES } from "./fit";
+import { ANY_MAJOR, duties, FIELD_SEARCH, FIELD_TITLES, GENERAL } from "./fit";
 import type { Raw } from "./sources";
 
 const CODES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY".split("|");
@@ -40,7 +40,7 @@ export function fieldsOf(r: Pick<Raw, "title" | "text">): string[] {
   const title = r.title || "";
   let hits = FIELD_SEARCH.filter((_, i) => FIELD_TITLES[i][1].test(title));
   if (!hits.length && r.text) { const d = duties(r.text); hits = FIELD_SEARCH.filter((_, i) => FIELD_TITLES[i][1].test(d)); }
-  return hits.length ? [...new Set(hits)] : ANY_MAJOR.test(title) ? ["any major (part-time)"] : ["Other"];
+  return hits.length ? [...new Set(hits)] : ANY_MAJOR.test(title) ? ["any major (part-time)"] : GENERAL.test(title) ? ["any major (general)"] : ["Other"];
 }
 
 /** Counts postings by field x region (fields with no match go under "Other"). */
@@ -53,7 +53,7 @@ export function coverage(raws: Pick<Raw, "title" | "location" | "text">[]): Cove
     const region = regionOf(r.location || "");
     const fields = fieldsOf(r);
     // How many were placed only by their duties, which can match several fields at once (a check on that guess).
-    if (fields[0] !== "Other" && !FIELD_TITLES.some(([, t]) => t.test(r.title || "")) && !ANY_MAJOR.test(r.title || "")) out.viaDuties++;
+    if (fields[0] !== "Other" && !FIELD_TITLES.some(([, t]) => t.test(r.title || "")) && !fields[0].startsWith("any major")) out.viaDuties++;
     if (fields[0] === "Other") {
       other.push(r.title || "");
       for (const w of new Set((r.title || "").toLowerCase().match(/[a-z][a-z&+-]{2,}/g) || [])) words.set(w, (words.get(w) || 0) + 1);

@@ -19,13 +19,13 @@ test("coverage: field x region counts, every field", () => {
   const c = coverage([
     { title: "Nursing Student Extern", location: "Omaha, NE" },
     { title: "Software Engineering Intern", location: "San Jose, CA" },
-    { title: "Summer Intern", location: "Boston, MA" },
+    { title: "Yard Hand", location: "Boston, MA" },
   ]);
   assert.equal(c.postings, 3);
   assert.equal(c.byRegion.Midwest, 1);
   assert.equal(c.byField.Other.Northeast, 1);
-  assert.deepEqual(c.untagged.titles, ["Summer Intern"]);
-  assert.ok(c.untagged.words.some(([w]) => w === "summer"));
+  assert.deepEqual(c.untagged.titles, ["Yard Hand"]);
+  assert.ok(c.untagged.words.some(([w]) => w === "yard"));
   assert.equal(c.byField.nursing.Midwest, 1);
   assert.equal(c.byField.software.West, 1);
 });
@@ -35,7 +35,8 @@ test("fieldsOf: title, then duties, then every major's part-time list, else Othe
   assert.deepEqual(fieldsOf({ title: "Child Welfare Internship", text: "" }), ["social work"]);
   assert.ok(fieldsOf({ title: "Summer Intern 2027", text: "You will teach in our classroom." }).includes("education"));
   assert.deepEqual(fieldsOf({ title: "Part-Time Cashier", text: "" }), ["any major (part-time)"]);
-  assert.deepEqual(fieldsOf({ title: "Intern", text: "" }), ["Other"]);
+  assert.deepEqual(fieldsOf({ title: "Intern", text: "" }), ["any major (general)"]);
+  assert.deepEqual(fieldsOf({ title: "Yard Hand", text: "" }), ["Other"]);
   const c = coverage([{ title: "Intern", location: "Austin, TX", text: "Teach in our classroom." }, { title: "Teaching Intern", location: "Austin, TX" }]);
   assert.equal(c.viaDuties, 1);
 });
