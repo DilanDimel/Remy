@@ -54,6 +54,7 @@ import * as alumni from "./alumni/alumni";
 import * as testers from "./platform/testers";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
+import { SPONSOR_SOURCE, sponsorHistory } from "./intl/sponsors";
 import * as signals from "./jobs/signals";
 import { acceptHtml } from "@shared/acceptEmail";
 import { recordError } from "./platform/admin";
@@ -1402,7 +1403,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     }),
     tasks: z.array(z.looseObject({ id: str(120), title: str(300), why: str(2000), due: str(10), category: z.enum(["Explore", "Prepare", "Apply", "Connect", "Academic"]), done: z.boolean(), source: str(200), link: str(500).optional() })).max(500),
     calendar: z.array(z.looseObject({ id: str(120), title: str(300), date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/), time: z.string().regex(/^(\d{2}:\d{2})?$/), kind: z.enum(["Deadline", "Event", "Task", "Interview", "Advising"]), source: str(200), linkedId: str(120).optional(), notes: str(4000).optional() })).max(1000),
-    tracker: z.array(z.looseObject({ id: str(120), company: str(200), role: str(300), jobId: str(120).optional(), applicationId: str(120).optional(), status: TRACK, notes: str(4000), recovery: z.enum(["added", "dismissed"]).optional(), followed: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(10).optional(), followOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), events: z.array(z.looseObject({ id: str(120), at: str(40), status: TRACK, source: str(300), evidence: str(2000).optional() })).max(200) })).max(500),
+    tracker: z.array(z.looseObject({ id: str(120), company: str(200), role: str(300), jobId: str(120).optional(), applicationId: str(120).optional(), status: TRACK, notes: str(4000), recovery: z.enum(["added", "dismissed"]).optional(), followed: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(10).optional(), followOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), lastMile: z.array(str(40)).max(30).optional(), events: z.array(z.looseObject({ id: str(120), at: str(40), status: TRACK, source: str(300), evidence: str(2000).optional() })).max(200) })).max(500),
     savedJobIds: ids,
     hiddenJobIds: ids,
     memory: z.array(z.looseObject({ id: str(120).optional(), text: str(2000) })).max(300),
@@ -2561,6 +2562,12 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     }
   }));
   // "What can I do with my major?" — the jobs that hire most in their fields, or a field they browse.
+  // Owners (Dec 11, gap 4): has this employer filed H-1B work-visa applications? DOL LCA data, server/intl/sponsors.ts.
+  app.post("/api/intl/sponsors", route(async (req, res, ctx) => {
+    if (accessOf(await features.releases(), "intl", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Not open yet.", 404);
+    const names = z.array(z.string().max(120)).max(600).parse(req.body?.companies || []);
+    res.json({ sponsors: Object.fromEntries([...new Set(names)].map((c) => [c, sponsorHistory(c)])), source: SPONSOR_SOURCE });
+  }));
   app.get("/api/careers", route(async (req, res, ctx) => { res.json(careersFor(ctx.ws, String(req.query.field || "").slice(0, 80))); }));
   // "What does a ___ actually do?" in plain words, with the government's numbers when the job is one it tracks.
   // The answer is about the job, not the student, so it's shared between students and asked once.
