@@ -3,7 +3,7 @@
 // that shows jobs to students of that field (fit.ts FIELD_TITLES) matches it, so the meter measures what students see;
 // one posting can count for several fields, so a gap like
 // "nursing in the Midwest" shows up as a number before and after new job sources are added.
-import { ANY_MAJOR, duties, FIELD_SEARCH, FIELD_TITLES, GENERAL } from "./fit";
+import { ANY_MAJOR, duties, dutyFields, FIELD_SEARCH, FIELD_TITLES, GENERAL } from "./fit";
 import { junkTitle, type Raw } from "./sources";
 
 const CODES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY".split("|");
@@ -39,7 +39,7 @@ export type Coverage = { postings: number; byRegion: Record<string, number>; byF
 export function fieldsOf(r: Pick<Raw, "title" | "text">): string[] {
   const title = r.title || "";
   let hits = FIELD_SEARCH.filter((_, i) => FIELD_TITLES[i][1].test(title));
-  if (!hits.length && r.text) { const d = duties(r.text); hits = FIELD_SEARCH.filter((_, i) => FIELD_TITLES[i][1].test(d)); }
+  if (!hits.length && r.text) { const f = dutyFields(duties(r.text)); hits = FIELD_SEARCH.filter((_, i) => f.has(FIELD_TITLES[i][1])); }
   return hits.length ? [...new Set(hits)] : ANY_MAJOR.test(title) ? ["any major (part-time)"] : GENERAL.test(title) ? ["any major (general)"] : ["Other"];
 }
 

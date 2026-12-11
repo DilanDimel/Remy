@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Job, Workspace } from "@shared/types";
-import { abroad, chosenFieldText, classYearOf, computeFit, dealbreaker, FIELD_TITLES, fieldMatch, gradDate, NO_RESUME_WHY, planJobs, regionMatch, typeMatch, usRemote } from "./fit";
+import { abroad, chosenFieldText, classYearOf, computeFit, dealbreaker, FIELD_TITLES, duties, dutyFields, fieldMatch, gradDate, NO_RESUME_WHY, planJobs, regionMatch, typeMatch, usRemote } from "./fit";
 import { displayCompany, dreamWithoutOpenings } from "../../shared/org";
 import { jsonSafe } from "../platform/sql";
 import { FIELD_GROUPS } from "@shared/fields";
@@ -906,4 +906,40 @@ test("general internships that name no field anywhere are never hidden by field"
   const fin = student({ major: "Finance", targetRoles: "", interests: "" });
   assert.equal(fieldMatch(fin, job({ title: "2027 Summer Internship" })), null);
   assert.equal(fieldMatch(fin, job({ title: "2027 Summer Internship", postingText: "You will write code for our robotics team." })), false);
+});
+
+test("fields: real feed titles land in the right majors only (Dec 11 feed check)", () => {
+  const is = (profile: Partial<Workspace["profile"]>, title: string, postingText = "") => fieldMatch(student(profile), job({ title, postingText }));
+  // Loose words that pulled unrelated jobs into a field.
+  assert.notEqual(is({ major: "Film" }, "Emerging Talent - Industrial Engineering Intern Summer 2027"), true);
+  assert.notEqual(is({ major: "Finance" }, "Part Time Closing Kennel Assistant"), true);
+  assert.notEqual(is({ major: "History" }, "Part Time Ticket Writer"), true);
+  assert.notEqual(is({ major: "Computer Science" }, "Entry-Level Civil Engineer - Data Center"), true);
+  assert.notEqual(is({ major: "Computer Science" }, "Entry-Level Geotechnical Driller"), true);
+  assert.notEqual(is({ major: "Studio Art" }, "Entry-Level Civil Engineer - Site Design"), true);
+  assert.notEqual(is({ major: "Sport Management" }, "Entry-Level Transportation Engineer - Traffic & ITS"), true);
+  assert.notEqual(is({ major: "Human Resources" }, "Emerging Talent - Supply Chain Operations Intern 2027"), true);
+  assert.notEqual(is({ major: "Supply Chain" }, "2027 Summer Internship Program"), true);
+  assert.notEqual(is({ major: "Education" }, "2027 Athletic Training Internship (Educational)"), true);
+  // An engineering major sees its own discipline and close ones, not every engineering job.
+  assert.equal(is({ major: "Mechanical Engineering" }, "Manufacturing Engineering Intern (Summer 2027)"), true);
+  assert.equal(is({ major: "Mechanical Engineering" }, "Entry-Level Geotechnical Engineer - Rail"), false);
+  assert.equal(is({ major: "Mechanical Engineering" }, "Platform Full-Stack Engineer, New Grad 2027"), false);
+  assert.equal(is({ major: "Civil Engineering" }, "Entry-Level Bridge Engineer"), true);
+  assert.equal(is({ major: "Electrical Engineering" }, "FPGA Engineer (New Grad Summer 2027)"), true);
+  // Titles that need a specific major.
+  assert.equal(is({ major: "Kinesiology" }, "DVM Student Externship/Preceptorship Program"), false);
+  assert.equal(is({ major: "Accounting" }, "Quantitative Trader Intern"), false);
+  assert.equal(is({ major: "Finance" }, "Quantitative Trader Intern"), true);
+  // Right ones still match.
+  assert.equal(is({ major: "Computer Science" }, "Data Science - Intern (Summer 2027)"), true);
+  assert.equal(is({ major: "Studio Art" }, "Product Design Intern (Summer 2027)"), true);
+  assert.equal(is({ major: "Human Resources" }, "Talent Acquisition Intern"), true);
+});
+
+test("fields: duties count only for the fields they lean on most", () => {
+  assert.equal(dutyFields(duties("You will write Python code.")).size, 1);
+  // One word each for many fields is noise; the field named most wins (business: sales, marketing, finance, operations).
+  const spread = "Support sales, marketing, finance, legal, design, research, operations, events, teaching and patient care teams.";
+  assert.equal(dutyFields(duties(spread)).size, 1);
 });

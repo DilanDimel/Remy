@@ -230,7 +230,7 @@ export function regionMatch(ws: Workspace, job: Job): boolean | null {
 // Fields follow the National Career Clusters (Advance CTE, 2024), split where college students commonly go.
 // Each row: [what the student says (major, roles, interests), job titles that belong to it, Workday search word].
 const FIELDS: [RegExp, RegExp, string][] = [
-  [/financ|bank|invest|m&a|capital|fintech|account|econ|wealth|cpa/i, /financ|bank|invest|m&a|merger|capital|equity|credit|analyst|account|bookkeep|audit|(?<!non-)tax|assurance|advisory|treasury|fp&a|valuation|trading|risk|wealth|asset|\bfund\b|corporate development|strategy|\bbusiness|\bteller\b|payroll|billing|cost (?:containment|specialist|account)|mortgage|annuit|insurance|underwrit|closing|lending|loan|collections|benefits advisor/i, "finance"],
+  [/financ|bank|invest|m&a|capital|fintech|account|econ|wealth|cpa/i, /financ|bank|invest|m&a|merger|capital|equity|credit|(?:financial|finance|investment|credit|equity|research|risk|budget|pricing|valuation|treasury|fp&a|accounting|banking|business|portfolio|quantitative|quant|tax) analyst|summer analyst|analyst (?:program|intern)|account|bookkeep|audit|(?<!non-)tax|assurance|advisory|treasury|fp&a|valuation|trading|\btraders?\b|risk|wealth|asset|\bfund\b|corporate development|strategy|business (?:analyst|analysis|banking|valuation|finance)|\bteller\b|payroll|billing|cost (?:containment|specialist|account)|mortgage|annuit|insurance|underwrit|(?:loan|mortgage|real estate) closing|lending|loan|collections|benefits advisor/i, "finance"],
   [/quant|math|statistic|actuar|physics/i, /quant|research|trading|analyst|data|actuar|statistic|model/i, "quantitative"],
   // "marketing", not bare "market": "middle-market" and "capital markets" are finance words.
   [/marketing|market research|brand|advertis|social media|public relations|\bpr\b|strategic communication|\bseo\b|lead generation|digital media/i, /marketing|market research|brand|growth|content|social|communication|advertis|creative|public relations|\bpr\b|digital|campaign|audience/i, "marketing"],
@@ -238,41 +238,58 @@ const FIELDS: [RegExp, RegExp, string][] = [
   [/customer service|customer support|call center|\bbpo\b|^\s*support\s*$|client services/i, /customer|support|service|call center|client|representative|help desk|success/i, "customer service"],
   [/^\s*(?:business\s*(?:&|and)?\s*)?management\s*$|business\s*(?:&|and)?\s*management|management information|entrepreneur|business admin|\bbba\b|general business|startup|product manag/i, /business|operations|(?<!(?:construction|property|emergency|case|waste|facilit(?:y|ies)|wildlife|land|forest|water|health|hotel|restaurant|nursing) )\bmanagement (?:intern|trainee|associate|analyst|program|consult)|associate|analyst|strateg|(?:project|program) (?:manag|coordinat)|leadership (?:development )?program|rotational|marketing|financ|human resources|supply chain|sales|accounting|consult|brand (?:manag|market|strateg|ambassador)|product (?:manag|owner|market|analyst|operations)|founder|entrepreneur|venture|administrative|office (?:assistant|coordinator|manager|supervisor)|receptionist|purchasing|\bbuy(?:er|ing)\b|leadership trainee|management trainee|executive assistant|admissions|reservations|records|area manager|team leader|licensing|member coordinator|office of the president|transformation|leadership|staffing coordinator|registration/i, "business"],
   [/consult/i, /consult|strategy|analyst|advisory/i, "consulting"],
-  [/human resources|\bhr\b|people|talent|recruit/i, /human resources|\bhr\b|people|talent|recruit|employee experience|total rewards|benefits (?:specialist|assistant|administrator)|culture|belonging|employment specialist/i, "human resources"],
+  [/human resources|\bhr\b|people|talent|recruit/i, /human resources|\bhr\b|people (?:operations|ops|partner|analytics|team|experience)|talent (?:acquisition|management|development|sourc\w*|operations|partner|coordinator|programs?)|recruit|employee experience|total rewards|benefits (?:specialist|assistant|administrator)|\bculture\b(?! (?:tech|lab))|belonging|employment specialist/i, "human resources"],
   [/data|analytic|statistic/i, /data|analytic|insight|intelligence|research|quant|machine learning|software|developer/i, "data"],
   // Business information systems sits between business and tech: analyst, IT and fintech roles, not engineering.
   [/information systems|\bbis\b|\bmis\b|business analytics|fintech/i, /business analyst|systems analyst|information systems|\bit\b|information technology|technology (?:analyst|consult|risk|audit|intern|operations|services)|data analy\w*|database|analytics|business intelligence|fintech|product (?:manag|owner|analyst)|\berp\b|\bsap\b|cyber|security analyst|digital transformation|software (?:implementation|support|consult)|solutions analyst|\bcrm\b|salesforce|help desk|onestream|erp|sap\b|netsuite/i, "information systems"],
   // "Engineer" only with software context, so petroleum, safety or field engineering isn't read as software.
-  [/software|computer science|computer engineering|\bcs\b|developer|\btech\b|programming|information technology|cyber|\bjava\b|python|javascript|\.net|\bphp\b|node\.?js|golang|\bruby\b|flutter|\bc\+\+|scala|\brust\b|android|\bios\b|devops|\bqa\b|quality assurance|software testing|automation testing|^\s*testing\s*$|sysadmin|systems administrat|network (administrat|security|engineer)|blockchain|hadoop|\betl\b|\bsql\b|database|unity|game (design|develop)|security analyst|information security/i, /software|developer|programmer|(data|ml|machine learning|cloud|platform|back[- ]?end|front[- ]?end|full[- ]?stack|devops|security|network|systems|site reliability|qa|test|web|mobile|ai) engineer|machine learning|data|cyber|security|network|systems (analyst|administrator)|\bit\b|technology|cloud|technical|\bqa\b|quality assurance|tester|testing|devops|database|game|unity|android|ios|\bai\b|a\.i\.|artificial intelligence|robotics|automation|identity and access|implementation specialist|\baws\b|cloud/i, "software"],
-  [/mechanical|civil|electrical|industrial|aerospace|chemical|biomedical|manufacturing|petroleum|structural|\bengineering\b/i, /^(?!.*software).*(engineer|engineering|manufacturing|design|process|quality|field|technician|project|mechanical|\bcad\b|prototyp)|structural|civil|controls|low-voltage|commissioning|materials|r&d|electronics|continuous improvement|geospatial|\bgis\b|\bplant\b|propulsion|vehicle|autonomous|public works|\bsafety\b|electrical|autocad|draft(?:er|sman|ing)|bim\b|\bvdc\b/i, "engineering"],
+  [/software|computer science|computer engineering|\bcs\b|developer|\btech\b|programming|information technology|cyber|\bjava\b|python|javascript|\.net|\bphp\b|node\.?js|golang|\bruby\b|flutter|\bc\+\+|scala|\brust\b|android|\bios\b|devops|\bqa\b|quality assurance|software testing|automation testing|^\s*testing\s*$|sysadmin|systems administrat|network (administrat|security|engineer)|blockchain|hadoop|\betl\b|\bsql\b|database|unity|game (design|develop)|security analyst|information security/i, /software|developer|programmer|(data|ml|machine learning|cloud|platform|back[- ]?end|front[- ]?end|full[- ]?stack|devops|security|network|systems|site reliability|qa|test|web|mobile|ai) engineer|machine learning|data(?! cent(?:er|re))|cyber|(?:cyber|information|network|cloud|application|it) security|security (?:engineer|analyst|operations|intern)|network|systems (analyst|administrator)|\bit\b|technology|cloud|technical (?:support|analyst|specialist|program)|\bqa\b|quality assurance|tester|(?:software|qa|automation|penetration|pen) testing|testing (?:engineer|analyst)|devops|database|game|\bunity\b|android|ios|\bai\b|a\.i\.|python|programming|(?<!medical )\bcoding\b|\bcode\b(?! (?:enforcement|compliance|of conduct))|artificial intelligence|robotics|automation|identity and access|implementation specialist|\baws\b|cloud/i, "software"],
+  [/mechanical|civil|electrical|industrial|aerospace|chemical|biomedical|manufacturing|petroleum|structural|\bengineering\b/i, /^(?!.*(?:software|back[- ]?end|front[- ]?end|full[- ]?stack|security|\bdata\b|devops|machine learning|\bai\b|\bml\b|forward deployed|platform|cloud|\bweb\b|mobile|desktop|site reliability|\bsre\b|network|motion planning|sales|solutions)).*(engineer|engineering|manufacturing|design engineer|(?:mechanical|civil|electrical|structural|site|hardware|circuit|pcb|physical) design|process|quality|field (?:engineer|service)|project engineer|mechanical|\bcad\b|prototyp)|structural|civil|controls|low-voltage|commissioning|materials|r&d|electronics|continuous improvement|geospatial|\bgis\b|\bplant\b|propulsion|vehicle|autonomous|public works|\bsafety\b|electrical|autocad|draft(?:er|sman|ing)|bim\b|\bvdc\b/i, "engineering"],
   [/architect|construction|interior design|urban planning|landscape/i, /architect|construction|project|design|planning|estimat|field|site|superintendent|roofing|survey|estimat|inspector/i, "construction"],
-  [/supply chain|operations|logistics|transportation|project manag|program manag|\bpmo\b|scrum/i, /operations|supply|logistics|procurement|planning|transportation|warehouse|distribution|project|program|scrum|inventory|receiving|equipment|assembly|facilities/i, "operations"],
-  [/weld|hvac|electrician|electrical technology|plumb|diesel|automotive|automobile|mechanic|carpent|machinist|machining|\bcdl\b|lineman|linework|construction trades|millwright|\btrades?\b/i, /weld|hvac|electrician|technician|mechanic|apprentice|plumb|maintenance|installer|machinist|fabricat|diesel|automotive|service tech|helper|operator|lineman|carpent|millwright|driver|rigger|driller|molder|painter|conductor|\bcdl\b|assembler|forklift|laborer|groundskeep|landscap|body shop|diver|repair|flagger|yardmaster|railroad|partsrunner|parts runner|foam|\bndt\b|roofer|detailer/i, "technician"],
-  [/aviation|pilot|flight|aerospace|air traffic/i, /aviation|pilot|flight|airport|aircraft|aerospace|air operations|maintenance|ramp agent|air cargo/i, "aviation"],
-  [/real estate|property/i, /real estate|property|leasing|appraisal|acquisitions|capital markets|valuation|financ|investment|analyst/i, "real estate"],
-  [/health|pharma|biotech|medical|pre-?med|medicine|doctor|physician|dental|dentist|pharmacy|physical therapy|occupational therapy|\bpa\b|physician assistant|kinesiolog|nutrition|dietetic|public health|pre-?health|radiolog|sonograph|respiratory|medical assist|phlebotom|athletic training|speech|audiolog|optometr|veterinar|vet tech|surgical tech/i, /health|clinical|pharma|patient|medical|biotech|hospital|scribe|research assistant|lab|therap|dental|pharmacy|care|radiolog|imaging|x-ray|sonograph|technologist|phlebotom|veterinar|dietitian|nutrition|ultrasound|optometr|ophthalm|diagnostic|\blpn\b|\blvn\b|\bcna\b|\bdvm\b|\bvet\b|veterinar|animal (?:care|hospital)|kennel|surgical|med tech|medication|\bstna\b|precertification|\bot\b|\bpt\b|occupational|physical therap|lysosom|metabolism|anesthesiolog|clinic|hearing aid|audiolog|practicum|orderly|donor|rehabilitation|\bprp\b/i, "healthcare"],
+  [/supply chain|operations|logistics|transportation|project manag|program manag|\bpmo\b|scrum/i, /operations|supply|logistics|procurement|(?:supply|demand|production|inventory|material|capacity|operations) planning|planner|transportation (?:coordinator|planner|analyst|operations|intern)|warehouse|distribution|project (?:coordinator|management|manager|assistant|analyst)|program (?:coordinator|management|manager|assistant|analyst)|scrum|inventory|receiving|equipment|assembly|facilities (?:assistant|coordinator|management|operations|intern)/i, "operations"],
+  [/weld|hvac|electrician|electrical technology|plumb|diesel|automotive|automobile|\bmechanics?\b|carpent|machinist|machining|\bcdl\b|lineman|linework|construction trades|millwright|\btrades?\b/i, /weld|hvac|electrician|technician|mechanic|apprentice|plumb|maintenance|installer|machinist|fabricat|diesel|automotive|service tech|helper|operator|lineman|carpent|millwright|driver|rigger|driller|molder|painter|conductor|\bcdl\b|assembler|forklift|laborer|groundskeep|landscap|body shop|diver|repair|flagger|yardmaster|railroad|partsrunner|parts runner|foam|\bndt\b|roofer|detailer/i, "technician"],
+  [/aviation|pilot|flight|aerospace|air traffic/i, /aviation|pilot|flight|airport|aircraft|aerospace|air operations|(?:aircraft|aviation|airframe|avionics|hangar|line) maintenance|ramp agent|air cargo/i, "aviation"],
+  [/real estate|property/i, /real estate|property|leasing|appraisal|acquisitions|capital markets|valuation|financ|investment|(?:real estate|property|acquisitions?|investment|underwriting|leasing|development|asset management) analyst/i, "real estate"],
+  [/health|pharma|biotech|medical|pre-?med|medicine|doctor|physician|dental|dentist|pharmacy|physical therapy|occupational therapy|\bpa\b|physician assistant|kinesiolog|nutrition|dietetic|public health|pre-?health|radiolog|sonograph|respiratory|medical assist|phlebotom|athletic training|speech|audiolog|optometr|veterinar|vet tech|surgical tech/i, /health|clinical|pharma|patient|medical|biotech|hospital|scribe|research assistant|\blab(?:oratory)?\b|therapist|(?:physical|occupational|speech|respiratory|massage|recreational|behavior\w*|aba) therap\w*|therapy (?:aide|assistant|tech\w*)|dental|pharmacy|\bcare\b|caregiver|radiolog|imaging|x-ray|sonograph|technologist|phlebotom|veterinar|dietitian|nutrition|ultrasound|optometr|ophthalm|diagnostic|\blpn\b|\blvn\b|\bcna\b|\bdvm\b|\bvet\b|veterinar|animal (?:care|hospital)|kennel|surgical|med tech|medication|\bstna\b|precertification|\bot\b|\bpt (?:aide|tech\w*)|occupational|physical therap|lysosom|metabolism|anesthesiolog|clinic|hearing aid|audiolog|practicum|orderly|donor|rehabilitation|\bprp\b/i, "healthcare"],
   // "Extern" as a word: a nurse extern is nursing, an "Underwriting Externship" isn't.
   [/nurs|\brn\b|\bbsn\b/i, /nurs|\brn\b|\blpn\b|\blvn\b|patient care|care (tech|assistant)|(?<!(?:data|science|software|engineering|marketing|finance|design|legal) )\bextern\b|clinical(?! (?:social|psych|research|fellow|data|trial))|\bcna\b|hospital|scribe|medical assistant/i, "nursing"],
   [/psycholog|social work|counsel|human services|sociolog|child development|family studies/i, /social work|case manag|counsel|mental health|behavior|psych|advocate|family|youth|human services|community|research assistant|child welfare|crisis|shelter|juvenile|interventionist|homemaker|\bdsp\b|direct support|day treatment|life enrichment|helpline|\b988\b|resident supervisor|respite|group facilitator|mentor|activit(?:y|ies) assistant|work with children|autism|residential advisor/i, "social work"],
-  [/biology|chemistry|physics|neuroscience|environmental science|geolog|research|lab science|biochem|meteorolog|atmospheric|astronom|oceanograph/i, /research|\blab(?:oratory)?\b|(?<!(?:data|ai|applied) )scientist|chemist|biolog|(?<!(?:computer|data|applied|political|social) )science|(?:lab|research|field|environmental|chem\w*|bio\w*|science|water|soil) technician|field (?:tech|research|crew|assistant|biolog|scien|work|sampl|survey)|weather|meteorolog|forecast|climate|geolog|glassware|fisheries|telephone interviewer|interviewer/i, "research"],
-  [/environment|sustainab|agricultur|ranch|conservation|energy|natural resources|wildlife|forestry|animal science|agronom|horticult|viticult|enolog|turf|crop|soil|food science|\bag\b/i, /environment|sustainab|energy|conservation|agricultur|ranch|wildlife|park|field|natural resources|agronom|crop|farm|grain|livestock|animal|veterinar|harvest|vineyard|winery|cellar|turf|golf course|greenhouse|horticult|forest|timber|wildland|seed|food|dairy|barn|feed mill|cheese|equine|fisheries|stewardship|restoration/i, "sustainability"],
-  [/educat|teach/i, /teach|education|tutor|instruct|classroom|school|camp|youth|early learning|head start|lunch monitor|child ?care|preschool|\bta\b|teaching assistant|stem activity|dorm parent|student leader/i, "education"],
-  [/\blaw\b|legal|pre-?law|paralegal|political science|government|public policy|international relations|advocate|attorney|lawyer/i, /legal|\blaw\b|paralegal|clerk|policy|government|legislative|public affairs|compliance|court|advocacy|campaign|(?:policy|legal|legislative|political) research|organizer|attorney|lawyer|political|contracts?\b|integrity|consumer rights|economic justice|pro bono|external affairs|public sector/i, "legal"],
+  [/biology|chemistry|physics|neuroscience|environmental science|geolog|research|lab science|biochem|meteorolog|atmospheric|astronom|oceanograph/i, /research|\blab(?:oratory)?\b|(?<!(?:data|ai|applied) )scientist|chemist|biolog|(?<!(?:computer|data|applied|political|social) )science|(?:lab|research|field|environmental|chem\w*|bio\w*|science|water|soil) technician|field (?:tech|research|crew|assistant|biolog|scien|work|sampl|survey)|weather|meteorolog|weather forecast|forecaster|climate|geolog|glassware|fisheries|telephone interviewer|interviewer/i, "research"],
+  [/environment|sustainab|agricultur|ranch|conservation|energy|natural resources|wildlife|forestry|animal science|agronom|horticult|viticult|enolog|turf|crop|soil|food science|\bag\b/i, /environment|sustainab|energy|conservation|agricultur|ranch|wildlife|\bparks?\b|field (?:research|crew|technician|assistant|biolog\w*|work|sampl\w*|survey\w*)|natural resources|agronom|crop|farm|grain|livestock|animal|veterinar|harvest|vineyard|winery|cellar|turf|golf course|greenhouse|horticult|forest|timber|wildland|seed|food (?:science|safety|systems)|dairy|barn|feed mill|cheese|equine|fisheries|stewardship|restoration/i, "sustainability"],
+  [/educat|teach/i, /teach|\beducation\b|tutor|instruct|classroom|school|\bcamps?\b|youth|early learning|head start|lunch monitor|child ?care|preschool|\bta\b|teaching assistant|stem activity|dorm parent|student leader/i, "education"],
+  [/\blaw\b|legal|pre-?law|paralegal|political science|government|public policy|international relations|advocate|attorney|lawyer/i, /legal|\blaw\b|paralegal|litigat|clerk|policy|government|legislative|public affairs|compliance|court|advocacy|campaign|(?:policy|legal|legislative|political) research|organizer|attorney|lawyer|political|contracts?\b|integrity|consumer rights|economic justice|pro bono|external affairs|public sector/i, "legal"],
   [/police|criminal justice|criminology|corrections|homeland security/i, /police|officer|corrections|public safety|emergency|(?<!(?:cyber|information|it|network|cloud|ai|data|application|product|software|national) ?)security(?! (?:engineer|research|consult|analyst|operations center))|investigat|dispatch|cadet|probation|legal|\blaw\b|paralegal|court|clerk|deput|detention|sheriff|jail|commissary|criminal justice/i, "public safety"],
   // Fire, EMS and the military aren't legal careers (Fire Science students were shown Legal Assistant first).
   [/firefight|fire science|\bemt\b|paramedic|emergency medical|emergency management|military|public safety|rotc/i, /fire|firefighter|\bemt\b|paramedic|dispatch|cadet|emergency|public safety|rescue|wildland|officer|security|military/i, "public safety"],
-  [/\bart\b|(?<!culinary\s)\barts\b|studio art|graphic design|design|fashion|apparel|textile|photograph|animation|illustrat|museum|art history|artist/i, /design|designer|creative|\bart\b|artist|studio|fashion|apparel|merchandis|photograph|animation|illustrat|museum|gallery|visual/i, "design"],
-  [/film|theat(er|re)|acting|actor|actress|perform|music|dance|entertainment|cinema/i, /film|production|theat|acting|music|dance|entertainment|performance|stage|studio|talent|video|audio|scenic|stagehand|costume|gaffer|\bgrip\b/i, "entertainment"],
-  [/journalis|english|creative writing|writing|communication|broadcast|media/i, /journalis|reporter|editor|writer|writing|content|media|broadcast|news|communications|copy|public relations|\bpr\b|marketing|social|radio|announcer/i, "communications"],
+  [/\bart\b|(?<!culinary\s)\barts\b|studio art|graphic design|design|fashion|apparel|textile|photograph|animation|illustrat|museum|art history|artist/i, /(?:graphic|visual|product|ux|ui|interaction|experiential|interior|fashion|web|brand|motion|game|industrial|creative|exhibit|set|costume|lighting|textile|print|packaging) design|\bdesigner\b(?<!(?:chip|circuit|asic|electrical|mechanical|structural) designer)|creative|\bart\b|artist|studio|fashion|apparel|merchandis|photograph|animation|illustrat|museum|gallery|visual/i, "design"],
+  [/film|theat(er|re)|acting|actor|actress|perform|music|dance|entertainment|cinema/i, /film|production|theat|acting|music|dance|entertainment|(?:live|stage|theat\w*|musical|arts?) performance|performing arts|\bstage\b|studio|talent (?:agency|management|booking)|video|audio|scenic|stagehand|costume|gaffer|\bgrip\b/i, "entertainment"],
+  [/journalis|english|creative writing|writing|communication|broadcast|media/i, /journalis|reporter|editor|(?<!ticket )writer|writing|content|media|broadcast|news|communications|copy|public relations|\bpr\b|marketing|social media|radio|announcer/i, "communications"],
   [/hospitality|hotel|event|tourism|culinary|restaurant|\bchef|\bcook|food and beverage|baking|pastry|bartend/i, /hospitality|hotel|event|guest|tourism|culinary|restaurant|food|venue|front desk|chef|cook|kitchen|beverage|banquet|catering|bartend|barista|\bhost(?:ess)?\b|dining|concierge|housekeep|dishwasher|busser|\bserver\b(?! (?:engineer|administrator|admin|developer))|barback|reservation|vacation|travel (?:assistant|agent|booker)|booker/i, "hospitality"],
-  [/sport|athletic|recreation|exercise science|coaching|fitness|personal train/i, /sport|athletic|recreation|fitness|coach|team operations|ticket|stadium|trainer|gym|tennis|pickleball|golf|box office|softball|baseball|basketball|football|soccer|volleyball|weight room|adaptive pe\b|\bpe intern/i, "sports"],
-  [/histor(?!y of)|philosoph|anthropolog|archaeolog|classics|linguistic|spanish|french|german|chinese|japanese|arabic|portuguese|foreign language|modern languages|translation|interpret|sign language|\basl\b|librar|archiv|humanities|liberal arts/i, /museum|archiv|librar|curator|histor|research|writ|editor|translat|interpret|language|bilingual|teach|tutor|education|program|policy|communications|content/i, "humanities"],
+  [/sport|athletic|recreation|exercise science|coaching|fitness|personal train/i, /\bsports?\b|athletic|recreation|fitness|(?<!(?:care|life|career|health|wellness|sales|success|patient|peer|job|reading|writing|academic|tech) )coach|team operations|ticket (?:sales|office|operations)|ticketing|stadium|trainer|gym|tennis|pickleball|golf|box office|softball|baseball|basketball|football|soccer|volleyball|weight room|adaptive pe\b|\bpe intern/i, "sports"],
+  [/histor(?!y of)|philosoph|anthropolog|archaeolog|classics|linguistic|spanish|french|german|chinese|japanese|arabic|portuguese|foreign language|modern languages|translation|interpret|sign language|\basl\b|librar|archiv|humanities|liberal arts/i, /museum|archiv|librar|curator|histor|(?:historical|archival|humanities|policy|social science|undergraduate) research|research assistant|\bwriter\b(?<!ticket writer)|writing|editor|translat|interpret|language|bilingual|teach|tutor|policy|communications|content|heritage|cultural|philosoph|anthropolog|archaeolog/i, "humanities"],
   [/nonprofit|non-profit|ministry|religio|social impact|philanthrop/i, /nonprofit|program|volunteer|community|outreach|development|ministry|advocacy|pastor|church|americorps|chaplain|kingdom/i, "nonprofit"],
 ];
 // What the job itself involves: a posting's sentences minus benefits, "about us", equal-opportunity and
 // "any major" lines, which mention fields without being about the work (from Julio's relevance design).
 const NOT_DUTIES = /benefit|insurance|wellness|discount|equal opportunity|protected by law|about us|our (company|platform|mission)|any major|qualifications:|we provide|perks/i;
 export const duties = (text: string) => text.split(/(?<=[.!?])\s+|\n+/).filter((x) => !NOT_DUTIES.test(x)).join(" ");
+// One stray word ("writing", "program", "data") is in nearly every posting, so a field whose words come up at least
+// twice wins; only when none does, every field named once counts (a vet externship was shown to History majors for
+// one "program").
+const GLOBAL = new WeakMap<RegExp, RegExp>();
+const hits = (re: RegExp, d: string) => {
+  let g = GLOBAL.get(re);
+  if (!g) GLOBAL.set(re, (g = new RegExp(re.source, re.flags.replace("g", "") + "g")));
+  return (d.match(g) || []).length;
+};
+/** The title rules (FIELD_TITLES' second column) a posting's duties text belongs to. */
+export function dutyFields(d: string): Set<RegExp> {
+  const counts = FIELD_TITLES.map(([, t]) => [t, hits(t, d)] as const);
+  const top = Math.max(0, ...counts.map(([, n]) => n));
+  // The fields its duties lean on most; words spread thin over many fields say nothing about the job.
+  const lead = counts.filter(([, n]) => n > 0 && n >= Math.ceil(top * 0.6));
+  return new Set(lead.length > 5 ? [] : lead.map(([t]) => t));
+}
 
 /** Everyday jobs open to every major (cashier, lifeguard, custodian, campus jobs): part of every field for a student who
  *  wants part-time or campus work, and of none for one who wants internships. */
@@ -282,7 +299,7 @@ const WANTS_ANY_MAJOR = /part[- ]?time|campus/i;
  *  Employment Application"): open to every major, so a field never hides it. */
 export const GENERAL = /\b(intern(?:ship)?s?|extern(?:ship)?s?|co-?op|fellow(?:ship)?|shadow(?:ing)?|practicum|rotation|apprentice(?:ship)?|trainee|general|application|applicant|positions?|opportunit(?:y|ies)|student|new hire|new grad(?:uate)?|pathways?|entry[- ]level|part[- ]?time|assistant|trainee|junior)\b/i;
 /** True when neither the title nor the posting's duties name any field. */
-export const namesNoField = (title: string, text = "") => !FIELD_TITLES.some(([, t]) => t.test(title)) && !(text && FIELD_TITLES.some(([, t]) => t.test(duties(text))));
+export const namesNoField = (title: string, text = "") => !FIELD_TITLES.some(([, t]) => t.test(title)) && !(text && dutyFields(duties(text)).size);
 
 export const FIELD_TITLES: [RegExp, RegExp][] = FIELDS.map(([who, title]) => [who, title]);
 // The search word for each FIELD_TITLES row, in the same order.
@@ -300,13 +317,49 @@ export const chosenFieldText = (p: Pick<Workspace["profile"], "targetRoles" | "m
  *  ("working with people") can make a posting match, but never hides one: an undecided student chose no field. */
 const NEAR: [RegExp, RegExp][] = [
   [/sport|athletic|recreation/i, /marketing|sales|\bevents?\b|promotions|sponsor|partnerships|community relations|social media|guest services/i],
-  [/aviation|flight|aerospace|air traffic/i, /logistics|dispatch|operations|transportation|technician|mechanic|\bsafety\b|ground/i],
+  [/aviation|flight|aerospace|air traffic/i, /logistics|dispatch|transportation (?:coordinator|planner|specialist|analyst|intern|operations)|(?:aircraft|aviation|avionics|airframe|a&p|aerospace) (?:technician|mechanic|maintenance)|\bsafety\b|ground (?:handl|crew|operations)/i],
 ];
 export function resumeFieldText(ws: Workspace): string {
   const doc = ws.resume?.doc;
   if (!doc) return "";
   const roles = (doc.sections || []).filter((x) => /experience|work|intern|employment/i.test(x.heading)).flatMap((x) => x.entries).slice(0, 4).map((e) => e.role);
   return [primaryEducation(doc)?.role, ...roles].filter(Boolean).join(", ");
+}
+
+// Engineering majors share one field row, but a mechanical engineering student isn't looking for a geotechnical or
+// FPGA job: a title that names another discipline (and none of theirs or a close one) isn't in their field.
+const DISCIPLINES: [string, RegExp, string[]][] = [
+  ["mechanical", /mechanical/i, ["manufacturing", "aerospace", "materials"]],
+  ["civil", /civil|geotechnical|structural|bridge|transportation engineer|water resources|wastewater|site design|\brail engineer|construction materials|materials testing/i, ["environmental"]],
+  ["electrical", /electrical|power systems|electronics|\bfpga\b|hardware|circuit|\bpcb\b|\brf\b|silicon|physical design|\bdft\b|\basic\b|vlsi/i, ["computer"]],
+  ["computer", /computer engineer/i, ["electrical"]],
+  ["chemical", /chemical/i, ["materials", "environmental"]],
+  ["industrial", /industrial|supply chain engineer/i, ["manufacturing"]],
+  ["manufacturing", /manufacturing|additive|process engineer/i, ["mechanical", "industrial", "materials"]],
+  ["aerospace", /aerospace|propulsion|avionics/i, ["mechanical"]],
+  ["biomedical", /biomedical/i, []],
+  ["petroleum", /petroleum|reservoir|drilling engineer/i, ["chemical"]],
+  ["environmental", /environmental engineer/i, ["civil", "chemical"]],
+  ["materials", /materials engineer/i, ["mechanical", "chemical", "manufacturing"]],
+];
+// Some titles need a specific major whatever row they sit in: a DVM externship isn't for a kinesiology student.
+const NEEDS_MAJOR: [RegExp, RegExp][] = [
+  [/\bdvm\b|veterinar|\bvet\b|kennel|animal (?:care|hospital)/i, /veterinar|\bvet\b|animal|pre-?vet|zoolog|agricultur|equine|biolog/i],
+  [/\b(?:lpn|lvn|cna|stna|rn)\b|nurs(?:e|ing)\b/i, /nurs|pre-?health|health|medical|patient care/i],
+  [/biolog/i, /biolog|biochem|chem|life science|neuro|medic|health|genetic|molecular|micro|zoolog|ecolog|environmental|agricultur|animal|pharm|nurs|kinesiolog|biotech|\bai\b|computer|data/i],
+  [/chemi(?:st|stry|cal|nformatics)/i, /chem|biolog|pharm|material|data|computer|engineer/i],
+  [/geolog|geoscien|hydrogeolog/i, /geolog|geoscien|earth|environmental|geograph|hydrolog|petroleum|civil|mining/i],
+  [/scene understanding|computer vision|robotics|perception|motion planning/i, /computer|software|data|electrical|mechanical|robot|math|physics|cognitive|\bai\b|machine learning/i],
+  [/\btraders?\b|\btrading\b/i, /financ|econ|math|stat|quant|business|computer|engineer|physics|data/i],
+];
+export const needsOtherMajor = (major: string, title: string) => NEEDS_MAJOR.some(([t, m]) => t.test(title) && !m.test(major));
+
+export function otherDiscipline(major: string, title: string): boolean {
+  const mine = DISCIPLINES.filter(([, re]) => re.test(major));
+  if (!mine.length || !/engineer|intern|co-?op|design/i.test(title)) return false;
+  const ok = new Set(mine.flatMap(([name, , near]) => [name, ...near]));
+  const theirs = DISCIPLINES.filter(([, re]) => re.test(title)).map(([name]) => name);
+  return theirs.length > 0 && !theirs.some((n) => ok.has(n));
 }
 
 export function fieldMatch(ws: Workspace, job: Job): boolean | null {
@@ -318,14 +371,15 @@ export function fieldMatch(ws: Workspace, job: Job): boolean | null {
   const liked = titlesFor(`${p.interests || ""} ${resumeFieldText(ws)}`);
   // Conferences were found for the student's field already; their names ("NABA Convention") aren't job titles.
   if ((!chosen.length && !liked.length) || job.kind === "event") return null;
+  if (otherDiscipline(chosenFieldText(p), job.title) || (chosen.length && needsOtherMajor(chosenFieldText(p), job.title))) return false;
   if ([...chosen, ...liked].some((t) => t.test(job.title))) return true;
   // A title that names no field ("Summer Intern 2027", "Associate") is judged by its duties, as the search does
   // (sources.ts discoverJobs): it used to be found for the student and then hidden as "not in your field".
-  if (job.postingText && !FIELD_TITLES.some(([, t]) => t.test(job.title)) && [...chosen, ...liked].some((t) => t.test(duties(job.postingText!)))) return true;
+  if (job.postingText && !ANY_MAJOR.test(job.title) && !FIELD_TITLES.some(([, t]) => t.test(job.title)) && (() => { const d = dutyFields(duties(job.postingText!)); return [...chosen, ...liked].some((t) => d.has(t)); })()) return true;
   // Nearby fields where the student's own has few openings (jobs thread, Nov 26: team and airline jobs sit behind
   // TeamWork Online and partner systems): sports majors start in ticket sales, marketing and events; aviation
   // majors in airport operations, dispatch and logistics.
-  if (NEAR.some(([who, t]) => who.test(chosenFieldText(p)) && t.test(job.title))) return true;
+  if (!ANY_MAJOR.test(job.title) && NEAR.some(([who, t]) => who.test(chosenFieldText(p)) && t.test(job.title))) return true;
   // A cashier or lifeguard job is in every field for a student looking for part-time or campus work.
   if (WANTS_ANY_MAJOR.test(p.opportunityTypes || "") && ANY_MAJOR.test(job.title)) return true;
   if (!ANY_MAJOR.test(job.title) && GENERAL.test(job.title) && namesNoField(job.title, job.postingText)) return null;
