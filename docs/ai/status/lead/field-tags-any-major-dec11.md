@@ -7,3 +7,8 @@ Dilan: "12.9% is still too big". From the 500-title untagged sample on prod:
 - catalog.ts keep() drops junkTitle (German "(m/w/d)" listings got into the catalog).
 - coverage.ts `fieldsOf` mirrors fieldMatch (title, then duties, then any major); `viaDuties` counts duty-only tags.
 Sample: 316 of 500 placed or dropped by title alone; the rest are generic ("Intern") and go by duties on prod.
+
+Round 2 (Dilan: "get it to 0%"): live after #798 = 122 of 58,087 untagged (0.21%). fit.ts `GENERAL` + `namesNoField`:
+a general internship/application whose title and duties name no field is shown to every major (fieldMatch null) and
+counts as "any major (general)"; more field words; junkTitle drops test jobs and Spanish/German store listings;
+SENIOR drops telemedicine doctors and SMEs. Both prod samples (122 + 500) now 0 untagged.
