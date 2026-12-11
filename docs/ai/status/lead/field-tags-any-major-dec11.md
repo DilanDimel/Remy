@@ -12,3 +12,5 @@ Round 2 (Dilan: "get it to 0%"): live after #798 = 122 of 58,087 untagged (0.21%
 a general internship/application whose title and duties name no field is shown to every major (fieldMatch null) and
 counts as "any major (general)"; more field words; junkTitle drops test jobs and Spanish/German store listings;
 SENIOR drops telemedicine doctors and SMEs. Both prod samples (122 + 500) now 0 untagged.
+
+Round 3 (Dec 11 02:25 UTC live after #801: Other 4 of 58,087 = 3 test postings + "Summer Work Crew"): the meter now skips junkTitle like every student search, adds bySource (catalog counts per system, to watch USAJOBS fill in), "work crew" is an everyday job.
