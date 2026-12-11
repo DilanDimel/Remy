@@ -30,18 +30,28 @@ export function stateOf(location: string): string {
 
 export const regionOf = (location: string) => { const s = stateOf(location); return s === "Remote" ? "Remote" : REGION[s] || "Unknown or outside US"; };
 
-export type Coverage = { postings: number; byRegion: Record<string, number>; byField: Record<string, Record<string, number>>; byState: Record<string, number> };
+export type Coverage = { postings: number; byRegion: Record<string, number>; byField: Record<string, Record<string, number>>; byState: Record<string, number>; untagged: { titles: string[]; words: [string, number][] } };
 
 /** Counts postings by field x region (fields with no match go under "Other"). */
 export function coverage(raws: Pick<Raw, "title" | "location">[]): Coverage {
-  const out: Coverage = { postings: raws.length, byRegion: {}, byField: {}, byState: {} };
+  const out: Coverage = { postings: raws.length, byRegion: {}, byField: {}, byState: {}, untagged: { titles: [], words: [] } };
+  // What the untagged postings are, so field tagging can be improved from real titles: an even sample and the commonest words.
+  const other: string[] = [];
+  const words = new Map<string, number>();
   for (const r of raws) {
     const region = regionOf(r.location || "");
     const field = industryOf(r.title || "") || "Other";
+    if (field === "Other") {
+      other.push(r.title || "");
+      for (const w of new Set((r.title || "").toLowerCase().match(/[a-z][a-z&+-]{2,}/g) || [])) words.set(w, (words.get(w) || 0) + 1);
+    }
     const st = stateOf(r.location || "");
     out.byRegion[region] = (out.byRegion[region] || 0) + 1;
     (out.byField[field] ||= {})[region] = (out.byField[field][region] || 0) + 1;
     if (st && st !== "Remote") out.byState[st] = (out.byState[st] || 0) + 1;
   }
+  const step = Math.max(1, Math.floor(other.length / 500));
+  out.untagged.titles = other.filter((_, i) => i % step === 0).slice(0, 500);
+  out.untagged.words = [...words].sort((a, z) => z[1] - a[1]).slice(0, 200);
   return out;
 }
