@@ -880,3 +880,18 @@ test("regions: \"Remote\" means US remote, not any posting with the word (batch 
   for (const l of ["Bangaluru, Karnataka, Remote", "Utrecht · Remote", "Mandaluyong City, NCR, Remote"]) assert.equal(regionMatch(ws, { location: l, format: "" } as any), false, l);
   for (const l of ["Remote, US", "Phoenix, AZ · Remote", "Remote", "Remote - Maryland", "Las Vegas, NV"]) assert.equal(regionMatch(ws, { location: l, format: "" } as any), true, l);
 });
+
+test("field titles: common student jobs in every field are recognized (live catalog sample, Dec 11)", () => {
+  const field = (title: string) => FIELD_TITLES.flatMap(([, t], i) => (t.test(title) ? [i] : []));
+  const has = (title: string, re: RegExp) => assert.ok(FIELD_TITLES.some(([who, t]) => re.test(who.source) && t.test(title)), title);
+  has("LPN - Full and Part Time", /nurs/);
+  has("Bartender (Part Time)", /hospitality/);
+  has("Retail Associate - Part Time", /sales/);
+  has("Administrative Assistant", /management/);
+  has("AI / Automation Intern", /software/);
+  has("DPA Attorney Part Time", /pre-\?law/);
+  has("Teller - Part Time", /financ/);
+  has("Ultrasound Tech Intern", /pre-\?med/);
+  assert.ok(!FIELD_TITLES.some(([who, t]) => /hospitality/.test(who.source) && t.test("Server Engineer Intern")));
+  assert.ok(field("General Dentist (Full Time)").length === 0 || !FIELD_TITLES.some(([who, t]) => /pre-\?med/.test(who.source) && /dentist/i.test(t.source)));
+});
