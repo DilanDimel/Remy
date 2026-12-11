@@ -45,3 +45,10 @@ test("studentTitle: licensed doctors, faculty and office heads aren't student ro
   for (const t of ["Part-Time Dentist", "Physician   Part Time Or Prn", "Part-Time Lecturer - Management", "Post Doctoral Fellow", "Director of Student Affairs", "Part-Time Florence Chiropractor"]) assert.equal(studentTitle(t), false, t);
   for (const t of ["Physician Assistant Student Intern", "Student Lead - Rec Center", "Assistant Superintendent (New Grad 2027)", "Part-Time Cashier"]) assert.equal(studentTitle(t), true, t);
 });
+
+test("coverage: test postings aren't counted, and each source is", () => {
+  const c = coverage([{ title: "[TEST] Launch Test Job", location: "Austin, TX" }, { title: "Test Job for Discovery", location: "Austin, TX" }, { title: "Summer Work Crew", location: "Austin, TX", ats: "usajobs" }]);
+  assert.equal(c.postings, 1);
+  assert.deepEqual(c.bySource, { usajobs: 1 });
+  assert.deepEqual(Object.keys(c.byField), ["any major (part-time)"]);
+});
