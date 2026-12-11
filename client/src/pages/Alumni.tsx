@@ -190,6 +190,10 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
       return true;
     } catch (e: any) { setQErr(e.message); return false; }
   };
+  const flag = async (id: string, why: string) => {
+    try { setQs((await api<{ questions: RoutedQuestion[] }>("POST", "/api/alumni/me/report", { key: k, id, why })).questions); setQErr(""); }
+    catch (e: any) { setQErr(e.message); }
+  };
   const pause = () => call("pause", async () => setMe(await api<AlumMe>("POST", "/api/alumni/me/pause", { key: k, paused: me.status !== "paused" })));
   const del = () => call("delete", async () => { await api("POST", "/api/alumni/me/delete", { key: k }); onGone(); });
   const first = me.card.name.split(" ")[0];
@@ -211,7 +215,7 @@ function Home({ k, me, setMe, onEdit, onGone }: { k: string; me: AlumMe; setMe: 
         <div>
           {qs.length > 0 && <div data-testid="alumni-routed"><div className="al-sec" style={{ marginTop: 0 }}>Questions for you</div>
             {qErr && <div className="notice notice-warn" role="alert">{qErr}</div>}
-            <RoutedList list={qs} onReply={answer} /></div>}
+            <RoutedList list={qs} onReply={answer} onReport={flag} /></div>}
           <div className="al-sec" style={qs.length ? undefined : { marginTop: 0 }}>Recent asks</div>
           {me.asks.length ? <div className="al-list">{me.asks.slice(0, 6).map((a) => <div className="al-li" key={a.id} data-testid="alum-ask">
             <div><b>{a.student || "A student"}</b><small>{[a.topic, fmtDate(a.at.slice(0, 10))].filter(Boolean).join(" · ")}</small>{a.outcome && <p className="al-quote">"{a.outcome}"</p>}</div>

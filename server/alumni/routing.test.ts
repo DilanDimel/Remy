@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { q } from "../platform/sql";
 import { coachQuestion, fieldsOf } from "@shared/alumQuestion";
 import { alumIdOf as idOf, alumMe, confirmAlum, liveAlumni, makeInvite, saveAlum } from "./alumni";
-import { askQuestion, closeQuestion, myQuestions, questionsAdmin, questionsFor, removeQuestion, reply, setHelper } from "./routing";
+import { askQuestion, closeQuestion, monthlyThanks, myQuestions, questionsAdmin, questionsFor, removeQuestion, report, restoreQuestion, reply, routeNext, setHelper } from "./routing";
+import { claimCheck } from "../ai/claims";
 
 const good = "I'm a sophomore in finance and I've applied to three summer programs in Dallas. Should I focus on banks or Big 4 for next summer?";
 
@@ -95,4 +96,38 @@ test("routing: student helpers fill in when there aren't enough alumni, only old
   await removeQuestion(mine.id);
   assert.equal((await myQuestions("s2")).length, 0);
   assert.equal((await questionsFor("h1")).length, 0);
+});
+
+test("routing: report stops it until an owner puts it back; quiet alumni rest; thanks need email set up", async () => {
+  await q("UPDATE alumni SET status='paused'");
+  await q("UPDATE alumni_helpers SET active=false");
+  const keys = [await alum("r1@x.com", "Rae One", "Finance"), await alum("r2@x.com", "Rio Two", "Finance"), await alum("r3@x.com", "Ros Three", "Finance"), await alum("r4@x.com", "Rue Four", "Finance")];
+  const ids = await Promise.all(keys.map((k) => idOf(k)));
+  const [qs] = await askQuestion(asker("s3"), "Recruiting timeline", good);
+  const mine = async (i: number) => (await questionsFor(ids[i]))[0];
+  const first = (await Promise.all(ids.map((id) => questionsFor(id)))).findIndex((l) => l.length > 0);
+  await assert.rejects(report(ids[first], (await mine(first)).id, "bad-reason"), /Pick why/);
+  await report(ids[first], (await mine(first)).id, "spam");
+  assert.equal((await myQuestions("s3"))[0].state, "reported");
+  assert.deepEqual(await Promise.all(ids.map(async (id) => (await questionsFor(id)).length)), [0, 0, 0, 0], "hidden from everyone");
+  const adm = await questionsAdmin();
+  assert.equal(adm.stats.reported, 1);
+  assert.equal(adm.questions[0].report, "Spam or selling");
+  await restoreQuestion(qs.id);
+  const back = (await myQuestions("s3"))[0];
+  assert.equal(back.state, "open");
+  assert.ok(back.waiting >= 1, "sent out again to people who hadn't reported it");
+
+  // Two questions passed quietly with no answer: that alum rests and the next one gets new questions.
+  await q("UPDATE alumni_routes SET state='passed' WHERE question_id=$1", [Number(qs.id)]);
+  await q("INSERT INTO alumni_routes (question_id, who, state) VALUES ($1,$2,'passed'), ($1,$2,'passed')", [Number(qs.id), ids[3]]);
+  await q("UPDATE alumni SET cap=5");
+  const [q2] = await askQuestion(asker("s4"), "Recruiting timeline", good);
+  assert.equal((await questionsFor(ids[3])).length, 0, "the quiet alum rests");
+  assert.equal(q2.waiting, 3);
+  assert.equal(await routeNext(Number(q2.id)), 0, "full: nothing more to send");
+
+  assert.equal(await monthlyThanks(new Date("2027-01-02")), 0, "no email service in tests");
+  // Polish with Remy: the claims check flags an employer the student never named.
+  assert.ok(claimCheck("I'm a sophomore who interned at Goldman Sachs. Should I apply to banks?", "I'm a sophomore in finance. Should I apply to banks?").length > 0);
 });

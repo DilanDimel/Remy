@@ -42,7 +42,7 @@ import { AI_CALLS_PER_INTERVIEW, drillsLeft, pickProfile, weeklyLeft, type Drill
 import { editWorkspace, recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, accountsWithEmail, cleanupOld, copyJobsBatch, deleteFile, newSchoolCode, removeSchoolEmail, schoolEmailOwner, deleteAccount, ensureUser, getFile, hasWorkspace, loadWorkspace, nowIso, saveFile, saveSections, saveWorkspace, uid } from "./platform/db";
 import { hospitalFirst } from "@shared/employer";
 import { cleanTerm, readTermAnswer, TERM_SYSTEM, termPrompt, type TermAnswer } from "./ai/term";
-import { inOwnerTrial, inOwnerView, runAiAs, aiJson, aiStatus, AiUnavailable, lastUsedModel, lastCost, lastUsage, markAiAuthFailure, model } from "./ai/ai";
+import { inOwnerTrial, inOwnerView, runAiAs, aiJson, aiText, aiStatus, AiUnavailable, lastUsedModel, lastCost, lastUsage, markAiAuthFailure, model } from "./ai/ai";
 import { CHAT_RULES, CRISIS, CRISIS_REPLY, chatActions } from "./ai/safety";
 import * as admin from "./platform/admin";
 import * as presence from "./platform/presence";
@@ -786,6 +786,9 @@ export async function registerRoutes(_server: Server, app: Express) {
       jobsReport(true).then(() => copyJobsBatch()).then((n) => { if (n) console.log(`student_jobs: copied ${n} accounts`); }).catch((e) => console.error("student_jobs copy failed", e?.message)),
       pruneOpenings().then((n) => { if (n) console.log(`checked openings: discarded ${n} not seen for a while`); }).catch((e) => console.error("checked openings prune failed", e?.message)),
       deadlineReminders().catch((e) => console.error("deadline reminders failed", e?.message)),
+      // Alumni routing: pass over anyone quiet 3 days even when nobody opens a page, and the monthly thank-you.
+      routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch((e) => console.error("alumni routing failed", e?.message)),
+      routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch((e) => console.error("alumni thanks failed", e?.message)),
       sendTexts(daysBefore(centralToday(), 14), centralToday()).catch((e) => console.error("urgent texts failed", e?.message)),
       cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch((e) => console.error("cleanup failed", e?.message)),
       cleanupLimits().catch((e) => console.error("rate limit cleanup failed", e?.message)),
@@ -1039,6 +1042,12 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.json(await alumni.alumniAdmin());
   }));
   app.get("/api/admin/alumni/questions", route(async (_req, res, ctx) => { owner(ctx); res.json(await routing.questionsAdmin()); }));
+  app.post("/api/admin/alumni/questions/:id/restore", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    await routing.restoreQuestion(String(req.params.id));
+    await admin.logAction(me, "alumni: put a reported question back", String(req.params.id));
+    res.json(await routing.questionsAdmin());
+  }));
   app.post("/api/admin/alumni/questions/:id/remove", route(async (req, res, ctx) => {
     const me = owner(ctx);
     await routing.removeQuestion(String(req.params.id));
@@ -3519,6 +3528,11 @@ Return JSON:
     await routing.reply(id, String(req.body?.id || ""), req.body?.skip === true ? null : String(req.body?.answer || ""));
     return { questions: await routing.questionsFor(id) };
   }));
+  app.post("/api/alumni/me/report", alumRoute(async (req) => {
+    const id = await alumni.alumIdOf(String(req.body?.key || ""));
+    await routing.report(id, String(req.body?.id || ""), String(req.body?.why || ""));
+    return { questions: await routing.questionsFor(id) };
+  }));
   app.post("/api/alumni/me/pause", alumRoute((req) => alumni.pauseAlum(String(req.body?.key || ""), req.body?.paused === true)));
   app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
   // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
@@ -3566,13 +3580,32 @@ Return JSON:
     if (!(await allow("alum-question:" + ctx.me.id, 3, 7 * 24 * 60 * 60_000))) bad("You've sent 3 questions this week. Give people a few days to answer.", 429);
     res.json({ questions: await routing.askQuestion(askerOf(ctx), String(req.body?.topic || ""), String(req.body?.body || "")) });
   }));
+  // "Polish with Remy": AI tightens the student's question; the claims check flags anything they didn't say. They accept, edit or ignore it.
+  app.post("/api/alumni/questions/polish", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    const body = String(req.body?.body || "").trim().slice(0, 1200);
+    if (body.split(/\s+/).length < 6) bad("Write a line or two first, then Remy can polish it.");
+    const p = ctx.ws.profile, about = [p.classYear || classYearOf(ctx.ws), p.major && `majoring in ${p.major}`, p.school && `at ${p.school}`, p.targetRoles && `aiming for ${p.targetRoles}`].filter(Boolean).join(", ");
+    const text = await withAi(ctx, "alumni question", () => aiText(
+      "You help a college student ask an alum one short question. Rewrite their draft so it is under 90 words: one line on who they are, what they already tried or are deciding, then ONE specific question ending in a question mark. Use only facts from the draft and the profile line. Never add schools, companies, numbers, skills, experiences or plans they didn't state. No greeting, no sign-off, no email or phone. Plain, warm, first person. Reply with the question text only.",
+      `Profile: ${about || "a college student"}\nTopic: ${String(req.body?.topic || "").slice(0, 60)}\nDraft:\n${body}`, 300));
+    const polished = text.trim().replace(/^["']|["']$/g, "").slice(0, 1200);
+    const flags = claimCheck(polished, `${body}\n${about}\n${p.school || ""} ${p.major || ""} ${p.targetRoles || ""}`, { original: body });
+    await ctx.save();
+    res.json({ polished, flags: flags.map((f) => f.term) });
+  }));
   app.post("/api/alumni/questions/:id", route(async (req, res, ctx) => {
     await alumniOpen(ctx);
     res.json({ questions: await routing.closeQuestion(ctx.me.id, String(req.params.id), String(req.body?.state || "")) });
   }));
   app.post("/api/alumni/helper", route(async (req, res, ctx) => {
     await alumniOpen(ctx);
-    res.json({ helper: await routing.setHelper(askerOf(ctx), req.body?.on === true), forMe: await routing.questionsFor(ctx.me.id) });
+    res.json({ helper: await routing.setHelper({ ...askerOf(ctx), email: ctx.me.email || "" }, req.body?.on === true), forMe: await routing.questionsFor(ctx.me.id) });
+  }));
+  app.post("/api/alumni/helper/report", route(async (req, res, ctx) => {
+    await alumniOpen(ctx);
+    await routing.report(ctx.me.id, String(req.body?.id || ""), String(req.body?.why || ""));
+    res.json({ forMe: await routing.questionsFor(ctx.me.id) });
   }));
   app.post("/api/alumni/helper/reply", route(async (req, res, ctx) => {
     await alumniOpen(ctx);

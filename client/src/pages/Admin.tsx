@@ -567,8 +567,8 @@ function AlumniTab() {
           <button className="btn btn-primary" disabled={!label.trim()} data-testid="button-alumni-make-invite"><Plus size={15} /> Make a link</button>
         </form>
         {(() => { const shared = d.invites.filter((i) => !i.owners); return shared.length ? <p className="small muted" data-testid="alumni-shared-links">Plus {plural(shared.length, "personal link")} alumni and students passed on: {plural(shared.reduce((n, i) => n + i.opens, 0), "open")}, {shared.reduce((n, i) => n + i.joined, 0)} joined.</p> : null; })()}
-        {d.invites.some((i) => i.owners) ? <table className="al-tbl"><thead><tr><th>For</th><th>Opened</th><th>Joined</th><th className="hide-p">Made</th><th /></tr></thead>
-          <tbody>{d.invites.filter((i) => i.owners).map((i) => <tr key={i.token}><td><b>{i.label || "(no name)"}</b></td><td>{i.opens}</td><td>{i.joined}</td><td className="hide-p">{fmtDate(i.at.slice(0, 10))}</td><td><div className="row al-copies" style={{ gap: 6, justifyContent: "flex-end" }}><CopyButton text={officerNote(i.label, link(i.token))} label="Copy note" /><CopyButton text={link(i.token)} label="Copy link" /></div></td></tr>)}</tbody></table>
+        {d.invites.some((i) => i.owners) ? <table className="al-tbl"><thead><tr><th>For</th><th className="hide-p">Opened</th><th>Joined</th><th className="hide-p">Made</th><th /></tr></thead>
+          <tbody>{d.invites.filter((i) => i.owners).map((i) => <tr key={i.token}><td><b>{i.label || "(no name)"}</b><small className="al-p-only">{plural(i.opens, "open")}</small></td><td className="hide-p">{i.opens}</td><td>{i.joined}</td><td className="hide-p">{fmtDate(i.at.slice(0, 10))}</td><td><div className="row al-copies" style={{ gap: 6, justifyContent: "flex-end" }}><CopyButton text={officerNote(i.label, link(i.token))} label="Copy note" /><CopyButton text={link(i.token)} label="Copy link" /></div></td></tr>)}</tbody></table>
           : <p className="small muted">No links yet. Make one for each club, chapter or person sharing it.</p>}
       </section>
       <section className="adm2-card" data-testid="alumni-list">
@@ -593,7 +593,7 @@ function AlumniTab() {
   );
 }
 
-type QuestionsData = { stats: { asked: number; answered: number; byStudents: number; helpers: number; medianHours: number | null; passedOn: number }; questions: { id: string; student: string; topic: string; body: string; state: string; at: string; tried: number; answers: number }[] };
+type QuestionsData = { stats: { asked: number; answered: number; byStudents: number; helpers: number; medianHours: number | null; passedOn: number; reported: number }; questions: { id: string; student: string; topic: string; body: string; state: string; report: string; at: string; tried: number; answers: number }[] };
 /** Routed questions (Dec 11): how many get answered, how fast, how often helpers stepped in; owners can take one down. */
 function AlumniQuestionsCard() {
   const { run } = useStore();
@@ -601,10 +601,11 @@ function AlumniQuestionsCard() {
   if (!d) return null;
   const s = d.stats;
   const remove = async (id: string) => { const r = await run(() => api<QuestionsData>("POST", `/api/admin/alumni/questions/${id}/remove`)); if (r) setD(r); };
+  const restore = async (id: string) => { const r = await run(() => api<QuestionsData>("POST", `/api/admin/alumni/questions/${id}/restore`), "Sent out again"); if (r) setD(r); };
   return (
     <section className="adm2-card" data-testid="alumni-questions-admin">
       <h2>Routed questions</h2>
-      <p className="small muted">Each question goes to the 3 best-matched alumni, with student helpers filling in. Anyone quiet for 3 days is passed over.</p>
+      <p className="small muted">Each question goes to the 3 best-matched alumni, with student helpers filling in. Anyone quiet for 3 days is passed over.{s.reported ? <b> {plural(s.reported, "reported question")} waiting for you: put it back or take it down.</b> : null}</p>
       <div className="al-funnel">
         {([[s.asked, "Questions"], [s.answered, "Answered"], [s.asked ? `${Math.round((s.answered / s.asked) * 100)}%` : "–", "Answer rate"], [s.medianHours == null ? "–" : s.medianHours < 1 ? "<1h" : s.medianHours < 48 ? `${s.medianHours}h` : `${Math.round(s.medianHours / 24)}d`, "Typical first answer"], [s.passedOn, "Passed on"], [s.helpers, "Student helpers"]] as const).map(([n, l]) => <div className="al-tile" key={l}><b>{n}</b><span>{l}</span></div>)}
       </div>
@@ -612,8 +613,8 @@ function AlumniQuestionsCard() {
         <tbody>{d.questions.map((x) => <tr key={x.id}>
           <td><b>{x.body.length > 110 ? x.body.slice(0, 108) + "…" : x.body}</b><small>{x.student} · {x.topic}</small></td>
           <td className="hide-p">{fmtDate(x.at.slice(0, 10))}</td>
-          <td title="Answers, out of everyone it was sent to">{x.answers} of {x.tried}{x.state !== "open" && <small>{x.state === "answered" ? "Helped" : "Closed"}</small>}</td>
-          <td><button className="btn btn-ghost btn-sm" onClick={() => remove(x.id)} aria-label="Take this question down" title="Take it down (abuse, contact details)" data-testid="button-question-remove"><Trash2 size={14} /></button></td>
+          <td title="Answers, out of everyone it was sent to">{x.answers} of {x.tried}{x.state !== "open" && <small>{x.state === "answered" ? "Helped" : x.state === "reported" ? <span className="chip chip-verify">Reported: {x.report}</span> : "Closed"}</small>}</td>
+          <td><div className="row al-copies" style={{ gap: 6, justifyContent: "flex-end" }}>{x.state === "reported" && <button className="btn btn-secondary btn-sm" onClick={() => restore(x.id)} data-testid="button-question-restore">Put back</button>}<button className="btn btn-ghost btn-sm" onClick={() => remove(x.id)} aria-label="Take this question down" title="Take it down (abuse, contact details)" data-testid="button-question-remove"><Trash2 size={14} /></button></div></td>
         </tr>)}</tbody></table>
         : <p className="small muted">No questions yet. Students ask from Community.</p>}
     </section>
