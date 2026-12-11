@@ -12,6 +12,7 @@ import { sameOrg } from "../lib/jobs";
 import { useAccess } from "./ComingSoon";
 import { Modal } from "./common";
 import { AskAlum } from "../pages/Community";
+import { go } from "../lib/router";
 
 const first = (name: string) => name.trim().split(/\s+/)[0] || "there";
 const mailto = (to: string, subject: string, body: string) => `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -41,6 +42,7 @@ export function JobPeople({ j }: { j: Job }) {
   const me = first(w.profile.preferredName || w.profile.name || "");
   const role = j.title;
   const note = (name: string) => `Hi ${first(name)},\n\nI'm ${me}${w.profile.school ? `, a student at ${w.profile.school}` : ""}. I'm applying for the ${role} role at ${j.company} and wanted to ask one quick question: what do you wish applicants knew about the team?\n\nThanks for your time,\n${me}`;
+  const alumniOpen = useAccess()("alumni") === "open";
   const none = !p.alumni.length && !p.known.length && !p.posting.length;
   return (
     <div className="stack jp" data-testid="job-people">
@@ -86,6 +88,7 @@ export function JobPeople({ j }: { j: Job }) {
         <span className="jd-sub">{none ? "Find someone" : "Find one more person"}</span>
         <ol className="jd-list">
           <li><a className="op-link" href={linkedinSearch(j.company, w.profile.school)} target="_blank" rel="noreferrer" data-testid="link-job-linkedin-search"><Search size={13} /> Search LinkedIn for {j.company}{w.profile.school ? ` + ${w.profile.school}` : " recruiters"} ↗</a> <span className="muted">An alum or a campus recruiter is the best first note.</span></li>
+          {alumniOpen && <li><button className="op-link" onClick={() => go(`/community?ask=${encodeURIComponent(j.company)}`)} data-testid="button-job-route-question">Ask alumni about {j.company}</button> <span className="muted">Remy sends your question to the alumni who fit it best and passes it on if nobody answers.</span></li>}
           <li>Ask your career center or a professor who they know at {j.company}.</li>
           <li>Met someone at a career fair or info session? Add them below.</li>
         </ol>
