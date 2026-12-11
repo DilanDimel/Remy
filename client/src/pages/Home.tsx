@@ -88,7 +88,8 @@ export default function Home() {
   };
   // The rules live in shared/nextAction.ts, so the phone app suggests the same one thing.
   const interviewOpen = canGo("/interview"), trackerOpen = canGo("/progress");
-  const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen, trackerOpen }), [w, jobs, fits, ownerView, interviewOpen, trackerOpen]);
+  const followUps = useAccess()("followups") === "open" && trackerOpen; // owners first (Dec 11)
+  const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen, trackerOpen, followUps }), [w, jobs, fits, ownerView, interviewOpen, trackerOpen, followUps]);
   // Not now on Remy's next step: hidden on this device until tomorrow, or until the step changes.
   const laterKey = `remy.later.${dayKey()}.${next.title}`;
   const [laterTick, setLaterTick] = useState(0);
