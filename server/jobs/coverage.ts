@@ -4,7 +4,7 @@
 // one posting can count for several fields, so a gap like
 // "nursing in the Midwest" shows up as a number before and after new job sources are added.
 import { ANY_MAJOR, duties, FIELD_SEARCH, FIELD_TITLES, GENERAL } from "./fit";
-import type { Raw } from "./sources";
+import { junkTitle, type Raw } from "./sources";
 
 const CODES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY".split("|");
 const NAMES = "Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District of Columbia|Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New Hampshire|New Jersey|New Mexico|New York|North Carolina|North Dakota|Ohio|Oklahoma|Oregon|Pennsylvania|Rhode Island|South Carolina|South Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West Virginia|Wisconsin|Wyoming".split("|");
@@ -32,7 +32,7 @@ export function stateOf(location: string): string {
 
 export const regionOf = (location: string) => { const s = stateOf(location); return s === "Remote" ? "Remote" : REGION[s] || "Unknown or outside US"; };
 
-export type Coverage = { postings: number; byRegion: Record<string, number>; byField: Record<string, Record<string, number>>; byState: Record<string, number>; untagged: { titles: string[]; words: [string, number][] }; viaDuties: number };
+export type Coverage = { postings: number; byRegion: Record<string, number>; byField: Record<string, Record<string, number>>; byState: Record<string, number>; bySource: Record<string, number>; untagged: { titles: string[]; words: [string, number][] }; viaDuties: number };
 
 /** The fields a posting counts for, the way students see it (fit.ts fieldMatch): its title, else (a title that names
  *  no field, like "Summer Intern 2027") its duties, else every major's part-time list (cashier, lifeguard), else "Other". */
@@ -44,8 +44,10 @@ export function fieldsOf(r: Pick<Raw, "title" | "text">): string[] {
 }
 
 /** Counts postings by field x region (fields with no match go under "Other"). */
-export function coverage(raws: Pick<Raw, "title" | "location" | "text">[]): Coverage {
-  const out: Coverage = { postings: raws.length, byRegion: {}, byField: {}, byState: {}, untagged: { titles: [], words: [] }, viaDuties: 0 };
+export function coverage(all: Pick<Raw, "title" | "location" | "text" | "ats">[]): Coverage {
+  // Test and ad-spam postings never reach students (sources.ts drops them from every search), so they aren't counted.
+  const raws = all.filter((r) => !junkTitle(r.title || ""));
+  const out: Coverage = { postings: raws.length, byRegion: {}, byField: {}, byState: {}, bySource: {}, untagged: { titles: [], words: [] }, viaDuties: 0 };
   // What the untagged postings are, so field tagging can be improved from real titles: an even sample and the commonest words.
   const other: string[] = [];
   const words = new Map<string, number>();
@@ -60,6 +62,7 @@ export function coverage(raws: Pick<Raw, "title" | "location" | "text">[]): Cove
     }
     const st = stateOf(r.location || "");
     out.byRegion[region] = (out.byRegion[region] || 0) + 1;
+    out.bySource[r.ats || "other"] = (out.bySource[r.ats || "other"] || 0) + 1;
     for (const field of fields) (out.byField[field] ||= {})[region] = (out.byField[field][region] || 0) + 1;
     if (st && st !== "Remote") out.byState[st] = (out.byState[st] || 0) + 1;
   }
