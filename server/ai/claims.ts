@@ -36,7 +36,7 @@ const STOP_CAPS = new Set([
 
 // [pattern, root that must appear in the student's own words, what it claims]
 const LEADERSHIP: [RegExp, string, string][] = [
-  [/\b(led|leads|leading)\b/i, "lead", "led something"],
+  [/\b(led|leads|(?<!\b(?:a|an|the)\s+|-)leading)\b/i, "lead", "led something"], // "a leading bank", "industry-leading" describe others
   [/\bsupervis(e|ed|es|ing|or)\b/i, "supervis", "supervised people"],
   [/\bmanag(e|ed|es|ing)\b/i, "manag", "managed something"],
   [/\b(oversaw|oversee|oversees|overseeing)\b/i, "overs", "oversaw something"],
@@ -71,13 +71,15 @@ const lc = (s: string) => s.toLowerCase();
 /** The figure keeps what it counted: the word after it (or, at a sentence end, the word before: "a team of fifteen")
  *  sits next to the same figure somewhere on the resume. */
 function keepsCount(forms: string[], body: string, at: number, len: number, ev: string) {
-  const small = /^(and|or|the|for|with|from|into|which|that|who|this|its|our|my|but|was|were|are|has|had|per|of|a|an|to|by|in|on|at|about|over|nearly|almost)$/;
-  const next = lc(body.slice(at + len)).match(/^[\s-]*([a-z]{3,})/)?.[1];
+  const small = /^(and|or|the|for|with|from|into|which|that|who|this|its|our|my|your|their|but|was|were|are|has|had|per|of|a|an|to|by|in|on|at|about|over|nearly|almost)$/;
+  // "three of your builds" counted builds: the first content word within the next three.
+  const next = (lc(body.slice(at + len)).match(/^[\s-]*((?:[a-z]+[\s-]+){0,2}[a-z]+)/)?.[1] || "").split(/[\s-]+/).find((x) => x.length >= 3 && !small.test(x));
   const prev = lc(body.slice(0, at)).split(/[^a-z]+/).filter(Boolean).reverse().find((x) => x.length >= 3 && !small.test(x));
-  const word = next && !small.test(next) ? next : prev;
+  const word = next || prev;
   if (!word) return true;
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const st = esc(word.slice(0, 4));
+  ev = ev.replace(/\bx(\d+)\b/g, " $1"); // "build day x3" counts three build days
   return forms.some((f) => new RegExp(`(?:^|[^0-9a-z])${esc(f)}[\\s-]*(?:[a-z]+[\\s-]+){0,3}${st}|${st}[a-z]*[\\s-]+(?:[a-z]+[\\s-]+){0,3}${esc(f)}(?:[^0-9a-z]|$)`).test(ev));
 }
 
@@ -149,6 +151,7 @@ export function claimCheck(
   // An abbreviation spelled out is the same claim, not new detail.
   const spelled = spelledOut(text, evidence + " " + (opts.original || ""));
   if (spelled) { evidence += " " + spelled; if (opts.original !== undefined) opts = { ...opts, original: opts.original + " " + spelled }; }
+  if (/\b(?:ESL|ESOL|ELL)\b/.test(evidence)) evidence += " English"; // an ESL tutor tutored English (cover letter test, Dec 11)
   const flags: ClaimFlag[] = [];
   const ev = lc(evidence);
   const evNums = new Set((evidence.match(/\$?\d+(?:[.,]\d+)*\+?(?:[kKmM%](?![A-Za-z]))?/g) || []).map(normNum));
@@ -164,7 +167,14 @@ export function claimCheck(
   // placeholders the student must fill in
   for (const m of text.matchAll(/\[(?:PERSONALIZE|ADD|TODO)[^\]]*\]/gi)) add({ type: "placeholder", term: m[0], message: "Personalize this detail before export." });
 
-  const body = text.replace(/\[(?:PERSONALIZE|ADD|TODO)[^\]]*\]/gi, " ");
+  const fullBody = text.replace(/\[(?:PERSONALIZE|ADD|TODO)[^\]]*\]/gi, " ");
+  // A letter's words about the employer ("Deloitte is a Big 4 firm", "Lennox makes HVAC systems", "Your payroll API…")
+  // claim nothing about the student: a sentence led by the employer is set aside up to the student's own "I"/"my"
+  // (cover letter test, Dec 11), or to where it turns to the student ("Deloitte would gain someone fluent in SAP")
+  // or to another clause ("Lennox is growing, and as lead engineer I…").
+  // Degrees and credentials are still checked in the whole text.
+  const ref = opts.employer && opts.original === undefined ? employerRef(opts.employer) : "";
+  const body = ref ? fullBody.replace(new RegExp(`(^|[.!?]["'”’)]?\\s+|\\n)((?:[Tt]he\\s+)?(?:Your|${ref})(?:['’]s?)?(?![\\w])[^.!?\\n,;]*?)(?=\\b(?:and|but|so|as|I|I['’][a-z]+|[Mm]y|[Mm]e|[Ww]e|[Oo]ur|who|someone|candidate|applicant|hire|intern|would|will|could|gain|gets?)\\b|[.!?\\n,;]|$)`, "g"), "$1") : fullBody;
 
   for (const m of body.matchAll(/\$?\d+(?:[.,]\d+)*\+?(?:\s?(?:k|K|m|M|%|percent|x|X)(?![A-Za-z]))?/g)) {
     const raw = m[0].trim();
@@ -179,12 +189,12 @@ export function claimCheck(
     } else if (opts.original === undefined && !/^20\d\d$/.test(n) && !/%$/.test(n)) {
       // Letters: "200" from somewhere on the resume put on something else ("200 customers a day") is a new claim
       // (real-resume test, Dec 10: phone numbers and dates vouched for any figure).
-      const next = lc(body.slice((m.index || 0) + m[0].length)).match(/^[\s-]*([a-z]{3,})/)?.[1];
+      const [, next, next2] = lc(body.slice((m.index || 0) + m[0].length)).match(/^[\s-]*([a-z]{3,})(?:[\s-]+([a-z]{3,}))?/) || [];
       const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       // A version or model number is part of a name the resume has ("Photoshop 6.0", "HTML5", "Dynamics 365").
       const before = lc(body.slice(0, m.index || 0)).match(/([a-z][\w.+#-]*)\s?$/)?.[1];
       const named = /[A-Za-z]$/.test(body.slice(0, m.index || 0)) || (before && new RegExp(`${esc(before)}\\s?${esc(lc(raw))}`).test(ev));
-      if (next && !named && !STOP.has(next) && !/^(and|or|the|for|with|from|into|which|that|who|this|its|our|my|but|was|were|are|has|had|per)$/.test(next) && !["years", "year", "months", "weeks", "days", "hours", "percent"].includes(next) && !new RegExp(`(?:${esc(lc(raw))}|${esc(n)})[\\s-]*(?:[a-z]+[\\s-]+){0,3}${esc(next.slice(0, 4))}`).test(ev) && !(opts.postingNumbersOk && opts.postingText && lc(opts.postingText).includes(n)))
+      if (next && !named && !STOP.has(next) && !/^(and|or|the|for|with|from|into|which|that|who|this|its|our|my|but|was|were|are|has|had|per)$/.test(next) && !["years", "year", "months", "weeks", "days", "hours", "percent"].includes(next) && ![next, next2].some((w) => w && new RegExp(`(?:${esc(lc(raw))}|${esc(n)})[\\s-]*(?:[a-z]+[\\s-]+){0,3}${esc(w.slice(0, 4))}`).test(ev)) && !(opts.postingNumbersOk && opts.postingText && lc(opts.postingText).includes(n)))
         add({ type: "number", term: `${raw} ${next}`, message: `Your resume has “${raw}”, but not as “${raw} ${next}”. Keep the figure with what it counted.` });
     } else if (opts.original !== undefined && !((opts.original + " " + (opts.entryContext || "")).match(/\$?\d+(?:[.,]\d+)*\+?(?:[kKmM%](?![A-Za-z]))?/g) || []).map(normNum).includes(n) && !/^20\d\d$/.test(n)) {
       // A figure from elsewhere on the resume put on a new thing ("12 patients" → "across 12 states"; 11,029-resume test):
@@ -212,7 +222,8 @@ export function claimCheck(
     // become "Manage the chapter budget", the standard career-center fix).
     const said = SAYS[root]?.test(own);
     // The root starts a word: "covers" is not "oversaw", "pleaded" not "led" (real-resume test, Dec 10).
-    const rootSaid = new RegExp(`\\b${root === "overs" ? "overs(?:aw|ee|ight)" : root}`).test(own);
+    // A skill noun isn't the act: "records management" on the resume doesn't say they managed anything (stress test).
+    const rootSaid = new RegExp(`\\b${root === "overs" ? "overs(?:aw|ee|ight)" : root === "manag" ? "manag(?:e|ed|es|ing|er|ers)\\b" : root}`).test(own);
     if (m && !rootSaid && !re.test(own) && !toolDoes && !said) add({ type: "title", term: m[0], message: `“${m[0]}” claims you ${word}, which your ${opts.original !== undefined ? "original bullet" : "resume"} doesn't say. Keep it only if it's true.` });
   }
   // Numbers written as words ("a team of five", "thirty percent").
@@ -227,14 +238,14 @@ export function claimCheck(
     add({ type: "number", term: m[0], message: `The amount “${m[0]}” is not in your resume or approved facts, or not for this.` });
   }
   // Degrees and credentials ("master's-level", "MBA", "certified").
-  for (const m of body.matchAll(CREDENTIALS)) {
+  for (const m of fullBody.matchAll(CREDENTIALS)) {
     const root = lc(m.slice(1).find(Boolean) || m[0]);
     if (!ev.includes(root.replace(/'/g, ""))  && !ev.includes(root)) add({ type: "title", term: m[0], message: `“${m[0]}” describes a degree or credential your resume doesn't show.` });
   }
   // A job simulation called a certification ("J.P. Morgan Job Simulation certification"): owners first, Nov 23 (a real
   // letter said this while the resume says "Participant"). For everyone since Nov 26 (fixes skip owners-first).
   {
-    const m = body.match(/\b(?:job )?simulation\s+(?:certification|certificate)\b|\bcertifi\w*\s+(?:in|from)\s+(?:the\s+|a\s+)?[^.]{0,60}\bsimulation\b/i);
+    const m = fullBody.match(/\b(?:job )?simulation\s+(?:certification|certificate)\b|\bcertifi\w*\s+(?:in|from)\s+(?:the\s+|a\s+)?[^.]{0,60}\bsimulation\b/i);
     if (m && !/simulation\s+(?:certification|certificate)|certifi\w*\s+(?:in|from)\s+[^.]{0,60}simulation/.test(ev)) add({ type: "title", term: m[0], message: `“${m[0]}”: your resume lists this as a job simulation you took part in, not a certification. Call it a simulation.` });
   }
   // Hedges dropped from the original ("an estimated budget" → "a budget") make a claim sound more certain.
@@ -356,7 +367,8 @@ export function claimCheck(
   const allowedHas = (w: string) => (opts.allowedNames || []).some((n) => hasTerm(lc(n), lc(w)));
   for (const term of SKILL_TERMS) {
     // The employer's own name ("Adobe") isn't a skill claim.
-    if (hasTerm(t, term) && !hasTerm(ev, term) && !hasTerm(employer, term)) {
+    const digits = term.replace(/\b[a-z]+\b/g, (w) => WORD_DIGIT[w] || w);
+    if (hasTerm(t, term) && !hasTerm(ev, term) && !hasTerm(ev, digits) && !hasTerm(employer, term)) {
       const inPosting = opts.postingText && hasTerm(lc(opts.postingText), term);
       add({
         type: "skill",
@@ -376,7 +388,10 @@ export function claimCheck(
     const evFlat = ev.replace(/\s+/g, " ");
     const skip = new Set("a an the my our your their this that these those it its of and or".split(" "));
     for (const m of body.matchAll(CLAIM_PHRASE)) {
-      const words = m[2].split(/\s+/).filter(Boolean);
+      // The claim ends with its sentence: "fluent in Spanish.\n\nCatholic Charities…" is Spanish only.
+      const all = m[2].split(/\n/)[0].split(/\s+/).filter(Boolean);
+      const end = all.findIndex((w) => /[.!?;:]["'”’)]*$/.test(w) && !/^(?:[A-Za-z]\.)+$|^(?:e\.g|i\.e|etc|vs|inc|co|jr|sr|st|dr)\.$/i.test(w)); // "U.S. GAAP" goes on
+      const words = end < 0 ? all : all.slice(0, end + 1);
       const cut = words.findIndex((w) => STOP_AFTER.test(w));
       const phrase = (cut < 0 ? words : words.slice(0, cut)).map((w) => w.replace(/[.,;:!?)]+$/, "")).filter((w) => w && !skip.has(lc(w)));
       const fresh = phrase.filter((w) => (w.length >= 3 || /^[A-Z0-9+#&]{2,}$/.test(w) || /^(go|r|c|c\+\+|c#|vr|ar|3d)$/i.test(w)) && !STOP.has(lc(w)) && !LIGHT.has(lc(w)) && !(w.length > 4 && !/^[A-Z0-9+#&]+$/.test(w) && own.has(family(lc(w).replace(/[^a-z0-9+#&-]/g, "")))) && !hasTerm(ev, lc(w)) && !(employer && hasTerm(employer, lc(w))) && !allowedHas(w));
@@ -421,7 +436,14 @@ export function claimCheck(
       // A sentence-initial capital is not a name signal, also when the sentence opens a quote, bracket or a colon's
       // list ('say: "Then…"', "[Fill in…]"). shortcut: a one-word name right after an opening quote isn't checked.
       if (/^[\s"'“‘(\[]*$/.test(sentence.slice(0, m.index!)) || /(?::\s*|["“‘(\[])\s*$/.test(sentence.slice(0, m.index!))) words = words.slice(1);
+      // "Georgia Tech and I'd": a name ends where the student starts talking about themselves.
+      const me = words.findIndex((w) => /^I(?:['’][a-z]+)?$/.test(w));
+      if (me >= 0) words = words.slice(0, me);
+      while (words.length && /^(of|and|&|for|the)$/i.test(words[words.length - 1])) words = words.slice(0, -1);
       while (words.length && /^(of|and|&|for|the)$/i.test(words[0])) words = words.slice(1);
+      // The employer's own things ("Topo's TikToks", "the DSO's Young Strings program") aren't the student's claims.
+      if (ref && words.length && /['’]s?$/.test(words[0]) && new RegExp(`^(?:${ref})['’]s?$`).test(words[0])) continue;
+      words = words.map((w) => w.replace(/(?<=\w)['’]s?$/, "")); // "Stephens'", "Habitat Dallas's"
       const phrase = words.join(" ");
       if (!phrase || (words.length === 1 && (STOP_CAPS.has(phrase) || phrase.length < 3))) continue;
       // Spoken contractions ("Now, I'm looking", "and I've worked") are not names.
@@ -431,7 +453,10 @@ export function claimCheck(
       const meaningful = words.filter((w) => !STOP_CAPS.has(w) && !/^(of|and|&|for|the)$/i.test(w));
       if (!meaningful.length) continue;
       const pl = lc(phrase);
-      if (ev.includes(pl) || allowed.some((a) => a.includes(pl) || pl.includes(a))) continue;
+      // A vendor named only as part of its product ("Google Classroom", "Microsoft Excel") isn't the vendor itself:
+      // "I interned at Google" still needs Google (stress test).
+      const productOnly = words.length === 1 && VENDOR.test(phrase + " ") && !allowed.some((a) => a.includes(pl)) && !new RegExp(`\\b${esc(phrase)}\\b(?!\\s+[A-Z0-9])`).test(evidence);
+      if (!productOnly && (ev.includes(pl) || allowed.some((a) => a.includes(pl) || pl.includes(a)))) continue;
       // "TCU's" is the resume's "TCU", and "RNs" its "RN".
       const parts = meaningful.map((w) => lc(w.replace(/^([A-Z]{2,5})s$/, "$1")).replace(/['’]s$/, ""));
       // A multi-word name ("Teach For America", "Mayo Clinic") needs its words together on the resume, not "Teach"
@@ -440,13 +465,51 @@ export function claimCheck(
       const norm_ = (w: string) => lc(w.replace(/^([A-Z]{2,5})s$/, "$1")).replace(/['’]s$/, "");
       const together = phrase.split(/\s(?:and|&|for|of|the)\s/).every((seg) => {
         const ws = seg.split(/\s+/).filter((w) => !STOP_CAPS.has(w) && !/^(of|and|&|for|the)$/i.test(w)).map(norm_);
-        return ws.length < 2 || near(ev, ws);
+        return ws.length < 2 || near(ev, ws) || allowed.some((a) => near(a, ws)); // "Habitat Dallas" of "Habitat for Humanity Dallas"
       });
-      if (together && parts.every((w) => ev.includes(w) || allowed.some((a) => a.includes(w)))) continue;
+      if (!productOnly && together && parts.every((w) => ev.includes(w) || allowed.some((a) => a.includes(w)))) continue;
       add({ type: "name", term: phrase, message: `“${phrase}” is not mentioned in your resume or approved facts.` });
     }
   }
   return flags;
+}
+
+/** A cover letter's claim check: the student's evidence against the letter, with the posting's own names and figures
+ *  allowed where they describe the employer. `known`: the student's school, name and class year. */
+export function letterCheck(letter: string, evidence: string, job: { company: string; title: string; location?: string; dates?: string; summary?: string; postingText?: string; deadlineText?: string; eligibility?: string[]; requirements: { keyword?: string; quote: string }[] }, known: (string | undefined)[], owner = false) {
+  // A greeting line ("Dear Hiring Manager,", "Dear Texas Tribune Recruiting Team,") isn't a claim; a "manager" claim elsewhere still counts.
+  letter = letter.replace(/^\s*(?:dear\s+(?:(?:mr|ms|mrs|mx|dr|prof)\.\s*)?[^\n.!?,:]{1,80}|hiring\s+manager)[,:]?\s*$/gim, "");
+  // The posting's own names ("your Commercial Banking team") aren't claims about the student: name flags only, whole words.
+  // Skills, titles and credentials the posting mentions still need the student's evidence.
+  const words = (t: string) => ` ${t.toLowerCase().replace(/[^a-z0-9&]+/g, " ")} `;
+  const posting = words([job.postingText, job.summary, ...job.requirements.map((r) => r.quote)].filter(Boolean).join(" "));
+  return claimCheck(letter, evidence, {
+    allowedNames: [job.company, job.title, job.location, job.dates, ...known, ...job.requirements.map((r) => r.keyword)].filter((x): x is string => !!x),
+    postingText: [job.summary, job.dates, job.deadlineText, ...job.requirements.map((r) => r.quote), ...(job.eligibility || [])].filter(Boolean).join("\n"),
+    postingNumbersOk: true,
+    employer: job.company,
+    owner,
+  }).filter((f) => {
+    if (f.type !== "name") return true;
+    const t = words(f.term).trim();
+    if (t.length < 3 || !posting.includes(` ${t} `)) return true;
+    // Only where the letter speaks of the employer's own group ("your Commercial Banking team", "the Risk division"),
+    // never as something the student did ("I interned at Goldman Sachs" stays flagged even if the posting names Goldman).
+    const l = words(letter);
+    return !(l.includes(` your ${t} `) || new RegExp(` ${t} (?:team|group|division|department|program|office|practice|unit) `).test(l));
+  });
+}
+
+/** A regex alternation for how a letter names the employer: its full name, its distinctive words ("Topo" of "Topo
+ *  Designs") and its initials ("DSO" for "Dallas Symphony Orchestra"). */
+function employerRef(company: string) {
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const caps = company.normalize("NFKC").trim().split(/[\s,]+/).filter((w) => /^\p{Lu}/u.test(w));
+  const generic = /^(?:The|Inc\.?|LLC|Corp\.?|Co\.?|Company|Group|International|University|Department|Hospital|Regional|Lab|Labs|Center|Centre|Bank|Of|For|And)$/;
+  const refs = [company.trim(), ...caps.filter((w) => w.length >= 3 && !generic.test(w))].map(esc);
+  const initials = caps.map((w) => w[0]).join("");
+  if (initials.length >= 3) refs.push(initials);
+  return refs.filter(Boolean).join("|");
 }
 
 /** True when every word of `parts` starts a word within a few words of the others somewhere in `ev`. */
