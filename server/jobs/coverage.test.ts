@@ -52,3 +52,18 @@ test("coverage: test postings aren't counted, and each source is", () => {
   assert.deepEqual(c.bySource, { usajobs: 1 });
   assert.deepEqual(Object.keys(c.byField), ["any major (part-time)"]);
 });
+
+test("coverage: the last untagged titles find their field (Dec 11)", () => {
+  const f = (title: string) => fieldsOf({ title, text: "" } as any);
+  assert.ok(f("Campus Minister - Tempe").includes("humanities"));
+  assert.ok(f("UNIVERSITY RELATIONS SPECIALIST").includes("human resources"));
+  assert.ok(f("eCommerce Lister - Campus").includes("marketing"));
+  assert.ok(f("E-Discovery Administrator").includes("legal"));
+  assert.ok(f("Summer Intervention Specialist").includes("education"));
+  assert.deepEqual(f("Temp Summer Worker - Buildings and Grounds $10"), ["any major (part-time)"]);
+});
+
+test("coverage: school staff reinstatement postings aren't jobs", async () => {
+  const { junkTitle } = await import("./sources");
+  assert.equal(junkTitle("Merrill Middle Reinstatements - Summer"), true);
+});
