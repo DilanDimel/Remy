@@ -14,6 +14,7 @@ import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
 import { AddPerson } from "../components/JobPeople";
 import { LogTab } from "../components/ExperienceLog";
 import { FollowCell, FollowModal, FollowStrip } from "../components/FollowUps";
+import { MileCell, MileModal } from "../components/LastMile";
 import { followUpFor, type FollowUp } from "@shared/followUp";
 import { trackerCsv, trackerRows } from "@shared/trackerTable";
 import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
@@ -158,6 +159,8 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
   const [personAt, setPersonAt] = useState("");
   // Follow-ups (owners first, Dec 11): a dated follow-up on every sent application ("followups" release).
   const followOpen = useAccess()("followups") === "open";
+  const mileOpen = useAccess()("lastmile") === "open";
+  const [mile, setMile] = useState<string | null>(null);
   const [follow, setFollow] = useState<FollowUp | null>(null);
   if (simple) {
     // Simpler Remy: one table, every cell editable (company, role, stage), the next step worked out from dates.
@@ -202,7 +205,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
                       <td data-label="Role"><input className="tt-in" defaultValue={r.role} placeholder="Role" aria-label="Role" onBlur={(e) => e.target.value !== t.role && edit(t.id, { role: e.target.value.trim() })} data-testid="input-tt-role" /></td>
                       <td data-label="Stage"><select className="select tt-stage" value={r.stage} onChange={(e) => setStatus(t, e.target.value as TrackStatus)} aria-label="Stage" data-testid="select-track-status">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
                       <td data-label="Applied" className="muted">{r.applied ? fmtDate(r.applied) : "–"}</td>
-                      <td data-label="Next step" className={r.needsStep ? "tt-next" : "muted"}>{f ? <FollowCell f={f} onOpen={() => setFollow(f)} /> : r.next || "–"}</td>
+                      <td data-label="Next step" className={r.needsStep ? "tt-next" : "muted"}>{f ? <FollowCell f={f} onOpen={() => setFollow(f)} /> : mileOpen && t.status === "Offer" ? <MileCell t={t} onOpen={() => setMile(t.id)} /> : r.next || "–"}</td>
                       <td data-label="Contact">{r.contact ? (r.email ? <a href={`mailto:${r.email}`}>{r.contact}</a> : r.contact) : contactsOpen ? <button className="op-link link-btn tt-add" onClick={() => setPersonAt(r.company)} data-testid="button-tt-add-contact">+ Add</button> : <span className="muted">–</span>}</td>
                       <td className="tt-act">
                         {r.stage === "Interview" && canPractice && <button className="btn btn-ghost btn-sm" onClick={() => go("/interview")} data-testid="button-tt-practice">Practice</button>}
@@ -216,6 +219,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
             </table>
             {personAt && <AddPerson org={personAt} onClose={() => setPersonAt("")} />}
             {follow && <FollowModal f={follow} onClose={() => setFollow(null)} />}
+            {mile && <MileModal id={mile} onClose={() => setMile(null)} />}
             {!shown.length && <p className="muted small tt-none">Nothing is waiting on you right now. Follow-ups and interview dates show up here when they're due.</p>}
           </div>
         ) : (
