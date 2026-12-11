@@ -5934,3 +5934,4 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   .lc-actions .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
   .lc-style { max-width: none; }
 }
+@media (max-width:400px){.al-tile{padding:10px}.al-tile b{font-size:18px;white-space:nowrap}}

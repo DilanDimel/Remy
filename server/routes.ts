@@ -3546,10 +3546,6 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     }
   };
   // Owners' "Alumni" view: their own alum page from their Remy sign-in (no email code), hidden from students.
-  app.post("/api/alumni/owner", route(async (_req, res, ctx) => {
-    const key = await alumni.ownerAlum(owner(ctx));
-    res.json({ key, me: await alumni.alumMe(key) });
-  }));
   app.post("/api/alumni/me", alumRoute((req) => alumni.alumMe(String(req.body?.key || ""))));
   app.post("/api/alumni/me/card", alumRoute((req) => alumni.saveAlum(String(req.body?.key || ""), req.body)));
   app.post("/api/alumni/me/ask", alumRoute((req) => alumni.alumCloseAsk(String(req.body?.key || ""), String(req.body?.id || ""), String(req.body?.state || ""))));
