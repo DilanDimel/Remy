@@ -24,5 +24,6 @@ test("coverage: field x region counts, every field", () => {
   assert.equal(c.byField.Other.Northeast, 1);
   assert.deepEqual(c.untagged.titles, ["Summer Intern"]);
   assert.ok(c.untagged.words.some(([w]) => w === "summer"));
-  assert.equal(Object.values(c.byField).reduce((n, r) => n + Object.values(r).reduce((a, b) => a + b, 0), 0), 3);
+  assert.equal(c.byField.nursing.Midwest, 1);
+  assert.equal(c.byField.software.West, 1);
 });

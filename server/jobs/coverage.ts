@@ -1,7 +1,9 @@
 // How far the job catalog reaches for EVERY student, not one profile (Dilan, Dec 10: "every job, every location").
-// Student-level catalog postings counted by field (the setup field chips) x US census region, so a gap like
+// Student-level catalog postings counted by field x US census region. A field counts a posting when the same title rule
+// that shows jobs to students of that field (fit.ts FIELD_TITLES) matches it, so the meter measures what students see;
+// one posting can count for several fields, so a gap like
 // "nursing in the Midwest" shows up as a number before and after new job sources are added.
-import { industryOf } from "./openings";
+import { FIELD_SEARCH, FIELD_TITLES } from "./fit";
 import type { Raw } from "./sources";
 
 const CODES = "AL|AK|AZ|AR|CA|CO|CT|DE|DC|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY".split("|");
@@ -40,14 +42,15 @@ export function coverage(raws: Pick<Raw, "title" | "location">[]): Coverage {
   const words = new Map<string, number>();
   for (const r of raws) {
     const region = regionOf(r.location || "");
-    const field = industryOf(r.title || "") || "Other";
-    if (field === "Other") {
+    const hits = FIELD_SEARCH.filter((_, i) => FIELD_TITLES[i][1].test(r.title || ""));
+    const fields = hits.length ? [...new Set(hits)] : ["Other"];
+    if (!hits.length) {
       other.push(r.title || "");
       for (const w of new Set((r.title || "").toLowerCase().match(/[a-z][a-z&+-]{2,}/g) || [])) words.set(w, (words.get(w) || 0) + 1);
     }
     const st = stateOf(r.location || "");
     out.byRegion[region] = (out.byRegion[region] || 0) + 1;
-    (out.byField[field] ||= {})[region] = (out.byField[field][region] || 0) + 1;
+    for (const field of fields) (out.byField[field] ||= {})[region] = (out.byField[field][region] || 0) + 1;
     if (st && st !== "Remote") out.byState[st] = (out.byState[st] || 0) + 1;
   }
   const step = Math.max(1, Math.floor(other.length / 500));
