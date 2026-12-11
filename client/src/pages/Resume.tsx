@@ -34,6 +34,7 @@ import { NameChoice } from "../components/NameChoice";
 import { OrgLogo } from "../components/OrgLogo";
 import { paperStyle } from "../components/ResumeMarkup";
 import { useSimple } from "../components/ComingSoon";
+import { LetterCoach, useLetterCoachOpen } from "../components/LetterCoach";
 
 type Tab = "base" | "tailor" | "linkedin" | "library";
 
@@ -561,6 +562,7 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
     .then((r) => { if (r) setTimeout(() => document.querySelector(".approve-bar")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50); return r; });
   // Things the letter says that the resume doesn't show: approval waits until the student fixes them or says they're true.
   const letterIssues = a.letterFlags.filter((f) => f.type !== "placeholder").length;
+  const coachOpen = useLetterCoachOpen();
 
   return (
     <div className="stack">
@@ -640,6 +642,7 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
       {!a.generatedAt && !mine && (
         <div className="card"><Empty title="No tailored draft yet" body={w.resume ? `Remy will propose a few material changes for ${job.company}, write a cover letter draft, and check everything against your resume.` : "Upload your base resume first."} /></div>
       )}
+      {!a.generatedAt && mine?.stage !== "working" && coachOpen && <LetterCoach a={a} job={job} />}
     </div>
   );
 }
@@ -774,7 +777,18 @@ function Letter({ a }: { a: Application }) {
     if (r) setWs(r.workspace);
     setBusy(false);
   };
+  // Owners first (Dec 11, Julio): write the letter yourself with Remy coaching, next to Remy's draft.
+  const coachOpen = useLetterCoachOpen();
+  const [mode, setMode] = useState<"draft" | "coach">(a.coach && Object.keys(a.coach.parts).length ? "coach" : "draft");
+  const tabs = coachOpen && job ? (
+    <div className="tabs" role="tablist" style={{ margin: 0 }}>
+      {(["draft", "coach"] as const).map((k) => <button key={k} role="tab" className="tab" aria-selected={mode === k} onClick={() => setMode(k)} data-testid={`tab-letter-${k}`}>{k === "draft" ? "Remy's draft" : "Write it with Remy"}</button>)}
+    </div>
+  ) : null;
+  if (tabs && mode === "coach") return <div className="stack">{tabs}<LetterCoach a={a} job={job!} /></div>;
   return (
+    <div className="stack">
+    {tabs}
     <div className="grid-2" style={{ alignItems: "start" }}>
       <div className="card card-pad stack">
         <div className="row-between"><h3>Cover letter draft</h3>{a.letterApproved ? <span className="chip chip-live">Approved</span> : <span className="chip chip-plain">Draft</span>}</div>
@@ -789,6 +803,7 @@ function Letter({ a }: { a: Application }) {
           {job && <button className="btn btn-secondary btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => startTailor(a, job, ws!.fits[job.id]?.eligibility === "unlikely" ? ws!.fits[job.id]!.eligibilityNote : undefined, ws!.resume?.doc)} disabled={!!talking && talking.appId === a.id && talking.stage !== "done"} data-testid="button-answer-again">Answer again &amp; rewrite</button>}
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ const DID: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Parse resume/i, () => "Read your resume"], [/^Initial plan/i, () => "Built your career plan"], [/^Pick employers/i, () => "Picked employers to check for you"],
   [/^Assistant chat/i, () => "Answered you in chat"], [/^Tailor for (.+)/i, (m) => `Tailored your resume for ${m[1]}`], [/^Import posting/i, () => "Read a posting you added"],
   [/^Import LinkedIn/i, () => "Read your LinkedIn profile"], [/^Story deck/i, () => "Drafted interview stories"], [/^Explain fit/i, () => "Explained why an opening fits"],
-  [/^Fix (rewrites|letter) for (.+)/i, (m) => `Double-checked your ${m[1] === "letter" ? "cover letter" : "resume changes"} for ${m[2]}`], [/^Classify email/i, () => "Sorted a recruiting email"],
+  [/^Fix (rewrites|letter) for (.+)/i, (m) => `Double-checked your ${m[1] === "letter" ? "cover letter" : "resume changes"} for ${m[2]}`], [/^Classify email/i, () => "Sorted a recruiting email"], [/^Coach letter for (.+)/i, (m) => `Gave feedback on your cover letter for ${m[1]}`],
 ];
 export const didLabel = (purpose: string) => { for (const [re, f] of DID) { const m = purpose.match(re); if (m) return f(m); } return purpose; };
 
