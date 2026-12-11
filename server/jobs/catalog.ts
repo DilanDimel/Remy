@@ -485,7 +485,8 @@ export async function keep(b: CatalogBoard, raws: Raw[]): Promise<Raw[]> {
     if (out.length >= PER_BOARD) break;
     // A posting listed without a clear place ("" on iCIMS, "Medical Plaza North" or "2 Locations" on Workday)
     // gets it from its full posting; one in a named foreign place is skipped.
-    if (!r.url || junkTitle(r.title) || !(r.student || studentTitle(r.title)) || (!inUS(r.location) && (!r.detail || abroad(r.location)))) continue;
+    // A student-jobs board can still list the provost's or a dean's opening.
+    if (!r.url || junkTitle(r.title) || !(r.student ? !/\b(provost|dean|chancellor|vice president|professor|director)\b/i.test(r.title) : studentTitle(r.title)) || (!inUS(r.location) && (!r.detail || abroad(r.location)))) continue;
     if (!r.text && r.detail) {
       if (details++ >= DETAILS_PER_BOARD) continue;
       try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; if (d.title) r.title = d.title; if (d.company) r.company = d.company; } catch { continue; }
