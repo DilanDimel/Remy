@@ -6,6 +6,7 @@ test("coverage: state and region from any US location", () => {
   assert.equal(stateOf("Columbus, OH"), "OH");
   assert.equal(stateOf("Austin, Texas, United States"), "TX");
   assert.equal(stateOf("Washington, DC"), "DC");
+  assert.equal(stateOf("Washington, District of Columbia"), "DC");
   assert.equal(stateOf("Seattle, WA 98101"), "WA");
   assert.equal(stateOf("Remote - US"), "Remote");
   assert.equal(stateOf("London, United Kingdom"), "");

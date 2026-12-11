@@ -22,8 +22,8 @@ const BY_CODE = new RegExp(`(?:,|\\b)\\s*(${CODES.join("|")})\\b(?!\\.)`);
 export function stateOf(location: string): string {
   const l = location || "";
   const name = l.match(BY_NAME)?.[1];
-  // "Washington, DC" is DC, not the state.
-  if (/washington,?\s*d\.?c\b/i.test(l)) return "DC";
+  // "Washington, DC" / "Washington, District of Columbia" is DC, not the state.
+  if (/washington,?\s*d\.?c\b|district of columbia/i.test(l)) return "DC";
   if (name) return CODES[NAMES.findIndex((n) => n.toLowerCase() === name.toLowerCase())];
   const code = l.match(BY_CODE)?.[1];
   if (code) return code;
