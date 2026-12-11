@@ -2,14 +2,14 @@
 // steps, Jobs your major leads to with "Sounds like me / Not for me", Learn on the way, Later) in the polish-pass look:
 // rows instead of boxes inside boxes, one main action, the path hue (gold) for this page, no peach.
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
-import { useMemo } from "react";
-import { Award, Check, ChevronDown, Compass, FilePlus, Search, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { Award, Bookmark, Briefcase, Check, ChevronDown, Compass, FilePlus, FileText, GraduationCap, MessageCircle, Search, ThumbsDown, ThumbsUp, Users, Wrench } from "lucide-react";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
 import { skillProof } from "@shared/words";
 import { certsToAdd, heldText, holdsCert } from "@shared/certs";
 import type { PathFeel, PathPicks, ResumeDoc, Task } from "@shared/types";
-import { api, rid, useStore } from "../lib/store";
+import { api, rid, useOwnerView, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { PageHead, RemyNext, Spinner } from "./common";
 import { useAccess, useCanGo } from "./ComingSoon";
@@ -21,6 +21,7 @@ import { programPlan, programsFor } from "@shared/programs";
 import { ProgramsCard } from "./Programs";
 import { money, useFieldData } from "./DailyPath";
 import { PathTree, type TreeNode } from "./PathTree";
+import { PathWheel, type WheelCluster, type WheelNode } from "./PathWheel";
 
 /** Short tree labels: "Financial and investment analysts" → "Financial analysts", "Accountants and auditors" → "Accountants". */
 const shortJob = (t: string) => { const [l, r] = t.split(" and "); return !r ? t : l.includes(" ") ? l : r.includes(" ") ? `${l} ${r.split(" ").pop()}` : l; };
@@ -111,12 +112,14 @@ export function PathPlan() {
   const doneCount = shown.filter((s) => task(s.title)?.done).length;
   const next = shown.find((s) => !task(s.title)?.done);
 
-  // The tree (Dec 10, Julio): every part opens its own panel with the same actions the rows had.
+  // The tree (Dec 10, Julio): every part opens its own panel with the same actions the rows had. Owners see the ability
+  // map instead (Dec 11), so the panels speak about rings and the middle rather than branches, trunk and roots.
+  const owner = useOwnerView();
   const when = (s: (typeof steps)[number]) => { const t = task(s.title); return t?.due ? `On your calendar ${new Date(t.due + "T12:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}` : ""; };
   const stepNodes: TreeNode[] = shown.map((s, i) => {
     const t = task(s.title), done = !!t?.done;
     return { id: "s:" + s.title, label: s.title, short: s.short, sub: done ? "Done" : s === next ? "Do next" : when(s) || "Not planned yet", state: done ? "done" : s === next ? "next" : "open", panel: <>
-      <span className="pt-kick">Trunk · this semester, step {i + 1} of {shown.length}</span>
+      <span className="pt-kick">{owner ? "The middle" : "Trunk"} · this semester, step {i + 1} of {shown.length}</span>
       <h3>{s.title}</h3><p>{s.why}</p>
       {done ? <div className="pt-acts"><button className="btn btn-secondary btn-sm" onClick={() => toggle(s.title, s.why)} data-testid="button-path-done">Mark not done</button></div> : <>
         <div className="pt-acts">{s.act && <button className={"btn btn-sm " + (s === next ? "btn-primary" : "btn-secondary")} onClick={s.act.run} data-testid="button-path-move">{s.act.label}</button>}
@@ -131,9 +134,10 @@ export function PathPlan() {
   const jobNodes: TreeNode[] = roles.slice(0, 5).map((o) => {
     const yes = liked.includes(o.title), no = passed.includes(o.title);
     return { id: "j:" + o.soc, label: o.title, short: shortJob(o.title), sub: no ? "Not for me" : o.wage ? `${money(o.wage)}${o.change ? ` · ${o.change > 0 ? "+" : ""}${o.change}%` : ""}` : "", state: yes ? "liked" : no ? "pruned" : "open", panel: <>
-      <span className="pt-kick">Branch · a job {midSentence(field)} leads to</span>
+      <span className="pt-kick">{owner ? "Ring" : "Branch"} · a job {midSentence(field)} leads to</span>
       <h3>{o.title}</h3>
-      <p>{yes ? "On your tree. Remy also looks for these openings." : no ? "Pruned. Remy won't search for it. Tap \"Sounds like me\" to grow it back." : "Does it sound like you? Your answer grows or prunes this branch, and Remy searches for what you keep."}</p>
+      <p>{owner ? (yes ? "Unlocked: its steps are open, and Remy also looks for these openings." : no ? "Set aside. Remy won't search for it. Tap \"Sounds like me\" to unlock it again." : "Does it sound like you? \"Sounds like me\" unlocks its steps, and Remy searches for what you keep.")
+        : yes ? "On your tree. Remy also looks for these openings." : no ? "Pruned. Remy won't search for it. Tap \"Sounds like me\" to grow it back." : "Does it sound like you? Your answer grows or prunes this branch, and Remy searches for what you keep."}</p>
       <div className="pt-facts"><div><b>{o.wage ? money(o.wage) : "Not listed"}</b><small>median pay</small></div><div><b>{o.change ? `${o.change > 0 ? "+" : ""}${o.change}%` : "Flat"}</b><small>by 2035</small></div><div><b>{o.openings ? Math.round(o.openings * 1000).toLocaleString("en-US") : "?"}</b><small>jobs a year</small></div></div>
       <div className="pt-acts mp-like" role="group" aria-label={`Does ${o.title} sound like you?`}>
         <button className={"btn btn-sm " + (yes ? "btn-primary" : "btn-secondary")} aria-pressed={yes} onClick={() => rate(o.title, "yes")} data-testid="button-path-like"><ThumbsUp /> Sounds like me</button>
@@ -145,24 +149,68 @@ export function PathPlan() {
   });
   const rootNodes: TreeNode[] = [
     ...skills.slice(0, cert || toAdd.length ? 3 : 4).map((s): TreeNode => { const t = task(`Learn: ${s.name}`), done = s.has || !!t?.done; return { id: "k:" + s.name, label: s.name, short: s.name.replace(/^Microsoft /, ""), state: done ? "done" : "open", panel: <>
-      <span className="pt-kick">Root · a skill {midSentence(field)} internships ask for</span>
-      <h3>{s.name}</h3><p>{s.has ? "Already on your resume. This root feeds every branch." : t?.done ? "Learned. Add it to your resume's skills when you're ready." : "Postings for these jobs often ask for it, and it isn't on your resume yet. Strong roots help every branch."}</p>
+      <span className="pt-kick">{owner ? "The middle" : "Root"} · a skill {midSentence(field)} internships ask for</span>
+      <h3>{s.name}</h3><p>{s.has ? owner ? "Already on your resume. It counts toward every job on your map." : "Already on your resume. This root feeds every branch." : t?.done ? "Learned. Add it to your resume's skills when you're ready." : owner ? "Postings for these jobs often ask for it, and it isn't on your resume yet. It helps every job on your map." : "Postings for these jobs often ask for it, and it isn't on your resume yet. Strong roots help every branch."}</p>
       {!s.has && <div className="pt-acts">
         {!t && <button className="btn btn-secondary btn-sm" onClick={() => add(`Learn: ${s.name}`, "Postings in your field ask for it", "Prepare")} data-testid="button-path-skill">Add step</button>}
         <button className="btn btn-ghost btn-sm" onClick={() => toggle(`Learn: ${s.name}`, "Postings in your field ask for it")} data-testid="button-path-skill-done">{t?.done ? "Mark not learned" : "I've learned it"}</button>
       </div>}
     </> }; }),
     ...toAdd.map((c): TreeNode => ({ id: "c:" + c, label: c, state: "open", panel: <>
-      <span className="pt-kick">Root · a certificate you've earned</span>
+      <span className="pt-kick">{owner ? "The middle" : "Root"} · a certificate you've earned</span>
       <h3>{c}</h3><p>On your LinkedIn, not on your resume yet. You've earned it, so list it.</p>
       <div className="pt-acts"><button className="btn btn-primary btn-sm" onClick={() => addToResume(c)} data-testid="button-path-cert-add"><FilePlus /> Add to resume</button></div>
     </> })),
     ...(cert ? [{ id: "c:" + cert.name, label: cert.name, short: cert.name.split(/[(:]/)[0].trim(), state: "open" as const, panel: <>
-      <span className="pt-kick">Root · a certificate worth getting</span>
+      <span className="pt-kick">{owner ? "The middle" : "Root"} · a certificate worth getting</span>
       <h3>{cert.name}</h3><p>{cert.when}</p>
       <div className="pt-acts"><a className="btn btn-secondary btn-sm" href={cert.source} target="_blank" rel="noreferrer" data-testid="link-path-cert"><Award /> See how to get it</a></div>
     </> }] : []),
   ].slice(0, 4);
+  // The ability map (Dec 11, Julio: "like the ability trees RPG videogames use, focused on the jobs"). Owners only for now.
+  const stepIcon = (t: string) => (/internship/i.test(t) ? Briefcase : /talk|person/i.test(t) ? MessageCircle : /resume/i.test(t) ? FileText : Bookmark);
+  const coreNodes: WheelNode[] = [
+    ...stepNodes.map((n) => ({ ...n, icon: stepIcon(n.label), name: /internship/i.test(n.label) ? "Internships" : /talk|person/i.test(n.label) ? "Talk to one" : /resume/i.test(n.label) ? "Add resume" : "Save 2 openings" })),
+    ...rootNodes.map((n) => ({ ...n, icon: n.id.startsWith("c:") ? Award : Wrench, name: n.label.replace(/^Microsoft /, "") })),
+  ];
+  // "Financial analysts" → "financial analyst", for "Talk to a financial analyst".
+  const one = (t: string) => midSentence(shortJob(t)).replace(/s$/, "");
+  const inCollege = year <= 4;
+  const clusters: WheelCluster[] = roles.slice(0, 5).map((o, i) => {
+    const head = jobNodes[i], kept = head.state === "liked", job = one(o.title), an = /^[aeiou]/.test(job) ? "an" : "a";
+    const locked = <><p>Locked. Say "Sounds like me" on {shortJob(o.title).toLowerCase()} to unlock its steps.</p>
+      <div className="pt-acts"><button className="btn btn-primary btn-sm" onClick={() => rate(o.title, "yes")} data-testid="button-wheel-unlock"><ThumbsUp /> Sounds like me</button></div></>;
+    const step = (key: string, title: string, why: string, act: ReactNode, cost: string, name: string, icon: WheelNode["icon"]): WheelNode => {
+      const t = task(title), done = !!t?.done;
+      return { id: `${key}:${o.soc}`, label: title, name, cost, icon, sub: done ? "Done" : kept ? cost : "Locked", state: done ? "done" : kept ? "open" : "locked", panel: <>
+        <span className="pt-kick">{shortJob(o.title)} · {cost}</span>
+        <h3>{title}</h3><p>{why}</p>
+        {!kept && !done ? locked : <div className="pt-acts">{!done && act}
+          <button className="btn btn-secondary btn-sm" onClick={() => toggle(title, why)} data-testid="button-wheel-done">{done ? "Mark not done" : <><Check /> Mark done</>}</button></div>}
+      </> };
+    };
+    const ed = o.education || "", needsMore = /master|doctor|professional/i.test(ed), edShort = ed.replace(/ degree$/i, "").replace(/^Postsecondary nondegree award$/i, "Certificate") || "Varies";
+    const kids: WheelNode[] = [
+      step("m", `Talk to ${an} ${job}`, "Twenty minutes with someone who does the job tells you more than any posting. Ask what a normal week looks like and how they got in.",
+        <button className="btn btn-primary btn-sm" onClick={() => openOut(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent([shortJob(o.title), p.school.split(/[(·,]/)[0].trim()].filter(Boolean).join(" "))}`)} data-testid="button-wheel-meet"><Users /> Find one on LinkedIn</button>,
+        "20 min", "Meet one", Users),
+      step("o", `Save ${an} ${job} opening`, "Saving one puts its deadline on your Calendar, so you see what these postings ask for long before you apply.",
+        <button className="btn btn-primary btn-sm" onClick={() => go(`/opportunities?role=${encodeURIComponent(o.title)}`)} data-testid="button-wheel-openings"><Bookmark /> See openings</button>,
+        "10 min", "Save one", Bookmark),
+      { id: `e:${o.soc}`, label: `Entry: ${ed || "no set degree"}`, name: "Degree", cost: edShort, icon: GraduationCap, sub: edShort,
+        state: !needsMore && inCollege ? "done" : kept ? "open" : "locked", panel: <>
+          <span className="pt-kick">{shortJob(o.title)} · what it needs</span>
+          <h3>{ed || "No set degree"}</h3>
+          <p>{needsMore ? "Most people start this job with a degree beyond a bachelor's, so it's a step after college. Ask the person you talk to how they got theirs." : inCollege ? "You're on your way: the degree you're earning is what most people start this job with." : "This is the usual way in."}</p>
+          <span className="pt-src">Usual education to start: US Bureau of Labor Statistics</span>
+        </> },
+    ];
+    return { head: { ...head, icon: Briefcase, cost: head.sub }, kids, gem: ["var(--gem-ruby)", "var(--gem-sky)", "var(--gem-green)", "var(--gem-violet)", "var(--gem-gold)"][i] };
+  });
+  const laterRow = (head: string) => <>
+    <b>{head}</b>
+    {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b> {short(s.what)}{s.optional ? <em> (optional)</em> : null}</span>) : <span><b>After college</b> your first full-time role</span>}
+  </>;
   const grown = stepNodes.filter((n) => n.state === "done").length + jobNodes.filter((n) => n.state === "liked").length + rootNodes.filter((n) => n.state === "done").length;
   const treeTotal = stepNodes.length + jobNodes.length + rootNodes.length;
 
@@ -184,10 +232,9 @@ export function PathPlan() {
       {!unsure && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
 
       {unsure ? <NotSure year={year} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
-        <PathTree nextId={next ? "s:" + next.title : undefined} grown={grown} total={treeTotal} steps={stepNodes} jobs={jobNodes} roots={rootNodes} later={<>
-          <b>Grows next</b>
-          {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b> {short(s.what)}{s.optional ? <em> (optional)</em> : null}</span>) : <span><b>After college</b> your first full-time role</span>}
-        </>} />
+        {owner
+          ? <PathWheel nextId={next ? "s:" + next.title : undefined} core={coreNodes} clusters={clusters} field={midSentence(field)} year={YEARS[year]} later={laterRow("Unlocks next")} />
+          : <PathTree nextId={next ? "s:" + next.title : undefined} grown={grown} total={treeTotal} steps={stepNodes} jobs={jobNodes} roots={rootNodes} later={laterRow("Grows next")} />}
         {planOpen && <DatedPlan items={dates} task={task} add={add} />}
         {programsOpen && <ProgramsCard list={programs} task={task} add={add} />}
         <IntlGuide />

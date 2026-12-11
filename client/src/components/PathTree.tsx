@@ -6,7 +6,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PHONE_QUERY, useMedia } from "../hooks/use-mobile";
 
-export type TreeState = "done" | "next" | "open" | "liked" | "pruned";
+export type TreeState = "done" | "next" | "open" | "liked" | "pruned" | "locked";
 export type TreeNode = { id: string; label: string; short?: string; sub?: string; state: TreeState; panel: ReactNode };
 
 type Pt = [number, number];
