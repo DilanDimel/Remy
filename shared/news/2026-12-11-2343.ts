@@ -1,0 +1,3 @@
+import type { NewsNote } from "../news";
+
+export default { kind: "New", title: "Alumni hiring notes and referrals", owners: true, body: "Alumni can post a \"my team is hiring\" note that links the public posting and ends after 30 days, and say they can refer a few students a month. On Community, students see these notes under \"From your alumni this month\". Once an alum has answered a student, that student can ask them for a referral after applying on the posting, and the note opens in their own mail app. Alumni also get a \"Your impact\" tab showing the thank-you lines students wrote and what they did next." } satisfies NewsNote;

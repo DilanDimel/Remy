@@ -11,3 +11,9 @@ Dec 11: alumni routing (Dilan: "ok go ahead"). A student writes one question on 
 Dec 11 follow-up (Dilan: "the not done, why not fix it?"): migration 033 adds `alumni_questions.report` and `alumni_helpers.email`; route state `freed` now marks "someone else answered / question closed" so `passed` means only quiet. Report button for alumni and helpers (rude/unsafe, spam/selling, personal details) hides the question and puts it first on Admin with Put back. Helpers get the opt-in heads-up email too (their sign-in email). "Polish with Remy" (POST /api/alumni/questions/polish) rewrites the draft with a no-new-facts prompt, checked by server/ai/claims.ts, shown beside the student's words to use or keep. Quiet rest: an alum with 2 passes and 0 answers in 30 days is skipped. Monthly thank-you email to alumni who helped (days 1-3, once a month, opt-in only). sweep() runs advance() and monthlyThanks(). A job's Who to contact tab links to /community?ask=<company>, which prefills the question.
 
 Dec 11 pm (Dilan: switching to the alumni view asked owners to sign up): /alumni?as=owner is now a client-only preview with sample data (sampleMe, SAMPLE_QS in pages/Alumni.tsx); no server calls, nothing saved. POST /api/alumni/owner and ownerAlum() removed. Old via='owner' rows stay listed in Admin as "Old owner preview: safe to remove" and are left out of the funnel.
+
+Dec 11 late: alumni hub, part 1 (Dilan picked "Impact, Hiring, student strip" after research: project files
+alumni-dec7/hub-proposal.md). Owners-only feature `alumnihub`; migration 035 (alumni_jobs, alumni_referrals, alumni_asks.next);
+server/alumni/hub.ts; client/src/components/AlumniHub.tsx (alum tabs on /alumni, StudentHub strip on Community, next-step
+chips on thank-yous). Alumni see the tabs once released, or when their email is an owner's. Not built (proposal parts 4-5):
+written Ask me anything week, opt-in alumni-in-your-field list.

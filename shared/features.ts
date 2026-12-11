@@ -75,6 +75,9 @@ export const FEATURES: Feature[] = [
   // template, instant checks, feedback and a check against the posting (shared/coverLetter.ts). No page.
   { key: "coverletter", label: "Write your cover letter with Remy: questions, templates and feedback for each paragraph", path: "", release: "released", teaser: "" },
   { key: "lastmile", label: "After the offer: relocation, housing, first weeks and the return offer", path: "", release: "released", teaser: "" },
+  // Alumni hub, part 1 (Dec 11, Dilan): the alum's "Your impact" and "Hiring" tabs, and "From your alumni this month" on
+  // Community (hiring notes, referral offers after a real exchange). server/alumni/hub.ts. Alumni see the tabs once released.
+  { key: "alumnihub", label: "Alumni hub: alumni impact, hiring notes and referral offers", path: "", release: "owners", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;
