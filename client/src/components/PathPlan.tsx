@@ -9,7 +9,7 @@ import { recruitingFor } from "@shared/seasons";
 import { shortJob, skillProof } from "@shared/words";
 import { certsToAdd, heldText, holdsCert } from "@shared/certs";
 import type { PathFeel, PathPicks, ResumeDoc, Task } from "@shared/types";
-import { api, rid, useStore } from "../lib/store";
+import { api, rid, useOwnersOnly, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { PageHead, RemyNext, Spinner } from "./common";
 import { useAccess, useCanGo } from "./ComingSoon";
@@ -21,6 +21,7 @@ import { programPlan, programsFor } from "@shared/programs";
 import { ProgramsCard } from "./Programs";
 import { money, useFieldData } from "./DailyPath";
 import { PathWheel, type TreeNode, type WheelCluster, type WheelNode } from "./PathWheel";
+import { PathVersionMap, usePathVersion, VersionSwitch } from "./PathVersions";
 
 const short = (s: string) => s.split(/[;(]| — /)[0].trim();
 const dayOf = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
@@ -32,6 +33,9 @@ const openOut = (url: string) => window.open(url, "_blank", "noopener,noreferrer
 export function PathPlan() {
   const { ws, save, run, setWs } = useStore();
   const canGo = useCanGo();
+  // Owners (Dilan, Julio) can flip between the My Path versions we mocked up; students always get the live map.
+  const owner = useOwnersOnly();
+  const [ver, setVer] = usePathVersion();
   const w = ws!, p = w.profile;
   // Every choice on this page is saved (Dec 7, Julio: "My Path didn't work at all": the field menu, "Sounds like me",
   // "Not for me" and "Not now" only lived in the page and were gone after a reload).
@@ -228,7 +232,10 @@ export function PathPlan() {
       {!unsure && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
 
       {unsure ? <NotSure year={year} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
-        <PathWheel core={coreNodes} clusters={clusters} field={midSentence(field)} year={yearName} later={laterRow("Later years")} />
+        {owner && <VersionSwitch v={ver} set={setVer} />}
+        {owner && ver !== "live"
+          ? <PathVersionMap v={ver} core={coreNodes} clusters={clusters} dates={dates} field={midSentence(field)} year={yearName} task={task} add={add} />
+          : <PathWheel core={coreNodes} clusters={clusters} field={midSentence(field)} year={yearName} later={laterRow("Later years")} />}
         {planOpen && <DatedPlan items={dates} task={task} add={add} />}
         {programsOpen && <ProgramsCard list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
         <IntlGuide />

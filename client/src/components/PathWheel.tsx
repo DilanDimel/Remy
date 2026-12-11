@@ -41,8 +41,8 @@ export function PathWheel({ core, clusters, field, year, later }: {
   const all = [...core, ...clusters.flatMap((c) => [c.head, ...c.kids])];
   const [sel, setSel] = useState<string>();
   const picked = all.find((n) => n.id === sel);
-  // Below 1180px the panel sits under the map, so a tap brings it into view.
-  const pick = (id: string) => { setSel(id); if (matchMedia("(max-width: 1180px)").matches) requestAnimationFrame(() => document.querySelector(".pw aside.pt-panel")?.scrollIntoView({ behavior: "smooth", block: "nearest" })); };
+  // Below 1180px the panel slides up over the map as a sheet (index.css), so a tap always shows something.
+  const pick = (id: string) => setSel(id);
   const won = all.filter((n) => n.state === "done" || n.state === "liked").length;
   const F = g.font, lh = F * 1.25;
 

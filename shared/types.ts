@@ -719,8 +719,6 @@ export interface Me {
   schoolEmail?: string;
   /** One of Remy's owners (OWNER_EMAILS): can open the admin dashboard. */
   owner?: boolean;
-  /** Can switch My Path between New and Before (server/platform/testers.ts). */
-  tester?: boolean;
 }
 export interface AppConfig {
   googleClientId: string | null;
