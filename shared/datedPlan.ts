@@ -29,7 +29,7 @@ export function datedPlan(o: { field: string; year: number; graduation?: string;
   if (year <= 4) {
     // The recruiting window: be ready before it opens, apply early in it, and the usual last call.
     const r = recruitingFor(o.field, year, now);
-    if (r) {
+    if (r && !r.later) {
       const what = year === 1 ? `${r.label.toLowerCase()} programs that take first-years` : `${r.label.toLowerCase()} internships`;
       const why = r.forYear || `They usually open ${r.window}, ${r.ahead}.`;
       const open = r.open ? now : nextDate(r.from, 1, now);

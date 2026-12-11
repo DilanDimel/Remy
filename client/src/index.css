@@ -5124,7 +5124,16 @@ html[data-motion="still"] .pt *, html[data-motion="still"] .pt { animation: none
 @keyframes pw-pulse { from { opacity: .8; transform: scale(.85); } to { opacity: 0; transform: scale(1.35); } }
 html[data-motion="still"] .pw-node, html[data-motion="still"] .pw-zone, html[data-motion="still"] .pw-pulse { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pw-node, .pw-zone, .pw-pulse { animation: none; } }
-@media (max-width: 700px) { .pw-stage { margin: 0 -6px; padding: 4px; } .pw-points { justify-content: start; } }
+@media (max-width: 700px) { .pw-stage { margin: 0 -6px; padding: 4px; } .pw-points { justify-content: start; }
+  /* One short line under the title on phones, not a big counter on a line of its own (Dec 11). */
+  .pw .pw-points { grid-template-columns: auto auto auto; gap: 8px; margin-top: -6px; } .pw .pw-points i { grid-row: auto; width: 10px; height: 10px; } .pw .pw-points b { font-size: var(--text-sm); } }
+/* The key sits beside the map on wide screens and above it once the panel drops under the map (Dec 11). */
+.pw .pw-top { display: none; }
+@media (max-width: 1180px) { .pw .pw-top { display: grid; animation: none; } .pw .pw-side { display: none; } }
+/* Later years: one row per year, not a line of fragments (Dec 11, "the bottom looks confusing"). */
+.pw .pt-later { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.pw .pt-later > b { grid-column: 1 / -1; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-text); }
+.pw .pt-later > span { display: contents; }
 @media (max-width: 700px) {
   .pt { padding: 16px 14px 14px; }
   .pt-grown { text-align: left; width: 100%; justify-content: start; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; }
