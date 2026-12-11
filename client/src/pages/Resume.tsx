@@ -511,7 +511,7 @@ function OpeningPicker({ selected, notStarted, jobOf, start, onClose }: { select
           <span className="tpick-go">Tailor <ArrowRight size={14} /></span>
         </button>
       ))}
-      {!top.length && <p className="small muted">No openings match “{q}”. Try a company name, or import the posting.</p>}
+      {!top.length && <p className="small muted">{q.trim() ? <>No openings match “{q}”. Try a company name, or import the posting.</> : "No new openings to suggest right now. Import a posting you found, or check Jobs again later."}</p>}
       {!q.trim() && fresh.length > 3 && <p className="xs muted">{fresh.length - 3} more fit you. Search above, or <a href="/opportunities">browse them in Opportunities</a>.</p>}
     </section>
   );

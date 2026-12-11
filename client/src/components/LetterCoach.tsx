@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Lightbulb, MessageCircle, Sparkles } from "lucide-react";
 import type { Application, ClaimFlag, Job, Workspace } from "@shared/types";
-import { assembleLetter, checkLetter, checkPart, guessStyle, guideFor, LETTER_PARTS, starterFor, STYLES, styleOf, type CoachNote, type LetterPart, type LetterParts, type LetterStyle } from "@shared/coverLetter";
+import { assembleLetter, checkLetter, checkPart, styleForJob, guideFor, LETTER_PARTS, starterFor, STYLES, styleOf, type CoachNote, type LetterPart, type LetterParts, type LetterStyle } from "@shared/coverLetter";
 import { api, useStore } from "../lib/store";
 import { FitTextarea } from "./FitTextarea";
 import { Spinner } from "./common";
@@ -42,7 +42,7 @@ export function LetterCoach({ a, job }: { a: Application; job: Job }) {
     company: job.company, role: job.title, name: ws?.resume?.doc.contact.name || ws?.profile.name,
     school: ws?.profile.school, major: ws?.profile.major, year: ws?.profile.classYear?.toLowerCase(),
   }), [job, ws?.profile, ws?.resume?.doc.contact.name]);
-  const [style, setStyle] = useState<LetterStyle>((a.coach?.style as LetterStyle) || guessStyle(`${job.title} ${job.summary} ${job.requirements.map((r) => r.quote).join(" ")}`));
+  const [style, setStyle] = useState<LetterStyle>((a.coach?.style as LetterStyle) || styleForJob(job.title, `${job.summary} ${job.requirements.map((r) => r.quote).join(" ")}`));
   const [parts, setParts] = useState<LetterParts>(a.coach?.parts || {});
   const [fb, setFb] = useState<Partial<Record<LetterPart | "all", Feedback>>>({});
   const [busy, setBusy] = useState<LetterPart | "all" | "use" | "">("");

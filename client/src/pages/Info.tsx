@@ -2,7 +2,7 @@ import { Children, isValidElement, useEffect, useRef, useState, type ReactNode }
 import { ArrowLeft } from "lucide-react";
 import { Logo, useTitle } from "../components/common";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { useOwnerView, useStore } from "../lib/store";
+import { useOwnersOnly, useStore } from "../lib/store";
 import { BETA_TERMS_LEAD, termsFor } from "@shared/beta";
 
 const CONTACT = "hello@remyai.org";
@@ -96,7 +96,7 @@ export const TEAM: { name: string; role: string; photo: string; email?: string; 
   { name: "Julio Renovato", role: "Co-founder, job\u00a0matching", photo: "", email: "j.renovato@remyai.org", owners: true },
 ];
 // Demetre and Julio show only in owner view until the lawyer clears work authorization (Nov 24); Ashton public since Dec 4 (Dilan). Roles from the Nov 27 roles draft.
-export const useTeam = () => { const owner = useOwnerView(); return TEAM.filter((m) => owner || !m.owners); };
+export const useTeam = () => { const owner = useOwnersOnly(); return TEAM.filter((m) => owner || !m.owners); };
 
 // Public thanks for what Demetre and Julio built or shaped (Dilan, Dec 11). Contributions only: no titles or roles here
 // (Julio can't hold an official role). `owners: true` items name owners-first features students can't see yet.
@@ -126,7 +126,7 @@ export function About() {
   useTitle(undefined, "About Remy · RemyAI"); // the same words server/static.ts HEADS gives search engines
   const config = useStore()?.config;
   const team = useTeam();
-  const owner = useOwnerView();
+  const owner = useOwnersOnly(); // not useOwnerView: that is every signed-in student since the redesign release
   return (
     <Page title="About Remy" lead={`Remy is an AI career coach for college students: he maps out your path, finds real openings that fit you and helps you apply honestly. ${config?.beta?.open ? "Remy is free during beta, and anyone can sign up and start right away." : "Remy is free during beta, and invite-only for now."}`}>
       <Section title="Why we built it">

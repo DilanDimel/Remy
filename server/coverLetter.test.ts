@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { createSession, emptyWorkspace, ensureUser, saveWorkspace } from "./platform/db";
 import { registerRoutes } from "./routes";
-import { assembleLetter, checkLetter, checkPart, guessStyle, guideFor, postingCoverage, starterFor, STYLES, LETTER_PARTS } from "../shared/coverLetter";
+import { assembleLetter, checkLetter, checkPart, guessStyle, styleForJob, guideFor, postingCoverage, starterFor, STYLES, LETTER_PARTS } from "../shared/coverLetter";
 import type { Requirement } from "../shared/types";
 
 process.env.OWNER_EMAILS = "boss@letter.test";
@@ -57,6 +57,11 @@ test("whole letter: length for the field, unwritten parts, and which requirement
   assert.match(half.notes[0].text, /Still to write: your best match, why this place, closing/);
   const long = checkLetter(Object.fromEntries(LETTER_PARTS.map((p) => [p, "word ".repeat(80) + "Acme project talk 5."])), "tech", reqs, { company: "Acme" });
   assert.ok(long.notes.some((n) => n.level === "fix" && /aim for 150-300/.test(n.text)));
+});
+
+test("style: the job title wins over the posting's other words", () => {
+  assert.equal(styleForJob("Research Assistant Intern", "Help run patient studies at the hospital."), "science");
+  assert.equal(styleForJob("Summer Intern", "Work with patients on the nursing floor."), "health");
 });
 
 test("assembled letter: greeting, the student's paragraphs in order, sign-off, nothing added", () => {
