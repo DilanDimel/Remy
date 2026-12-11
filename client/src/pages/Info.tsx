@@ -114,10 +114,10 @@ export const CREDITS: { name: string; what: string; items: { text: string; owner
     { text: "the simpler five-place layout" },
     { text: "the fixes to My Path" },
     { text: "interview practice", owners: true },
-    { text: "My Path as a tree and as an ability map", owners: true },
-    { text: "writing your cover letter with Remy", owners: true },
-    { text: "Remy's log in Tracker", owners: true },
-    { text: "who to contact on each job", owners: true },
+    { text: "My Path as a tree and as an ability map" },
+    { text: "writing your cover letter with Remy" },
+    { text: "Remy's log in Tracker" },
+    { text: "who to contact on each job" },
   ] },
 ];
 const listOf = (xs: string[]) => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
@@ -139,9 +139,10 @@ export function About() {
           <li><b>Fixes your resume himself, honestly.</b> Remy rewrites weak lines using facts already on your resume and shows each one next to the original, for you to accept, edit or skip. If a fact is missing, he asks you. He never invents numbers, titles or experience.</li>
           <li><b>Finds real openings.</b> Remy reads employers' own career sites and shows openings that fit your major, year and where you want to work, and says whether you qualify and why.</li>
           <li><b>Does things for you, and shows you what he did.</b> Ask Remy in chat to add a to-do, save an opening or update your plan, and he does it. Every action is listed so you can undo it. He also reaches out first with reminders and what to do next.</li>
-          <li><b>Helps you reach out.</b> Remy helps write the first email to people you've met. You approve every word and send it yourself from your own email.</li>
+          <li><b>Helps you reach out.</b> Remy helps write the first email to people you've met and shows who to contact on each job. You approve every word and send it yourself from your own email. In Community, you can also ask alumni from your school a question, and Remy finds who should answer it.</li>
+          <li><b>Coaches your cover letter.</b> Remy gives you the questions, a template and feedback for each paragraph, and you write it in your own words.</li>
           <li><b>Keeps you on track.</b> A plan, deadlines and reminders in one place, and achievements for real steps like your first application or first interview. A few of them earn Remy a new outfit.</li>
-          <li><b>Tracks your applications.</b> Tracker keeps every application and its next step in one place, and Community keeps the people you've met so you can follow up.</li>
+          <li><b>Tracks your applications.</b> Tracker keeps every application and its next step in one place, reads your meeting notes for people and next steps you approve, and Community keeps the people you've met so you can follow up.</li>
           <li><b>Coming soon:</b> interview practice built from real postings.</li>
         </ul>
       </Section>

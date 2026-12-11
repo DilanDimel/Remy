@@ -66,7 +66,7 @@ test("assembled letter: greeting, the student's paragraphs in order, sign-off, n
   assert.equal(assembleLetter({}, { company: "Acme" }), "");
 });
 
-test("routes: owners save their paragraphs; students can't until it's released", async (t) => {
+test("routes: owners and students save their paragraphs (released Dec 11)", async (t) => {
   const app = express();
   app.use(express.json());
   const server = createServer(app);
@@ -94,6 +94,5 @@ test("routes: owners save their paragraphs; students can't until it's released",
   assert.equal(own.data.application.coach.style, "general");
   assert.deepEqual(own.data.application.coach.parts, { opening: "I'm a junior at TCU." });
   assert.equal(own.data.application.letter, "", "saving paragraphs never changes the letter itself");
-  assert.equal((await call(kid, "PUT", "/api/applications/app_1/coach", body)).status, 404);
-  assert.equal((await call(kid, "POST", "/api/applications/app_1/coach/feedback", { ...body, part: "opening" })).status, 404);
+  assert.equal((await call(kid, "PUT", "/api/applications/app_1/coach", body)).status, 200, "released to students (migration 034)");
 });

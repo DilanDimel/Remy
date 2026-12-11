@@ -47,7 +47,7 @@ export const FEATURES: Feature[] = [
   // Alumni help students (Dec 7, Dilan): alumni join from an invite link with a one-minute card and a monthly cap;
   // students see them on Community and ask from their own mail app (server/alumni/alumni.ts). The alum's page (/alumni)
   // works for anyone with a link, since that's how alumni are recruited. No student page of its own.
-  { key: "alumni", label: "Alumni from your school: ask an alum a question", path: "", release: "owners", teaser: "" },
+  { key: "alumni", label: "Alumni from your school: ask an alum a question", path: "", release: "released", teaser: "" },
   // Who to contact (Dec 10, Julio's Dec 6 user testing: testers keep a contact next to every application): a "Who to
   // contact" tab on each job (alumni there, people the student knows, the posting's own address) and "Add" on Tracker
   // rows (client/src/components/JobPeople.tsx, shared/jobContacts.ts). No page.
@@ -55,7 +55,7 @@ export const FEATURES: Feature[] = [
   // Meeting notes (Dec 10, Dilan: "as soon as the meeting is done, AI is like: I looked through your notes and found this"):
   // connect Granola, Otter, Read AI, Fireflies or Fathom, or upload a voice memo or paste notes; Remy finds the people and
   // next steps for the student to approve, and each person gets a history on Community (shared/meetingNotes.ts). No page.
-  { key: "meetings", label: "Meeting notes: Remy reads your recordings and adds people and next steps", path: "", release: "owners", teaser: "" },
+  { key: "meetings", label: "Meeting notes: Remy reads your recordings and adds people and next steps", path: "", release: "released", teaser: "" },
   // The gaps from the competitor research (Dec 11, Dilan: "Sure, why not add later now"). Each is owners-only until released.
   // Follow-ups: a dated follow-up on every sent application, a draft that opens in the student's mail app, and nudges on
   // Home and in the weekly email (shared/followUp.ts). No page.
@@ -73,7 +73,7 @@ export const FEATURES: Feature[] = [
   // Write your cover letter with Remy (Dec 11, Julio: "instead of Remy making the whole cover letter it will be more of a
   // tool on how to write it"): pick a letter style for the field, then write each paragraph with Remy's questions, a
   // template, instant checks, feedback and a check against the posting (shared/coverLetter.ts). No page.
-  { key: "coverletter", label: "Write your cover letter with Remy: questions, templates and feedback for each paragraph", path: "", release: "owners", teaser: "" },
+  { key: "coverletter", label: "Write your cover letter with Remy: questions, templates and feedback for each paragraph", path: "", release: "released", teaser: "" },
   { key: "lastmile", label: "After the offer: relocation, housing, first weeks and the return offer", path: "", release: "released", teaser: "" },
 ];
 
