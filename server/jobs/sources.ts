@@ -7,7 +7,7 @@ import { postingLines } from "@shared/postingText";
 import { payLine, payOf, withPay } from "@shared/pay";
 import { topSkills } from "@shared/requirements";
 import { uid } from "../platform/ids";
-import { abroad, COUNTRY_IN_TEXT, FIELD_SEARCH, FIELD_TITLES, regionMatch, chosenFieldText, relocateReason, typeMatch, duties, dutyFields } from "./fit";
+import { abroad, COUNTRY_IN_TEXT, FIELD_SEARCH, FIELD_TITLES, regionMatch, chosenFieldText, relocateReason, typeMatch, duties, dutyFields, taggedTitles } from "./fit";
 import { displayCompany } from "@shared/org";
 import { jsonSafe, q, q1 } from "../platform/sql";
 import { r2Get, r2Put } from "../platform/r2";
@@ -112,7 +112,7 @@ export function kindOf(title: string): Job["kind"] {
 // Boards that list titles only keep where the full posting is (`more`), as plain data: the shared board cache stores
 // raws as JSON, so a `detail` function never survived it and every student after the first got postings with no text.
 type More = { kind: "workday" | "smartrecruiters" | "oracle" | "eightfold" | "phenom" | "schoolspring" | "taleo"; url: string; seq?: string; teaser?: string };
-export type Raw = { title: string; location: string; url: string; text: string; posted?: string; company?: string; ats?: string; deadline?: string; student?: boolean; nearby?: boolean; more?: More; detail?: () => Promise<{ text: string; location?: string; title?: string; company?: string }> };
+export type Raw = { title: string; location: string; url: string; text: string; posted?: string; company?: string; ats?: string; deadline?: string; student?: boolean; nearby?: boolean; more?: More; /** Fields set at ingest for an opening the title rules miss (tagFields.ts). */ fields?: string[]; detail?: () => Promise<{ text: string; location?: string; title?: string; company?: string }> };
 /** One Workday site can post for several employers (the Federal Reserve System's site has all 12 banks); the posting
  *  then opens with "Company" and the real employer's name, which beats the board's name. */
 export const workdayCompany = (text: string) => /^\s*Company\s*\n\s*([^\n]{3,80}?)\s*(\n|$)/.exec(text)?.[1];
@@ -724,13 +724,15 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
         // The duties are read once per posting (they were read again for every field the student chose).
         let dutySet: Set<RegExp> | undefined;
         const dutiesFit = () => { dutySet ??= dutyFields(duties(r.text)); return titleFits.some((t) => dutySet!.has(t)); };
-        if (titleFits.length && !titleFits.some((t) => t.test(r.title)) && !dutiesFit()) continue;
+        // Tagged at ingest (tagFields.ts): its own fields, or "fits every major", count like a title in the field.
+        const tagged = taggedTitles(r.fields), anyMajor = !!r.fields?.includes("any major (general)"), taggedFit = titleFits.some((t) => tagged.includes(t));
+        if (titleFits.length && !titleFits.some((t) => t.test(r.title)) && !taggedFit && !anyMajor && !dutiesFit()) continue;
         const same = `${b.company}|${r.title}|${r.location}`.toLowerCase();
         if (known.has(same)) continue;
         known.add(same);
         const hay = `${r.title} ${r.text.slice(0, 3000)}`.toLowerCase();
         // Passing the field check counts: a "Brand Intern" is marketing even if the word "marketing" never appears.
-        const rel = fields.filter((f) => hay.includes(f)).length + (titleFits.some((t) => t.test(r.title)) ? 2 : dutiesFit() ? 1 : 0)
+        const rel = fields.filter((f) => hay.includes(f)).length + (titleFits.some((t) => t.test(r.title)) || taggedFit ? 2 : dutiesFit() || anyMajor ? 1 : 0)
           + 3 * specific.filter((w) => w.test(r.title)).length;
         const ats = r.ats || b.ats;
         const job: Job = {
@@ -740,6 +742,7 @@ export async function discoverJobs(ws: Workspace, boards: Board[], limit = 25, e
           eligibility: [], requirements: [], summary: "",
           applyUrl: r.url, sourceUrl: r.url, sourceName: `${r.company || b.company} careers (${ats[0].toUpperCase() + ats.slice(1)} job board)`,
           label: "Live", checkedAt: new Date().toISOString(), foundAt: new Date().toISOString(), checks: [], origin: "imported", postingText: "",
+          ...(r.fields?.length ? { fields: r.fields } : {}),
         };
         known.add(r.url);
         found.push({ job, text: r.text, rel, preference: preferenceAdjustment(ws, job, enabled).adjustment, inArea: !outsideAt(r.location) });

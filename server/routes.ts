@@ -71,6 +71,7 @@ import {
   stillMissing, nameCase,
 } from "./resume/resume";
 import { atsChecks, claimCheck } from "./ai/claims";
+import { assembleLetter, guideFor, LETTER_PARTS, STYLES, styleOf, type LetterPart, type LetterParts, type LetterStyle } from "@shared/coverLetter";
 import { CHECKIN_KINDS, cleanCheckin } from "./coach/checkin";
 import { checkinProposals } from "@shared/checkin";
 import { aiDraft, aiFollowups, buildDoc, hasBlank, ruleBullets, ruleDraft, ruleFollowups, skillSuggestions, storyBuilder } from "./resume/builder";
@@ -3319,6 +3320,55 @@ Return JSON:
     a.letterFlags = letterFlagsFor(ctx.ws, a, job);
     await ctx.save();
     res.json({ application: a, workspace: ctx.ws });
+  }));
+
+  // Write it with Remy (owners first, shared/coverLetter.ts): the student's own paragraphs. Remy coaches, never writes.
+  const coachOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "coverletter", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Not open yet.", 404); };
+  const coachBody = (b: any) => {
+    const style = STYLES.some((s) => s.key === b?.style) ? String(b.style) : "general";
+    const parts = Object.fromEntries(LETTER_PARTS.map((p) => [p, String(b?.parts?.[p] || "").slice(0, 2000)]).filter(([, v]) => v)) as LetterParts;
+    return { style, parts };
+  };
+  app.put("/api/applications/:id/coach", route(async (req, res, ctx) => {
+    await coachOpen(ctx);
+    const a = getApp(ctx, String(req.params.id));
+    a.coach = { ...coachBody(req.body), at: nowIso() };
+    await ctx.save();
+    res.json({ application: a, workspace: ctx.ws });
+  }));
+  app.post("/api/applications/:id/coach/feedback", route(async (req, res, ctx) => {
+    await coachOpen(ctx);
+    const a = getApp(ctx, String(req.params.id));
+    const job = findJob(ctx.ws, a.jobId)!;
+    if (!job) bad("Opening not found", 404);
+    const { style, parts } = coachBody(req.body);
+    const part = LETTER_PARTS.includes(req.body?.part) ? (req.body.part as LetterPart) : "all";
+    a.coach = { style, parts, at: nowIso() };
+    const text = part === "all" ? assembleLetter(parts, { company: job.company, name: ctx.ws.resume?.doc.contact.name || ctx.ws.profile.name }) : parts[part] || "";
+    if (!text.trim()) bad("Write something first, then ask Remy.", 400);
+    const g = part === "all" ? null : guideFor(part, style as LetterStyle);
+    const out = await withAi(ctx, `Coach letter for ${job.company}`, () => aiJson<{ good?: string; fixes?: string[]; question?: string }>(
+      `You are Remy, a career coach helping a college student WRITE THEIR OWN cover letter. You coach; you never write it for them.
+RULES:
+- Never write or rewrite sentences for the student and never give a replacement paragraph. You may quote up to 8 of their own words to point at something.
+- "good": one sentence on what already works, specific to their text (empty if nothing does).
+- "fixes": at most 3, most important first, each one concrete thing to add, cut or make specific (e.g. "Name the class project where you used SQL"), judged against the posting and the paragraph's job. Under 25 words each.
+- "question": one question whose answer would make it stronger.
+- If their text claims something their resume doesn't show, say to only claim what they can back up.
+- Plain words, no em dashes, no praise inflation. Field style: ${styleOf(style).label}: ${styleOf(style).lead}`,
+      `ROLE: ${job.title} at ${job.company}
+POSTING REQUIREMENTS:\n${job.requirements.slice(0, 12).map((r) => "- " + r.quote).join("\n") || "(none listed)"}
+POSTING SUMMARY: ${(job.summary || "").slice(0, 900)}
+STUDENT'S RESUME:\n${evidenceOf(ctx.ws).slice(0, 5000)}
+${g ? `PARAGRAPH: ${g.title}. Its job: ${g.job}${g.tip ? " Field tip: " + g.tip : ""}` : "THE WHOLE LETTER: check it against the posting: which top requirements it never shows, whether the opening and why-this-employer are specific, and one-page length."}
+THEIR TEXT:\n${text.slice(0, 4000)}
+
+Return {"good":"","fixes":[""],"question":""}`, 700));
+    const clean = (s: unknown) => String(s || "").replace(/\s*—\s*/g, ", ").trim().slice(0, 300);
+    const feedback = { good: clean(out?.good), fixes: (Array.isArray(out?.fixes) ? out.fixes : []).map(clean).filter(Boolean).slice(0, 3), question: clean(out?.question) };
+    const flags = letterFlagsFor(ctx.ws, { ...a, letter: text }, job).filter((f) => f.type !== "placeholder");
+    await ctx.save();
+    res.json({ feedback, flags, application: a, workspace: ctx.ws });
   }));
 
   app.post("/api/applications/:id/audit", route(async (req, res, ctx) => {
