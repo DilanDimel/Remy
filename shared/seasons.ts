@@ -76,7 +76,7 @@ export function recruitingFor(field: string, year: number, today: Date = new Dat
   const m = today.getMonth() + 1;
   const open = inWindow(m, s);
   const forYear = year >= 1 && year <= 3 ? s.years[year as 1 | 2 | 3] || null : null;
-  return { label: s.label, open, monthsUntil: open ? 0 : (s.from - m + 12) % 12, window: `${MONTHS.at(s.from - 1)} to ${MONTHS.at(s.to - 1)}`, opens: MONTHS.at(s.from - 1)!, ahead: s.ahead, forYear, source: s.source };
+  return { label: s.label, from: s.from, to: s.to, open, monthsUntil: open ? 0 : (s.from - m + 12) % 12, window: `${MONTHS.at(s.from - 1)} to ${MONTHS.at(s.to - 1)}`, opens: MONTHS.at(s.from - 1)!, ahead: s.ahead, forYear, source: s.source };
 }
 
 /** The field's internship season for everyone (students and owners read the same windows, Dec 4: students had been

@@ -5,7 +5,7 @@ import { seasonFor } from "./seasons";
 export type TimelineStop = { when: string; what: string; now?: boolean };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const SUMMER = ["", "A first internship, research, a campus job with numbers, or a project you can show.",
+export const SUMMER = ["", "A first internship, research, a campus job with numbers, or a project you can show.",
   "A sophomore program (many big firms run one) or a first internship.",
   "The big internship. It often turns into a job offer.", "Your last summer before your first job."];
 

@@ -4966,6 +4966,18 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
   .mp-dir { grid-template-columns: 32px minmax(0, 1fr); }
   .mp-ch h2 { font-size: 1.05rem; }
 }
+/* My Path dated plan (Dec 11, owners): a date column, month headings. */
+.dp-month { font-size: var(--text-xs); font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-text); margin: 14px 0 0; }
+.mp-row.dp-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.dp-day { display: flex; flex-direction: column; font-weight: 650; color: var(--ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.dp-day small { font-size: var(--text-xs); font-weight: 500; color: var(--muted-text); }
+.dp-src { font-size: var(--text-xs); color: var(--muted-text); }
+.dp-check { font-style: normal; color: var(--ink); }
+.dp-on { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sm); color: var(--muted-text); white-space: nowrap; }
+.dp-on svg { width: 14px; height: 14px; }
+.dp-more { margin: 4px 0 12px; }
+.dp .mp-act .btn svg { width: 15px; height: 15px; }
+@media (max-width: 700px) { .mp-row.dp-row { grid-template-columns: 56px minmax(0, 1fr); } }
 /* My Path tree (Dec 10, Julio's idea): roots = skills, trunk = this semester, branches = jobs. */
 .pt { padding: 20px 22px 16px; scroll-margin-top: 84px; }
 .pt-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
