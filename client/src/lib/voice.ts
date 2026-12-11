@@ -97,8 +97,8 @@ export async function say(text: string, ev: Events = {}) {
     if (mine !== turn) return;
     current = null;
     // No robot fallback (Dilan, Nov 25): say why it stayed quiet, in plain words.
-    // The server saying no (voice off or out of credits = 503, too many this hour = 429) is expected: its own message, no error log.
-    const refused = (e as any)?.status === 503 || (e as any)?.status === 429;
+    // The server saying no (signed out = 401, voice off or out of credits = 503, too many this hour = 429) is expected: its own message, no error log.
+    const refused = [401, 429, 503].includes((e as any)?.status);
     ev.onError?.(refused ? (e as Error).message : "Remy's voice couldn't play. Check your sound is on and your phone isn't on silent, then try again.");
     if (refused) return;
     const err = new Error(`${(e as Error)?.message || e}${got}${ctx ? ` [audio ${ctx.state}]` : ""}`);
