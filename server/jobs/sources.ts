@@ -12,6 +12,7 @@ import { displayCompany } from "@shared/org";
 import { jsonSafe, q, q1 } from "../platform/sql";
 import { r2Get, r2Put } from "../platform/r2";
 import { interestEnabled, preferenceAdjustment } from "./ranking";
+import { stateOf } from "./coverage";
 
 // Live openings from employers' own career sites (Greenhouse, Lever, Ashby, Workday, SmartRecruiters,
 // Oracle Cloud, Eightfold, Phenom and AppliTrack school-district boards).
@@ -290,25 +291,59 @@ export function perEmployer(raws: Raw[], max: number): Raw[] {
   return raws.filter((r) => { const k = `${r.ats}|${r.company}`, n = (seen.get(k) || 0) + 1; seen.set(k, n); return n <= max; });
 }
 export const USAJOBS: Board = { ats: "usajobs", slug: "usajobs", company: "U.S. federal government", fields: [] };
-async function usajobs(field: string, region: string): Promise<Raw[]> {
+/** One USAJOBS search of student and recent-graduate (Pathways) roles; [] without a key. */
+async function usajobsSearch(extra: string): Promise<any[]> {
   const key = process.env.USAJOBS_KEY, email = process.env.USAJOBS_EMAIL;
   if (!key || !email) return [];
+  // No keyword: there are few federal student roles in any one area, and Remy's own title checks pick the student's field.
+  const r = await fetch(`https://data.usajobs.gov/api/search?HiringPath=student;graduates${extra}`, { headers: { Host: "data.usajobs.gov", "User-Agent": email, "Authorization-Key": key }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return ((await r.json()).SearchResult?.SearchResultItems || []).map((i: any) => i.MatchedObjectDescriptor);
+}
+// Every result is a student or recent-graduate role.
+const usajobsRaw = (x: any): Raw => ({
+  student: true,
+  title: String(x.PositionTitle || ""), company: String(x.OrganizationName || x.DepartmentName || "U.S. federal government"),
+  // Every place it's offered ("Multiple Locations" alone says no state).
+  location: (x.PositionLocation || []).map((l: any) => l.LocationName).filter(Boolean).join("; ") || String(x.PositionLocationDisplay || ""),
+  url: String(x.PositionURI), posted: x.PublicationStartDate, deadline: String(x.ApplicationCloseDate || "").slice(0, 10),
+  text: [payLine(x.PositionRemuneration?.[0]?.MinimumRange, x.PositionRemuneration?.[0]?.MaximumRange, x.PositionRemuneration?.[0]?.RateIntervalCode), x.UserArea?.Details?.JobSummary, x.QualificationSummary, x.UserArea?.Details?.Education, x.UserArea?.Details?.Requirements].filter(Boolean).join("\n"),
+});
+async function usajobs(field: string, region: string): Promise<Raw[]> {
   const where = /dallas|fort worth|dfw/i.test(region) ? "Dallas, Texas" : region.split(/[;/]/)[0].trim();
-  const search = async (extra: string) => {
-    // No keyword: there are few federal student roles in any one area, and Remy's own title checks pick the student's field.
-    const r = await fetch(`https://data.usajobs.gov/api/search?HiringPath=student;graduates&ResultsPerPage=250${extra}`, { headers: { Host: "data.usajobs.gov", "User-Agent": email, "Authorization-Key": key }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return ((await r.json()).SearchResult?.SearchResultItems || []).map((i: any) => i.MatchedObjectDescriptor);
-  };
-  const lists = await Promise.all([where ? search(`&LocationName=${encodeURIComponent(where)}&Radius=60`) : Promise.resolve([]), search("&RemoteIndicator=True")].map((p) => p.catch(() => [] as any[])));
+  const lists = await Promise.all([where ? usajobsSearch(`&ResultsPerPage=250&LocationName=${encodeURIComponent(where)}&Radius=60`) : Promise.resolve([]), usajobsSearch("&ResultsPerPage=250&RemoteIndicator=True")].map((p) => p.catch(() => [] as any[])));
   const seen = new Set<string>();
-  return lists.flat().filter((x: any) => x?.PositionURI && !seen.has(x.PositionURI) && seen.add(x.PositionURI)).map((x: any) => ({
-    // Every result is a student or recent-graduate role, found near the student or remote.
-    student: true, nearby: true,
-    title: String(x.PositionTitle || ""), company: String(x.OrganizationName || x.DepartmentName || "U.S. federal government"),
-    location: String(x.PositionLocationDisplay || ""), url: String(x.PositionURI), posted: x.PublicationStartDate, deadline: String(x.ApplicationCloseDate || "").slice(0, 10),
-    text: [payLine(x.PositionRemuneration?.[0]?.MinimumRange, x.PositionRemuneration?.[0]?.MaximumRange, x.PositionRemuneration?.[0]?.RateIntervalCode), x.UserArea?.Details?.JobSummary, x.QualificationSummary, x.UserArea?.Details?.Education, x.UserArea?.Details?.Requirements].filter(Boolean).join("\n"),
-  }));
+  // Found near the student or remote.
+  return lists.flat().filter((x: any) => x?.PositionURI && !seen.has(x.PositionURI) && seen.add(x.PositionURI)).map((x: any) => ({ ...usajobsRaw(x), nearby: true }));
+}
+// Every federal student and recent-graduate role in the country, read at most once an hour: the catalog's USAJOBS
+// boards (one per state, so the 50-per-board limit doesn't cut a national list) each take their own state's share.
+let federal: { at: number; list: Promise<any[]> } | null = null;
+function federalStudentRoles(): Promise<any[]> {
+  if (!federal || Date.now() - federal.at > 3_600_000) {
+    const list = (async () => {
+      const out: any[] = [];
+      for (let page = 1; page <= 20; page++) { // 500 a page, the API's most; ~1-3K roles nationwide
+        const items = await usajobsSearch(`&ResultsPerPage=500&Page=${page}`);
+        out.push(...items);
+        if (items.length < 500) break;
+      }
+      return out;
+    })();
+    federal = { at: Date.now(), list };
+    list.catch(() => { federal = null; });
+  }
+  return federal.list;
+}
+/** A federal role's home for the catalog: the state of its first place, "Remote" when it can be done from anywhere. */
+export function federalHome(x: any): string {
+  if (/^(true|yes)$/i.test(String(x.UserArea?.Details?.RemoteIndicator ?? "")) || /anywhere|remote/i.test(String(x.PositionLocationDisplay || ""))) return "Remote";
+  const first = x.PositionLocation?.[0];
+  return first ? stateOf(`${first.CityName || first.LocationName || ""}, ${first.CountrySubDivisionCode || ""}`) || stateOf(String(first.LocationName || "")) : stateOf(String(x.PositionLocationDisplay || ""));
+}
+/** The catalog board for one state ("TX") or "Remote": that share of the national list. */
+export async function usajobsState(state: string, all: () => Promise<any[]> = federalStudentRoles): Promise<Raw[]> {
+  return (await all()).filter((x) => x?.PositionURI && federalHome(x) === state).map(usajobsRaw);
 }
 // Frontline AppliTrack, the job board many Texas school districts use. Board = "district|City, ST".
 // The listing is one page of every opening; only the roles a college student can hold are kept.

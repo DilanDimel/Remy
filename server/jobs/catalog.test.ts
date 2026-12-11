@@ -305,3 +305,23 @@ test("Jobvite: table rows to title, link and place; links to another company's p
   assert.deepEqual(jobviteJobs(row("/castlemetals/job/ojNsAfwS", "Summer Intern") + row("/other/job/x1", "Intern"), "castlemetals"),
     [{ url: "https://jobs.jobvite.com/castlemetals/job/ojNsAfwS", title: "Summer Intern", location: "Carol Stream, Illinois" }]);
 });
+
+test("USAJOBS: one catalog board per state plus Remote, each taking its own share of the national list", async () => {
+  const { usajobsState, federalHome } = await import("./sources");
+  const role = (id: string, loc: any[], display = "", remote = false) => ({ PositionURI: `https://www.usajobs.gov/job/${id}`, PositionTitle: `Student Trainee (${id})`, OrganizationName: "Agency", PositionLocationDisplay: display, PositionLocation: loc, UserArea: { Details: { RemoteIndicator: remote, JobSummary: "Duties." } } });
+  const all = [
+    role("1", [{ LocationName: "Dallas, Texas", CountrySubDivisionCode: "Texas" }], "Dallas, Texas"),
+    role("2", [{ LocationName: "Columbus, Ohio", CountrySubDivisionCode: "Ohio" }, { LocationName: "Austin, Texas", CountrySubDivisionCode: "Texas" }], "Multiple Locations"),
+    role("3", [{ LocationName: "Anywhere in the U.S. (remote job)" }], "Anywhere in the U.S. (remote job)", true),
+    role("4", [{ LocationName: "Washington, District of Columbia", CountrySubDivisionCode: "District of Columbia" }], "Washington, DC"),
+    role("5", [{ LocationName: "Kaiserslautern, Germany" }], "Kaiserslautern, Germany"),
+  ];
+  assert.deepEqual(all.map(federalHome), ["TX", "OH", "Remote", "DC", ""]);
+  const tx = await usajobsState("TX", async () => all);
+  assert.deepEqual(tx.map((r) => r.url), ["https://www.usajobs.gov/job/1"]); // the Ohio-first role is counted once, in Ohio
+  assert.equal((await usajobsState("OH", async () => all))[0].location, "Columbus, Ohio; Austin, Texas");
+  assert.equal((await usajobsState("Remote", async () => all)).length, 1);
+  assert.ok(tx[0].student && inUS(tx[0].location));
+  // Every state has a board, so the 50-per-board limit never cuts the national list.
+  assert.equal(CATALOG.filter((x) => x.ats === "usajobs").length, 52);
+});
