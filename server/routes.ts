@@ -86,6 +86,7 @@ import { doActions, undoDid } from "./ai/chatDo";
 import { forSpeech, speech, voiceAccount } from "./ai/voice";
 import { addLoop, MORE_TOOLS, moreContext, reachOut } from "./ai/remyTools";
 import { sendTexts, textMode, usPhone } from "./notify/texts";
+import { isPushToken, sendPush, sendPushes } from "./notify/push";
 import { step } from "@shared/progress";
 import { conferencesFor } from "./jobs/conferences";
 import { iconUrl, keptLogoImage, logoDomainFor, logoHostAllowed } from "./jobs/logo";
@@ -782,6 +783,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch(failed("alumni routing")),
       routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch(failed("alumni thanks")),
       sendTexts(daysBefore(centralToday(), 14), centralToday()).catch(failed("urgent texts")),
+      sendPushes(daysBefore(centralToday(), 14), centralToday(), Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false }))).catch(failed("deadline pushes")),
       cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch(failed("cleanup")),
       cleanupLimits().catch(failed("rate limit cleanup")),
       // Hours and AI cost from merged PRs (docs/ai/), onto the owners' Team & hours tab.
@@ -2404,6 +2406,37 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     ctx.ws.reminded = [...new Set([...(ctx.ws.reminded || []), ...keys.flatMap((k: string) => [`${k}:soon`, `${k}:day`, `${k}:skip`])])].slice(-300);
     await ctx.save();
     res.json({ skipped: keys.length });
+  }));
+  // App push (the `push` switch, owners first): the app sends its Expo token after the student says yes; Off forgets it.
+  const pushOpen = async (ctx: Ctx) => accessOf(await features.releases(), "push", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) === "open";
+  app.post("/api/push/token", route(async (req, res, ctx) => {
+    if (!(await pushOpen(ctx))) bad("Phone notifications aren't on for your account yet.", 403);
+    const token = req.body?.token;
+    if (!isPushToken(token)) bad("That isn't a phone notification token.");
+    ctx.ws.push = { ...ctx.ws.push, tokens: [...new Set([...(ctx.ws.push?.tokens || []), token])].slice(-5) };
+    await ctx.save();
+    res.json({ on: true });
+  }));
+  app.delete("/api/push/token", route(async (req, res, ctx) => {
+    const token = String(req.body?.token || "");
+    ctx.ws.push = { ...ctx.ws.push, tokens: token ? (ctx.ws.push?.tokens || []).filter((t) => t !== token) : [] };
+    await ctx.save();
+    res.json({ on: false });
+  }));
+  // "Not now" on the app's ask: it stays away for 30 days.
+  app.post("/api/push/later", route(async (_req, res, ctx) => {
+    ctx.ws.push = { tokens: [], ...ctx.ws.push, laterAt: new Date().toISOString() };
+    await ctx.save();
+    res.json({ ok: true });
+  }));
+  // Owners: a test push to their own phones, to check the Apple/Google setup end to end.
+  app.post("/api/push/test", route(async (_req, res, ctx) => {
+    if (!ctx.me.owner) bad("Owners only.", 403);
+    const tokens = ctx.ws.push?.tokens || [];
+    if (!tokens.length) bad("Turn on phone notifications in the app first.");
+    const r = await sendPush(tokens, { title: "Remy test", body: "Phone notifications work. Tap to open Remy.", url: "/" });
+    if (r.gone.length) { ctx.ws.push = { ...ctx.ws.push, tokens: tokens.filter((t) => !r.gone.includes(t)) }; await ctx.save(); }
+    res.json({ sent: r.ok, gone: r.gone.length });
   }));
   app.post("/api/checkin", route(async (req, res, ctx) => {
     if (req.body?.kind !== "Nothing new") {

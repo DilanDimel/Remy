@@ -83,7 +83,7 @@ server/resume/       reading, scoring, building and exporting resumes
 server/jobs/         finding, checking, ranking and explaining openings
 server/alumni/       alumni who help students: invite links, the alum's card and key, asks under a monthly cap; routing.ts sends a coached question to the 3 best-matched alumni or student helpers and passes it on after 3 quiet days; hub.ts is the alumni hub (impact, hiring notes, referral asks)
 server/coach/        coaching flows: check-ins, nudges, pitch, interviews, briefs
-server/notify/       email, texts, Google Calendar, reminders
+server/notify/       email, texts, app push, Google Calendar, reminders
 server/meetings/     meeting notes (owners first): notes apps over MCP (Granola, Otter, Read AI, Fireflies), Fathom webhooks, the sealed inbox, the AI read and voice memo transcription
 server/migrations/   numbered SQL files, run once each at startup
 server/data/         public datasets (BLS outlook, O*NET titles and tasks, employers, US metros) and SOURCES.md
@@ -125,7 +125,7 @@ server/*.test.ts     tests of routes and shared/ logic; feature tests sit beside
 `checkin.ts` (weekly check-in → resume line), `nudges.ts` (Remy reaches out first), `brief.ts` (company and role brief before tailoring), `pitch.ts`, `interview.ts` and `interviewDate.ts` (mock interview), `asks.ts`, `keepDecided.ts`, `noUpgrade.ts`, `outreachAsk.ts`, `storyLines.ts`, `language.ts`.
 
 ### server/notify/
-`email.ts` (Resend first, Gmail fallback), `layout.ts` (branded email), `texts.ts` (opt-in Twilio texts for urgent deadlines), `gcal.ts` (Remy's own calendar in the student's Google account), `reminders.ts`, `stop.ts` (signed one-click unsubscribe, `/api/email/stop`), `bounces.ts` (Resend webhook `/api/email/events`: hard bounces and spam complaints block an address; codes still go through the fallback).
+`email.ts` (Resend first, Gmail fallback), `layout.ts` (branded email), `texts.ts` (opt-in Twilio texts for urgent deadlines), `push.ts` (app push through Expo for deadlines, the `push` switch; `/api/push/token`, `/later`, `/test`), `gcal.ts` (Remy's own calendar in the student's Google account), `reminders.ts`, `stop.ts` (signed one-click unsubscribe, `/api/email/stop`), `bounces.ts` (Resend webhook `/api/email/events`: hard bounces and spam complaints block an address; codes still go through the fallback).
 
 ### Main API routes
 
@@ -206,7 +206,7 @@ native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Job
                          coach), admin-*
 native/src/components/   native components (PathPlan, Achievements badges and outfit swatches, the "New achievement"
                          pop-up in Moments, Remy's office, setup steps, cards, steppers; LogNative = Remy's log, TrackerExtras =
-                         follow-ups + After the offer sheets, PathDates = dated plan/programs/visa, AlumniAsk = Community's ask card,
+                         follow-ups + After the offer sheets, PathDates = dated plan/programs/visa, AlumniAsk = Community's ask card, PushAsk = phone-notification ask + Account switch,
                          ProfileFields = edit-in-place profile rows, ProfilePhoto = avatar + photo upload/crop)
 native/src/lib/          API client, session, jobs provider, tokens (generated from client/src/index.css), rules
 app.json, eas.json       Expo app config and EAS build profiles (preview, production)

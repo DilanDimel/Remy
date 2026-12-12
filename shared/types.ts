@@ -653,6 +653,9 @@ export interface Workspace {
   profileChecks?: { field: string; resume: string; profile: string }[];
   /** Deadline reminders already emailed (calendar id:date:soon|day), so each goes out once. */
   reminded?: string[];
+  /** App push (the `push` switch): this student's Expo push tokens, one per phone, and the deadline pushes sent
+   *  (calendar id:date), so each goes out once. Server-written only (POST/DELETE /api/push/token, server/notify/push.ts). */
+  push?: { tokens: string[]; sent?: { key: string; day: string; at: string }[]; laterAt?: string };
   /** When the student last uploaded a profile photo (also busts the image cache); absent = no photo. */
   photoAt?: string;
   /** The beta terms version the student agreed to, and when (server time). */
