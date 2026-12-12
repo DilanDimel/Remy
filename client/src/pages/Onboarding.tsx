@@ -276,12 +276,14 @@ function WhereNow({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) => 
   const [first, setFirst] = useState(p.degreeFirst === "yes");
   const [kinds, setKinds] = useState(splitList(p.opportunityTypes || "").filter((k) => KINDS_OF_WORK.includes(k)));
   const [goal, setGoal] = useState(p.goal || "");
-  const pick = (k: string) => { const v = k === "four-year" && path === "community-college" ? path : k; setPath(v); save("profile", { ...p, path: v }); };
+  // Every save carries all three local answers, so a quick second tap can't save over the first with an old profile.
+  const put = (patch: Partial<typeof p>) => save("profile", { ...p, path, degreeFirst: first ? "yes" : "", opportunityTypes: kinds.join(", "), ...patch });
+  const pick = (k: string) => { const v = k === "four-year" && path === "community-college" ? path : k; setPath(v); put({ path: v }); };
   const free = (jobs || []).filter((j) => j.kind !== "event" && degreeNeed(j) !== "required").length;
   const ready = !!whereOf(path) && kinds.length > 0;
   const go2 = () => run(async () => {
     setBusy(true);
-    await save("profile", { ...p, path, degreeFirst: first ? "yes" : "", opportunityTypes: kinds.join(", "), goal: goal.trim().slice(0, 300) });
+    await put({ goal: goal.trim().slice(0, 300) });
     await onPick("openings");
   }).finally(() => setBusy(false));
   return (
@@ -299,14 +301,14 @@ function WhereNow({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) => 
       </div>
       {whereOf(path) === "four-year" && (
         <div className="pref-chips" role="group" aria-label="Which kind of college">
-          {([["four-year", "Four-year"], ["community-college", "Two-year (community college)"]] as const).map(([k, l]) => <button key={k} type="button" className="pref-chip" aria-pressed={path === k} onClick={() => { setPath(k); save("profile", { ...p, path: k }); }} data-testid={`where-college-${k}`}>{l}</button>)}
+          {([["four-year", "Four-year"], ["community-college", "Two-year (community college)"]] as const).map(([k, l]) => <button key={k} type="button" className="pref-chip" aria-pressed={path === k} onClick={() => { setPath(k); put({ path: k }); }} data-testid={`where-college-${k}`}>{l}</button>)}
         </div>
       )}
       <div className="stack-sm">
         <h3>What kinds of work are you looking for?</h3>
         <p className="small muted" style={{ margin: 0 }}>Pick any. You can change this anytime.</p>
         <div className="pref-chips" role="group" aria-label="Kinds of work">
-          {KINDS_OF_WORK.map((k) => <button key={k} type="button" className="pref-chip" aria-pressed={kinds.includes(k)} onClick={() => { const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]; setKinds(next); save("profile", { ...p, opportunityTypes: next.join(", ") }); }} data-testid={`kind-${k.toLowerCase().replace(/\W+/g, "-")}`}>{k}</button>)}
+          {KINDS_OF_WORK.map((k) => <button key={k} type="button" className="pref-chip" aria-pressed={kinds.includes(k)} onClick={() => { const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]; setKinds(next); put({ opportunityTypes: next.join(", ") }); }} data-testid={`kind-${k.toLowerCase().replace(/\W+/g, "-")}`}>{k}</button>)}
         </div>
         <input className="input" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={300} placeholder="What you're working toward (optional)" aria-label="What you're working toward" data-testid="input-goal" />
       </div>
@@ -314,7 +316,7 @@ function WhereNow({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) => 
         <b>No degree needed?</b>
         <p className="small muted" style={{ margin: 0 }}>Remy reads each posting for "degree required". Turn this on to see jobs that hire on skills first.{free ? ` ${free} of the openings Remy has found so far don't ask for one.` : ""}</p>
         <label className="row" style={{ gap: 8, cursor: "pointer" }}>
-          <input type="checkbox" checked={first} onChange={(e) => { setFirst(e.target.checked); save("profile", { ...p, degreeFirst: e.target.checked ? "yes" : "" }); }} data-testid="checkbox-degree-first" />
+          <input type="checkbox" checked={first} onChange={(e) => { setFirst(e.target.checked); put({ degreeFirst: e.target.checked ? "yes" : "" }); }} data-testid="checkbox-degree-first" />
           <span className="small">Show me jobs that don't require a degree first</span>
         </label>
       </div>

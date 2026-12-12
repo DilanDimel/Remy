@@ -32,6 +32,9 @@ export const midSentence = (s: string) => s.replace(/\b[A-Z][a-z]+\b/g, (w) => w
 /** Outside Remy, opens in a new tab (LinkedIn search, job simulations). */
 const openOut = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
 
+// No semesters once out of school.
+const nowName = (p: { path?: string }) => NOT_IN_SCHOOL.includes(p.path || "") ? "Right now" : "This semester";
+
 export function PathPlan() {
   const { ws, save, run, setWs } = useStore();
   const canGo = useCanGo();
@@ -124,7 +127,7 @@ export function PathPlan() {
   const stepNodes: TreeNode[] = shown.map((s, i) => {
     const t = task(s.title), done = !!t?.done;
     return { id: "s:" + s.title, label: s.title, short: s.short, sub: done ? "Done" : s === next ? "Do next" : when(s) || "Not planned yet", state: done ? "done" : s === next ? "next" : "open", panel: <>
-      <span className="pt-kick">The middle · this semester, step {i + 1} of {shown.length}</span>
+      <span className="pt-kick">The middle · {nowName(p).toLowerCase()}, step {i + 1} of {shown.length}</span>
       <h3>{s.title}</h3><p>{s.why}</p>
       {done ? <div className="pt-acts"><button className="btn btn-secondary btn-sm" onClick={() => toggle(s.title, s.why)} data-testid="button-path-done">Mark not done</button></div> : <>
         <div className="pt-acts">{s.act && <button className={"btn btn-sm " + (s === next ? "btn-primary" : "btn-secondary")} onClick={s.act.run} data-testid="button-path-move">{s.act.label}</button>}
@@ -235,7 +238,7 @@ export function PathPlan() {
 
       {!unsure && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
 
-      {unsure ? <NotSure year={year} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
+      {unsure ? <NotSure year={year} now={nowName(p)} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
         {owner && <VersionSwitch v={ver} set={setVer} />}
         {circleOn && ver === "live"
           ? <PathCircle jobs={roles} field={midSentence(field)} year={yearName} road={road} about={about} inCollege={year <= 4} school={p.school.split(/[(·,]/)[0].trim()}
@@ -260,7 +263,7 @@ const DIRS = [
 ] as const;
 const FEELS: PathFeel[] = ["Energized", "Fine", "Drained"];
 
-function NotSure({ year, picks, savePicks, setField, task, toggle }: { year: number; picks: PathPicks; savePicks: (p: PathPicks) => Promise<unknown>; setField: (k: string) => void; task: (t: string) => Task | undefined; toggle: (title: string, why: string) => unknown }) {
+function NotSure({ year, now, picks, savePicks, setField, task, toggle }: { year: number; now: string; picks: PathPicks; savePicks: (p: PathPicks) => Promise<unknown>; setField: (k: string) => void; task: (t: string) => Task | undefined; toggle: (title: string, why: string) => unknown }) {
   const tried = picks.tried || {};
   const felt = DIRS.filter((d) => tried[d.k]);
   const good = DIRS.filter((d) => tried[d.k] === "Energized" || tried[d.k] === "Fine").sort((a, b) => +(tried[a.k] !== "Energized") - +(tried[b.k] !== "Energized"));
@@ -291,7 +294,7 @@ function NotSure({ year, picks, savePicks, setField, task, toggle }: { year: num
       </div>
     </section>
     <section className="card mp-card" aria-labelledby="mp-now2">
-      <div className="mp-ch"><h2 id="mp-now2">This semester</h2><span className="mp-meta">{+triedOne + +!!task(ask)?.done} of 2 done</span></div>
+      <div className="mp-ch"><h2 id="mp-now2">{now}</h2><span className="mp-meta">{+triedOne + +!!task(ask)?.done} of 2 done</span></div>
       <ol className="mp-rows">
         <li className={"mp-row" + (triedOne ? " done" : "")}><span className={"mp-check" + (triedOne ? " done" : "")} aria-hidden="true">{triedOne && <Check />}</span><div><b>Try one direction above</b><span className="mp-why">{triedOne ? "Done. Say how it felt so Remy can point you somewhere." : "Pick the one that sounds least boring. It's free and you can stop anytime."}</span></div></li>
         <li className={"mp-row" + (task(ask)?.done ? " done" : "")}><button className={"mp-check" + (task(ask)?.done ? " done" : "")} onClick={() => toggle(ask, askWhy)} aria-label={task(ask)?.done ? `Mark "${ask}" not done` : `Mark "${ask}" done`} data-testid="button-path-ask-done">{task(ask)?.done && <Check />}</button><div><b>{ask}</b><span className="mp-why">{askWhy}</span></div></li>
