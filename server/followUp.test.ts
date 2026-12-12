@@ -115,3 +115,19 @@ test("Home's next step is a due follow-up, only when the release is open", async
   assert.equal(nextAction(w, [], {}, { ownerView: true, now: at("2026-12-10"), followUps: true }).title, "Follow up with Mercy Health");
   assert.notEqual(nextAction(w, [], {}, { ownerView: true, now: at("2026-12-10") }).title, "Follow up with Mercy Health");
 });
+
+test("follow-ups: the company's usual wait times the first one (kept to 5..21 days), 8 days without it", async () => {
+  const { followUpFor: fu } = await import("@shared/followUp");
+  const ws = { contacts: [], calendar: [], profile: { name: "Sam" }, resume: null, tasks: [] } as any;
+  const t = { id: "u1", company: "Acme", role: "Analyst", notes: "", status: "Applied", events: [{ id: "e", at: "2026-12-01T15:00:00Z", status: "Applied", source: "Manual" }] } as any;
+  const now = new Date("2026-12-02T12:00:00Z");
+  assert.equal(fu(t, ws, now)!.due, "2026-12-09");
+  const at = fu(t, ws, now, () => ({ days: 12, company: "Acme" }))!;
+  assert.equal(at.due, "2026-12-14");
+  assert.match(at.why, /At Acme, 7 in 10 replies to students on Remy came within 12 days/);
+  assert.equal(fu(t, ws, now, () => ({ days: 1, company: null }))!.due, "2026-12-06");
+  assert.equal(fu(t, ws, now, () => ({ days: 60, company: null }))!.due, "2026-12-22");
+  assert.equal(fu(t, ws, now, () => null)!.due, "2026-12-09");
+  // The second note keeps its own timing.
+  assert.equal(fu({ ...t, followed: ["2026-12-10"] }, ws, now, () => ({ days: 12, company: "Acme" }))!.kind, "applied2");
+});

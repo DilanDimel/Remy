@@ -2,7 +2,7 @@
 // always suggest the same next step. Pure: give it the workspace, the openings and their fits.
 import type { CalItem, Job, JobFit, Workspace } from "./types";
 import { many } from "./homeLine";
-import { followUpsDue } from "./followUp";
+import { followUpsDue, type UsualWait } from "./followUp";
 
 export type NextAction = { title: string; why: string; link: string; cta: string; /** The interview in the next two days, when there is one (Home then offers prep steps). */ interview?: CalItem };
 
@@ -22,7 +22,7 @@ export const interviewSoon = (w: Pick<Workspace, "calendar">, now = new Date()) 
 /** A plan step that only asks them to go pick or shortlist openings ("Pick three paid DFW finance openings to target first"). */
 export const isPickOpenings = (t: string) => /\b(pick|choose|find|select|shortlist|browse|look (at|for|through)|identify|save)\b.{0,40}\b(openings?|jobs?|internships?|roles?|postings?|positions?)\b/i.test(t);
 
-export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: Record<string, JobFit | undefined>, o: { ownerView: boolean; now?: Date; /** false while Interview is locked for this person: prep points to Calendar instead. */ interviewOpen?: boolean; /** false while the Tracker is locked: plan to-dos without their own link aren't the next step. */ trackerOpen?: boolean; /** Owners first (Dec 11): a due follow-up on a sent application is the next step. */ followUps?: boolean }): NextAction {
+export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: Record<string, JobFit | undefined>, o: { ownerView: boolean; now?: Date; /** false while Interview is locked for this person: prep points to Calendar instead. */ interviewOpen?: boolean; /** false while the Tracker is locked: plan to-dos without their own link aren't the next step. */ trackerOpen?: boolean; /** Owners first (Dec 11): a due follow-up on a sent application is the next step. */ followUps?: boolean; /** Outcome graph (owners first): the usual wait at each company times the first follow-up. */ usual?: UsualWait }): NextAction {
   const now = o.now || new Date();
   const until = (d: string) => daysFrom(d, now);
   const interview = interviewSoon(w, now);
@@ -32,7 +32,7 @@ export function nextAction(w: Workspace, jobs: Job[] | null | undefined, fits: R
   }
   // A follow-up that's due (owners first, Dec 11): silence after applying is what students hate most, and a
   // follow-up can't wait the way a resume edit can.
-  const fu = o.followUps && w.tracker ? followUpsDue(w, now)[0] : undefined;
+  const fu = o.followUps && w.tracker ? followUpsDue(w, now, 0, o.usual)[0] : undefined;
   if (fu) return { title: fu.title, why: fu.why, link: "/progress?tab=tracker", cta: "Write it" };
   const pending = w.applications.find((a) => a.changes.some((c) => c.status === "pending"));
   if (!w.resume) return { title: "Add your resume", why: "Upload it, or build one with Remy in about 10 minutes (no resume yet is fine). Everything Remy suggests is built on it.", link: "/resume?tab=base", cta: "Add resume" };

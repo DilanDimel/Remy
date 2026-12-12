@@ -7,6 +7,7 @@ import { dueLabel, followMailto, followUpsDue, markFollowed, type FollowUp } fro
 import { rid, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { Modal } from "./common";
+import { useUsualWait } from "./Outcomes";
 
 /** The Tracker's Next step cell when a follow-up is due or coming. */
 export function FollowCell({ f, onOpen }: { f: FollowUp; onOpen: () => void }) {
@@ -20,7 +21,7 @@ export function FollowCell({ f, onOpen }: { f: FollowUp; onOpen: () => void }) {
 /** "2 follow-ups due" above the table, opening the most overdue one. */
 export function FollowStrip({ onOpen }: { onOpen: (f: FollowUp) => void }) {
   const { ws } = useStore();
-  const due = followUpsDue(ws!);
+  const due = followUpsDue(ws!, undefined, 0, useUsualWait());
   if (!due.length) return null;
   const f = due[0];
   return (

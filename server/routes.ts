@@ -62,7 +62,9 @@ import * as chat from "./alumni/chat";
 import { fieldsOf as alumFieldsOf } from "@shared/alumQuestion";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
+import { usualWait } from "@shared/outcomes";
 import { SPONSOR_SOURCE, sponsorHistory } from "./intl/sponsors";
+import { ghostPostings, outcomeGraph, postingAges, studentOutcomes } from "./jobs/outcomeGraph";
 import * as signals from "./jobs/signals";
 import { acceptHtml } from "@shared/acceptEmail";
 import { recordError } from "./platform/admin";
@@ -657,7 +659,10 @@ export async function registerRoutes(_server: Server, app: Express) {
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       // Follow-ups (owners first, Dec 11): only when the release is open for this person (a real owner, or released).
       const followOpen = accessOf(await features.releases(), "followups", await admin.isOwner({ kind: "google", email: u.email })) === "open";
-      const d = weeklyDigest(ws, local.tz ? local.today : today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
+      // Outcome graph (owners first, Dec 12): the company's usual wait times the first follow-up when it's open for them.
+      const usualOpen = followOpen && accessOf(await features.releases(), "outcomes", await admin.isOwner({ kind: "google", email: u.email })) === "open";
+      const o = usualOpen ? await studentOutcomes() : null;
+      const d = weeklyDigest(ws, local.tz ? local.today : today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7, o ? (t) => usualWait(t, o) : undefined) : []);
       if (!d) continue;
       try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "digest")); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
       await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), emails: logEmail(ws, "digest", d.subject) } as any);
@@ -2660,6 +2665,15 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
       res.json({ followup: "" });
     }
   }));
+  // Outcome graph and ghost predictor (owners first, Dec 12, key "outcomes"; server/jobs/outcomeGraph.ts). Students see a
+  // company only once 3+ different students applied there; posting ages are public data.
+  const outcomesOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "outcomes", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Not open yet.", 404); };
+  app.get("/api/outcomes", route(async (_req, res, ctx) => { await outcomesOpen(ctx); res.json(await studentOutcomes()); }));
+  app.post("/api/outcomes/postings", route(async (req, res, ctx) => {
+    await outcomesOpen(ctx);
+    res.json({ days: await postingAges(z.array(z.string().max(2000)).max(600).parse(req.body?.urls || [])) });
+  }));
+  app.get("/api/admin/outcome-graph", route(async (_req, res, ctx) => { owner(ctx); res.json({ graph: await outcomeGraph(), postings: await ghostPostings() }); }));
   // "What can I do with my major?" — the jobs that hire most in their fields, or a field they browse.
   // Owners (Dec 11, gap 4): has this employer filed H-1B work-visa applications? DOL LCA data, server/intl/sponsors.ts.
   app.post("/api/intl/sponsors", route(async (req, res, ctx) => {
