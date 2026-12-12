@@ -24,6 +24,7 @@ import { partialReply } from "./ai/streamReply";
 import { startStream, streamLine } from "./platform/stream";
 import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
+import { siteHistory } from "./platform/siteHistory";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
 import { employerPreferences, interestContext, interestEnabled, ownInterest } from "./jobs/ranking";
@@ -101,7 +102,7 @@ import * as insights from "./jobs/insights";
 import * as services from "./platform/services";
 import { heapReport, startHeapSampling } from "./platform/heapProfile";
 import { recycleFetchPools } from "./platform/fetchPool";
-import { pruneOpenings, recordFound, recordCheck, listOpenings, openingsSummary } from "./jobs/openings";
+import { pruneOpenings, recordFound, recordCheck, recheckOpenings, listOpenings, openingsSummary } from "./jobs/openings";
 import { askedLength, keepAskedLength } from "./coach/outreachAsk";
 import { noUpgrade } from "./coach/noUpgrade";
 import { needsFullPosting, readFullPosting } from "./jobs/fullPosting";
@@ -688,7 +689,12 @@ export async function registerRoutes(_server: Server, app: Express) {
       const ws = await loadWorkspace(u.id);
       if (!(ws.visits || []).some(recent)) continue;
       const mine = new Set([...ws.savedJobIds, ...ws.applications.map((a) => a.jobId)]);
-      const due = ws.jobs.filter((j) => mine.has(j.id) && (j.sourceUrl || j.applyUrl) && !closedReason(ws, j) && !(Date.now() - Date.parse(j.checks[0]?.at || "") < 3 * 86_400_000));
+      // Saved and applied first; then openings the student is shown (found in the last 14 days, not passed), newest
+      // first, so the list and the Keep or Pass round say whether a posting is live (Dec 12: 92% never re-checked).
+      const shownCut = new Date(Date.now() - 14 * 86_400_000).toISOString();
+      const stale = (j: Job) => (j.sourceUrl || j.applyUrl) && j.kind !== "event" && !closedReason(ws, j) && !(Date.now() - Date.parse(j.checks[0]?.at || "") < 3 * 86_400_000);
+      const due = [...ws.jobs.filter((j) => mine.has(j.id) && stale(j)),
+        ...ws.jobs.filter((j) => !mine.has(j.id) && !ws.hiddenJobIds.includes(j.id) && (j.foundAt || "") > shownCut && !j.checks.length && stale(j)).sort((a, b) => (b.foundAt || "").localeCompare(a.foundAt || ""))];
       if (!due.length) continue;
       const me = { id: u.id, kind: u.kind, email: u.email, name: "", picture: "" } as Me;
       const ctx: Ctx = { me, ws, ip: "background", save: async () => {} };
@@ -715,6 +721,9 @@ export async function registerRoutes(_server: Server, app: Express) {
         }
       } finally { searching.delete(u.id); }
     }
+    // Then the shared openings table, so "still open?" is known for postings no student has saved yet.
+    const shared = await recheckOpenings(pageCheck);
+    if (shared) console.log(`background rechecks: ${shared} shared openings checked`);
   };
   // Overnight drafts (redesign stage 5b): between 1 and 6 am Central, a tailored resume and letter for the top 1 or 2
   // new openings that fit, for students active in the last 14 days. All changes stay pending: nothing is used until the
@@ -991,6 +1000,8 @@ export async function registerRoutes(_server: Server, app: Express) {
   // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
   app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
   app.get("/api/admin/funnel", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.funnel()); }));
+  // Go back in history (Admin → History): pictures of every saved version of the site and the merged PRs between them.
+  app.get("/api/admin/history", route(async (_req, res, ctx) => { owner(ctx); res.json(await siteHistory()); }));
   app.get("/api/admin/outcomes", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.outcomes()); }));
   // Checked openings by company, industry, career path or status (owners only; public postings, no student data).
   app.get("/api/admin/openings", route(async (req, res, ctx) => {
@@ -3015,24 +3026,25 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
 
   /** Re-reads a posting's page and records whether it still looks open. A timeout or block is "unreachable",
    *  never "closed": only a 404/410 or closed wording counts as closed. */
-  async function checkPosting(ctx: Ctx, job: Job) {
-    const url = job.sourceUrl || job.applyUrl;
-    if (!url) bad("This opening has no link to check.");
-    let check;
+  /** One plain page fetch (no AI): a 4xx/5xx or no answer is "unreachable", closed wording is "closed-signal". */
+  async function pageCheck(url: string): Promise<JobCheck> {
     try {
-      await fetchAllowed(ctx);
-      const r = await fetchPublic(url!);
-      const text = htmlToText(r.html);
-      const closed = CLOSED_SIGNALS.test(text);
-      check = {
+      const r = await fetchPublic(url);
+      const closed = CLOSED_SIGNALS.test(htmlToText(r.html));
+      return {
         at: nowIso(), httpStatus: r.status,
-        result: (r.status >= 400 ? "unreachable" : closed ? "closed-signal" : "reachable") as "reachable" | "closed-signal" | "unreachable",
+        result: r.status >= 400 ? "unreachable" : closed ? "closed-signal" : "reachable",
         note: r.status >= 400 ? `HTTP ${r.status}` : closed ? "The page text suggests applications are closed." : "Page reachable; no 'closed' wording detected. Still confirm the deadline on the page.",
       };
     } catch (e: any) {
-      if (e?.status === 429) throw e;
-      check = { at: nowIso(), httpStatus: null, result: "unreachable" as const, note: e?.message || "Could not reach the page." };
+      return { at: nowIso(), httpStatus: null, result: "unreachable", note: e?.message || "Could not reach the page." };
     }
+  }
+  async function checkPosting(ctx: Ctx, job: Job) {
+    const url = job.sourceUrl || job.applyUrl;
+    if (!url) bad("This opening has no link to check.");
+    await fetchAllowed(ctx);
+    const check = await pageCheck(url!);
     ctx.ws.jobs.find((x) => x.id === job.id)?.checks.unshift(check);
     recordCheck(job, check).catch((e) => console.error("checked openings: check not recorded", e?.message));
     return check;
