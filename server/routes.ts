@@ -85,7 +85,7 @@ import { markDay } from "@shared/daily";
 import { doActions, undoDid } from "./ai/chatDo";
 import { forSpeech, speech, voiceAccount } from "./ai/voice";
 import { addLoop, MORE_TOOLS, moreContext, reachOut } from "./ai/remyTools";
-import { sendTexts, usPhone } from "./notify/texts";
+import { sendTexts, textMode, usPhone } from "./notify/texts";
 import { step } from "@shared/progress";
 import { conferencesFor } from "./jobs/conferences";
 import { fetchLogoImage, iconUrl, logoDomainFor } from "./jobs/logo";
@@ -914,6 +914,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       schoolEmail: { ready: emailReady() || devCodes(), domains: ALUMNI_DOMAINS },
       emailCodes: emailReady() || devCodes(),
       googleCalendar: gcal.gcalReady(),
+      texts: textMode() === "twilio", // deadline texts really send (Twilio set); off, Account doesn't offer them
       build: buildId(),
       beta: { on: await beta.betaOn(), formUrl: beta.betaFormUrl(), open: await beta.openAccess() },
       features: await features.releases(),

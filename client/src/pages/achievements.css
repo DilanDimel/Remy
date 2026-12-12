@@ -19,7 +19,9 @@
 .achv-item b { font-size: 15px; }
 .achv-item:not(.got) b { color: var(--muted-text); font-weight: 600; }
 .achv-item.got small { color: var(--ink); }
-.achv-gift { flex: none; opacity: .45; filter: grayscale(1); }
+.achv-gift { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--muted-text); opacity: .6; filter: grayscale(1); }
+/* Inside Account, the list uses the page's full width like the other tabs (Dec 12: it stopped at 960 px). */
+.achv-bare { max-width: none; }
 .achv-gift.got { opacity: 1; filter: none; }
 .achv-foot { font-size: 13px; color: var(--muted-text); }
 @media (max-width: 690px) { .achv-head { align-items: flex-start; flex-direction: column; gap: 4px; } html .achv-head.page-head > div:first-child { flex: none; } .achv-grid { grid-template-columns: 1fr; } .achv-next { flex-wrap: wrap; } }

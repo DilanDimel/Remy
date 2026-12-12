@@ -1,8 +1,8 @@
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useEffect, useState } from "react";
-import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
-import { PATHS, type MemoryFact, type Workspace } from "@shared/types";
+import { Check, Download, Info, Lock, LogOut, Mic, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import { PATHS, type MemoryFact, type Profile, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
 import Rewards from "./Rewards";
@@ -10,15 +10,19 @@ import { ACHIEVEMENTS, achievementsOf } from "@shared/achievements";
 import { AskCard, useAsks } from "../components/RemyAsk";
 import { go } from "../lib/router";
 import { Modal, PageHead, RemyNext, StatusChip } from "../components/common";
-import { PROFILE_FIELDS, ProfileForm } from "./Onboarding";
+import { FieldControl, PROFILE_FIELDS, ProfileForm } from "./Onboarding";
+import { yearOptions } from "@shared/setupDefaults";
+import { nameConcern } from "@shared/junk";
 import { useGoogleButton } from "./Welcome";
 import { ProfileImport } from "../components/Uploaders";
 import { GoogleCalendarCard } from "../components/GoogleCalendar";
-import { atTcu, schoolVerified, SchoolVerify } from "../components/SchoolVerify";
+import { atTcu, offerSchoolEmail, schoolVerified, SchoolVerify } from "../components/SchoolVerify";
 import { useGoogleCalendar } from "../components/GoogleCalendar";
 import { Avatar } from "../components/ProfilePhoto";
 import { ConflictChoice } from "../components/ConflictChoice";
 import { ThemeChoice } from "../components/ThemeToggle";
+import { splitQA } from "@shared/remyAsks";
+import { NotesConnect, useMeetingsOpen, useNotesOn } from "../components/MeetingNotes";
 import { CareerTime } from "../components/CareerTime";
 import { ProfilePhoto } from "../components/ProfilePhoto";
 import { knownName } from "@shared/names";
@@ -56,7 +60,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   );
   if (owner) return (
     <div className="ac">
-      <PageHead hue="acct" icon={<UserRound />} title={t("Account")} line={<p className="op-say" data-testid="text-account-say"><b>{say[0]}</b> {say[1]}</p>} />
+      <PageHead hue="acct" icon={<UserRound />} title={t("Account")} line={<p className="op-say ac-say" data-testid="text-account-say"><b>{say[0]}</b> {say[1]}</p>} />
       {tabs}
       {tab === "profile" && <OwnerProfile />}
       {tab === "sources" && <OwnerSources />}
@@ -226,20 +230,28 @@ function Settings() {
 /** Opt-in texts for urgent deadlines. The number is saved only when texts are on (or to remove it): typing one
  *  with texts off keeps it on this screen until they tick the box (legal audit, Nov 24). */
 function UrgentTexts() {
-  const { ws, save, toast } = useStore();
+  const { ws, save, toast, config } = useStore();
+  const owner = useOwnersOnly();
   const t = ws!.settings.texts || { on: false, phone: "" };
   const [phone, setPhone] = useState(t.phone);
+  const [adding, setAdding] = useState(false);
   const valid = (p: string) => { const d = p.replace(/\D/g, ""); return /^1?[2-9]\d{2}[2-9]\d{6}$/.test(d); };
   const keep = (next: { on: boolean; phone: string }) => {
-    if (next.on && !valid(next.phone)) { toast("Add a US phone number first, like (817) 555-0123.", true); return; }
+    if (next.on && !valid(next.phone)) { setAdding(true); toast("Add a US phone number first, like (555) 555-0123.", true); return; }
     save("settings", { texts: next });
   };
+  // Only offered when texts really go out (Dec 12: production has no text sender, so the switch promised texts that
+  // never came). Anyone who already turned them on still sees it, to turn it off; owners see it in test mode.
+  if (!config?.texts && !t.on && !owner) return null;
   return (
     <div className="stack-sm" data-testid="urgent-texts">
-      <label className="row small"><input type="checkbox" checked={t.on} onChange={() => keep({ on: !t.on, phone })} data-testid="toggle-texts" /> Text me when an application closes today or tomorrow (at most one text a day)</label>
-      <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="(817) 555-0123" aria-label="Phone number for urgent texts" value={phone}
-        onChange={(e) => setPhone(e.target.value)} onBlur={() => { if (phone !== t.phone && (phone === "" || (t.on && valid(phone)))) keep({ on: t.on && phone !== "", phone }); }} data-testid="input-text-phone" />
-      {phone && !valid(phone) && <span className="xs bad">Use a US number with area code.</span>}
+      <div className="ac-set-row"><div><b>Text me about closing deadlines</b><small>When an application closes today or tomorrow, at most one text a day{!config?.texts ? " · test mode: nothing is sent yet" : ""}</small></div>
+        <Switch on={t.on} onChange={() => (t.on ? keep({ on: false, phone }) : valid(phone) ? keep({ on: true, phone }) : setAdding(true))} label="Text me about closing deadlines" testid="toggle-texts" /></div>
+      {(t.on || adding || phone) && <>
+        <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="Your US mobile number" aria-label="Phone number for urgent texts" value={phone} autoFocus={adding && !t.on}
+          onChange={(e) => setPhone(e.target.value)} onBlur={() => { if (phone !== t.phone && (phone === "" || valid(phone))) keep({ on: (t.on || adding) && phone !== "", phone }); }} data-testid="input-text-phone" />
+        {phone && !valid(phone) && <span className="xs bad">Use a US number with area code.</span>}
+      </>}
     </div>
   );
 }
@@ -313,26 +325,39 @@ export function ownerSay(tab: Tab, w: Workspace): [string, string] {
   }
   if (tab === "achievements") {
     const n = achievementsOf(w).filter((a) => a.earned).length;
-    return [`${n} of ${ACHIEVEMENTS.length} achievements earned.`, "Real steps in your search. A few bring Remy a thank-you outfit."];
+    return [`${n} of ${ACHIEVEMENTS.length} achievements earned.`, "Real steps in your search. Some earn Remy a new outfit."];
   }
   if (tab === "data") return ["Your data is yours.", "Download it or delete it anytime."];
   return ["Remy picks openings from this page.", "The more he knows, the better your matches."];
 }
 
 function OwnerProfile() {
-  const { ws } = useStore();
+  const { ws, save, run } = useStore();
   const w = ws!;
   const p = w.profile;
-  const [editing, setEditing] = useState(false);
+  // Editing one answer opens a box right where it sits (Dilan, Dec 12: tapping one pencil used to swap the whole page
+  // for a 25-box form). Enter or Save keeps it, Esc or Cancel puts it back.
+  const [editK, setEditK] = useState<keyof Profile | null>(null);
+  const [draft, setDraft] = useState<Profile>(p);
+  const open = (k: keyof Profile) => { setDraft(w.profile); setEditK(k); };
+  const close = () => setEditK(null);
+  const keep = async () => {
+    if (!editK) return;
+    if (String(draft[editK] ?? "") === String(w.profile[editK] ?? "")) return close();
+    const r = await run(() => save("profile", { ...w.profile, [editK]: draft[editK] }), "Saved");
+    if (r) close();
+  };
   const filled = MEASURED.filter((k) => String(p[k] || "").trim()).length;
   const missing = MEASURED.find((k) => !String(p[k] || "").trim());
-  const label = (k: keyof typeof p) => PROFILE_FIELDS.find(([f]) => f === k)?.[1] || k;
+  const label = (k: keyof typeof p) => PROFILE_FIELDS.find(([f]) => f === k)?.[1] || (k === "goals" ? "Your goal this year" : k);
+  const hint = (k: keyof typeof p) => PROFILE_FIELDS.find(([f]) => f === k)?.[2] || (k === "goals" ? "What would a great next year look like?" : undefined);
   const line = [p.major, p.classYear && `${p.classYear}${p.school ? ` at ${p.school}` : ""}`, p.graduation].filter(Boolean).join(" · ");
   const val = (k: keyof typeof p) => (k === "path" ? pathLabel(p.path || "") : String(p[k] || ""));
+  // Every answer setup asks shows here, so none can only be changed by redoing setup.
   const groups: [string, (keyof typeof p)[]][] = [
-    ["About you", ["name", "preferredName", "school", "major", "minors", "gpa", "classYear"]],
-    ["What you want", ["path", "goal", "targetRoles", "opportunityTypes", "dreamEmployers", "avoid"]],
-    ["Where and when", ["regions", "location", "graduation", "timeline", "workAuth", "applicationEmail"]],
+    ["About you", ["name", "preferredName", "path", "school", "major", "minors", "gpa", "classYear"]],
+    ["What you want", ["goal", "goals", "targetRoles", "opportunityTypes", "dreamEmployers", "avoid", "worries"]],
+    ["Where and when", ["regions", "location", "relocation", "graduation", "timeline", "constraints", "workAuth", "applicationEmail"]],
   ];
   return (
     <div className="stack">
@@ -342,42 +367,59 @@ function OwnerProfile() {
           <div className="ac-meter">
             <div><span>Profile filled in</span><span data-testid="text-profile-filled">{filled} of {MEASURED.length}</span></div>
             <div className="ac-bar"><i style={{ width: `${Math.round((filled / MEASURED.length) * 100)}%` }} /></div>
-            <span className="xs muted">Changes update your fit. Approved documents are never rewritten; they're marked for your review.</span>
+            <span className="xs muted">Changes update which openings Remy picks. Applications you already approved stay as they are; Remy flags any that may need a look.</span>
           </div>
         </div>
-        {missing && !editing
-          ? <RemyNext testid="profile-nudge" title={`Add ${NUDGE[missing]}`} why="It helps me pick openings that fit you." label="Add it" onDo={() => setEditing(true)} ids={{ button: "button-profile-nudge" }} />
+        {missing
+          ? <RemyNext testid="profile-nudge" title={`Add ${NUDGE[missing]}`} why="It helps me pick openings that fit you." label="Add it" onDo={() => open(missing)} ids={{ button: "button-profile-nudge" }} />
           : <div className="card card-pad ac-photo"><p className="small muted" style={{ margin: 0 }}><b>Your profile is complete.</b> Keep it current when your plans change, and Remy's picks follow.</p></div>}
       </div>
-      {editing ? (
-        <div className="card card-pad stack">
-          <div className="row-between"><h3>Edit your profile</h3><button className="btn btn-ghost btn-sm" onClick={() => setEditing(false)} data-testid="button-profile-done">Done</button></div>
-          <ProfileForm onSaved={() => setEditing(false)} />
-        </div>
-      ) : (
-        <div className="card card-pad ac-three" data-testid="profile-read">
-          {groups.map(([title, keys]) => (
-            <div key={title}>
-              <div className="ac-sec">{title}</div>
-              {keys.map((k) => (
-                <div key={k} className="ac-f">
-                  <div><small>{label(k)}</small>{val(k) ? <b>{val(k)}</b> : <b className="ac-empty">Add</b>}</div>
-                  <button className="icon-btn" onClick={() => setEditing(true)} aria-label={`Edit ${label(k)}`} data-testid={`button-edit-${k}`}><Pencil size={14} /></button>
+      <div className="card card-pad ac-three" data-testid="profile-read">
+        {groups.map(([title, keys]) => (
+          <div key={title}>
+            <div className="ac-sec">{title}</div>
+            {keys.filter((k) => !(k === "classYear" && !p.classYear && !yearOptions(p.path).length)).map((k) => editK === k ? (
+              <div key={k} className="ac-f ac-f-edit" data-testid={`row-edit-${k}`}>
+                <label className="field"><span>{label(k)}</span><FieldControl k={k} p={draft} setP={setDraft} placeholder={hint(k)} autoFocus onEnter={keep} onEscape={close} /></label>
+                {(k === "name" || k === "preferredName") && nameConcern(String(draft[k] || ""), k === "preferredName") && <span className="xs field-warn" role="note" data-testid={`warn-profile-${k}`}>{nameConcern(String(draft[k] || ""), k === "preferredName")}</span>}
+                <div className="row" style={{ gap: 6 }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={keep} data-testid={`button-save-field-${k}`}>Save</button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={close} data-testid={`button-cancel-field-${k}`}>Cancel</button>
                 </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+              </div>
+            ) : (
+              <div key={k} className="ac-f">
+                <div><small>{label(k)}</small>{val(k) ? <b>{val(k)}</b> : <button type="button" className="ac-empty" onClick={() => open(k)} data-testid={`button-add-${k}`}>Add</button>}</div>
+                <button className="icon-btn" onClick={() => open(k)} aria-label={`Edit ${label(k)}`} data-testid={`button-edit-${k}`}><Pencil size={14} /></button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Granola, Otter, Read AI, Fireflies or Fathom: the same sheet as Tracker's Connect. */
+function NotesSource() {
+  const { loaded, on } = useNotesOn();
+  const [sheet, setSheet] = useState(false);
+  return (
+    <div className={"ac-src" + (on.length ? "" : " off")} data-testid="row-source-notes">
+      <div className="top"><span className="ac-mono c"><Mic size={18} /></span><div><b>Meeting notes</b><small>{!loaded ? "Checking…" : on.length ? on.join(", ") : "No app connected"}</small></div><span className={"ac-st " + (on.length ? "on" : "no")}>{on.length ? "Connected" : "Off"}</span></div>
+      <p>After a fair or a coffee chat, Remy reads the notes and suggests people and next steps for you to OK.</p>
+      <div className="foot"><span className="xs muted">Granola, Otter, Read AI, Fireflies, Fathom</span><button className="btn btn-secondary btn-sm" onClick={() => setSheet(true)} data-testid="button-source-notes">{on.length ? "Manage" : "Connect"}</button></div>
+      {sheet && <NotesConnect onClose={() => setSheet(false)} />}
     </div>
   );
 }
 
 function OwnerSources() {
-  const { ws } = useStore();
+  const { ws, me } = useStore();
   const w = ws!;
   const [open, setOpen] = useState(false);
   const gcal = useGoogleCalendar();
+  const meetings = useMeetingsOpen();
   const linkedin = w.imports.find((i) => /linkedin/i.test(i.kind));
   return (
     <div className="ac-grid ac-grid-src">
@@ -405,7 +447,8 @@ function OwnerSources() {
               </div>
             </div>
           )}
-          <div className="ac-src ac-school"><SchoolVerify /></div>
+          {meetings && <NotesSource />}
+          {offerSchoolEmail(w, me) && <div className="ac-src ac-school"><SchoolVerify /></div>}
         </div>
         {open && <ProfileImport kind="LinkedIn profile (PDF)" hint="Facts found here are added as suggestions for you to approve in AI memory." onDone={() => { setOpen(false); go("/accounts?tab=memory"); }} />}
       </div>
@@ -422,6 +465,8 @@ function OwnerSources() {
   );
 }
 
+// Setup answers are kept as "Question — answer"; the list shows the answer first so it reads like a fact (Dec 12 test).
+const qa = splitQA;
 const CAT_CLASS: Record<string, string> = { goal: "goal", experience: "exp", preference: "pref", skill: "skill", constraint: "con", background: "bg", other: "bg" };
 const FILTERS: [string, string, MemoryFact["category"][]][] = [["all", "All", []], ["goal", "Goals", ["goal"]], ["experience", "Experience", ["experience", "background"]], ["skill", "Skills", ["skill"]], ["other", "Other", ["preference", "constraint", "other"]]];
 
@@ -473,7 +518,7 @@ function OwnerMemory() {
         <div className="ac-facts">
           {shown.length ? shown.map((m) => (
             <div key={m.id} className="ac-fact" data-testid="row-memory">
-              <div><b>{m.text}</b><small><span className={"ac-cat " + (CAT_CLASS[m.category] || "bg")}>{m.category}</span>{m.source} · {shortDate(m.updatedAt)}</small></div>
+              <div>{qa(m.text) ? <><b>{qa(m.text)![1]}</b><small className="ac-fact-q">You answered: {qa(m.text)![0]}</small></> : <b>{m.text}</b>}<small><span className={"ac-cat " + (CAT_CLASS[m.category] || "bg")}>{m.category}</span>{m.source} · {shortDate(m.updatedAt)}</small></div>
               <div className="row" style={{ gap: 4 }}>
                 <button className="icon-btn" onClick={() => setEdit(m)} aria-label="Edit" data-testid="button-edit-memory"><Pencil size={15} /></button>
                 <button className="icon-btn" onClick={() => put(w.memory.filter((x) => x.id !== m.id), "Forgotten")} aria-label="Delete" data-testid="button-delete-memory"><Trash2 size={15} /></button>
@@ -515,12 +560,12 @@ function OwnerSettings() {
       <div className="stack">
         <div className="card card-pad stack-sm">
           <h3>{t("Look and feel")}</h3>
-          <ThemeChoice />
           <div className="ac-set">
+            <div><div><b>{t("Colors")}</b><small>{t("Light, dark, or whatever your device uses.")}</small></div><ThemeChoice /></div>
             {/* Simpler Remy: Remy opens when asked; Achievements moved to its own tab, so Extras is gone (Dec 4). */}
             {!simple && <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>}
             {simple && <div><div><b>{t("Look")}</b><small>{t("Try a new design on every page, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Look")}>{LOOKS.map(([k, l]) => <button key={k || "now"} className={look === k ? "on" : ""} aria-pressed={look === k} onClick={() => { setLook(k); setLookState(k); }} data-testid={`look-${l.toLowerCase()}`}>{t(l)}</button>)}</div></div>}
-            {ownersOnly && <div><div><b>{t("Job details")}</b><small>{t("How a job opens on a computer, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Job details")}>{JOB_VIEWS.map(([k, l]) => <button key={k} className={jobView === k ? "on" : ""} aria-pressed={jobView === k} onClick={() => { setJobView(k); setJobViewState(k); }} data-testid={`job-view-${k}`}>{t(l)}</button>)}</div></div>}
+            {ownersOnly && <div className="hide-phone"><div><b>{t("Job details")}</b><small>{t("How a job opens on a computer, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Job details")}>{JOB_VIEWS.map(([k, l]) => <button key={k} className={jobView === k ? "on" : ""} aria-pressed={jobView === k} onClick={() => { setJobView(k); setJobViewState(k); }} data-testid={`job-view-${k}`}>{t(l)}</button>)}</div></div>}
           </div>
         </div>
         <div className="card card-pad stack-sm">
