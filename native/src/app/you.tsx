@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
-import { Group, Icon, IconTile, Row, Screen, Sect, Segmented, T, success, type Area, type IconName } from "@/components/ui";
+import { Group, HueTile, Icon, IconTile, Row, Screen, Sect, Segmented, T, success, type Area, type IconName } from "@/components/ui";
 import { go } from "@/lib/nav";
 import { unseenNews } from "@/lib/news";
 import { useAccess, useOwnerView, useOwnersOnly, useRefreshAll, useSession } from "@/lib/session";
@@ -95,15 +95,15 @@ export default function You() {
         </Group>
       </>}
 
-      <Sect title="Theme" />
+      <Sect title="Theme" hue={c.gemPink} icon="moon" />
       <Segmented testID="button-theme" value={theme} options={[{ key: "system", label: "System" }, { key: "light", label: "Light" }, { key: "dark", label: "Dark" }]}
         onChange={(t) => save({ theme: t, themeChosen: true })} />
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 8 }}>{err}</T>}
 
       <Group style={{ marginTop: 24 }}>
         <Row first title="Send feedback" left={<Icon name="chat" color={c.mutedText} />} testID="row-feedback" onPress={() => router.push("/feedback" as any)} />
-        <Row title="About Remy" left={<Icon name="compass" color={c.mutedText} />} testID="row-about" onPress={() => go("/about", "About Remy")} />
-        <Row title="Privacy & terms" left={<Icon name="doc" color={c.mutedText} />} testID="row-policies" onPress={() => go("/policies", "Privacy & terms")} />
+        <Row title="About Remy" left={<HueTile color={c.gemSky} icon="compass" />} testID="row-about" onPress={() => go("/about", "About Remy")} />
+        <Row title="Privacy & terms" left={<HueTile color={c.gemViolet} icon="doc" />} testID="row-policies" onPress={() => go("/policies", "Privacy & terms")} />
       </Group>
       <Group style={{ marginTop: 24 }}>
         <Row first title="Sign out" onPress={signOut} right={<View />} testID="button-sign-out" />
