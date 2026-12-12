@@ -710,6 +710,8 @@ export interface Workspace {
     asksLater?: Record<string, string>;
     /** Morning brief cards put off with Not now: card key to the day it may show again (shared/arbiter.ts). */
     briefLater?: Record<string, string>;
+    /** The student's time zone as their device reports it ("America/Denver"), for emails at their own morning (key `emails2`). */
+    timeZone?: string;
   };
   updatedAt: string;
 }

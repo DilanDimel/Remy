@@ -1,3 +1,4 @@
+import { EmailBlocked } from "../components/EmailBlocked";
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useEffect, useState } from "react";
@@ -207,6 +208,7 @@ function Settings() {
       </div>
       <div className="card card-pad stack">
         <h3>Reminders</h3>
+        <EmailBlocked />
         <p className="xs muted">Emails go to your application email (or your sign-in email). Guest accounts don't get emails.</p>
         {([["deadlines", "Deadline reminder emails (3 days before and on the day)"], ["weeklyPlan", "Weekly digest email: new openings and deadlines, on your career-time day"]] as const).map(([k, l]) => (
           <label key={k} className="row small"><input type="checkbox" checked={s.notify[k]} onChange={() => toggle(k)} data-testid={`toggle-${k}`} /> {l}</label>
@@ -578,6 +580,7 @@ function OwnerSettings() {
       <LanguageCard />
       <div className="card card-pad stack-sm">
         <div className="row-between"><h3>{t("How Remy reaches you")}</h3></div>
+        <EmailBlocked />
         <div className="ac-set">
           <div><div><b>{t("Deadline reminders")}</b><small>{t("Email 3 days before and on the day")}</small></div><Switch on={s.notify.deadlines} onChange={() => toggle("deadlines")} label={t("Deadline reminder emails")} testid="toggle-deadlines" /></div>
           <div><div><b>{t("Weekly digest")}</b><small>{t("New openings and deadlines, on your career-time day")}</small></div><Switch on={s.notify.weeklyPlan} onChange={() => toggle("weeklyPlan")} label={t("Weekly digest email")} testid="toggle-weeklyPlan" /></div>
