@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Workspace } from "@shared/types";
 import { FIELD_SEARCH, FIELD_TITLES } from "./fit";
+import { majorSocs } from "./soc";
 
 type Occ = { t: string; soc: string; emp: number | null; chg: number | null; open: number | null; wage: number | null; edu: string; ooh: string; ai?: number };
 const DATA = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "server", "data", "projections.json"), "utf8")) as { source: string; occupations: Occ[] };
@@ -88,12 +89,25 @@ export function careersFor(ws: Workspace, browse = ""): CareerOptions {
   const fields = fieldsIn(browse || [ws.profile.major, ws.profile.minors, ws.profile.targetRoles, ws.profile.interests].join(" "))
     .map((f) => ({ f, mine: major && FIELD_TITLES[FIELD_SEARCH.indexOf(f)][0].test(major) ? 1 : 0 }))
     .sort((a, b) => b.mine - a.mine).map(({ f }) => f).slice(0, 4);
-  return fields.map((field) => {
+  const out: CareerOptions = fields.map((field) => {
     const prefixes = FIELD_SOC[field] || [];
     const occs = DATA.occupations.filter((o) => (o.emp ?? 0) >= 5 && o.open != null && prefixes.some((p) => o.soc.startsWith(p)));
     return { field, jobs: occs.sort((a, b) => (b.open ?? 0) - (a.open ?? 0)).slice(0, 6).map(view) };
   }).filter((f) => f.jobs.length);
+  if (browse) return out;
+  // Majors the field words miss (Dec 12: 585 of 1,948 official majors, 30%, got an empty My Path, e.g. Aquaculture,
+  // African Studies): the government's major-to-job crosswalk, then jobs open to any major. Every major gets 6.
+  const cross = jobsFor(majorSocs(major).filter((s) => !s.startsWith("25-1")));
+  if (!out.length && cross.length) out.push({ field: major, jobs: cross });
+  else if (out[0] && out[0].jobs.length < 6) out[0].jobs = [...out[0].jobs, ...cross.filter((j) => !out[0].jobs.some((x) => x.soc === j.soc))].slice(0, 6);
+  if (out[0] && out[0].jobs.length < 6) out[0].jobs = [...out[0].jobs, ...jobsFor(ANY_MAJOR).filter((j) => !out[0].jobs.some((x) => x.soc === j.soc))].slice(0, 6);
+  if (!out.length) out.push({ field: "any major", jobs: jobsFor(ANY_MAJOR) });
+  return out;
 }
+/** Entry jobs employers fill from any major (management, project, market research and HR analysts, sales, customer success). */
+const ANY_MAJOR = ["13-1111", "13-1082", "13-1161", "13-1071", "41-3091", "43-4051", "13-1151", "11-2021"];
+const jobsFor = (socs: string[]) => DATA.occupations.filter((o) => (o.emp ?? 0) >= 5 && o.open != null && socs.some((p) => o.soc.startsWith(p)))
+  .sort((a, b) => (b.open ?? 0) - (a.open ?? 0)).slice(0, 6).map(view);
 
 /** The official occupation a job title the student typed most likely means, if there is a clear one. */
 export function officialFor(title: string): FutureOcc | null {
