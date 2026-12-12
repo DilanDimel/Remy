@@ -1,4 +1,4 @@
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,7 +9,8 @@ import { Input, useSave } from "@/components/setup/common";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { go } from "@/lib/nav";
-import { useOwnerView, useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
+import { AlumniAsk, QuietLink } from "@/components/AlumniAsk";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
@@ -25,8 +26,7 @@ type Form = ReturnType<typeof blank>;
 
 export default function CommunityScreen() {
   const { ws } = useSession();
-  const owner = useOwnerView();
-  if (ws && !owner) return <Redirect href={{ pathname: "/web", params: { path: "/community", title: "Community" } } as any} />;
+  // Students get the same native Community (it's released to everyone since Dec 10); it no longer opens the website.
   return ws ? <People /> : null;
 }
 
@@ -57,6 +57,7 @@ function keepInTouch(w: Workspace, p: Contact, openings: number) {
 
 function People() {
   const { ws } = useSession();
+  const access = useAccess();
   const save = useSave();
   const { jobs } = useJobs();
   const { c } = useTheme();
@@ -115,6 +116,12 @@ function People() {
         </View>
       )}
 
+      {access("alumni") === "open" ? (
+        <AlumniAsk alumni={alums} more={<>
+          <QuietLink testID="link-alumni-linkedin" label={`Find ${p.school || "your school's"} alumni on LinkedIn`} onPress={() => Linking.openURL(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${p.school || ""} ${role}`.trim())}`)} />
+          <QuietLink testID="button-add-alum" label="Add an alum you found" onPress={() => { setForm({ ...blank(), why: `${p.school || "School"} alum` }); }} />
+        </>} />
+      ) : (
       <View testID="community-alumni" style={card}>
         <Text style={kick(c)}>Alumni from {school}</Text>
         <T style={{ fontFamily: font.semi }}>{alums ? `${alums} ${alums === 1 ? "alum" : "alumni"} in your people.` : "Alumni answer students from their own school."}</T>
@@ -124,6 +131,7 @@ function People() {
           <Button testID="button-add-alum" kind="ghost" label="Add an alum" onPress={() => { tap(); setForm({ ...blank(), why: `${p.school || "School"} alum` }); }} flex />
         </View>
       </View>
+      )}
 
       <Sect title="People you met" />
       {w.contacts.length ? w.contacts.map((x) => {
