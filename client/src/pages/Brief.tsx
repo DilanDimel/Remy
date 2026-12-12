@@ -49,7 +49,7 @@ export function BriefStrip({ empty }: { empty?: ReactNode }) {
     <section className="br-strip" aria-label="Today's brief" data-testid="home-brief">
       <div className="row-between"><b className="br-strip-h"><Sun size={16} aria-hidden /> Today's brief</b>
         <span className="row" style={{ gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={() => go("/knows")} data-testid="button-home-knows">What Remy knows</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => go("/accounts?tab=memory")} data-testid="button-home-knows">What Remy knows</button>
           <button className="btn btn-ghost btn-sm" onClick={() => go("/brief")} data-testid="button-home-brief">Open <ChevronRight size={14} /></button>
         </span>
       </div>

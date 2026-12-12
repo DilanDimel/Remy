@@ -100,7 +100,7 @@ const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path)
 const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunities: "Jobs", Progress: "Jobs" };
 const ACCOUNTS: (typeof NAV)[number] = { path: "/accounts", label: "Account", icon: UserCog };
 // What Remy knows (Dec 12 proposal, owners-only `knows`): opened from the profile menu and the phone's More sheet.
-const KNOWS: (typeof NAV)[number] = { path: "/knows", label: "What Remy knows", icon: Eye, feature: "knows" };
+const KNOWS: (typeof NAV)[number] = { path: "/accounts?tab=memory", label: "What Remy knows", icon: Eye, feature: "knows" };
 const BRIEF: (typeof NAV)[number] = { path: "/brief", label: "Today's brief", icon: Sun, feature: "brief" };
 const THEME_NAME: Record<Theme, string> = { dark: "Dark mode", light: "Light mode", system: "Matching your device" };
 const NOTIFY_NAME: Record<string, string> = { "notify.deadlines": "Deadline reminders", "notify.statusChanges": "Status-change alerts", "notify.weeklyPlan": "Weekly plan emails" };
@@ -490,7 +490,7 @@ function Shell() {
           {/* Phones (Dilan, Nov 25): a bottom sheet with the other pages as tiles, in side bar order, then help and about. */}
           <div className="more-sheet">
             <div className="more-tiles">
-              {[...nav.filter((n) => !tabs.includes(tabFor(n.path))), ACCOUNTS, ...(access("brief") === "open" ? [BRIEF] : []), ...(access("knows") === "open" ? [KNOWS] : [])].map((n) => (
+              {[...nav.filter((n) => !tabs.includes(tabFor(n.path))), ACCOUNTS, ...(access("brief") === "open" ? [BRIEF] : [])].map((n) => (
                 <button key={n.path} className="more-tile" aria-current={current.path === n.path ? "page" : undefined} onClick={() => { setMore(false); go(n.path); }} data-testid={`more-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}><n.icon size={21} /><span>{t(n.label)}</span>{locked(n) && <Lock size={13} className="nav-lock" aria-label="Coming soon" />}</button>
               ))}
             </div>
@@ -909,7 +909,7 @@ function ProfileMenu({ initials, active }: { initials: string; active: boolean }
             <button role="menuitem" onClick={() => { setOpen(false); go("/accounts?tab=profile"); }} data-testid="menu-profile">Profile & account</button>
             <button role="menuitem" onClick={() => { setOpen(false); go("/accounts?tab=settings"); }} data-testid="menu-settings">Settings</button>
             {briefOpen && <button role="menuitem" onClick={() => { setOpen(false); go("/brief"); }} data-testid="menu-brief">Today's brief</button>}
-            {knowsOpen && <button role="menuitem" onClick={() => { setOpen(false); go("/knows"); }} data-testid="menu-knows">What Remy knows</button>}
+            {knowsOpen && <button role="menuitem" onClick={() => { setOpen(false); go("/accounts?tab=memory"); }} data-testid="menu-knows">What Remy knows</button>}
             <button role="menuitem" onClick={() => { setOpen(false); setFeedback(true); }} data-testid="menu-feedback">Send feedback</button>
             <div className="divider" />
             <div className="menu-links">

@@ -23,6 +23,10 @@ export function timeline(ws: Workspace, stored: TimelineItem[] = []): TimelineIt
   for (const l of ws.log || []) out.push({ at: l.at, kind: "log", text: l.text, source: "Your log" });
   for (const i of ws.imports || []) out.push({ at: i.at, kind: "import", text: `Added ${i.fileName || i.kind}`, source: "Upload" });
   for (const m of ws.memory || []) if (m.status === "approved") out.push({ at: m.createdAt, kind: "memory", text: `Remy learned: ${m.text}`, source: m.source });
+  // Every system's work lands here (Dec 12 "is everything connected?"): tailored resumes, practice interviews, people met.
+  for (const x of ws.applications || []) out.push({ at: x.createdAt, kind: "tailor", text: `Tailored your resume${jobName(x.jobId) ? ` for ${jobName(x.jobId)}` : ""}`, source: "Resume" });
+  for (const v of ws.interviews || []) if (v.finishedAt) out.push({ at: v.finishedAt, kind: "interview", text: `Practiced an interview for ${v.title} at ${v.company}`, source: "Interview" });
+  for (const c of ws.contacts || []) if (c.metOn) out.push({ at: c.metOn, kind: "met", text: `Met ${c.name}${c.org ? ` (${c.org})` : ""}`, source: "Community" });
   const seen = new Set<string>();
   return out.filter((x) => x.at && x.text).filter((x) => { const k = x.kind + "|" + x.at + "|" + x.text; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 300);
@@ -50,7 +54,7 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
   if (list(p.avoid).length) add("avoid", `What you don't want: ${list(p.avoid).slice(0, 5).join(", ")}`, setup, "", "/accounts?tab=profile");
   if (p.workAuth) add("auth", `Work authorization: ${p.workAuth}`, setup, "", "/accounts?tab=profile");
   if (ws.resume) add("resume", "Your confirmed base resume is what every tailored version starts from", "Your resume", ws.imports?.find((i) => i.kind === "resume")?.at || "", "/resume");
-  for (const m of (ws.memory || []).filter((m) => m.status === "approved").slice(-8)) add("m:" + m.id, m.text, m.source, m.updatedAt || m.createdAt, "/knows", m.id);
+  for (const m of (ws.memory || []).filter((m) => m.status === "approved").slice(-8)) add("m:" + m.id, m.text, m.source, m.updatedAt || m.createdAt, "/accounts?tab=memory", m.id);
   const active = (ws.tracker || []).filter((t) => !["rejected", "withdrawn", "offer-declined"].includes(String(t.status)));
   for (const t of active.slice(0, 5)) add("t:" + t.id, `${t.role} at ${t.company}: ${String(t.status).replace(/-/g, " ")}`, "Tracker", t.events?.[t.events.length - 1] ? String((t.events[t.events.length - 1] as any).at || "") : "", "/progress");
   if (ws.savedJobIds?.length) add("saved", `You saved ${ws.savedJobIds.length} opening${ws.savedJobIds.length === 1 ? "" : "s"}`, "Opportunities", "", "/opportunities");

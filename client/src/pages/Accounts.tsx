@@ -10,6 +10,7 @@ import { LinkedInGuide } from "../components/LinkedInGuide";
 import Rewards from "./Rewards";
 import { ACHIEVEMENTS, achievementsOf } from "@shared/achievements";
 import { AskCard, useAsks } from "../components/RemyAsk";
+import { KnowsMore } from "./Knows";
 import { go } from "../lib/router";
 import { Modal, PageHead, RemyNext, StatusChip } from "../components/common";
 import { FieldControl, PROFILE_FIELDS, ProfileForm } from "./Onboarding";
@@ -39,7 +40,8 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   const waiting = ws!.memory.filter((m) => m.status === "suggested").length;
   const t = useT();
   const access = useAccess();
-  const achv = access("rewards") === "open" && access("simple") === "open"; // Simpler Remy: Achievements live here (Dilan, Dec 4)
+  const achv = access("rewards") === "open" && access("simple") === "open";
+  const knowsOpen = access("knows") === "open"; // Dec 12: What Remy knows and AI memory are one tab (owners first) // Simpler Remy: Achievements live here (Dilan, Dec 4)
   const asked = (query.get("tab") as Tab) || "profile";
   const tab = asked === "achievements" && !achv ? "profile" : asked; // no Achievements yet (feature not released): Profile, never a blank page
   const say = ownerSay(tab, ws!);
@@ -55,7 +57,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   }, [tab, owner]);
   const tabs = (
       <div className="tabs" role="tablist">
-        {([["profile", "Profile"], ["sources", "Connected sources"], ["memory", "AI memory"], ...(achv ? [["achievements", "Achievements"]] : []), ["settings", "Appearance & alerts"], ["data", "Account & data"]] as [Tab, string][]).map(([k, l]) => (
+        {([["profile", "Profile"], ["sources", "Connected sources"], ["memory", knowsOpen ? "What Remy knows" : "AI memory"], ...(achv ? [["achievements", "Achievements"]] : []), ["settings", "Appearance & alerts"], ["data", "Account & data"]] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(`/accounts?tab=${k}`)} data-testid={`tab-accounts-${k}`}>{t(l)}{owner && k === "memory" && waiting > 0 && <span className="ac-count" data-testid="count-memory-waiting">{waiting}</span>}</button>
         ))}
       </div>
@@ -67,6 +69,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
       {tab === "profile" && <OwnerProfile />}
       {tab === "sources" && <OwnerSources />}
       {tab === "memory" && <OwnerMemory />}
+      {tab === "memory" && knowsOpen && <KnowsMore />}
       {tab === "achievements" && achv && <Rewards bare />}
       {tab === "settings" && <OwnerSettings />}
       {tab === "data" && <OwnerData />}
@@ -79,6 +82,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
       {tab === "profile" && <div className="card card-pad stack"><ProfilePhoto initials={(ws!.profile.preferredName || knownName(ws!) || "S").split(/\s+/).map((x: string) => x[0]).slice(0, 2).join("").toUpperCase()} /><p className="xs muted">Changes here update fit and recommendations. Approved application documents are never rewritten — they're marked for your review instead.</p><ProfileForm /></div>}
       {tab === "sources" && <Sources />}
       {tab === "memory" && <Memory />}
+      {tab === "memory" && knowsOpen && <KnowsMore />}
       {tab === "achievements" && achv && <Rewards bare />}
       {tab === "settings" && <Settings />}
       {tab === "data" && <Data />}
@@ -494,6 +498,7 @@ function OwnerMemory() {
   const own = approved.filter((m) => /you|setup|answer|interview|tailor/i.test(m.source)).length;
   const asks = useAsks(true);
   const setup2 = useAccess()("setup2") === "open";
+  const learnedHead = useAccess()("knows") === "open"; // the tab itself is "What Remy knows" then
   return (
     <div className="ac-grid ac-grid-mem">
       <div className="stack">
@@ -525,7 +530,7 @@ function OwnerMemory() {
         <p className="small muted" style={{ margin: 0 }}>Remy uses facts, not your chat history, when drafting and recommending, and his claim checker treats them as true. Answers you type yourself are saved here automatically. If one isn't true anymore, edit or delete it.</p>
       </div>
       <div className="card card-pad">
-        <div className="row-between"><h3>What Remy knows</h3><button className="btn btn-secondary btn-sm" onClick={() => setEdit({ id: rid("f"), text: "", category: "other", source: "Added by you", status: "approved", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })} data-testid="button-add-memory"><Plus size={14} /> Add a fact</button></div>
+        <div className="row-between"><h3>{learnedHead ? "What Remy learned" : "What Remy knows"}</h3><button className="btn btn-secondary btn-sm" onClick={() => setEdit({ id: rid("f"), text: "", category: "other", source: "Added by you", status: "approved", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() })} data-testid="button-add-memory"><Plus size={14} /> Add a fact</button></div>
         <div className="seg ac-filter" role="group" aria-label="Filter facts">
           {FILTERS.map(([k, l, c]) => { const n = c.length ? approved.filter((m) => c.includes(m.category)).length : approved.length; return <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)} data-testid={`filter-memory-${k}`}>{l} <em>{n}</em></button>; })}
         </div>

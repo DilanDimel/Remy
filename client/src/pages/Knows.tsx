@@ -2,48 +2,51 @@
 // it came from, and where to change it. AI memory facts can be forgotten right here; the rest live on their own page.
 // With `events` open too, the timeline below shows what happened, newest first (shared/knows.ts).
 import { useEffect, useState } from "react";
-import { CheckCircle2, ChevronRight, Eye, ShieldCheck, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronRight, ShieldCheck } from "lucide-react";
 import type { KnownFact, TimelineItem } from "@shared/knows";
 import { api, useStore } from "../lib/store";
-import { go } from "../lib/router";
-import { Empty, PageHead, Spinner } from "../components/common";
+import { go, replaceRoute } from "../lib/router";
+import { Empty, Spinner } from "../components/common";
 
 const when = (iso: string) => (iso ? new Date(iso.length === 10 ? iso + "T12:00" : iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 
-export default function Knows() {
-  const { ws, run, save } = useStore();
+/** The rest of What Remy knows, under the facts Remy learned (Account → What Remy knows; Dilan, Dec 12: "isn't that
+ *  basically AI memory?", so it's one place now). Profile, Tracker, calendar and Settings facts with where to change
+ *  them, and what happened lately. Learned facts are edited in the list above, so they're left out here. */
+export function KnowsMore() {
+  const { run } = useStore();
   const [d, setD] = useState<{ facts: KnownFact[]; timeline: TimelineItem[] } | null>(null);
-  const load = () => run(() => api<{ facts: KnownFact[]; timeline: TimelineItem[] }>("GET", "/api/knows")).then((r) => r && setD(r));
-  useEffect(() => { load(); }, []);
-  const forget = async (f: KnownFact) => {
-    if (await run(() => save("memory", ws!.memory.filter((m) => m.id !== f.memoryId)), "Forgotten. Remy stops using it now.")) load();
-  };
-  if (!d) return <div className="page"><div className="row"><Spinner /> Loading…</div></div>;
+  useEffect(() => { run(() => api<{ facts: KnownFact[]; timeline: TimelineItem[] }>("GET", "/api/knows")).then((r) => r && setD(r)); }, []);
+  if (!d) return <div className="row"><Spinner /> Loading…</div>;
+  const facts = d.facts.filter((f) => !f.memoryId);
   return (
-    <div className="page" data-testid="page-knows">
-      <PageHead hue="acct" icon={<Eye size={18} />} title="What Remy knows" line="Everything Remy uses to reach out to you, and where each fact came from. Change or forget any of it." />
-      <div className="kn">
-        <section className="kn-card" data-testid="knows-list">
-          {!d.facts.length ? <Empty title="Nothing yet" body="Finish setup or add your resume, and what Remy learns shows up here." /> : d.facts.map((f) => (
-            <div className="kn-row" key={f.id}>
-              <CheckCircle2 size={16} className="kn-ok" aria-hidden />
-              <span className="kn-grow">{f.text}<br /><span className="kn-src">{f.source}{f.at ? ` · ${when(f.at)}` : ""}</span></span>
-              {f.memoryId
-                ? <button className="icon-btn" aria-label={`Forget: ${f.text}`} onClick={() => forget(f)} data-testid={`button-knows-forget-${f.id}`}><Trash2 size={15} /></button>
-                : <button className="btn btn-ghost btn-sm" onClick={() => go(f.where)} data-testid={`button-knows-change-${f.id}`}>Change <ChevronRight size={14} /></button>}
-            </div>
-          ))}
-        </section>
-        <aside className="kn-side">
-          <div className="kn-card"><ShieldCheck size={18} className="kn-ok" aria-hidden /><h3>Only you see this</h3><p className="sm muted">Remy never sells or shares it, and never sends anything for you. Forget a fact and Remy stops using it right away.</p></div>
-          {!!d.timeline.length && (
-            <div className="kn-card" data-testid="knows-timeline">
-              <b>What happened lately</b>
-              {d.timeline.slice(0, 12).map((t, i) => <div className="kn-row" key={i}><span className="kn-n">{when(t.at)}</span><span className="kn-grow">{t.text}<br /><span className="kn-src">{t.source}</span></span></div>)}
-            </div>
-          )}
-        </aside>
-      </div>
+    <div className="kn" data-testid="page-knows">
+      <section className="kn-card" data-testid="knows-list">
+        <h3>From your profile, Tracker, calendar and settings</h3>
+        <p className="sm muted" style={{ margin: 0 }}>Remy uses these to decide what to bring up and when. Change any of them where they live.</p>
+        {!facts.length ? <Empty title="Nothing yet" body="Finish setup or add your resume, and it shows up here." /> : facts.map((f) => (
+          <div className="kn-row" key={f.id}>
+            <CheckCircle2 size={16} className="kn-ok" aria-hidden />
+            <span className="kn-grow">{f.text}<br /><span className="kn-src">{f.source}{f.at ? ` · ${when(f.at)}` : ""}</span></span>
+            <button className="btn btn-ghost btn-sm" onClick={() => go(f.where)} data-testid={`button-knows-change-${f.id}`}>Change <ChevronRight size={14} /></button>
+          </div>
+        ))}
+      </section>
+      <aside className="kn-side">
+        <div className="kn-card"><ShieldCheck size={18} className="kn-ok" aria-hidden /><h3>Only you see this</h3><p className="sm muted">Remy never sells or shares it, and never sends anything for you. Download or delete all of it under Account data.</p></div>
+        {!!d.timeline.length && (
+          <div className="kn-card" data-testid="knows-timeline">
+            <b>What happened lately</b>
+            {d.timeline.slice(0, 12).map((t, i) => <div className="kn-row" key={i}><span className="kn-n">{when(t.at)}</span><span className="kn-grow">{t.text}<br /><span className="kn-src">{t.source}</span></span></div>)}
+          </div>
+        )}
+      </aside>
     </div>
   );
+}
+
+/** Old links to /knows land on the one place it lives now. */
+export default function Knows() {
+  useEffect(() => { replaceRoute("/accounts?tab=memory"); }, []);
+  return null;
 }
