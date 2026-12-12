@@ -1,0 +1,8 @@
+# My Path circle (lead thread "Build Julio's My Path circle", Dec 12)
+
+Julio's idea, item 10 of the combined proposal; owners-only behind the `circle` key (shared/features.ts, #852) until the team releases it.
+
+- `client/src/components/PathCircle.tsx`: two levels. "You" in the middle with the 6 `/api/careers` jobs around it; tap one and it moves to the middle with up to 6 tiles (2 O*NET duties from `/api/occupation/:soc`, up to 2 certificates, skills, the degree), each opening a panel with how to get it, "Add to my plan" ("Earn: X" / "Learn: X" tasks) and "I've done it". Job actions: Sounds like me, Not for me, See openings, Talk to one. Back to you is a button, Escape and the browser's back; focus returns to the job. Ring at 560px of card width and up, a 2-column grid below (phones 344-559).
+- `shared/pathCircle.ts` (+ `server/jobs/pathCircle.test.ts`): the tiles, for the website and the app. Certificates follow the job's own kind of work (a hands-on job never gets an Excel certificate, even for a business-side major); lab jobs (19-1/2/4) get lab skills; social scientists (19-3) count as desk work.
+- Fixes found on the way (reach everyone): `\becon` in roads.ts BUSINESS_SIDE, the BMC certificate and fields.ts Finance ("postsecondary" matched "econ", so teaching jobs and secondary-education majors got Bloomberg); `shortJob` drops ", except ..." and ", including ..." ("Medical scientists, except epidemiologists" showed as "Except epidemiologists" on the live map).
+- `native/` untouched (devices thread owns it): the app screen renders `circleTiles()` when `config.features.circle` is open.
