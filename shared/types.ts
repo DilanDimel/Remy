@@ -174,6 +174,8 @@ export interface Profile {
   dreamEmployers?: string;
   /** Where they are right now (a PATHS key); "" = not asked yet. Remy doesn't assume a four-year degree. */
   path?: string;
+  /** "Show me jobs that don't require a degree first" (Remy for everyone, owners first). */
+  degreeFirst?: string; // "yes" or "" (the profile save keeps strings only)
 }
 
 /** Paths into a career, not only the bachelor's degree. */
@@ -181,6 +183,8 @@ export const PATHS: [string, string][] = [
   ["four-year", "Four-year college"], ["community-college", "Community college"], ["trade", "Trade or technical school"],
   ["apprenticeship", "Apprenticeship"], ["military", "Military or veteran"], ["working", "Working, not in school"], ["high-school", "High school"],
 ];
+/** "Where are you right now?" (Dec 12, owners first, feature key `everyone`) adds these two; look labels up in ALL_PATHS. */
+export const ALL_PATHS: [string, string][] = [...PATHS, ["graduated", "Just graduated"], ["some-college", "Left college"]];
 
 export interface MemoryFact {
   id: string;

@@ -10,7 +10,7 @@ import { SEASON_SOURCE } from "@shared/seasons";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Award, Briefcase, Check, Compass, DollarSign, Eye, Flame, Gift, Mic, Snowflake, Square, TrendingDown, TrendingUp, Wrench, X, Zap } from "lucide-react";
-import { ROADS, roadFor, YEARS, yearNumber, NEED_LABEL } from "@shared/roads";
+import { ROADS, roadFor, YEARS, yearNumber, planYear, NEED_LABEL } from "@shared/roads";
 import { rankOf, weekKey, weekMissions, doneThisWeek, counters, xpOf, nextOutfit, unlockedOutfits, levelReward, OFFICE, RANKS, WARDROBE } from "@shared/game";
 import { CARD_XP, dailyStreak, dayKey, streakDays } from "@shared/daily";
 import { pinColor, pinsOf, topPins } from "@shared/pins";
@@ -46,7 +46,7 @@ function usePathData() {
   const road = ROADS.find((r) => r.key === key);
   const { careers, future } = useFieldData(road && road.key !== mine?.key ? road.label : "");
   const stops = useMemo(() => buildStops(w, road, careers, future, w.plan), [w, road, careers, future]);
-  const year = Math.min(5, Math.max(1, yearNumber(p.classYear) || 1));
+  const year = planYear(p);
   const g = stateOf(w);
   const today = g.days?.[dayKey()] || [];
   const streak = dailyStreak(streakDays(w));

@@ -3,7 +3,7 @@ import { isRequestNotAnswer } from "@shared/words";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FileText, GraduationCap, Mail, Mic, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
 import { canListen, useNarration, useVoice } from "../lib/voice";
-import { PATHS, type Job, type Profile, type SetupFocus, type Workspace } from "@shared/types";
+import { ALL_PATHS, PATHS, type Job, type Profile, type SetupFocus, type Workspace } from "@shared/types";
 import { FIELD_GROUPS, FIELD_MAJORS, splitFieldList } from "@shared/fields";
 import { AUTH_OPTS, authChip } from "@shared/workAuth";
 import { alreadyIn, fitsField, inField, setupReply, tappedResumeClaim } from "@shared/setupReply";
@@ -27,7 +27,8 @@ import { firstName } from "@shared/names";
 import { nameConcern } from "@shared/junk";
 import { LIMIT_OPTS } from "@shared/limits";
 import { regionHint, regionOptions } from "@shared/regions";
-import { Compass } from "lucide-react";
+import { BadgeCheck, Briefcase, Compass, Hammer, Shield } from "lucide-react";
+import { degreeNeed, NO_DEGREE_PATHS } from "@shared/degree";
 import { useAccess } from "../components/ComingSoon";
 import { degreeLine } from "@shared/searchFor";
 import { NotesConnect, useMeetingsOpen } from "../components/MeetingNotes";
@@ -140,7 +141,7 @@ function SetupNotebook({ shown, back }: { shown: number; back: boolean }) {
   const transcript = w.imports.find((i) => i.kind === TRANSCRIPT);
   const said = w.onboarding.answers.filter((a) => a.a.trim()).length; // a skipped question is saved with an empty answer
   const facts = ([
-    ["Right now", PATHS.find(([k]) => k === p.path)?.[1] || ""],
+    ["Right now", ALL_PATHS.find(([k]) => k === p.path)?.[1] || ""],
     ["Working toward", p.goal],
     ["Resume", w.resume?.fileName || ""],
     ["Studying", [p.major, p.school].filter(Boolean).join(" at ")],
@@ -256,7 +257,82 @@ function SetupPreview({ shown, reading }: { shown: number; reading: string }) {
 const GOALS: [string, SetupFocus][] = [["Land an internship", "openings"], ["Find a full-time job", "openings"], ["Make my resume stronger", "resume"], ["Get ready for an interview", "interview"], ["Switch to a new field", "direction"], ["Not sure yet", "direction"]];
 
 /** First screen of setup: where the student is and what they're working toward, so Remy starts from their goal. */
+// "Where are you right now?" (Dec 12 proposal §4.4/§4.7, owners first, key `everyone`): Remy for anyone starting a career.
+const WHERE: [string, string, string, typeof Compass][] = [
+  ["four-year", "In college", "Two- or four-year, any year", GraduationCap], ["graduated", "Just graduated", "Finished in the last two years", BadgeCheck],
+  ["some-college", "Left college", "Took some classes, didn't finish", Compass], ["working", "Didn't go to college", "Working, or looking for a first job", Briefcase],
+  ["trade", "In a trade or apprenticeship program", "Electrician, welding, nursing aide and more", Hammer], ["military", "Leaving the military", "Turning service into a civilian job", Shield],
+];
+export const KINDS_OF_WORK = ["Internship", "Full-time entry level", "Apprenticeship", "Part-time", "Government", "Fellowship or rotational program", "Co-op", "Seasonal"];
+const whereOf = (path: string) => path === "community-college" ? "four-year" : path === "apprenticeship" ? "trade" : path;
+
+function WhereNow({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) => Promise<void> }) {
+  const { ws, save, run } = useStore();
+  const w = ws!, p = w.profile;
+  const { jobs } = useJobs();
+  const [busy, setBusy] = useState(false);
+  // Local copies so a tap shows at once; each one is saved as it's made.
+  const [path, setPath] = useState(p.path || "");
+  const [first, setFirst] = useState(p.degreeFirst === "yes");
+  const [kinds, setKinds] = useState(splitList(p.opportunityTypes || "").filter((k) => KINDS_OF_WORK.includes(k)));
+  const [goal, setGoal] = useState(p.goal || "");
+  const pick = (k: string) => { const v = k === "four-year" && path === "community-college" ? path : k; setPath(v); save("profile", { ...p, path: v }); };
+  const free = (jobs || []).filter((j) => j.kind !== "event" && degreeNeed(j) !== "required").length;
+  const ready = !!whereOf(path) && kinds.length > 0;
+  const go2 = () => run(async () => {
+    setBusy(true);
+    await save("profile", { ...p, path, degreeFirst: first ? "yes" : "", opportunityTypes: kinds.join(", "), goal: goal.trim().slice(0, 300) });
+    await onPick("openings");
+  }).finally(() => setBusy(false));
+  return (
+    <div className="stack-lg" data-testid="where-now">
+      <div className="stack-sm">
+        <h2>Where are you right now?</h2>
+        <p className="muted">Remy works for anyone starting a career. This changes what Remy shows, not who it's for.</p>
+      </div>
+      <div className="where-grid" role="group" aria-label="Where are you right now">
+        {WHERE.map(([k, label, sub, Icon]) => (
+          <button key={k} type="button" className="where-card" aria-pressed={whereOf(path) === k} onClick={() => pick(k)} data-testid={`where-${k}`}>
+            <Icon size={18} aria-hidden /><span><b>{label}</b><small>{sub}</small></span>
+          </button>
+        ))}
+      </div>
+      {whereOf(path) === "four-year" && (
+        <div className="pref-chips" role="group" aria-label="Which kind of college">
+          {([["four-year", "Four-year"], ["community-college", "Two-year (community college)"]] as const).map(([k, l]) => <button key={k} type="button" className="pref-chip" aria-pressed={path === k} onClick={() => { setPath(k); save("profile", { ...p, path: k }); }} data-testid={`where-college-${k}`}>{l}</button>)}
+        </div>
+      )}
+      <div className="stack-sm">
+        <h3>What kinds of work are you looking for?</h3>
+        <p className="small muted" style={{ margin: 0 }}>Pick any. You can change this anytime.</p>
+        <div className="pref-chips" role="group" aria-label="Kinds of work">
+          {KINDS_OF_WORK.map((k) => <button key={k} type="button" className="pref-chip" aria-pressed={kinds.includes(k)} onClick={() => { const next = kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]; setKinds(next); save("profile", { ...p, opportunityTypes: next.join(", ") }); }} data-testid={`kind-${k.toLowerCase().replace(/\W+/g, "-")}`}>{k}</button>)}
+        </div>
+        <input className="input" value={goal} onChange={(e) => setGoal(e.target.value)} maxLength={300} placeholder="What you're working toward (optional)" aria-label="What you're working toward" data-testid="input-goal" />
+      </div>
+      <div className="card card-pad stack-sm" data-testid="degree-first">
+        <b>No degree needed?</b>
+        <p className="small muted" style={{ margin: 0 }}>Remy reads each posting for "degree required". Turn this on to see jobs that hire on skills first.{free ? ` ${free} of the openings Remy has found so far don't ask for one.` : ""}</p>
+        <label className="row" style={{ gap: 8, cursor: "pointer" }}>
+          <input type="checkbox" checked={first} onChange={(e) => { setFirst(e.target.checked); save("profile", { ...p, degreeFirst: e.target.checked ? "yes" : "" }); }} data-testid="checkbox-degree-first" />
+          <span className="small">Show me jobs that don't require a degree first</span>
+        </label>
+      </div>
+      <div className="row-between">
+        <span className="xs muted">{!whereOf(path) ? "Pick where you are right now." : !kinds.length ? "Pick at least one kind of work." : "Next: your resume (upload it, or build one with Remy)."}</span>
+        <button className="btn btn-primary" disabled={!ready || busy} onClick={go2} data-testid="button-goal-next">{busy ? <Spinner /> : null} Continue <ArrowRight size={16} /></button>
+      </div>
+    </div>
+  );
+}
+
 function FocusPick({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) => Promise<void> }) {
+  const everyone = useAccess()("everyone") === "open";
+  if (everyone) return <WhereNow onPick={onPick} />;
+  return <FocusPickNow onPick={onPick} />;
+}
+
+function FocusPickNow({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) => Promise<void> }) {
   const { ws, me, save, run } = useStore();
   const w = ws!;
   const first = firstName(w);
@@ -511,7 +587,7 @@ export function ProfileForm({ onSaved, hidePrefs, draft, compact }: { onSaved?: 
           .sort(([a], [b]) => compact ? Number(!String(p[a] ?? "").trim()) - Number(!String(p[b] ?? "").trim()) : 0).map(([k, label0, ph]) => {
           const label = p.path && p.path !== "four-year" ? ({ major: "Program, trade or field", classYear: "Year (if in school)", graduation: "Expected finish date" } as Record<string, string>)[k] || label0 : label0;
           const v = String(p[k] ?? "");
-          if (asRow(k, v, (k === "name" || k === "preferredName") ? nameConcern(v, k === "preferredName") || "" : "")) return <ProfileRow key={k} k={k} label={label} value={k === "path" ? PATHS.find(([x]) => x === v)?.[1] || v : v} onEdit={() => setEditing([...editing, k])} />;
+          if (asRow(k, v, (k === "name" || k === "preferredName") ? nameConcern(v, k === "preferredName") || "" : "")) return <ProfileRow key={k} k={k} label={label} value={k === "path" ? ALL_PATHS.find(([x]) => x === v)?.[1] || v : v} onEdit={() => setEditing([...editing, k])} />;
           return (
           <label key={k} className="field">
             <span>{label}</span>
@@ -545,7 +621,7 @@ export function FieldControl({ k, p, setP, placeholder, onTyping, autoFocus, onE
   if (k === "path") return (
     <select className="select" value={p.path || ""} autoFocus={autoFocus} onKeyDown={onEscape ? (e) => e.key === "Escape" && onEscape() : undefined} onChange={(e) => setP({ ...p, path: e.target.value })} data-testid="select-path">
       <option value="">Choose…</option>
-      {PATHS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      {(PATHS.some(([v]) => v === p.path) || !p.path ? PATHS : ALL_PATHS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
   if (k === "workAuth" || k === "relocation") return (
@@ -610,6 +686,7 @@ function Preferences({ onBack }: { onBack: () => void }) {
   const { ws, save, run, setWs } = useStore();
   const p = ws!.profile;
   const owner = useOwnerView();
+  const everyone = useAccess()("everyone") === "open";
   // Owners (Nov 23 review): start from what the resume already says (graduation year, home city) instead of blanks.
   // Only a year that is one of this path's choices counts, so a stale "Junior" never answers it for a high-schooler.
   // What they picked on the homepage ("I'm a junior studying Finance") fills in when nothing better is known.
@@ -656,7 +733,7 @@ function Preferences({ onBack }: { onBack: () => void }) {
   const allRegions = [...regions, ...splitList(otherRegion)];
   // Two short screens: what you want, then where and the practical bits.
   const missing = (page === 0
-    ? [noResume && !major.trim() && "your major", yearOpts.length && !year.length && "your year", !allFields.length && !unsure && "at least one field (or \"I'm not sure yet\")", !types.length && "what kinds of opportunities"]
+    ? [noResume && !major.trim() && !(everyone && NO_DEGREE_PATHS.includes(p.path || "")) && "your major", yearOpts.length && !year.length && "your year", !allFields.length && !unsure && "at least one field (or \"I'm not sure yet\")", !types.length && "what kinds of opportunities"]
     : [noResume && !allRegions.length && "at least one place"]).filter(Boolean);
   const toPage = (n: number) => { setPage(n); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   // Page 1's picks are saved before page 2, so a refresh there doesn't lose them (the rest saves on "Save and continue").
@@ -742,7 +819,7 @@ function Preferences({ onBack }: { onBack: () => void }) {
             </div>
             {owner && unsure && <span className="xs muted fade-up">No problem. Pick any that sound interesting, or none. Remy will search by your major and show you where it leads on My Path.</span>}</Q>
           <div className="pref-pair">
-          <Q why="Only these kinds show up in Opportunities."><strong>What kinds of opportunities do you want?</strong><Chips options={TYPE_OPTS} value={types} onChange={setTypes} testid="pref-type" /></Q>
+          <Q why="Only these kinds show up in Opportunities."><strong>What kinds of opportunities do you want?</strong><Chips options={everyone ? [...KINDS_OF_WORK, "Events & networking"] : TYPE_OPTS} value={types} onChange={setTypes} testid="pref-type" /></Q>
           <Q why="I hide openings that start before you can."><strong>When do you want to start?</strong><Chips options={timelineOptions()} value={timeline} onChange={setTimeline} testid="pref-when" />
             <span className="xs muted">Pick all that work. Leave empty if you're open to anything.</span></Q>
           </div>
@@ -805,6 +882,8 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
   // Simpler Remy (Dec 3, owners only): the degree decides which openings show (Julio's test: an engineer lost his degree
   // here and got finance jobs), so it's checked on its own and can't be left empty on a four-year path.
   const simple = useAccess()("simple") === "open";
+  // "Where are you right now?" (owners first): no degree check for someone who isn't working toward one.
+  const noDegree = useAccess()("everyone") === "open" && NO_DEGREE_PATHS.includes(w.profile.path || "");
   const [noMajor, setNoMajor] = useState(false);
   if (checking) return <SetupChecks onBack={() => setChecking(false)} onNext={onNext} />;
   return (
@@ -819,7 +898,7 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
         <h2>Here's what I found</h2>
         <p className="small muted">Tap Edit on anything that's off, or fill in what's empty. Remy only uses what you confirm here.</p>
       </div>
-      {simple && <DegreeCheck missing={noMajor} />}
+      {simple && !noDegree && <DegreeCheck missing={noMajor} />}
       <ProfileForm hidePrefs draft={profileDraft} compact />
       {atAlumniSchool(w) && !skipVerify && <SchoolVerify onSkip={() => setSkipVerify(true)} />}
       {w.resume && (
@@ -955,16 +1034,29 @@ function Questions({ onBack, onNext }: { onBack: () => void; onNext: () => void 
   const options = [...(w.onboarding.options?.[idx] || []), "I'm not sure yet"];
   // Brain dump by voice (owners first, a new feature): the browser hears it and fills the box; nothing is sent until Next.
   const ownerView = useOwnerView();
+  const setup2 = useAccess()("setup2") === "open"; // option E (Dec 12): the same header as the other steps
+  const face = <Remy size={44} mood={busy ? "think" : pending ? "happy" : "idle"} />;
   const voice = useVoice((t) => setAnswer(t), (t) => setAnswer(t), (m) => toast(m, true));
   return (
     <div className="stack-lg">
-      <div className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: 12 }}>
-        <Remy size={44} mood={busy ? "think" : pending ? "happy" : "idle"} />
-        <div className="stack-sm" style={{ gap: 2 }}>
-          <span className="eyebrow">{qs.length ? `Question ${Math.min(idx + 1, qs.length)} of ${qs.length}` : "A few questions"}</span>
-          <span className="small muted">Three quick questions so I can pick better openings for you.</span>
+      {setup2 ? (
+        <div className="remy-prompt" data-testid="questions-head">
+          {face}
+          <div className="stack-sm">
+            <span className="eyebrow">{qs.length ? `Question ${Math.min(idx + 1, qs.length)} of ${qs.length}` : "A few questions"}</span>
+            <h2>A few quick questions</h2>
+            <p className="small muted">So I can pick better openings for you. Skip any you'd rather not answer.</p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="row" style={{ flexWrap: "nowrap", alignItems: "center", gap: 12 }}>
+          {face}
+          <div className="stack-sm" style={{ gap: 2 }}>
+            <span className="eyebrow">{qs.length ? `Question ${Math.min(idx + 1, qs.length)} of ${qs.length}` : "A few questions"}</span>
+            <span className="small muted">Three quick questions so I can pick better openings for you.</span>
+          </div>
+        </div>
+      )}
       <div className="ob-thread" aria-live="polite">
         {answered.map((x, i) => (
           <div key={i} className="stack-sm">

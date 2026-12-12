@@ -2,9 +2,10 @@ import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useEffect, useState } from "react";
 import { Check, Download, Info, Lock, LogOut, Mic, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
-import { PATHS, type MemoryFact, type Profile, type Workspace } from "@shared/types";
+import { ALL_PATHS, type MemoryFact, type Profile, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
+import { LinkedInGuide } from "../components/LinkedInGuide";
 import Rewards from "./Rewards";
 import { ACHIEVEMENTS, achievementsOf } from "@shared/achievements";
 import { AskCard, useAsks } from "../components/RemyAsk";
@@ -306,7 +307,7 @@ const MEASURED: (keyof Workspace["profile"])[] = ["path", "goal", "name", "prefe
 /** How Remy's nudge names a missing field. */
 const NUDGE: Partial<Record<keyof Workspace["profile"], string>> = { path: "where you are right now", goal: "what you're working toward", name: "your full name", preferredName: "what I should call you", applicationEmail: "your application email", school: "your school", major: "your major", classYear: "your class year", graduation: "when you graduate", location: "where you live", targetRoles: "roles you're curious about", regions: "where I should look", opportunityTypes: "the kinds of openings you want", workAuth: "your work authorization" };
 const shortDate = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-const pathLabel = (v: string) => PATHS.find(([k]) => k === v)?.[1] || "";
+const pathLabel = (v: string) => ALL_PATHS.find(([k]) => k === v)?.[1] || "";
 
 /** Remy's line under "Account": a bold fact about this tab, then why it matters. */
 export function ownerSay(tab: Tab, w: Workspace): [string, string] {
@@ -421,24 +422,32 @@ function OwnerSources() {
   const gcal = useGoogleCalendar();
   const meetings = useMeetingsOpen();
   const linkedin = w.imports.find((i) => /linkedin/i.test(i.kind));
+  // Options B and C (Dec 12 proposal, key `setup2`): one card style with three states (Off, Added, Needs a look), and
+  // setup's illustrated LinkedIn guide instead of the bare uploader.
+  const one = useAccess()("setup2") === "open";
+  const liLook = one && w.memory.some((m) => m.status === "suggested" && /linkedin/i.test(m.source));
+  const st = (on: boolean, onLabel = "Added", look = false) => one
+    ? <span className={"ac-st " + (look ? "look" : on ? "on" : "no")}>{look ? "Needs a look" : on ? onLabel : "Off"}</span>
+    : <span className={"ac-st " + (on ? "on" : "no")}>{on ? onLabel : onLabel === "Added" ? "Not added" : "Off"}</span>;
+  if (one && open) return <div className="card card-pad" data-testid="sources-linkedin-guide"><LinkedInGuide onDone={() => setOpen(false)} /></div>;
   return (
-    <div className="ac-grid ac-grid-src">
+    <div className={"ac-grid ac-grid-src" + (one ? " ac-one" : "")}>
       <div className="stack">
         {!w.resume && <RemyNext testid="sources-nudge" title="Add your resume first" why="Every rewrite and fit score starts from it." label={<><Upload size={14} /> Upload resume</>} onDo={() => go("/resume")} ids={{ button: "button-sources-resume" }} />}
         <div className="ac-srcs">
           <div className={"ac-src" + (w.resume ? "" : " off")} data-testid="row-source">
-            <div className="top"><span className="ac-mono a">CV</span><div><b>Resume</b><small>{w.resume ? `${w.resume.fileName} · ${fmtDate(w.resume.uploadedAt)}` : "Not uploaded yet"}</small></div><span className={"ac-st " + (w.resume ? "on" : "no")}>{w.resume ? "Added" : "Not added"}</span></div>
+            <div className="top"><span className="ac-mono a">CV</span><div><b>Resume</b><small>{w.resume ? `${w.resume.fileName} · ${fmtDate(w.resume.uploadedAt)}` : "Not uploaded yet"}</small></div>{st(!!w.resume)}</div>
             <p>Your evidence base. Replace it anytime in Resume/CV.</p>
             <div className="foot"><span className="xs muted">Word or PDF</span><button className="btn btn-secondary btn-sm" onClick={() => go("/resume")} data-testid="button-source-resume">{w.resume ? "Open" : "Upload"}</button></div>
           </div>
           <div className={"ac-src" + (linkedin ? "" : " off")} data-testid="row-source">
-            <div className="top"><span className="ac-mono b">in</span><div><b>LinkedIn</b><small>{linkedin ? `${linkedin.fileName} · ${fmtDate(linkedin.at)}` : "Not added yet"}</small></div><span className={"ac-st " + (linkedin ? "on" : "no")}>{linkedin ? "Added" : "Not added"}</span></div>
+            <div className="top"><span className="ac-mono b">in</span><div><b>LinkedIn</b><small>{linkedin ? `${linkedin.fileName} · ${fmtDate(linkedin.at)}` : "Not added yet"}</small></div>{st(!!linkedin, "Added", liLook)}</div>
             <p>LinkedIn doesn't let apps read profiles, so Remy uses the PDF you download.</p>
-            <div className="foot"><span className="xs muted">LinkedIn → Resources → Save to PDF</span><button className="btn btn-secondary btn-sm" onClick={() => setOpen(!open)} data-testid="button-source-linkedin">{open ? "Close" : linkedin ? "Replace" : "Import"}</button></div>
+            <div className="foot"><span className="xs muted">LinkedIn → Resources → Save to PDF</span><button className="btn btn-secondary btn-sm" onClick={() => liLook ? go("/accounts?tab=memory") : setOpen(!open)} data-testid="button-source-linkedin">{open ? "Close" : liLook ? "Review" : linkedin ? "Replace" : "Import"}</button></div>
           </div>
           {gcal.available && (
             <div className={"ac-src" + (gcal.connected ? "" : " off")} data-testid="row-source-calendar">
-              <div className="top"><span className="ac-mono c">31</span><div><b>Google Calendar</b><small>{gcal.connected ? "A calendar called “Remy”" : "Not connected"}</small></div><span className={"ac-st " + (gcal.connected ? "on" : "no")}>{gcal.connected ? "Connected" : "Off"}</span></div>
+              <div className="top"><span className="ac-mono c">31</span><div><b>Google Calendar</b><small>{gcal.connected ? "A calendar called “Remy”" : "Not connected"}</small></div>{st(!!gcal.connected, "Connected")}</div>
               <p>Your Remy deadlines and events show up in your own calendar.</p>
               <div className="foot"><span className="xs muted">Remy only writes to its own calendar</span>
                 {gcal.connected
@@ -482,6 +491,7 @@ function OwnerMemory() {
   const shown = cats.length ? approved.filter((m) => cats.includes(m.category)) : approved;
   const own = approved.filter((m) => /you|setup|answer|interview|tailor/i.test(m.source)).length;
   const asks = useAsks(true);
+  const setup2 = useAccess()("setup2") === "open";
   return (
     <div className="ac-grid ac-grid-mem">
       <div className="stack">
@@ -507,7 +517,9 @@ function OwnerMemory() {
             </div>
           </div>
         )}
-        <div className="ac-tiles"><div className="ac-tile c"><b>{approved.length}</b><span>Approved facts</span></div><div className="ac-tile b"><b>{own}</b><span>From your own words</span></div></div>
+        {/* Option D (Dec 12 proposal, key `setup2`): the tiles repeated the list and its filters, so one line says it. */}
+        {setup2 ? approved.length > 0 && <p className="small" style={{ margin: 0 }} data-testid="memory-count"><b>{approved.length} {approved.length === 1 ? "fact" : "facts"}</b>{own ? `, ${own} in your own words` : ""}.</p>
+          : <div className="ac-tiles"><div className="ac-tile c"><b>{approved.length}</b><span>Approved facts</span></div><div className="ac-tile b"><b>{own}</b><span>From your own words</span></div></div>}
         <p className="small muted" style={{ margin: 0 }}>Remy uses facts, not your chat history, when drafting and recommending, and his claim checker treats them as true. Answers you type yourself are saved here automatically. If one isn't true anymore, edit or delete it.</p>
       </div>
       <div className="card card-pad">
@@ -549,6 +561,9 @@ function Switch({ on, onChange, label, testid }: { on: boolean; onChange: () => 
 function OwnerSettings() {
   const { ws, save } = useStore();
   const simple = useAccess()("simple") === "open"; // Simpler Remy: Remy opens when asked, so the Extras switch takes this spot
+  // Option A (Dec 12 proposal, key `setup2`): the look picker is a design test, so once released only owners keep it.
+  const setup2 = useAccess()("setup2") === "open", owners = useOwnersOnly();
+  const lookPicker = simple && (!setup2 || owners);
   const [look, setLookState] = useState(getLook);
   const [jobView, setJobViewState] = useState(getJobView);
   const ownersOnly = useOwnerView();
@@ -564,7 +579,7 @@ function OwnerSettings() {
             <div><div><b>{t("Colors")}</b><small>{t("Light, dark, or whatever your device uses.")}</small></div><ThemeChoice /></div>
             {/* Simpler Remy: Remy opens when asked; Achievements moved to its own tab, so Extras is gone (Dec 4). */}
             {!simple && <div><div><b>{t("Keep Remy open")}</b><small>{t("His panel stays beside every page. You can always minimize him.")}</small></div><Switch on={s.assistantOpen} onChange={() => save("settings", { assistantOpen: !s.assistantOpen })} label={t("Keep Remy open")} testid="toggle-assistant-open" /></div>}
-            {simple && <div><div><b>{t("Look")}</b><small>{t("Try a new design on every page, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Look")}>{LOOKS.map(([k, l]) => <button key={k || "now"} className={look === k ? "on" : ""} aria-pressed={look === k} onClick={() => { setLook(k); setLookState(k); }} data-testid={`look-${l.toLowerCase()}`}>{t(l)}</button>)}</div></div>}
+            {lookPicker && <div><div><b>{t("Look")}</b><small>{t("Try a new design on every page, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Look")}>{LOOKS.map(([k, l]) => <button key={k || "now"} className={look === k ? "on" : ""} aria-pressed={look === k} onClick={() => { setLook(k); setLookState(k); }} data-testid={`look-${l.toLowerCase()}`}>{t(l)}</button>)}</div></div>}
             {ownersOnly && <div className="hide-phone"><div><b>{t("Job details")}</b><small>{t("How a job opens on a computer, on this device.")}</small></div><div className="seg" role="group" aria-label={t("Job details")}>{JOB_VIEWS.map(([k, l]) => <button key={k} className={jobView === k ? "on" : ""} aria-pressed={jobView === k} onClick={() => { setJobView(k); setJobViewState(k); }} data-testid={`job-view-${k}`}>{t(l)}</button>)}</div></div>}
           </div>
         </div>

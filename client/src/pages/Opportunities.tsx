@@ -6,6 +6,7 @@ import { searchFor } from "@shared/searchFor";
 import { dreamWithoutOpenings } from "@shared/org";
 import { decodeEntities, eligibilityRules, postingField, postingLines, postingUrl, quotesBySentence } from "@shared/postingText";
 import { jobPay } from "@shared/pay";
+import { degreeNeed } from "@shared/degree";
 import { authKind } from "@shared/workAuth";
 import { ArrowDown, ArrowUp, ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, CalendarPlus, Check, X, ChevronDown, ChevronUp, Link2, MapPin, Mic, RefreshCw, Search, Sparkles, Trash2, Briefcase } from "lucide-react";
 import { openingRanker, reasonLine } from "@shared/order";
@@ -91,6 +92,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const simple = useAccess()("simple") === "open";
   const roundOn = useKeepRound(); // Keep or Pass round (Dec 12 proposal #15), owners-only behind `keeppass`
+  const everyone = useAccess()("everyone") === "open"; // "Where are you right now?" (owners first): no-degree-first order
   const pageName = simple ? "Jobs" : "Opportunities"; // Simpler Remy: same name as the menu
   const byType = useOwnerView(); // tabs per kind of opening (Nov 27): brand-new, owners in owner view only
   const { jobs, fits, interest, interestEnabled, needsProfile, refreshing, fieldEmployers } = useJobs();
@@ -186,7 +188,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
     .filter(inArea)
     // The student's own places first, then "Worth relocating for" (their relocation answer), then other places (only
     // when they show all locations); pinned and ranked within each group, so a group never splits (skeptic review).
-    .sort(compare(pinned));
+    .sort(compare(pinned))
+    // "Show me jobs that don't require a degree first" (setup, owners first): a stable sort keeps the ranking inside each half.
+    .sort((a, b) => everyone && w.profile.degreeFirst === "yes" ? Number(degreeNeed(a) === "required") - Number(degreeNeed(b) === "required") : 0);
   const visible = (jobs || []).filter((j) => !w.hiddenJobIds.includes(j.id) && !fits[j.id]?.excluded);
   // The tab counts follow "Show anyway" / "Show ones I'm not interested in", like the list under them (Nov 23).
   const counted = (jobs || []).filter((j) => (showHidden || !w.hiddenJobIds.includes(j.id)) && (showIneligible || !fits[j.id]?.excluded) && inArea(j));
@@ -484,6 +488,9 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
   const { ws, save, setWs, run, config } = useStore();
   const w = ws!;
   const rough = useAccess()("explore") === "open" && !w.resume;
+  // "Degree required?" read from the posting (Remy for everyone, owners first): someone without a degree sees which they can get.
+  const need = useAccess()("everyone") === "open" && j.kind !== "event" ? degreeNeed(j) : "";
+  const degreeChip = need ? <span className={"chip " + (need === "not" ? "chip-live" : "chip-plain")} data-testid="chip-degree">{need === "not" ? "No degree needed" : "Degree required"}</span> : null;
   const roughChip = rough && fit && !fit.closed ? <span className="chip chip-plain" title="Picked by your major, year and city. Add your resume to see how your experience matches." data-testid="chip-rough">Rough match</span> : null;
   const panel = useContext(PanelCtx);
   const [open, setOpen] = useState(defaultOpen && panel?.mode !== "panel");
@@ -526,7 +533,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
   const row = (
     <button className="job-row" onClick={() => setSheet(true)} id={"job-" + j.id} aria-current={inPane && sheet ? "true" : undefined} data-testid="job-row">
       <OrgLogo company={j.company} url={j.applyUrl} />
-      <span className="job-row-main"><b>{shortTitle(j.title, j.company)}</b><span>{[j.company, byType ? opLabel(type.type) : kindLabel[j.kind], due || shortPlace(j.location), pay].filter(Boolean).join(" · ")}</span></span>
+      <span className="job-row-main"><b>{shortTitle(j.title, j.company)}</b><span>{[j.company, byType ? opLabel(type.type) : kindLabel[j.kind], due || shortPlace(j.location), pay, need === "not" && "No degree needed"].filter(Boolean).join(" · ")}</span></span>
       {roughChip || eligChip(fit)}
     </button>
   );
@@ -535,7 +542,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
   if (panel?.mode === "panel" && panel.id) return (
     <button className="job-row" onClick={() => panel.set(j.id)} id={"job-" + j.id} aria-current={panel.id === j.id ? "true" : undefined} data-testid="job-row">
       <OrgLogo company={j.company} url={j.applyUrl} />
-      <span className="job-row-main"><b>{shortTitle(j.title, j.company)}</b><span>{[j.company, due || shortPlace(j.location), pay].filter(Boolean).join(" · ")}</span></span>
+      <span className="job-row-main"><b>{shortTitle(j.title, j.company)}</b><span>{[j.company, due || shortPlace(j.location), pay, need === "not" && "No degree needed"].filter(Boolean).join(" · ")}</span></span>
       {roughChip || eligChip(fit)}
     </button>
   );
@@ -545,7 +552,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       <div className="row-between job-top" style={{ alignItems: "flex-start" }}>
         <OrgLogo company={j.company} url={j.applyUrl} />
         <div className="stack-sm" style={{ minWidth: 0, flex: 1 }}>
-          <div className="row"><span className="xs muted">{j.company}{byType ? "" : ` · ${kindLabel[j.kind]}`}</span>{byType && <span className="op-type" data-kind={type.type} title={type.why ? `Remy: ${type.why}` : undefined} data-testid="job-type">{opLabel(type.type)}{type.why && <em> · {type.why}</em>}</span>}<StatusChip label={j.label} />{roughChip}{eligChip(fit)}</div>
+          <div className="row"><span className="xs muted">{j.company}{byType ? "" : ` · ${kindLabel[j.kind]}`}</span>{byType && <span className="op-type" data-kind={type.type} title={type.why ? `Remy: ${type.why}` : undefined} data-testid="job-type">{opLabel(type.type)}{type.why && <em> · {type.why}</em>}</span>}<StatusChip label={j.label} />{roughChip}{eligChip(fit)}{degreeChip}</div>
           <h3 title={shortTitle(j.title, j.company) !== j.title ? j.title : undefined}>{shortTitle(j.title, j.company)}</h3>
           <div className="row small muted"><span className="row" style={{ gap: 4 }} title={j.location}><MapPin size={14} style={{ flex: "none" }} />{keepPass ? shortPlace(j.location) : j.location || "Location not stated"}</span>{j.dates && <span>· {j.dates}</span>}{j.kind !== "event" && <span data-testid="job-pay" style={pay ? { color: "var(--ink)", fontWeight: 700 } : undefined}>· {pay ? `Pay: ${pay}` : "Pay not listed"}</span>}{foundWhen(j.foundAt) && <span data-testid="job-found">· {foundWhen(j.foundAt)}</span>}</div>
         </div>
