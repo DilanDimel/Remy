@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { blockOf } from "./bounces";
 
 // SMTP_URL picks the sender. Today: Gmail (smtps://remy.account%40gmail.com:<app-password>@smtp.gmail.com:465).
 // Moving to Resend on mail.remyai.org (Dilan, Nov 22): RESEND_SMTP_URL=smtps://resend:<api-key>@smtp.resend.com:465,
@@ -14,16 +15,18 @@ const make = (url: string, from?: string): Sender | null => (url ? { transport: 
 export function mailer(main: Sender | null, fallback: Sender | null, replyTo?: string) {
   return {
     ready: () => !!(main || fallback),
-    async send(to: string, subject: string, text: string, html?: string, headers?: Record<string, string>) {
-      const first = main || fallback;
+    /** `fallbackFirst`: Resend refuses this address (server/notify/bounces.ts), so try the other sender first. */
+    async send(to: string, subject: string, text: string, html?: string, headers?: Record<string, string>, fallbackFirst = false) {
+      const first = (fallbackFirst && fallback) || main || fallback;
       if (!first) throw Object.assign(new Error("Email isn't set up on this server yet."), { status: 503 });
       const mail = { to, subject, text, ...(html ? { html } : {}), ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) };
       try {
         await first.transport.sendMail({ ...mail, from: first.from });
       } catch (e: any) {
-        if (!fallback || first === fallback) throw e;
+        const other = first === fallback ? (fallbackFirst ? main : null) : fallback;
+        if (!other) throw e;
         console.error("main email sender failed, using the fallback:", e?.message);
-        await fallback.transport.sendMail({ ...mail, from: fallback.from });
+        await other.transport.sendMail({ ...mail, from: other.from });
       }
     },
   };
@@ -38,7 +41,13 @@ const live = mailer(
 
 export const emailReady = live.ready;
 /** `headers`: e.g. List-Unsubscribe for automatic emails (server/notify/stop.ts). */
-export const sendEmail = (to: string, subject: string, text: string, html?: string, headers?: Record<string, string>) => live.send(to, subject, text, html, headers);
+/** `kind: "code"` for sign-in and verify codes: those still go to an address Resend refuses (through the fallback);
+ *  every other email skips it, so a bounced or spam-flagged address gets nothing more. */
+export async function sendEmail(to: string, subject: string, text: string, html?: string, headers?: Record<string, string>, kind: "code" | "other" = "other") {
+  const blocked = await blockOf(to).catch(() => null); // no table yet (tests, first boot): send as before
+  if (blocked && kind !== "code") { console.log(`email skipped: ${blocked} address`); return; }
+  await live.send(to, subject, text, html, headers, !!blocked);
+}
 
 /** The student's own email log with one more sent email (newest last, at most 30). */
 export const logEmail = (ws: { emails?: { at: string; kind: "match" | "reminder" | "digest"; subject: string }[] }, kind: "match" | "reminder" | "digest", subject: string, at = new Date().toISOString()) =>
