@@ -80,7 +80,7 @@ export function PathPlan() {
   // same thing, isn't suggested (Dilan, Dec 6: Google Project Management while his LinkedIn has Agile Project Management).
   const held = useMemo(() => heldText(w), [w.linkedin, w.memory, w.resume]);
   // Certificates for the student's own field come before the ones anyone can take (a CS major was offered Excel first).
-  const cert = useMemo(() => starterCertsFor(road, about).sort((a, b) => +!a.fields - +!b.fields).find((c) => !holdsCert(c.name, held) && !skillProof(c.name, [resumeText])), [road, about, held, resumeText]);
+  const cert = useMemo(() => starterCertsFor(road, about, roles.map((o) => o.soc)).find((c) => !holdsCert(c.name, held) && !skillProof(c.name, [resumeText])), [road, about, roles, held, resumeText]);
   // Ones on LinkedIn but not the resume come first: adding a line beats taking a course.
   const toAdd = useMemo(() => certsToAdd(w).slice(0, 2), [w.linkedin, w.resume, p.name]);
   const addToResume = (name: string) => run(async () => {
