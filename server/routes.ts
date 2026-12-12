@@ -987,7 +987,8 @@ export async function registerRoutes(_server: Server, app: Express) {
       summary: await openingsSummary(),
       catalog: await catalogStats().catch(() => null),
       // ?coverage=1: catalog postings by field x region, to measure reach for every student (Dec 10).
-      ...(s("coverage") ? { coverage: coverage(await catalogPostings(undefined, true)) } : {}),
+      // &company=RTX narrows it to employers whose name contains that text, to check a newly added board reached the catalog.
+      ...(s("coverage") ? { coverage: coverage((await catalogPostings(undefined, true)).filter((r) => !s("company") || (r.company || "").toLowerCase().includes(s("company")!.toLowerCase()))) } : {}),
       openings: await listOpenings({ company: s("company"), industry: s("industry"), careerPath: s("path"), status: status === "open" || status === "closed" || status === "unchecked" ? status : undefined, limit: Number(s("limit")) || undefined }),
     });
   }));
