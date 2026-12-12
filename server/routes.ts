@@ -3474,7 +3474,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     if (!(await allow("school-code-to:" + email, 3, 24 * 60 * 60_000))) bad("Several codes were already sent to this address today. Please try again tomorrow.", 429);
     const code = await newSchoolCode(ctx.me.id, email);
     if (devCodes()) console.log(`[dev] school email code for ${email}: ${code}`);
-    else await sendEmail(email, `Your Remy code: ${code}`, `Your Remy verification code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.`,
+    else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.`,
       inOwnerView() ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: firstName(ctx.ws), heading: "Confirm your school email", intro: "Here's your code to link this school email to your Remy account.", why: "Didn't ask for this? You can ignore this email. Nothing changes without the code." }) : undefined, undefined, "code");
     res.json({ sent: true, email });
   }));
