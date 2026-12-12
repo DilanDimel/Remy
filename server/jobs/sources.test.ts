@@ -434,3 +434,11 @@ test("workday: a board that answers HTTP 429 once is read after one retry", asyn
     assert.equal(raws[0]?.title, "Finance Intern");
   } finally { globalThis.fetch = real; }
 });
+
+test("studentTitle: first jobs with no student word count (level one, associate, sales and service starters, development programs)", () => {
+  for (const t of ["Associate Software Engineer", "Associate Financial Analyst, Plant Accounting", "Pharmacy Technician I (716)", "Software Support Specialist I", "Engineer 1", "Laboratory Analyst I",
+    "Customer Service Representative", "Customer Success Associate", "Sales Development Representative (Remote USA based)", "BDR", "Bank Teller", "Teller I",
+    "GE Vernova Commercial Development Program - US 2027-1", "Merrill Advisor Development Program - Financial Advisor: Greater Dallas Market"]) assert.ok(studentTitle(t), t);
+  for (const t of ["Arts & Sciences Career Development Program Coordinator", "Development Program Manager", "Associate Director, Corporate Strategy", "Associate General Counsel",
+    "Associate Veterinarian", "Senior Sales Development Representative", "Analyst II", "Analyst I/II", "Engineer in Training", "Engineer 10", "Customer Service Manager", "Head Teller, Mill Valley Branch"]) assert.ok(!studentTitle(t), t);
+});

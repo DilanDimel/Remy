@@ -28,7 +28,7 @@ export default function Rewards({ bare }: { query?: URLSearchParams; bare?: bool
   const next = list.find((a) => !a.earned && canGo(a.link));
   const owned = outfitsOf(w);
   return (
-    <div className="achv" data-testid="rewards-page">
+    <div className={"achv" + (bare ? " achv-bare" : "")} data-testid="rewards-page">
       {!bare && <div className="page-head achv-head">
         <div>
           <h1>Achievements</h1>
@@ -48,7 +48,7 @@ export default function Rewards({ bare }: { query?: URLSearchParams; bare?: bool
             <li key={a.id} className={"achv-item" + (a.earned ? " got" : "")} data-testid={`achievement-${a.id}`}>
               <Badge a={a} />
               <div><b>{a.name}</b><small>{a.earned ? <><Check size={12} strokeWidth={3} /> Earned</> : locked ? <><Lock size={11} /> Coming soon</> : a.how}</small></div>
-              {a.outfit && <span className={"achv-gift" + (owned.includes(a.outfit) ? " got" : "")} title={`Unlocks Remy's ${OUTFITS[a.outfit].name.toLowerCase()}`}><OutfitSwatch outfit={a.outfit} size={26} /></span>}
+              {a.outfit && <span className={"achv-gift" + (owned.includes(a.outfit) ? " got" : "")} title={`Unlocks Remy's ${OUTFITS[a.outfit].name.toLowerCase()}`}><OutfitSwatch outfit={a.outfit} size={20} /><span>{owned.includes(a.outfit) ? "Outfit won" : "+ outfit"}</span></span>}
             </li>
           );
         })}
