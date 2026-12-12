@@ -80,7 +80,7 @@ import { classYearOf, collegeStartOf, computeFit, FIELD_TITLES, fitVersion, plan
 import { atsScore } from "./resume/ats";
 import { pastTerm } from "./jobs/fit";
 import { dueReminders, reminderEmail, weeklyDigest } from "./notify/reminders";
-import { answerNudge, overnightPicks, sendNudges } from "./coach/nudges";
+import { answerNudge, markSent, overnightPicks, sendNudges } from "./coach/nudges";
 import { markDay } from "@shared/daily";
 import { doActions, undoDid } from "./ai/chatDo";
 import { forSpeech, speech, voiceAccount } from "./ai/voice";
@@ -114,7 +114,8 @@ import { factsForChat, pageFacts } from "./resume/pageCheck";
 import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
 import { keepDecided, reconcileWithBase } from "./coach/keepDecided";
-import { applyStop, readStopToken, stopHeaders, stopPage } from "./notify/stop";
+import { applyStop, readStopToken, STOP_KINDS, stopHeaders, stopPage } from "./notify/stop";
+import { blocksOf, resendSigned, saveBlock } from "./notify/bounces";
 import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
@@ -1306,7 +1307,7 @@ export async function registerRoutes(_server: Server, app: Express) {
         const html = (await admin.isOwner({ kind: "google", email })) || redesignOut(await features.releases())
           ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: ((await userByEmail(email))?.name || "").trim().split(/\s+/)[0], heading: "Your sign-in code", intro: "Here's your code to sign in to Remy.", why: "Didn't ask for this? You can ignore this email. No one can sign in without the code." })
           : undefined;
-        await sendEmail(email, `${code} is your Remy sign-in code`, `Your Remy sign-in code is ${code}.\n\nType it on the Remy sign-in page. It works on any device and expires in 10 minutes.\n\nIf you didn't ask for this, you can ignore this email; no one can sign in without the code.\n\nRemy`, html);
+        await sendEmail(email, `${code} is your Remy sign-in code`, `Your Remy sign-in code is ${code}.\n\nType it on the Remy sign-in page. It works on any device and expires in 10 minutes.\n\nIf you didn't ask for this, you can ignore this email; no one can sign in without the code.\n\nRemy`, html, undefined, "code");
       }
       res.json({ sent: true, email });
     } catch (e: any) {
@@ -2360,6 +2361,8 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     if (!list) bad("That email is from another account or is too old.", 404);
     // The first answer, Yes or Not now, counts as that day's small action on My Path (stage 7 streak).
     if (!ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer) ctx.ws.game = markDay(ctx.ws.game || { weeks: {} }, centralToday());
+    const first = !ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer;
+    if (first && answer === "yes") markSent(ctx.ws, list!.find((n) => n.id === req.params.id), nowIso());
     ctx.ws.nudges = list!;
     await ctx.save();
     res.json(ctx.ws);
@@ -2371,6 +2374,20 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     const t = String(req.query.t || "");
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.send(stopPage(readStopToken(t)?.kind ?? null, false, t));
+  });
+  // Resend's webhook: hard bounces and spam complaints (server/notify/bounces.ts). A complaint also turns off that
+  // student's automatic emails, as Gmail and Yahoo expect. Off until RESEND_WEBHOOK_SECRET is set.
+  app.post("/api/email/events", async (req: any, res) => {
+    const secret = process.env.RESEND_WEBHOOK_SECRET || "";
+    if (!secret) return res.status(404).end();
+    if (!resendSigned(secret, req.headers, Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.from(""))) return res.status(401).json({ message: "Bad signature" });
+    for (const b of blocksOf(req.body)) {
+      await saveBlock(b);
+      const u = await userByEmail(b.email);
+      if (b.kind === "complained" && u && (await hasWorkspace(u.id))) await editWorkspace(u.id, (ws) => { for (const k of Object.keys(STOP_KINDS) as (keyof typeof STOP_KINDS)[]) applyStop(ws, k); });
+      await admin.recordError("server", "email-" + b.kind, `${b.kind === "bounced" ? "Hard bounce" : "Marked as spam"}: ${b.email}`, b.detail, u?.id || "");
+    }
+    res.json({ ok: true });
   });
   app.post("/api/email/stop", express.urlencoded({ extended: false }), async (req, res) => {
     const s = readStopToken(String(req.query.t || ""));
@@ -3460,8 +3477,8 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     if (!(await allow("school-code-to:" + email, 3, 24 * 60 * 60_000))) bad("Several codes were already sent to this address today. Please try again tomorrow.", 429);
     const code = await newSchoolCode(ctx.me.id, email);
     if (devCodes()) console.log(`[dev] school email code for ${email}: ${code}`);
-    else await sendEmail(email, `Your Remy code: ${code}`, `Your Remy verification code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.`,
-      inOwnerView() ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: firstName(ctx.ws), heading: "Confirm your school email", intro: "Here's your code to link this school email to your Remy account.", why: "Didn't ask for this? You can ignore this email. Nothing changes without the code." }) : undefined);
+    else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.`,
+      inOwnerView() ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: firstName(ctx.ws), heading: "Confirm your school email", intro: "Here's your code to link this school email to your Remy account.", why: "Didn't ask for this? You can ignore this email. Nothing changes without the code." }) : undefined, undefined, "code");
     res.json({ sent: true, email });
   }));
   app.post("/api/school-email/verify", route(async (req, res, ctx) => {
@@ -3496,7 +3513,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       const code = await newSigninCode(email);
       if (devCodes()) console.log(`[dev] alumni code for ${email}: ${code}`);
       else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nType it on the alumni page to confirm your email. It expires in 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.\n\nRemy`,
-        codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: "", heading: "Confirm your email", intro: "Here's your code to open your Remy alumni page.", why: "Didn't ask for this? You can ignore this email. Nothing happens without the code." }));
+        codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: "", heading: "Confirm your email", intro: "Here's your code to open your Remy alumni page.", why: "Didn't ask for this? You can ignore this email. Nothing happens without the code." }), undefined, "code");
       res.json({ sent: true, email });
     } catch (e: any) {
       console.error("alumni code email failed", e?.message);

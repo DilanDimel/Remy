@@ -11,12 +11,14 @@ test("Remy explains common skills in plain words, and stays quiet on ones he doe
   assert.equal(plainSkill("Ventilator setup"), "");
 });
 
-test("certifications to earn now: everyone gets Excel and Google's; Bloomberg only for finance-like fields", () => {
+test("certifications to earn now: desk fields get Excel and Google's; nursing gets BLS, not Excel; Bloomberg only for finance-like fields", () => {
   const fin = starterCertsFor({ key: "finance", label: "Finance" }).map((c) => c.name);
   const nurse = starterCertsFor({ key: "nursing", label: "Nursing" }).map((c) => c.name);
   assert.ok(fin.some((n) => /Bloomberg/.test(n)));
   assert.ok(!nurse.some((n) => /Bloomberg/.test(n)));
-  assert.ok(nurse.some((n) => /Excel/.test(n)));
+  assert.ok(!nurse.some((n) => /Excel|Google Data|Google Project/.test(n)));
+  assert.match(nurse[0], /BLS/);
+  assert.ok(fin.some((n) => /Excel/.test(n)));
 });
 
 test("explore lanes: one per field the student picked, in their order, no duplicates, at most four", () => {
