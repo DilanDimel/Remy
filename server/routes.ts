@@ -54,6 +54,7 @@ import * as features from "./platform/features";
 import * as alumni from "./alumni/alumni";
 import * as routing from "./alumni/routing";
 import * as hub from "./alumni/hub";
+import * as chat from "./alumni/chat";
 import { fieldsOf as alumFieldsOf } from "@shared/alumQuestion";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
@@ -1038,6 +1039,14 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.json(await alumni.alumniAdmin());
   }));
   app.get("/api/admin/alumni/questions", route(async (_req, res, ctx) => { owner(ctx); res.json(await routing.questionsAdmin()); }));
+  // Community chat reports (server/alumni/chat.ts): what students and alumni reported, and what the scam shield caught.
+  app.get("/api/admin/chat/reports", route(async (_req, res, ctx) => { owner(ctx); res.json(await chat.reportsAdmin()); }));
+  app.post("/api/admin/chat/reports/:id", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    await chat.closeReport(String(req.params.id));
+    await admin.logAction(me, "chat: closed a report", String(req.params.id));
+    res.json(await chat.reportsAdmin());
+  }));
   app.post("/api/admin/alumni/questions/:id/restore", route(async (req, res, ctx) => {
     const me = owner(ctx);
     await routing.restoreQuestion(String(req.params.id));
@@ -3593,6 +3602,22 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
   app.post("/api/alumni/me/jobs/close", alumRoute(async (req) => { const a = await hubAlum(req); await hub.closeJob(a.id, String(req.body?.id || "")); return hub.alumHub(a.id, a.email); }));
   app.post("/api/alumni/me/referrals", alumRoute(async (req) => { const a = await hubAlum(req); await hub.decideReferral(a.id, String(req.body?.id || ""), String(req.body?.state || "")); return hub.alumHub(a.id, a.email); }));
   app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
+  // The alum's side of Community chat (server/alumni/chat.ts). Threads only exist once a student wrote, so no feature gate here.
+  const chatAlum = async (req: Request) => {
+    const id = await alumni.alumIdOf(String(req.body?.key || ""));
+    if (!(await allow("chat-alum:" + id, 60, 24 * 60 * 60_000))) bad("That's a lot for one day. Try again tomorrow.", 429);
+    return id;
+  };
+  app.post("/api/alumni/me/chat", alumRoute(async (req) => chat.inbox("alum", await alumni.alumIdOf(String(req.body?.key || "")))));
+  app.post("/api/alumni/me/chat/open", alumRoute(async (req) => chat.messages("alum", await alumni.alumIdOf(String(req.body?.key || "")), String(req.body?.id || ""))));
+  app.post("/api/alumni/me/chat/send", alumRoute(async (req) => { const me = await chatAlum(req); await chat.send("alum", me, String(req.body?.id || ""), String(req.body?.body || "")); return chat.messages("alum", me, String(req.body?.id || "")); }));
+  app.post("/api/alumni/me/chat/decline", alumRoute(async (req) => { const me = await chatAlum(req); await chat.decline(me, String(req.body?.id || "")); return chat.messages("alum", me, String(req.body?.id || "")); }));
+  app.post("/api/alumni/me/chat/block", alumRoute(async (req) => { const me = await chatAlum(req); await chat.block("alum", me, String(req.body?.id || ""), req.body?.on !== false); return chat.messages("alum", me, String(req.body?.id || "")); }));
+  app.post("/api/alumni/me/chat/report", alumRoute(async (req) => {
+    const me = await chatAlum(req);
+    await chat.report("alum", me, String(req.body?.id || ""), String(req.body?.why || ""), String(req.body?.note || ""), String(req.body?.messageId || ""), req.body?.block !== false);
+    return chat.messages("alum", me, String(req.body?.id || ""));
+  }));
   // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
   const alumniOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "alumni", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Alumni aren't open yet.", 404); };
   app.get("/api/alumni", route(async (_req, res, ctx) => { await alumniOpen(ctx); res.json({ alumni: await alumni.liveAlumni() }); }));
@@ -3631,6 +3656,39 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
   app.post("/api/alumni/invite", route(async (_req, res, ctx) => {
     await alumniOpen(ctx);
     res.json({ token: await alumni.makeInvite(`From ${firstName(ctx.ws) || "a student"} (student)`, ctx.me.id) });
+  }));
+
+  // Community chat (Dec 12, server/alumni/chat.ts; owners-only "chat"): requests first, scam shield, Report, Block, age gate.
+  const chatOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "chat", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Chat isn't open yet.", 404); };
+  app.get("/api/chat", route(async (_req, res, ctx) => { await chatOpen(ctx); res.json(await chat.inbox("student", ctx.me.id)); }));
+  app.post("/api/chat/age", route(async (req, res, ctx) => { await chatOpen(ctx); await chat.setAge(ctx.me.id, req.body?.adult === true); res.json(await chat.inbox("student", ctx.me.id)); }));
+  app.get("/api/chat/:id", route(async (req, res, ctx) => { await chatOpen(ctx); res.json(await chat.messages("student", ctx.me.id, String(req.params.id))); }));
+  app.post("/api/chat/start", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-new:" + ctx.me.id, 5, 24 * 60 * 60_000))) bad("You've started several conversations today. Give them a few days to answer.", 429);
+    const p = ctx.ws.profile;
+    const who = [firstName(ctx.ws), p.classYear?.toLowerCase(), p.major].filter(Boolean).join(", ");
+    const r = await chat.start({ id: ctx.me.id, who }, String(req.body?.alumId || ""), String(req.body?.body || ""));
+    // Remy's own heads-up to the alum (their opt-in, at most one a day, no links to press): never the student's words.
+    if (r.tell && (await allow("alum-tell:" + r.tell, 1, 24 * 60 * 60_000))) {
+      const text = `Hi ${r.name.split(" ")[0] || "there"},\n\nA student from your school sent you a message on Remy: ${who || "a student"}.\n\nRead it and reply on your alumni page, under Messages. One short reply is plenty, and you can say no or block anyone there.\n\nYour alumni page: https://${process.env.PUBLIC_HOST || "remyai.org"}/alumni\nTurn these emails off there any time.\n\nRemy`;
+      if (devCodes()) console.log(`[dev] chat heads-up to ${r.tell}`);
+      else sendEmail(r.tell, "A student from your school sent you a message", text).catch((e: any) => console.error("chat heads-up failed", e?.message));
+    }
+    res.json(await chat.messages("student", ctx.me.id, r.id));
+  }));
+  app.post("/api/chat/:id/send", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-send:" + ctx.me.id, 40, 24 * 60 * 60_000))) bad("That's a lot of messages today. Try again tomorrow.", 429);
+    await chat.send("student", ctx.me.id, String(req.params.id), String(req.body?.body || ""));
+    res.json(await chat.messages("student", ctx.me.id, String(req.params.id)));
+  }));
+  app.post("/api/chat/:id/block", route(async (req, res, ctx) => { await chatOpen(ctx); await chat.block("student", ctx.me.id, String(req.params.id), req.body?.on !== false); res.json(await chat.messages("student", ctx.me.id, String(req.params.id))); }));
+  app.post("/api/chat/:id/report", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-report:" + ctx.me.id, 10, 24 * 60 * 60_000))) bad("You've sent several reports today. The team is reading them.", 429);
+    await chat.report("student", ctx.me.id, String(req.params.id), String(req.body?.why || ""), String(req.body?.note || ""), String(req.body?.messageId || ""), req.body?.block !== false);
+    res.json(await chat.messages("student", ctx.me.id, String(req.params.id)));
   }));
 
   // Alumni routing (Dec 11, server/alumni/routing.ts): one coached question goes to 3 matched alumni or student helpers,

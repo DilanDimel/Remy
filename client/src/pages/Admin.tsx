@@ -5,7 +5,7 @@ import { api, fmtDate, useStore } from "../lib/store";
 import { go, useRoute } from "../lib/router";
 import { BetaBadge, CopyButton, Logo, useTitle, Empty, Modal, Remy, Rich, Spinner } from "../components/common";
 import { acceptDraft, acceptHtml } from "@shared/acceptEmail";
-import type { OwnerActivity, OwnerUse } from "@shared/types";
+import type { ChatReportRow, OwnerActivity, OwnerUse } from "@shared/types";
 import { WhatsNew } from "../components/WhatsNew";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { greetingFor } from "@shared/greeting";
@@ -543,6 +543,7 @@ function AlumniTab() {
           : <p className="small muted">Nobody yet. Share a link above; people show up here once they confirm their email.</p>}
       </section>
       <AlumniQuestionsCard />
+      <ChatReportsCard />
     </div>
   );
 }
@@ -571,6 +572,33 @@ function AlumniQuestionsCard() {
           <td><div className="row al-copies" style={{ gap: 6, justifyContent: "flex-end" }}>{x.state === "reported" && <button className="btn btn-secondary btn-sm" onClick={() => restore(x.id)} data-testid="button-question-restore">Put back</button>}<button className="btn btn-ghost btn-sm" onClick={() => remove(x.id)} aria-label="Take this question down" title="Take it down (abuse, contact details)" data-testid="button-question-remove"><Trash2 size={14} /></button></div></td>
         </tr>)}</tbody></table>
         : <p className="small muted">No questions yet. Students ask from Community.</p>}
+    </section>
+  );
+}
+
+type ChatReports = { open: number; reports: ChatReportRow[] };
+/** Community chat reports (Dec 12, feature "chat"): what students and alumni reported and what the scam shield hid.
+ *  Owners read the last messages, then close the report or pause the alum. */
+function ChatReportsCard() {
+  const { run } = useStore();
+  const [d, , setD] = useLoad<ChatReports>("/api/admin/chat/reports");
+  if (!d) return null;
+  const close = async (id: string) => { const r = await run(() => api<ChatReports>("POST", `/api/admin/chat/reports/${id}`), "Closed"); if (r) setD(r); };
+  const pause = async (alumId: string) => { if (await run(() => api("POST", `/api/admin/alumni/${alumId}`, { status: "paused" }), "Alum paused: students can't reach them")) setD(await api<ChatReports>("GET", "/api/admin/chat/reports")); };
+  const by = { student: "A student reported", alum: "The alum reported", shield: "Scam shield caught" } as const;
+  return (
+    <section className="adm2-card" data-testid="chat-reports-admin">
+      <h2>Chat reports</h2>
+      <p className="small muted">Reports from Community chat, and messages the scam shield hid (asks for codes, money or private details).{d.open ? <b> {plural(d.open, "report")} waiting for you.</b> : null}</p>
+      {d.reports.length ? <div className="al-list">{d.reports.map((r) => <div className="ch-rep" key={r.id} data-testid="chat-report-row">
+        <div className="ch-rep-top"><b>{by[r.by]}: {r.why}</b><small>{r.student.split(",")[0] || "A student"} and {r.alum} · {fmtDate(r.at.slice(0, 10))}{r.blocked ? ` · blocked by the ${r.blocked}` : ""}</small></div>
+        {r.note && <p className="al-quote">"{r.note}"</p>}
+        <div className="ch-rep-msgs">{r.messages.map((m, i) => <p key={i} className={m.reported ? "on" : ""}><b>{m.side === "alum" ? r.alum : "Student"}:</b> {m.body}</p>)}</div>
+        <div className="row" style={{ gap: 6 }}>
+          {r.state === "open" ? <button className="btn btn-secondary btn-sm" onClick={() => close(r.id)} data-testid="button-chat-report-close">Close report</button> : <span className="chip chip-plain">Closed</span>}
+          {r.alumStatus === "live" && <button className="btn btn-ghost btn-sm" onClick={() => pause(r.alumId)} data-testid="button-chat-report-pause">Pause {r.alum}</button>}
+        </div>
+      </div>)}</div> : <p className="small muted">No reports. Students and alumni report from any conversation, and the scam shield files its own.</p>}
     </section>
   );
 }

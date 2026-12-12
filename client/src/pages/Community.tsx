@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { replaceRoute, useRoute } from "../lib/router";
 import { StudentHub } from "../components/AlumniHub";
-import { GraduationCap, History, Mail, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
+import { GraduationCap, History, Mail, MessageCircle, PenLine, Plus, Send, Sparkles, Trash2, Users } from "lucide-react";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
 import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { CopyButton, Empty, Modal, PageHead, RemyNext, Spinner, StatusChip } from "../components/common";
@@ -13,6 +13,8 @@ import { AlumCardView, inviteUrl } from "./Alumni";
 import { PersonHistory, useMeetingsOpen } from "../components/MeetingNotes";
 import { AskQuestions } from "../components/AlumniQuestions";
 import { ALUM_NEXT, type AlumNext, type AlumProfile, type MyAlumAsk } from "@shared/types";
+import { ChatInboxView, StartChat, studentChat, type Conv } from "../components/Chat";
+import { CHAT_TOPIC } from "@shared/scamShield";
 
 
 export default function Community() {
@@ -79,17 +81,34 @@ export default function Community() {
     setC(blank);
     setThank(true);
   };
+  // Community chat (owners-only "chat"): Messages and People tabs; Messages opens first once there's a conversation.
+  const chatOn = access("chat") === "open";
+  const [tab, setTab] = useState<"Messages" | "People">("People");
+  const [unread, setUnread] = useState(0);
+  const [started, setStarted] = useState<Conv | null>(null);
+  const [messaging, setMessaging] = useState<AlumProfile | null>(null);
+  useEffect(() => {
+    if (!chatOn) return;
+    studentChat.inbox().then((b) => { setUnread(b.threads.reduce((n, t) => n + t.unread, 0)); if (b.threads.length) setTab("Messages"); }, () => {});
+  }, [chatOn]);
+  // Message an alum: their conversation if there is one, the 18+ question if not answered, else a new request.
+  const messageAlum = (a: AlumProfile) => studentChat.inbox().then(async (b) => {
+    const had = b.threads.find((t) => t.alumId === a.id);
+    if (had) { setStarted(await studentChat.open(had.id)); setTab("Messages"); } else if (b.adult === true) setMessaging(a); else setTab("Messages");
+  }, () => setTab("Messages"));
   return (
     <>
       <PageHead hue="people" icon={<Users />} title="Community" line={owner ? <CommunityLine contacts={w.contacts} touched={(p) => lastTouch(w, p)} /> : <p>People you've met who can help with your career. Remy asks you a few questions, then writes the email — you approve every word and send it yourself.</p>}
         actions={<div className="row"><button className="btn btn-secondary" onClick={() => setAdding(true)} data-testid="button-add-contact"><Plus size={16} /> Add a contact</button></div>} />
+      {chatOn && <ChatTabs tab={tab} setTab={setTab} unread={unread} />}
+      {chatOn && tab === "Messages" ? <ChatInboxView side="student" chat={studentChat} startWith={started} onUnread={setUnread} /> : <>
       {/* Community is everyone who can help, not only alumni (Dilan, Nov 19); alumni matching is one later addition. */}
       {!owner && <div className="notice small" data-testid="community-intro"><GraduationCap size={16} style={{ color: "var(--plum)", marginTop: 2 }} /><div><strong>Anyone who can help counts:</strong> a recruiter from a career fair, a professor, an alum, a classmate, a coworker or a manager. Add them here and Remy reminds you to follow up and helps you write to them. <span className="muted">Coming soon: alumni from your school in your field, once your school shares its alumni list.</span></div></div>}
       {owner && (() => { const n = nudgeFor(w, openAt); return n && n.c.id !== notNow ? (
         <RemyNext testid="community-nudge" title={n.title} why={`${n.why} Remy drafts it; you edit and send it from your own email.`} label={<><Sparkles size={16} /> Draft it for me</>} onDo={() => draftTo(n.c)} onNotNow={() => setNotNow(n.c.id)} ids={{ button: "button-nudge-draft", notNow: "button-nudge-not-now" }} alt={{ label: "Write it myself", run: () => writeTo(n.c), testid: "button-nudge-write" }} />
       ) : null; })()}
       {!owner && unknownOrgs.length > 0 && <div className="notice small" data-testid="people-to-meet"><Sparkles size={16} style={{ color: "var(--fox)", marginTop: 2 }} /><div><strong>Worth meeting next:</strong> you saved or started applying to openings at {unknownOrgs.join(", ")} but don't know anyone there yet. A recruiter you met at a fair, an alum or a TA who interned there is worth adding, and Remy can draft the first message.</div></div>}
-      {owner && (() => { const fallback = <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />; return access("alumni") === "open" ? <SchoolAlumni fallback={fallback} /> : <div className="al-more" data-testid="community-more">{fallback}</div>; })()}
+      {owner && (() => { const fallback = <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />; return access("alumni") === "open" ? <SchoolAlumni fallback={fallback} onMessage={chatOn ? messageAlum : undefined} /> : <div className="al-more" data-testid="community-more">{fallback}</div>; })()}
       <h2>{owner ? "People you met" : "Your contacts"}</h2>
       {w.contacts.length ? (
         <div className="grid-3">
@@ -145,6 +164,8 @@ export default function Community() {
         </section>
       )}
 
+      </>}
+      {messaging && <StartChat name={messaging.name} alumId={messaging.id} onClose={() => setMessaging(null)} onStarted={(c) => { setMessaging(null); setStarted(c); setTab("Messages"); }} />}
       {adding && (
         <Modal title="Add a contact" onClose={() => { setAdding(false); if (event) { setEvent(null); setC(blank); } }}>
           <div className="grid-2">
@@ -164,6 +185,10 @@ export default function Community() {
       {history && <PersonHistory c={history} onClose={() => setHistory(null)} onWrite={() => { const p = history; setHistory(null); writeTo(p); }} />}
     </>
   );
+}
+
+function ChatTabs({ tab, setTab, unread }: { tab: "Messages" | "People"; setTab: (t: "Messages" | "People") => void; unread: number }) {
+  return <div className="alh-tabs" role="tablist" aria-label="Community">{(["Messages", "People"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)} data-testid={`tab-community-${t.toLowerCase()}`}>{t}{t === "Messages" && unread > 0 && <span className="alh-dot">{unread}</span>}</button>)}</div>;
 }
 
 // Owners (tabs redesign, Nov 22): Remy's line, one nudge, warmth on each person, and where to meet more people.
@@ -212,7 +237,7 @@ function Alumni({ onAdd }: { onAdd: () => void }) {
 
 /** Alumni from the student's school who said yes to helping (server/alumni/alumni.ts, owners-only "alumni" feature).
  *  Asking counts toward the alum's monthly cap and opens the question in the student's own mail app or LinkedIn. */
-function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
+function SchoolAlumni({ fallback, onMessage }: { fallback: ReactNode; onMessage?: (a: AlumProfile) => void }) {
   const { ws, run } = useStore();
   const hubOpen = useAccess()("alumnihub") === "open";
   const [list, setList] = useState<AlumProfile[] | null>(null);
@@ -243,12 +268,12 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
       <AskQuestions alumni={open} more={inviteBtn} />
       {hubOpen && <StudentHub onAsk={(id) => { const a = list.find((x) => x.id === id); if (a) setAsking(a); }} />}
       {list.some((a) => a.left > 0) && <h3 className="al-sec">Or write to one alum yourself</h3>}
-      {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} hub={hubOpen} />}
+      {asks.some((k) => k.topic !== CHAT_TOPIC) && <YourAsks asks={asks.filter((k) => k.topic !== CHAT_TOPIC)} setAsks={setAsks} hub={hubOpen} />}
       <div className="al-filters">
         {fields.length > 1 && <div className="al-qs">{["", ...fields].map((f) => <button key={f || "any"} className={field === f ? "on" : ""} aria-pressed={field === f} onClick={() => setField(f)} data-testid={`button-alumni-field-${f || "any"}`}>{f || "Any field"}</button>)}</div>}
         <input className="input al-search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search a company, role or city" aria-label="Search alumni" data-testid="input-alumni-search" />
       </div>
-      <div className="al-grid">{shown.map((a) => <AlumCardView key={a.id} a={a} action={a.left ? <button className="btn btn-primary btn-sm" onClick={() => setAsking(a)} data-testid="button-ask-alum">Ask a question</button> : undefined} />)}</div>
+      <div className="al-grid">{shown.map((a) => <AlumCardView key={a.id} a={a} action={a.left ? <div className="ch-acts"><button className="btn btn-primary btn-sm" onClick={() => setAsking(a)} data-testid="button-ask-alum">Ask a question</button>{onMessage && <button className="btn btn-secondary btn-sm" onClick={() => onMessage(a)} data-testid="button-message-alum"><MessageCircle size={14} /> Message</button>}</div> : undefined} />)}</div>
       {!shown.length && <p className="small muted">No one matches that yet. Try another field.</p>}
       {asking && <AskAlum a={asking} onClose={() => setAsking(null)} onAsked={(left) => { setList(list.map((x) => (x.id === asking.id ? { ...x, left } : x))); loadAsks(); }} />}
     </section>
