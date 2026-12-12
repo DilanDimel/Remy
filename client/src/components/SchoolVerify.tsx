@@ -6,6 +6,9 @@ import { Spinner } from "./common";
 
 /** The school with the alumni list, as students write it on a resume or profile. */
 export const atAlumniSchool = (w: Workspace) => /\bTCU\b|texas christian/i.test(w.profile.school);
+/** Whether to offer school-email verification: only schools Remy supports (or no school known yet), so an Ohio State
+ *  student isn't asked for a @tcu.edu address (Dec 12 test). */
+export const offerSchoolEmail = (w: Workspace, me: Me | null) => !!schoolVerified(me, ["tcu.edu"]) || !w.profile.school.trim() || atAlumniSchool(w);
 /** A verified TCU student (@tcu.edu sign-in or code): only then do TCU-only tools (Stellic, TCU account) show, so a resume can't make them appear. */
 export const atTcu = (me: Me | null) => !!schoolVerified(me, ["tcu.edu"]);
 
