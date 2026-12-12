@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-12-1949-935254d",
+  "date": "2026-12-12T19:49:15Z",
+  "sha": "935254d0daa408ffa925c18a1fa7208e6dd1c284",
+  "pr": 871,
+  "label": "App: Account and setup options A to F (owners, setup2)",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-12-1949-935254d/calendar-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-12-1949-935254d/community-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-12-1949-935254d/home-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-12-1949-935254d/jobs-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-12-1949-935254d/landing-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-12-1949-935254d/path-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-12-1949-935254d/resume-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-12-1949-935254d/tracker-desk.jpg",
+    "phone": "v/2026-12-12-1949-935254d/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-12-1748-332edf5",
   "date": "2026-12-12T17:48:41Z",
   "sha": "332edf5f5ea9fe5c9987647995e4da4471603a44",
