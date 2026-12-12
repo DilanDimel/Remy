@@ -11,6 +11,7 @@ import { useJobs } from "@/lib/jobs";
 import { go } from "@/lib/nav";
 import { useAccess, useSession } from "@/lib/session";
 import { FollowSheet, FollowStrip, MileSheet, followText, mileLabel } from "@/components/TrackerExtras";
+import { useUsualWait, WaitCard } from "@/components/Outcomes";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 
 // Progress, the website's page (client/src/pages/Progress.tsx) for a phone: the applications board and the to-dos are
@@ -134,7 +135,8 @@ export function TrackDetail({ t, ws, save, onClose, onFollow, onMile }: { t: Tra
   const { c } = useTheme();
   const access = useAccess();
   const on = (k: string) => !["hidden", "locked"].includes(access(k));
-  const f = onFollow && on("followups") ? followUpFor(t, ws) : null;
+  const usual = useUsualWait();
+  const f = onFollow && on("followups") ? followUpFor(t, ws, undefined, usual) : null;
   const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState(t.notes);
   const [sure, setSure] = useState(false);
@@ -157,6 +159,7 @@ export function TrackDetail({ t, ws, save, onClose, onFollow, onMile }: { t: Tra
               {!!STATUS_HELP[t.status] && <T kind="small">{STATUS_HELP[t.status]}</T>}
               {f && <Card style={{ gap: 8 }} testID="track-followup"><T kind="small" style={{ color: c.ink }}><Text style={{ fontFamily: font.bold }}>{followText(f)}.</Text> {f.why}</T>
                 <Button testID="button-track-followup" label={f.kind === "close" ? "Decide" : "Write it"} icon="arrow" onPress={() => { onClose(); setTimeout(() => onFollow!(f), 250); }} /></Card>}
+              <WaitCard t={t} ws={ws} />
               {t.status === "Offer" && onMile && on("lastmile") && <Button testID="button-tt-lastmile" kind="ghost" label={mileLabel(t, ws)} icon="arrow" onPress={() => { onClose(); setTimeout(() => onMile(t.id), 250); }} />}
               {interview && <Card style={{ gap: 8 }} testID="interview-date"><T kind="small" style={{ color: c.ink }}><Text style={{ fontFamily: font.bold }}>An interview with {t.company}!</Text> Add its date on the website's Calendar and Remy turns Home into a prep plan the two days before.</T>
                 <Button testID="button-interview-calendar" kind="ghost" label="Add it to the calendar" onPress={() => { onClose(); setTimeout(() => go("/calendar", "Calendar"), 250); }} /></Card>}

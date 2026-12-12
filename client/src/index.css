@@ -6297,3 +6297,13 @@ html[data-motion="still"] .mpc-core, html[data-motion="still"] .mpc-tile { anima
 .br-bar { height: 8px; border-radius: 999px; background: var(--lav); overflow: hidden; }
 .br-bar span { display: block; height: 100%; background: var(--fox); border-radius: inherit; }
 @media (max-width: 900px) { .br { grid-template-columns: 1fr; } }
+/* Outcome graph and ghost predictor (owners first, Dec 12, "outcomes"): the usual wait under a Tracker row's Applied
+   date, and the posting-age and company lines on a job's Overview. */
+.tt-wait { display: block; font-size: var(--text-xs); color: var(--muted-text); font-weight: 400; margin-top: 2px; background: none; border: 0; padding: 0; text-align: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.tt-wait.tt-next { color: var(--fox-deep); font-weight: 600; }
+@media (max-width: 760px), (horizontal-viewport-segments: 2) { .tt-applied { text-align: right; } .tt-applied .tt-wait { margin-left: auto; } }
+.wait-like { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.wait-job-t { color: var(--fox-deep); font-size: var(--text-sm); }
+.wait-job { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; width: 100%; background: none; border: 0; padding: 6px 0; text-align: left; cursor: pointer; }
+.job-outcomes { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.job-outcomes p { margin: 0; }

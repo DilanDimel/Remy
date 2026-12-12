@@ -27,6 +27,7 @@ import { OrgLogo } from "../components/OrgLogo";
 import { JobPeople, peopleCount, useJobPeople } from "../components/JobPeople";
 import { useSponsors, useVisaMode, VisaHistory } from "../components/Intl";
 import { KeepRound, KeepRoundStart, roundOf, useKeepRound } from "../components/KeepRound";
+import { JobOutcomes } from "../components/Outcomes";
 
 type Kind = "all" | "jobs" | OpType;
 // The opening that's open: a phone's bottom sheet, or the right-hand pane on an open foldable or small tablet. One shared
@@ -582,6 +583,7 @@ function JobCard({ j, fit, moved, canRate, defaultOpen, showPassed }: { j: Job; 
       {open && panel?.mode !== "card" && (
         <div className="stack" style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 4 }}>
           {shortTitle(j.title, j.company) !== j.title && <p className="xs muted" data-testid="job-full-title"><strong>Full title: </strong>{j.title}</p>}
+          <JobOutcomes j={j} />
           <PostingText text={j.postingText || j.summary} />
           {byType ? (() => { const rules = eligibilityRules(j.eligibility); return (
           <div className="grid-2 job-asks">
@@ -698,6 +700,7 @@ function JobOverview({ j }: { j: Job }) {
   return (
     <div className="stack-sm">
       {shortTitle(j.title, j.company) !== j.title && <p className="xs muted"><strong>Full title: </strong>{j.title}</p>}
+      <JobOutcomes j={j} />
       <PostingText text={j.postingText || j.summary} />
     </div>
   );

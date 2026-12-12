@@ -11,6 +11,7 @@ import { HistoryTab } from "../components/SiteHistory";
 import { ArbiterCard } from "../components/ArbiterCard";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { greetingFor } from "@shared/greeting";
+import { OutcomesPanel } from "../components/Outcomes";
 
 // The owners' dashboard (server/platform/admin.ts). Numbers about use, errors students hit, and the team's
 // own board, meetings, hours and activity. Never anything a student wrote.
@@ -630,6 +631,7 @@ function OpeningsTab() {
         <div className="adm2-tile"><strong>{s.unchecked}</strong><span className="adm2-tl">Not re-checked yet</span><span className="adm2-ts">link not opened since found</span></div>
         <div className="adm2-tile"><strong>{s.closed}</strong><span className="adm2-tl">Look closed</span><span className="adm2-ts">posting seems taken down</span></div>
       </div>
+      <OutcomesPanel />
       <div className="adm2-row adm2-row-sys">
         <section className="adm2-card" data-testid="openings-list">
           <div className="adm2-h"><h3>{filtered ? `${plural(d.openings.length, "match", "matches")}` : "Latest openings"}</h3>
