@@ -91,10 +91,15 @@ export async function recordCheck(job: Job, check: JobCheck): Promise<void> {
     [urlOf(job), check.at, check.result, check.httpStatus]);
 }
 
-/** Discards openings not seen or checked for `days` days. Returns how many were removed. */
+/** Discards openings not seen or checked for `days` days, copying each into openings_archive first (migration 038) so
+ *  its lifetime survives for the ghost-posting estimates. Returns how many were removed. */
 export async function pruneOpenings(days = keepDays()): Promise<number> {
   const r = await q(
-    `DELETE FROM checked_openings WHERE GREATEST(last_seen, COALESCE(last_checked, last_seen)) < now() - make_interval(days => $1::int) RETURNING url`,
+    `WITH gone AS (DELETE FROM checked_openings WHERE GREATEST(last_seen, COALESCE(last_checked, last_seen)) < now() - make_interval(days => $1::int) RETURNING *),
+          kept AS (INSERT INTO openings_archive (url, title, company, company_key, kind, location, industry, career_path, source_name, first_seen, last_seen, times_seen, last_checked, check_result)
+                   SELECT url, title, company, company_key, kind, location, industry, career_path, source_name, first_seen, last_seen, times_seen, last_checked, check_result FROM gone
+                   ON CONFLICT (url, first_seen) DO UPDATE SET last_seen = EXCLUDED.last_seen, times_seen = EXCLUDED.times_seen, last_checked = EXCLUDED.last_checked, check_result = EXCLUDED.check_result, archived_at = now())
+     SELECT url FROM gone`,
     [days],
   );
   return r.length;

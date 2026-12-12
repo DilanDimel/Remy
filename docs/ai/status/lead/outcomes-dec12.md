@@ -1,0 +1,11 @@
+# Outcome graph and ghost predictor (Dec 12, owners only, key `outcomes`)
+
+Proposal #16 (https://claude.ai/artifact/KrtVDfx4eVVvVSXhB7UaTV), "build it all" (Dilan, Dec 12).
+
+- `shared/outcomes.ts`: one outcome row per Tracker application (applied date, first reply from a person and its days, ghosted = No reply or 30+ days silent, interview, offer, resume version). `buildGraph` rolls rows up per company (students, applied, replied, ghosted, 50th/70th percentile wait once 3+ replies). Students only see companies with 3+ different students (`publicOutcomes`). `waitLine` (Tracker), `companyLine` and `postingLine` (job details) hold all wording.
+- `server/jobs/outcomeGraph.ts`: reads real students' Trackers (owners and team excluded via `studentsOnly`) plus a 10-character md5 of each tailored application's approved resume version; cached 30 minutes. `postingAges` and `ghostPostings` read `checked_openings` and the new `openings_archive`.
+- Migration 038 `openings_archive`: `pruneOpenings` copies each posting into it before deleting (one CTE), so lifetimes survive the 30-day prune.
+- Routes: `GET /api/outcomes`, `POST /api/outcomes/postings` (gated by `outcomes`), `GET /api/admin/outcome-graph` (owners; `/api/admin/outcomes` is the older Overview numbers and is unchanged).
+- Website: `client/src/components/Outcomes.tsx` (WaitNote under Tracker's Applied date, JobOutcomes on job Overview, OutcomesPanel at the top of Admin → Openings). App (`native/`, devices thread told): `native/src/components/Outcomes.tsx`, WaitCard in TrackDetail, JobOutcomes on the job screen.
+- Follow-up PR: `usualWait` and `similarOpenings` in `shared/outcomes.ts`. `followUpFor`/`followUpsDue`/`nextAction` take an optional `usual` (the company's usual wait + 1 day, kept to 5..21; 8 days without it). Only passed where `outcomes` is open (web Tracker row, FollowStrip, Home; app TrackDetail, FollowStrip; the weekly digest for owners), so students keep 8 days. Tapping the wait note opens the full line and, once past, up to 3 similar openings (app: in WaitCard).
+- Public pages rule (OWNERS.md): the PR that releases `outcomes` to students must also update Privacy & Terms in `client/src/pages/Info.tsx` (outcome data collected, deleted, downloaded) and About/homepage if relevant.
