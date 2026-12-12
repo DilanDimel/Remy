@@ -7,7 +7,7 @@ import { PATHS, type Job, type Profile, type SetupFocus, type Workspace } from "
 import { FIELD_GROUPS, FIELD_MAJORS, splitFieldList } from "@shared/fields";
 import { AUTH_OPTS, authChip } from "@shared/workAuth";
 import { alreadyIn, fitsField, inField, setupReply, tappedResumeClaim } from "@shared/setupReply";
-import { defaultTypes, fieldFromMajor, guessYearFor, yearOptions } from "@shared/setupDefaults";
+import { defaultTypes, fieldFromMajor, guessYearFor, LANDING_PICK_KEY, landingYear, yearOptions } from "@shared/setupDefaults";
 import { api, FAR_ENOUGH_STEP, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { reloadJobs, useJobs } from "../lib/jobs";
 import { AiUnavailableNote, BetaBadge, Logo, Remy, useTitle, Spinner, StatusChip, WorkingSteps } from "../components/common";
@@ -583,7 +583,9 @@ function Preferences({ onBack }: { onBack: () => void }) {
   const owner = useOwnerView();
   // Owners (Nov 23 review): start from what the resume already says (graduation year, home city) instead of blanks.
   // Only a year that is one of this path's choices counts, so a stale "Junior" never answers it for a high-schooler.
-  const [year, setYear] = useState([p.classYear, guessYearFor(p.path || "", p.graduation)].filter((y) => yearOptions(p.path).includes(y)).slice(0, 1));
+  // What they picked on the homepage ("I'm a junior studying Finance") fills in when nothing better is known.
+  const [picked] = useState<{ major?: string; year?: string }>(() => { try { return JSON.parse(localStorage.getItem(LANDING_PICK_KEY) || "{}") || {}; } catch { return {}; } });
+  const [year, setYear] = useState([p.classYear, guessYearFor(p.path || "", p.graduation), landingYear(picked.year, p.path)].filter((y) => yearOptions(p.path).includes(y)).slice(0, 1));
   const [grad, setGrad] = useState(p.graduation);
   // Asked once (Dilan, Nov 27): when the resume or profile already says the year, it shows as a line with Change.
   const [yearOpen, setYearOpen] = useState(() => !year.length);
@@ -593,7 +595,7 @@ function Preferences({ onBack }: { onBack: () => void }) {
   const [regions, setRegions] = useState(p.regions ? splitList(p.regions) : regionOpts.filter((r) => r === (p.location || "").split(",")[0].trim()));
   const [otherRegion, setOtherRegion] = useState("");
   const [types, setTypes] = useState(p.opportunityTypes ? splitList(p.opportunityTypes) : defaultTypes(p.goal, p.path));
-  const [fields, setFields] = useState(p.targetRoles ? splitFieldList(p.targetRoles) : fieldFromMajor(p.major));
+  const [fields, setFields] = useState(p.targetRoles ? splitFieldList(p.targetRoles) : fieldFromMajor(p.major).length ? fieldFromMajor(p.major) : fieldFromMajor(picked.major));
   // Grades for high school, two years for community college, no year question for work, trade or service paths.
   const yearOpts = yearOptions(p.path);
   const [otherField, setOtherField] = useState("");
@@ -631,6 +633,7 @@ function Preferences({ onBack }: { onBack: () => void }) {
   // Page 1's picks are saved before page 2, so a refresh there doesn't lose them (the rest saves on "Save and continue").
   const nextPage = async () => {
     const r = await run(() => save("profile", { ...p, ...(noResume ? { major: major.trim() } : {}), classYear: year[0] || "", graduation: grad.trim(), timeline: timeline.join(", "), opportunityTypes: types.join(", "), targetRoles: allFields.join(", ") }));
+    if (r) try { localStorage.removeItem(LANDING_PICK_KEY); } catch {} // used once; a shared computer's next visitor starts fresh
     // "I'm not sure yet" lives with setup, not the profile.
     const o = r && unsure !== !!ws!.onboarding.exploring ? await run(() => save("onboarding", { ...ws!.onboarding, exploring: unsure })) : r;
     if (r && o) toPage(1);

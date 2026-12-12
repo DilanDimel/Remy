@@ -112,7 +112,7 @@ import { currentResumePdf, currentResumeTwin, fieldsOf, readTwin, twinFromLayout
 import { factsForChat, pageFacts } from "./resume/pageCheck";
 import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
-import { keepDecided } from "./coach/keepDecided";
+import { keepDecided, reconcileWithBase } from "./coach/keepDecided";
 import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
@@ -436,7 +436,7 @@ function composeResume(ws: Workspace, app: Application): ResumeDoc {
   const doc: ResumeDoc = JSON.parse(JSON.stringify(ws.resume!.doc));
   for (const c of app.changes) {
     if (c.status !== "accepted" && c.status !== "edited") continue;
-    for (const s of doc.sections) for (const e of s.entries) for (const b of e.bullets) if (b.id === c.bulletId) b.text = c.status === "edited" ? c.edited || c.revised : c.revised;
+    for (const s of doc.sections) for (const e of s.entries) for (const b of e.bullets) if (b.id === c.bulletId && b.text === c.original) b.text = c.status === "edited" ? c.edited || c.revised : c.revised;
   }
   return doc;
 }
@@ -1582,7 +1582,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       ctx.ws.tasks.unshift({ id: uid("t"), title: "Which name should Remy use?", why: `Your sign-in account is under "${p.name}", but your resume says "${now.name}". Until you choose, Remy's coach won't call you by either name, and emails it drafts leave the name for you to fill in. If your resume's name is right, change it in Account → Profile (that ticks this off); if the account's name is right, tick this off.`, due: "", category: "Prepare", done: false, source: NAME_CHECK, link: "/accounts?tab=profile" });
     // A newer resume that matches the profile name answers the question.
     else if (now.name && p.name && sameName(p.name, now.name) === true) for (const t of ctx.ws.tasks) if (t.source === NAME_CHECK && !t.done) t.done = true;
-    for (const a of ctx.ws.applications) if (a.versions.length) a.staleReason = "You uploaded a new base resume. Approved versions were kept as they were — regenerate if you want them to use the new resume.";
+    reconcileWithBase(ctx.ws.applications, doc, "You uploaded a new base resume.", true);
     ctx.ws.fits = {};
     await ctx.save();
   }
@@ -1925,7 +1925,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (bb.graduation) p.graduation = bb.graduation;
     if (bb.classYear) p.classYear = bb.classYear;
     if (bb.gpa) p.gpa = bb.gpa;
-    for (const a of ctx.ws.applications) if (a.versions.length) a.staleReason = "You made a new base resume. Approved versions were kept as they were — regenerate if you want them to use the new resume.";
+    reconcileWithBase(ctx.ws.applications, doc, "You made a new base resume.", true);
     ctx.ws.fits = {};
     await ctx.save();
     res.json(ctx.ws);
@@ -1962,6 +1962,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       tickDone(ctx.ws, (t) => t.title === "Update your resume to match", "You edited your resume.");
     }
     ctx.ws.resume!.doc = d;
+    reconcileWithBase(ctx.ws.applications, d, "You edited your base resume.", false);
     const q = ctx.ws.resume!.quality;
     if (q) q.missingLines = stillMissing(q.missingLines, d);
     ctx.ws.resume!.confirmedAt = req.body?.confirm ? nowIso() : ctx.ws.resume!.confirmedAt;
@@ -3029,8 +3030,14 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
   }));
   app.delete("/api/jobs/:id", route(async (req, res, ctx) => {
     res.json(await editWorkspace(ctx.me.id, (fresh) => {
-      fresh.jobs = fresh.jobs.filter((j) => j.id !== req.params.id);
-      delete fresh.jobFeedback![String(req.params.id)];
+      const id = String(req.params.id);
+      // Tailored materials and Tracker rows read the opening: removing it would leave them pointing at nothing.
+      if (fresh.applications.some((x) => x.jobId === id && (x.generatedAt || x.versions.length)) || fresh.tracker.some((t) => t.jobId === id))
+        bad("Remy is keeping this opening because your tailored resume or a Tracker row uses it. To take it off your list, tap Pass.", 409);
+      fresh.applications = fresh.applications.filter((x) => x.jobId !== id);
+      fresh.jobs = fresh.jobs.filter((j) => j.id !== id);
+      fresh.savedJobIds = fresh.savedJobIds.filter((x) => x !== id);
+      delete fresh.jobFeedback![id];
     }));
   }));
 
