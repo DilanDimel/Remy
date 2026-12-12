@@ -3736,33 +3736,128 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
   const chatOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "chat", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Chat isn't open yet.", 404); };
   app.get("/api/chat", route(async (_req, res, ctx) => { await chatOpen(ctx); res.json(await chat.inbox("student", ctx.me.id)); }));
   app.post("/api/chat/age", route(async (req, res, ctx) => { await chatOpen(ctx); await chat.setAge(ctx.me.id, req.body?.adult === true); res.json(await chat.inbox("student", ctx.me.id)); }));
-  app.get("/api/chat/:id", route(async (req, res, ctx) => { await chatOpen(ctx); res.json(await chat.messages("student", ctx.me.id, String(req.params.id))); }));
+  // A signed-in student is the asker in chats they started and the helper's side ("alum") in ones written to them.
+  const chatAs = async (ctx: Ctx, id: string) => chat.sideOf(ctx.me.id, id);
+  const chatView = async (ctx: Ctx, id: string) => chat.messages(await chatAs(ctx, id), ctx.me.id, id);
+  const chatWho = (ctx: Ctx) => { const p = ctx.ws.profile; return [firstName(ctx.ws), (p.classYear || classYearOf(ctx.ws))?.toLowerCase(), p.major].filter(Boolean).join(", "); };
+  // Remy's own heads-up (their opt-in, at most one a day, no links to press): never the student's words.
+  // TODO(Outreach Arbiter, hub thread): route these through the arbiter once it lands, like every nudge outside the chat.
+  const chatTell = async (to: string, name: string, who: string, helper: boolean) => {
+    if (!to || !(await allow("alum-tell:" + to, 1, 24 * 60 * 60_000))) return;
+    const host = process.env.PUBLIC_HOST || "remyai.org";
+    const text = helper
+      ? `Hi ${name.split(" ")[0] || "there"},\n\nA younger student in your field sent you a message on Remy: ${who || "a student"}.\n\nRead it and reply in Community, under Messages. One short reply is plenty, and you can say no or block anyone there.\n\nOpen Remy: https://${host}/community\nTurn off "Help students a step behind you" there to stop these.\n\nRemy`
+      : `Hi ${name.split(" ")[0] || "there"},\n\nA student from your school sent you a message on Remy: ${who || "a student"}.\n\nRead it and reply on your alumni page, under Messages. One short reply is plenty, and you can say no or block anyone there.\n\nYour alumni page: https://${host}/alumni\nTurn these emails off there any time.\n\nRemy`;
+    if (devCodes()) console.log(`[dev] chat heads-up to ${to}`);
+    else sendEmail(to, helper ? "A younger student sent you a message" : "A student from your school sent you a message", text).catch((e: any) => console.error("chat heads-up failed", e?.message));
+  };
+  // Students a step ahead (helpers who said yes), for a younger student to message.
+  app.get("/api/chat/helpers", route(async (_req, res, ctx) => {
+    await chatOpen(ctx);
+    const p = ctx.ws.profile;
+    res.json({ helpers: await chat.helpersFor({ id: ctx.me.id, year: p.classYear || classYearOf(ctx.ws) || "", fields: alumFieldsOf(p.major, p.targetRoles) }) });
+  }));
+  // Remy, the quiet third person (proposal #14): drafts a first message from what Remy knows about the student. The student
+  // edits and sends it; every word about them is checked by the claims check, and flagged words are shown, not hidden.
+  app.post("/api/chat/draft", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-remy:" + ctx.me.id, 30, 24 * 60 * 60_000))) bad("Remy has helped with a lot of messages today. Try again tomorrow.", 429);
+    const to = String(req.body?.to || "").slice(0, 200), ask = String(req.body?.ask || "").trim().slice(0, 300);
+    const resume = ctx.ws.resume ? resumeToText(ctx.ws.resume.doc, { verifiedOnly: true }).slice(0, 2500) : "";
+    const saved = ctx.ws.tracker.slice(0, 8).map((t) => `${t.role || "a role"} at ${t.company} (${t.status})`).join("; ");
+    const text = await withAi(ctx, "chat first message", () => aiText(
+      `You help a college student write the FIRST message to ${to.includes("student") ? "an older student" : "an alum"} on a career site. Write it in the student's voice, under 70 words: one line on who they are, one specific true detail from their profile or resume that connects to this person, then ONE clear question ending in a question mark. Use only facts given below. Never invent schools, companies, numbers, skills, experiences or plans. No links, no email addresses, no phone numbers, no greeting beyond "Hi <first name>,", no sign-off. Reply with the message only.`,
+      `THE PERSON: ${to || "an alum from their school"}\nWHAT THE STUDENT WANTS TO ASK (may be empty): ${ask}\n\nPROFILE:\n${profileSummary(ctx.ws, true)}\n\nRESUME:\n${resume || "(none)"}\n\nON THEIR TRACKER: ${saved || "(nothing yet)"}`, 300));
+    const draft = text.trim().replace(/^["']|["']$/g, "").slice(0, 900);
+    const flags = claimCheck(draft, `${profileSummary(ctx.ws, true)}\n${resume}\n${approvedFacts(ctx.ws).join("\n")}\n${saved}\n${ask}\n${to}`);
+    await ctx.save();
+    res.json({ draft, flags: flags.map((f) => f.term) });
+  }));
+  app.get("/api/chat/:id", route(async (req, res, ctx) => { await chatOpen(ctx); res.json(await chatView(ctx, String(req.params.id))); }));
   app.post("/api/chat/start", route(async (req, res, ctx) => {
     await chatOpen(ctx);
     if (!(await allow("chat-new:" + ctx.me.id, 5, 24 * 60 * 60_000))) bad("You've started several conversations today. Give them a few days to answer.", 429);
-    const p = ctx.ws.profile;
-    const who = [firstName(ctx.ws), p.classYear?.toLowerCase(), p.major].filter(Boolean).join(", ");
-    const r = await chat.start({ id: ctx.me.id, who }, String(req.body?.alumId || ""), String(req.body?.body || ""));
-    // Remy's own heads-up to the alum (their opt-in, at most one a day, no links to press): never the student's words.
-    if (r.tell && (await allow("alum-tell:" + r.tell, 1, 24 * 60 * 60_000))) {
-      const text = `Hi ${r.name.split(" ")[0] || "there"},\n\nA student from your school sent you a message on Remy: ${who || "a student"}.\n\nRead it and reply on your alumni page, under Messages. One short reply is plenty, and you can say no or block anyone there.\n\nYour alumni page: https://${process.env.PUBLIC_HOST || "remyai.org"}/alumni\nTurn these emails off there any time.\n\nRemy`;
-      if (devCodes()) console.log(`[dev] chat heads-up to ${r.tell}`);
-      else sendEmail(r.tell, "A student from your school sent you a message", text).catch((e: any) => console.error("chat heads-up failed", e?.message));
-    }
+    const who = chatWho(ctx);
+    const helper = String(req.body?.helper || "");
+    const r = helper
+      ? await chat.startHelper({ id: ctx.me.id, who, year: ctx.ws.profile.classYear || classYearOf(ctx.ws) || "" }, helper, String(req.body?.body || ""))
+      : await chat.start({ id: ctx.me.id, who }, String(req.body?.alumId || ""), String(req.body?.body || ""));
+    await chatTell(r.tell, r.name, who, !!helper);
     res.json(await chat.messages("student", ctx.me.id, r.id));
   }));
   app.post("/api/chat/:id/send", route(async (req, res, ctx) => {
     await chatOpen(ctx);
     if (!(await allow("chat-send:" + ctx.me.id, 40, 24 * 60 * 60_000))) bad("That's a lot of messages today. Try again tomorrow.", 429);
-    await chat.send("student", ctx.me.id, String(req.params.id), String(req.body?.body || ""));
-    res.json(await chat.messages("student", ctx.me.id, String(req.params.id)));
+    const id = String(req.params.id);
+    await chat.send(await chatAs(ctx, id), ctx.me.id, id, String(req.body?.body || ""));
+    res.json(await chatView(ctx, id));
   }));
-  app.post("/api/chat/:id/block", route(async (req, res, ctx) => { await chatOpen(ctx); await chat.block("student", ctx.me.id, String(req.params.id), req.body?.on !== false); res.json(await chat.messages("student", ctx.me.id, String(req.params.id))); }));
+  app.post("/api/chat/:id/decline", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    const id = String(req.params.id);
+    if ((await chatAs(ctx, id)) !== "alum") bad("Only the person a request was sent to can say no.");
+    await chat.decline(ctx.me.id, id);
+    res.json(await chatView(ctx, id));
+  }));
+  app.post("/api/chat/:id/block", route(async (req, res, ctx) => { await chatOpen(ctx); const id = String(req.params.id); await chat.block(await chatAs(ctx, id), ctx.me.id, id, req.body?.on !== false); res.json(await chatView(ctx, id)); }));
   app.post("/api/chat/:id/report", route(async (req, res, ctx) => {
     await chatOpen(ctx);
     if (!(await allow("chat-report:" + ctx.me.id, 10, 24 * 60 * 60_000))) bad("You've sent several reports today. The team is reading them.", 429);
-    await chat.report("student", ctx.me.id, String(req.params.id), String(req.body?.why || ""), String(req.body?.note || ""), String(req.body?.messageId || ""), req.body?.block !== false);
-    res.json(await chat.messages("student", ctx.me.id, String(req.params.id)));
+    const id = String(req.params.id);
+    await chat.report(await chatAs(ctx, id), ctx.me.id, id, String(req.body?.why || ""), String(req.body?.note || ""), String(req.body?.messageId || ""), req.body?.block !== false);
+    res.json(await chatView(ctx, id));
+  }));
+  // Remy's next-question tip: only the student who started the chat sees it, styled as Remy's, never as the other person's.
+  app.post("/api/chat/:id/tip", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    const id = String(req.params.id);
+    if ((await chatAs(ctx, id)) !== "student") bad("Remy's tips are for the student who started the chat.");
+    if (!(await allow("chat-remy:" + ctx.me.id, 30, 24 * 60 * 60_000))) bad("Remy has helped with a lot of messages today. Try again tomorrow.", 429);
+    const c = await chat.transcript("student", ctx.me.id, id);
+    const lines = c.lines.slice(-14).map((l) => `${l.me ? "STUDENT" : c.name.toUpperCase()}: ${l.body}`).join("\n");
+    const out = await withAi(ctx, "chat next question", () => aiJson<{ ask?: string; why?: string }>(
+      `You quietly coach a college student in a chat with ${c.t.helper_id ? "an older student" : "an alum"}. Only the student sees you. Suggest ONE next question the student could ask, under 30 words, specific to what was just said and to the student's goals. Never repeat a question already asked. If the other person has not replied yet, suggest a patient, short follow-up for later instead and say to wait a few days. Also give "why" in one short sentence. Use only facts given; never invent anything about the student. Return {"ask":"","why":""}.`,
+      `CHAT (oldest first):\n${lines}\n\nSTUDENT PROFILE:\n${profileSummary(ctx.ws, true)}`, 250));
+    await ctx.save();
+    const ask = String(out.ask || "").trim().slice(0, 300);
+    if (!ask) bad("Remy couldn't think of a good next question. Try again in a bit.", 503);
+    res.json({ ask, why: String(out.why || "").trim().slice(0, 200) });
+  }));
+  // After the chat: Remy turns only the OTHER person's words into prep notes, and suggests the Tracker row they fit.
+  // Nothing is saved until the student edits and presses Save; lines that say more than they said are dropped.
+  app.post("/api/chat/:id/notes", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    const id = String(req.params.id);
+    if ((await chatAs(ctx, id)) !== "student") bad("Prep notes are for the student who started the chat.");
+    if (!(await allow("chat-remy:" + ctx.me.id, 30, 24 * 60 * 60_000))) bad("Remy has helped with a lot of messages today. Try again tomorrow.", 429);
+    const c = await chat.transcript("student", ctx.me.id, id);
+    const theirs = c.lines.filter((l) => !l.me).map((l) => l.body).join("\n");
+    if (theirs.split(/\s+/).length < 8) bad(`Once ${c.name.split(" ")[0]} has shared some advice, Remy can turn it into notes.`);
+    const out = await withAi(ctx, "chat prep notes", () => aiJson<{ lines?: string[] }>(
+      `Turn what ${c.name} said in a chat into up to 5 short prep notes for a college student (each under 20 words, plain, starting with a verb or a fact). Use ONLY what ${c.name} wrote below. Never add advice, names, dates, numbers or companies they didn't write. Return {"lines":[""]}.`,
+      `WHAT ${c.name.toUpperCase()} WROTE:\n${theirs.slice(0, 5000)}`, 400));
+    const lines = (out.lines || []).map((l) => String(l).trim().slice(0, 200)).filter((l) => l && claimCheck(l, theirs, { strict: true }).length === 0).slice(0, 5);
+    if (!lines.length) bad("Remy couldn't find clear advice to save. You can still write your own notes on the Tracker.");
+    const company = String(c.card.company || "").toLowerCase();
+    const rows = ctx.ws.tracker.slice(0, 40).map((t) => ({ id: t.id, label: [t.role, t.company].filter(Boolean).join(" at ") || "A saved opening" }));
+    const fit = company ? ctx.ws.tracker.find((t) => t.company.toLowerCase().includes(company) || company.includes(t.company.toLowerCase())) : undefined;
+    await ctx.save();
+    res.json({ lines, trackId: fit?.id || "", rows });
+  }));
+  app.post("/api/chat/:id/notes/save", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    const id = String(req.params.id);
+    if ((await chatAs(ctx, id)) !== "student") bad("Prep notes are for the student who started the chat.");
+    const c = await chat.transcript("student", ctx.me.id, id);
+    const t = ctx.ws.tracker.find((x) => x.id === String(req.body?.trackId || ""));
+    if (!t) bad("Pick a row on your Tracker for these notes.");
+    const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).map((l: unknown) => String(l).trim().slice(0, 300)).filter(Boolean).slice(0, 8);
+    if (!lines.length) bad("Add at least one note.");
+    const head = `From your chat with ${c.name.split(" ")[0]} (${centralToday()}):`;
+    t!.notes = [t!.notes.trim(), [head, ...lines.map((l: string) => `• ${l}`)].join("\n")].filter(Boolean).join("\n\n").slice(0, 8000);
+    await ctx.save();
+    logEvent(ctx.me.id, "chat-notes", "Community chat", `${lines.length} prep note${lines.length === 1 ? "" : "s"} from ${c.name.split(" ")[0]} on ${t!.company}`);
+    res.json({ ws: ctx.ws });
   }));
 
   // Alumni routing (Dec 11, server/alumni/routing.ts): one coached question goes to 3 matched alumni or student helpers,

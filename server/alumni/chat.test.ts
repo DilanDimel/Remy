@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { q } from "../platform/sql";
 import { requestProblem, shieldOf } from "@shared/scamShield";
 import { alumIdOf, confirmAlum, makeInvite, saveAlum } from "./alumni";
-import { block, decline, inbox, messages, replyDays, report, reportsAdmin, send, setAge, start } from "./chat";
+import { block, decline, helpersFor, inbox, messages, replyDays, report, reportsAdmin, send, setAge, sideOf, start, startHelper, transcript } from "./chat";
 
 test("scam shield: stops codes, money, private details and fake checks; warns on other apps, phones and odd links", () => {
   for (const s of ["Send me the verification code you just got", "What's your SSN so HR can set you up?", "Buy two Apple gift cards and send photos",
@@ -81,4 +81,42 @@ test("chat: age gate, request, reply, shield, report, block, delete", async () =
   await decline(a.id, t2.id);
   assert.match((await inbox("student", s2.id)).threads[0].why, /can't chat right now/);
   assert.equal(await replyDays(a.id), 1);
+});
+
+test("chat with a student a step ahead: helpers only, requests first, the helper's side, under-18 helpers closed", async () => {
+  await q("INSERT INTO alumni_helpers (student_id, name, year, fields, line, active) VALUES ('sb:hj', 'Jordan Lee', 'Junior', 'health', 'Junior · Nursing', true), ('sb:hf', 'Fresh', 'Freshman', 'health', 'Freshman', true), ('sb:hk', 'Kid', 'Senior', 'health', 'Senior', true)");
+  const me = { id: "sb:asker", who: "Maya, sophomore, nursing", year: "Sophomore" };
+  await setAge(me.id, true);
+  await setAge("sb:hk", false); // a helper who said they're under 18 isn't offered
+  const list = await helpersFor({ id: me.id, year: me.year, fields: ["health"] });
+  assert.deepEqual(list.map((h) => h.name), ["Jordan Lee"], "only helpers further along, never under 18");
+  assert.ok(!list[0].key.includes("sb:"), "younger students never see the helper's account id");
+  await assert.rejects(startHelper(me, list[0].key, "Hi Jordan, add me at maya@x.com"), /email/i);
+  const r = await startHelper(me, list[0].key, "Hi Jordan, I'm a sophomore in nursing. How did you pick your clinical placement?");
+  await assert.rejects(startHelper(me, list[0].key, "Hi again"), /already/);
+  assert.equal((await helpersFor({ id: me.id, year: me.year, fields: ["health"] }))[0].had, r.id);
+  // The helper sees it in their own inbox only after their 18+ answer, on the receiving side.
+  assert.equal((await inbox("student", "sb:hj")).threads.length, 0);
+  await setAge("sb:hj", true);
+  const hb = await inbox("student", "sb:hj");
+  assert.equal(hb.threads.length, 1);
+  assert.equal(hb.threads[0].role, "helper");
+  assert.equal(hb.threads[0].request, true);
+  assert.equal(await sideOf("sb:hj", r.id), "alum");
+  assert.equal(await sideOf(me.id, r.id), "student");
+  await assert.rejects(sideOf("sb:other", r.id), /isn't here/);
+  await send("alum", "sb:hj", r.id, "I asked my advisor early and listed three units I liked.");
+  const mine = await inbox("student", me.id);
+  assert.equal(mine.threads[0].peer, "student");
+  assert.equal(mine.threads[0].name, "Jordan Lee");
+  assert.equal(mine.threads[0].state, "open");
+  const tr = await transcript("student", me.id, r.id);
+  assert.deepEqual(tr.lines.map((l) => l.me), [true, false]);
+  // A helper can say no to a new request; a helper who says they're under 18 closes requests waiting for them.
+  await q("INSERT INTO alumni_helpers (student_id, name, year, fields, line, active) VALUES ('sb:hs', 'Sam', 'Senior', 'health', 'Senior', true)");
+  const s2 = await startHelper(me, (await helpersFor({ id: me.id, year: me.year, fields: ["health"] })).find((h) => h.name === "Sam")!.key, "Hi Sam, what did your first year of nursing school feel like?");
+  await setAge("sb:hs", false);
+  assert.equal((await messages("student", me.id, s2.id)).thread.state, "declined");
+  await assert.rejects(decline("sb:hj", r.id), /already replied/);
+  assert.ok((await reportsAdmin()).reports.every((x) => typeof x.alum === "string"));
 });

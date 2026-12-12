@@ -38,9 +38,10 @@ test("delete account: the student's alumni asks, questions, answers to them, ref
   const [ct] = await q("INSERT INTO chat_threads (student_id, alum_id) VALUES ('sb:al-me', 'al_x') RETURNING id");
   await q("INSERT INTO chat_messages (thread_id, side, body) VALUES ($1, 'student', 'Hi')", [ct.id]);
   await q("INSERT INTO chat_threads (student_id, alum_id) VALUES ('sb:keep', 'al_x')");
+  await q("INSERT INTO chat_threads (student_id, helper_id) VALUES ('sb:keep', 'sb:al-me')"); // they helped a younger student
   await q("INSERT INTO chat_age (student_id, adult) VALUES ('sb:al-me', true)");
   await deleteAccount("sb:al-me");
-  for (const sql of ["SELECT 1 FROM chat_threads WHERE student_id = 'sb:al-me'", "SELECT 1 FROM chat_messages WHERE thread_id = " + ct.id,
+  for (const sql of ["SELECT 1 FROM chat_threads WHERE student_id = 'sb:al-me' OR helper_id = 'sb:al-me'", "SELECT 1 FROM chat_messages WHERE thread_id = " + ct.id,
     "SELECT 1 FROM chat_age WHERE student_id = 'sb:al-me'","SELECT 1 FROM alumni_asks WHERE student_id = 'sb:al-me'", "SELECT 1 FROM alumni_questions WHERE student_id = 'sb:al-me'",
     "SELECT 1 FROM alumni_routes WHERE who = 'sb:al-me' OR question_id = " + qq.id, "SELECT 1 FROM alumni_helpers WHERE student_id = 'sb:al-me'",
     "SELECT 1 FROM alumni_referrals WHERE student_id = 'sb:al-me'", "SELECT 1 FROM alumni_invites WHERE made_by = 'sb:al-me' OR label LIKE '%Al%'"]) assert.equal((await q(sql)).length, 0, sql);
