@@ -8,6 +8,14 @@ import { parseStatus, entriesDir, activeClaims, trackRequests, type AiStatus, ty
 
 const REPO = "DilanDimel/Remy";
 const headers = (): Record<string, string> => ({ accept: "application/vnd.github+json", "user-agent": "remy-dashboard", ...(process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}) });
+/** A GitHub fetch whose rate-limit refusal is named "RateLimit", so the hourly sweep retries it quietly. */
+export async function ghJson(url: string) {
+  const r = await fetch(url, { headers: headers(), signal: AbortSignal.timeout(10_000) });
+  if (r.ok) return r.json();
+  const e = new Error(`GitHub ${r.status}`);
+  if (r.status === 429 || r.headers.get("x-ratelimit-remaining") === "0" || r.headers.has("retry-after")) e.name = "RateLimit";
+  throw e;
+}
 const raw = async (file: string) => {
   const r = await fetch(`https://raw.githubusercontent.com/${REPO}/main/${file}`, { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error(`${file}: ${r.status}`);
@@ -41,10 +49,9 @@ export function memberFor(name: string, members: { email: string; name: string }
 /** Adds hours and AI cost from PRs merged in the last 3 days, once each. Runs hourly in the background sweep. */
 export async function importMergedPrs(members: { email: string; name: string }[], log: (actor: string, action: string, detail: string) => Promise<void>) {
   const people = await owners();
-  const r = await fetch(`https://api.github.com/repos/${REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=30`, { headers: headers(), signal: AbortSignal.timeout(10_000) });
-  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  const prs = (await ghJson(`https://api.github.com/repos/${REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=30`)) as any[];
   let added = 0;
-  for (const pr of (await r.json()) as any[]) {
+  for (const pr of prs) {
     if (!pr.merged_at || Date.now() - Date.parse(pr.merged_at) > 3 * 86400_000) continue;
     const { hours, cost } = prNumbers(pr.body || "");
     const person = people.find((p) => p.login.toLowerCase() === String(pr.user?.login).toLowerCase());
@@ -92,16 +99,14 @@ export async function syncAutoHours(members: { email: string; name: string }[]) 
   const file = JSON.parse(await raw("docs/ai/hours/estimated.json")) as { until: string; events: Ev[] };
   const since = Date.parse(file.until);
   const live: Ev[] = [];
-  const r = await fetch(`https://api.github.com/repos/${REPO}/pulls?state=all&sort=updated&direction=desc&per_page=20`, { headers: headers(), signal: AbortSignal.timeout(10_000) });
-  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  const prs = (await ghJson(`https://api.github.com/repos/${REPO}/pulls?state=all&sort=updated&direction=desc&per_page=20`)) as any[];
   const nameOf = (login?: string) => people.find((p) => p.login.toLowerCase() === String(login || "").toLowerCase())?.name;
-  for (const pr of ((await r.json()) as any[]).filter((p) => Date.parse(p.updated_at) > since)) {
+  for (const pr of prs.filter((p) => Date.parse(p.updated_at) > since)) {
     const owner = nameOf(pr.user?.login);
     if (owner && Date.parse(pr.created_at) > since) live.push([owner, pr.created_at, `Opened PR #${pr.number}: ${pr.title}`]);
-    const c = await fetch(`https://api.github.com/repos/${REPO}/pulls/${pr.number}/commits?per_page=100`, { headers: headers(), signal: AbortSignal.timeout(10_000) });
-    if (!c.ok) throw new Error(`GitHub ${c.status}`);
+    const commits = (await ghJson(`https://api.github.com/repos/${REPO}/pulls/${pr.number}/commits?per_page=100`)) as any[];
     // An AI with no login of its own (Claude) works for whoever opened the PR.
-    for (const x of (await c.json()) as any[]) {
+    for (const x of commits) {
       const who = nameOf(x.author?.login) || owner, at = x.commit?.author?.date;
       if (who && Date.parse(at) > since) live.push([who, at, String(x.commit.message).split("\n")[0]]);
     }
