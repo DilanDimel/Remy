@@ -17,7 +17,7 @@ export function startPresence(me: Me | null) {
   seen();
   setInterval(() => {
     if (document.visibilityState !== "visible" || Date.now() - lastInput > 60_000) return;
-    const device = matchMedia("(max-width: 690px), (pointer: coarse)").matches ? "phone" : "desktop";
+    const device = matchMedia("(max-width: 690px), (pointer: coarse), (horizontal-viewport-segments: 2)").matches ? "phone" : "desktop";
     api("POST", "/api/team/presence", { device, path: location.pathname }).catch(() => {});
   }, 60_000);
 }

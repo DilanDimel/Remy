@@ -20,7 +20,7 @@ import { screeningFor } from "@shared/screening";
 import { postingSkills, skillsIn } from "@shared/requirements";
 import { isRoleOpening } from "@shared/roleMatch";
 import { Empty, Modal, Remy, RemyNext, Spinner, StatusChip, WorkingSteps, AreaTile } from "../components/common";
-import { MID_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
+import { MID_QUERY, SPANNED_QUERY, useIsMobile, useMedia } from "../hooks/use-mobile";
 import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
 import { JobPeople, peopleCount, useJobPeople } from "../components/JobPeople";
@@ -101,7 +101,9 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const field = w.profile.targetRoles || w.profile.major || "your field";
   const kind = (query.get("kind") as Kind) || "all";
   const focus = query.get("id");
-  const split = useMedia(MID_QUERY) && owner;
+  // Dual-screen phones opened flat use the same split: the list on the left screen, the opening on the right one.
+  const spanned = useMedia(SPANNED_QUERY);
+  const split = (useMedia(MID_QUERY) || spanned) && owner;
   const [pickId, setPickId] = useState<string | null>(focus);
   const [pane, setPane] = useState<HTMLElement | null>(null);
   // Both hooks run every render: a short-circuit skipped useMedia on phones and crashed resizing across the breakpoint.

@@ -27,6 +27,13 @@ const fitZoom = () => {
 fitZoom();
 window.addEventListener("resize", fitZoom);
 
+// Dual-screen phones opened flat: html.spanned turns off the desktop-only (min-width) rules, which would otherwise match
+// the two screens' total width; each screen is phone-sized (index.css, "Dual-screen phones").
+const spannedMq = matchMedia("(horizontal-viewport-segments: 2)");
+const markSpanned = () => document.documentElement.classList.toggle("spanned", spannedMq.matches);
+markSpanned();
+spannedMq.addEventListener("change", markSpanned);
+
 // Phones: the on-screen keyboard covers fixed panels (iPhone Safari and Android Chrome 108+ only shrink the visual
 // viewport), so Remy's chat box sat under the keyboard. --keyboard is how much of the screen it covers; CSS lifts the panel.
 const vv = window.visualViewport;
