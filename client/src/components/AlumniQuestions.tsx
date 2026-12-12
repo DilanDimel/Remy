@@ -70,7 +70,7 @@ export function AskQuestions({ alumni, more }: { alumni: number; more?: ReactNod
         </div>
         {open && <div className="al-qs" role="radiogroup" aria-label="What it's about">{QUESTION_TOPICS.map((t) => <button key={t} role="radio" className={topic === t ? "on" : ""} aria-checked={topic === t} onClick={() => setTopic(t)} data-testid="button-question-topic">{t}</button>)}</div>}
         <textarea className="textarea" value={body} onChange={(e) => setBody(e.target.value)} onFocus={() => setOpened(true)} maxLength={1200} style={{ minHeight: open ? 110 : 52 }} rows={open ? 4 : 1} aria-label="Your question" autoFocus={new URLSearchParams(location.search).has("ask")}
-          placeholder={open ? example : "Type your question, e.g. how did you land your first internship?"} data-testid="input-question" />
+          placeholder={open ? example : "Ask alumni anything about getting hired"} data-testid="input-question" />
         {body.trim() && <ul className="al-coach" aria-live="polite" data-testid="question-coach">
           {coach.tips.length ? coach.tips.map((t) => <li key={t.id} className={t.block ? "must" : ""}><Lightbulb size={14} aria-hidden /> {t.say}</li>)
             : <li className="ok"><Check size={14} aria-hidden /> Clear and specific. Good to send.</li>}
