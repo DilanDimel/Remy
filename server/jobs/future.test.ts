@@ -97,3 +97,14 @@ test("examples follow the student's major: nursing never gets the finance exampl
   assert.equal(fieldExample("Mechanical Engineering").subject, "engineering");
   assert.ok(!/financ/i.test(JSON.stringify(fieldExample("Undeclared"))));
 });
+
+test("every official major gets six jobs on My Path, even the ones no field word matches", async () => {
+  const fs = await import("node:fs");
+  const { emptyWorkspace } = await import("../platform/db");
+  const cip: [string][] = JSON.parse(fs.readFileSync("server/data/onet-titles.json", "utf8")).cip;
+  const short = [...new Set(cip.map(([n]) => n)), "Undecided", "Aquaculture", "African Studies"].filter((m) => {
+    const w = emptyWorkspace(); w.profile.major = m;
+    return (careersFor(w)[0]?.jobs.length || 0) < 6;
+  });
+  assert.deepEqual(short, []);
+});
