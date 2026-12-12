@@ -348,6 +348,14 @@ export async function deleteAccount(userId: string) {
       await run("DELETE FROM beta_list WHERE lower(email)=$1", [e]);
       await run("DELETE FROM signin_codes WHERE lower(email)=$1", [e]);
     }
+    // Their alumni asks, questions (with the answers routed to them), referral asks and helper card. Not tied to users by a
+    // key, so they'd outlive the account; an invite link they shared keeps working, without their name on it.
+    await run("DELETE FROM alumni_asks WHERE student_id=$1", [userId]);
+    await run("DELETE FROM alumni_referrals WHERE student_id=$1", [userId]);
+    await run("DELETE FROM alumni_questions WHERE student_id=$1", [userId]);
+    await run("DELETE FROM alumni_routes WHERE who=$1", [userId]);
+    await run("DELETE FROM alumni_helpers WHERE student_id=$1", [userId]);
+    await run("UPDATE alumni_invites SET label='', made_by='' WHERE made_by=$1", [userId]);
     forget(userId);
     await run("DELETE FROM workspaces WHERE user_id=$1", [userId]);
     await run("DELETE FROM files WHERE user_id=$1", [userId]);
