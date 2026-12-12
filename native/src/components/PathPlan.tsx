@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
+import { heldText, holdsCert } from "@shared/certs";
+import { skillProof } from "@shared/words";
 import { recruitingFor } from "@shared/seasons";
 import type { PathPicks, Task, Workspace } from "@shared/types";
 import { datedPlan } from "@shared/datedPlan";
@@ -73,7 +75,9 @@ export function PathPlan() {
     const list = road?.skills?.length ? road.skills : road && /financ|account|business|econ|market|manag/i.test(road.key + road.label) ? ["Microsoft Excel", "PowerPoint"] : [];
     return list.slice(0, 4).map((k) => ({ name: k, has: resumeText.includes(k.toLowerCase()) }));
   }, [road, resumeText]);
-  const cert = useMemo(() => starterCertsFor(road, about)[0], [road, about]);
+  // The website's pick (#733, #839): certificates for this field's jobs, never one the student already holds or shows.
+  const held = useMemo(() => heldText(w), [w.linkedin, w.memory, w.resume]);
+  const cert = useMemo(() => starterCertsFor(road, about, roles.map((o) => o.soc)).find((c) => !holdsCert(c.name, held) && !skillProof(c.name, [resumeText])), [road, about, roles, held, resumeText]);
   const rec = recruitingFor(road?.label || about, year);
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
   const mile = road?.steps.find((s) => s.year === year);
