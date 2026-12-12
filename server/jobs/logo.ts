@@ -10,6 +10,7 @@
 import { baseDomain, domainFits, logoDomain, nameWords } from "@shared/logos";
 export { baseDomain, domainFits, nameWords };
 import { orgKey } from "@shared/org";
+import { fetchPublic } from "../resume/parse";
 import { faviconUrl, knownDomain } from "@shared/logos";
 const KNOWN = (c: string) => !!knownDomain(c);
 
@@ -33,12 +34,14 @@ export function boardPage(url: string): string {
   return "";
 }
 
+// Through fetchPublic (server/resume/parse.ts): a company name is caller-chosen ("<name>.com"), so every hop's address is
+// checked and a site can't redirect this read to an internal address.
 async function get(url: string): Promise<{ text: string; finalUrl: string; blocked?: boolean } | null> {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(6000) });
+    const r = await fetchPublic(url);
     if (r.status === 403 || r.status === 429 || r.status === 503) return { text: "", finalUrl: url, blocked: true };
-    if (!r.ok) return null;
-    return { text: (await r.text()).slice(0, 600_000), finalUrl: r.url || url };
+    if (r.status < 200 || r.status >= 300) return null;
+    return { text: r.html.slice(0, 600_000), finalUrl: r.finalUrl };
   } catch { return null; }
 }
 
@@ -87,11 +90,9 @@ async function hasIcon(domain: string): Promise<boolean> {
 const host = (url: string) => { try { return new URL(url).hostname; } catch { return ""; } };
 /** A board's logo link answers with a real image (not an error page or a 1 px placeholder). */
 async function isImage(src: string): Promise<boolean> {
-  try {
-    const r = await fetch(src, { signal: AbortSignal.timeout(6000) });
-    // S3 serves Lever's and BambooHR's logos as octet-stream; an <img> still shows them.
-    return r.ok && /^(image\/|application\/octet-stream)/.test(r.headers.get("content-type") || "") && Number(r.headers.get("content-length") || 1000) > 200;
-  } catch { return false; }
+  // Only the logo hosts /api/logo/img may fetch (logoHostAllowed), hop by hop; a 1 px placeholder isn't a logo.
+  const img = await fetchLogoImage(src);
+  return !!img && img.body.length > 200;
 }
 export const iconUrl = faviconUrl;
 
@@ -203,7 +204,7 @@ export async function fetchLogoImage(raw: string): Promise<{ type: string; body:
     try { r = await fetch(url, { headers: { "User-Agent": UA }, redirect: "manual", signal: AbortSignal.timeout(6000) }); } catch { return null; }
     if (r.status >= 300 && r.status < 400) { const next = r.headers.get("location"); if (!next) return null; url = new URL(next, url).href; continue; }
     const type = r.headers.get("content-type") || "";
-    if (!r.ok || !/^image\/(png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon)/.test(type) || Number(r.headers.get("content-length") || 0) > 300_000) return null;
+    if (!r.ok || !/^(image\/(png|jpeg|gif|webp|x-icon|vnd\.microsoft\.icon)|application\/octet-stream)/.test(type) || Number(r.headers.get("content-length") || 0) > 300_000) return null;
     const body = Buffer.from(await r.arrayBuffer());
     return body.length > 300_000 ? null : { type: type.split(";")[0], body };
   }
