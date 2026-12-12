@@ -80,7 +80,7 @@ import { classYearOf, collegeStartOf, computeFit, FIELD_TITLES, fitVersion, plan
 import { atsScore } from "./resume/ats";
 import { pastTerm } from "./jobs/fit";
 import { dueReminders, reminderEmail, weeklyDigest } from "./notify/reminders";
-import { answerNudge, overnightPicks, sendNudges } from "./coach/nudges";
+import { answerNudge, markSent, overnightPicks, sendNudges } from "./coach/nudges";
 import { markDay } from "@shared/daily";
 import { doActions, undoDid } from "./ai/chatDo";
 import { forSpeech, speech, voiceAccount } from "./ai/voice";
@@ -2361,6 +2361,8 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     if (!list) bad("That email is from another account or is too old.", 404);
     // The first answer, Yes or Not now, counts as that day's small action on My Path (stage 7 streak).
     if (!ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer) ctx.ws.game = markDay(ctx.ws.game || { weeks: {} }, centralToday());
+    const first = !ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer;
+    if (first && answer === "yes") markSent(ctx.ws, list!.find((n) => n.id === req.params.id), nowIso());
     ctx.ws.nudges = list!;
     await ctx.save();
     res.json(ctx.ws);

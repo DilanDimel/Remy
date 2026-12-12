@@ -299,12 +299,14 @@ function Shell() {
   }, [ownerView, theme]);
   // A match email's Yes / Not now (redesign stage 5): read from the link once, before a page rewrites the address.
   // The answer is only counted (owners see the Yes rate); the workspace isn't replaced, so it can't race the page.
-  const { toast } = useStore();
+  const { toast, refresh } = useStore();
   const [nudgeAnswer] = useState(() => { const p = new URLSearchParams(location.search); const id = p.get("nudge"), a = p.get("a"); return id && (a === "yes" || a === "later") ? { id, a } : null; });
   useEffect(() => {
     if (!nudgeAnswer) return;
-    api("POST", `/api/nudges/${encodeURIComponent(nudgeAnswer.id)}`, { answer: nudgeAnswer.a }).catch(() => {});
-    if (nudgeAnswer.a === "later") toast("Okay, not now. Remy won't bring that opening up again.");
+    // "Yes, I sent it" (a follow-through email, the only Yes that opens Tracker) moves that card to Applied on the server, so the page reloads it.
+    const sent = nudgeAnswer.a === "yes" && location.pathname === "/progress";
+    api("POST", `/api/nudges/${encodeURIComponent(nudgeAnswer.id)}`, { answer: nudgeAnswer.a }).then(() => { if (sent) { refresh(); toast("Marked as applied. Remy will remind you when to follow up."); } }).catch(() => {});
+    if (nudgeAnswer.a === "later") toast(location.pathname === "/" ? "Okay, not now." : "Okay, not now. Remy won't bring that opening up again.");
   }, []);
   // Not now from a deadline reminder email: stop reminders for those deadlines.
   useEffect(() => {
