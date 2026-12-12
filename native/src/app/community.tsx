@@ -4,7 +4,8 @@ import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Contact, OutreachDraft, Workspace } from "@shared/types";
 import { sameOrg } from "@shared/org";
-import { Button, Remy, Sect, T, success, tap } from "@/components/ui";
+import { Button, Remy, Sect, Segmented, T, success, tap } from "@/components/ui";
+import { ChatTab } from "@/components/Chat";
 import { Input, useSave } from "@/components/setup/common";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
@@ -73,6 +74,9 @@ function People() {
   const [asking, setAsking] = useState<Contact | null>(null);
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
+  // Community chat (Dec 12, brand-new, owners-only behind the `chat` switch): Messages beside the People list.
+  const chatOn = access("chat") === "open";
+  const [tab, setTab] = useState<"messages" | "people">(fromEvent ? "people" : "messages");
   const openAt = (org: string) => jobs.filter((j) => org && sameOrg(j.company, org) && !w.hiddenJobIds.includes(j.id));
   const card = { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 16, gap: 10 } as const;
   const run = async (f: () => Promise<unknown>) => { setErr(""); try { await f(); return true; } catch (e: any) { setErr(e.message); return false; } };
@@ -95,6 +99,8 @@ function People() {
 
   return (
     <ScrollView testID="community-screen" style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, gap: 14 }}>
+      {chatOn && <Segmented testID="segment-community" options={[{ key: "messages", label: "Messages" }, { key: "people", label: "People" }]} value={tab} onChange={setTab} />}
+      {chatOn && tab === "messages" ? <ChatTab /> : <>
       <T kind="muted">
         <Text style={{ fontFamily: font.bold, color: c.ink }}>{w.contacts.length ? `${w.contacts.length} ${w.contacts.length === 1 ? "person" : "people"} can help you.` : "Start with one person."}</Text>
         {w.contacts.length ? (warm ? ` You were last in touch with ${warm.p.name.split(" ")[0]}${warm.d! < 1 ? " today" : ` ${warm.d} day${warm.d === 1 ? "" : "s"} ago`}, so start there.` : "") : " A recruiter from a fair, a professor or an alum: Remy helps you write to them."}
@@ -193,6 +199,7 @@ function People() {
       <Modal visible={!!asking} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setAsking(null)}>
         {asking && <DraftFor contact={asking} onClose={(d) => { setAsking(null); if (d) setReview(d); }} />}
       </Modal>
+      </>}
     </ScrollView>
   );
 }
