@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Job } from "@shared/types";
-import { careerPathOf, industryOf, listOpenings, openingsSummary, pruneOpenings, recordCheck, recordFound, tagsOf } from "./openings";
+import { careerPathOf, industryOf, listOpenings, openingsSummary, pruneOpenings, recheckOpenings, recordCheck, recordFound, tagsOf } from "./openings";
 import { q } from "../platform/sql";
 
 const job = (over: Partial<Job> = {}): Job => ({
@@ -55,6 +55,29 @@ test("a page check is recorded, and status filters follow it", async () => {
   assert.equal(closed[0].http_status, 200);
   const s = await openingsSummary();
   assert.ok(s.total >= 2 && s.closed >= 1 && s.companies >= 2);
+});
+
+test("the catalog's field tags fill the industry when the title names none, and a later check keeps it", async () => {
+  assert.equal(tagsOf({ title: "Summer Intern", company: "Zeta", fields: ["customer service"] }).industry, "Customer service");
+  assert.equal(tagsOf({ title: "Summer Intern", company: "Zeta", fields: ["quantitative"] }, ["tech"]).industry, "Finance");
+  assert.equal(tagsOf({ title: "Student Assistant", company: "Zeta", fields: ["any major (general)"] }).industry, "Any major");
+  assert.equal(tagsOf({ title: "Nursing Extern", company: "Zeta", fields: ["engineering"] }).industry, "Nursing"); // the title wins
+  const j = job({ id: "j5", title: "Summer Intern", company: "Zeta Labs", fields: ["research"], sourceUrl: "https://boards.example.com/zeta/1", applyUrl: "https://boards.example.com/zeta/1" });
+  await recordFound([j]);
+  // A page check re-records the opening without the employer's fields: the tag must not be wiped.
+  await recordCheck({ ...j, fields: undefined }, { at: new Date().toISOString(), httpStatus: 200, result: "reachable", note: "" });
+  assert.equal((await listOpenings({ company: "zeta labs" }))[0].industry, "Science & research");
+});
+
+test("shared openings are re-checked: never-checked first, a few per site", async () => {
+  for (let i = 0; i < 4; i++) await recordFound([job({ id: "r" + i, title: "Analyst Intern", company: "Rho", sourceUrl: `https://rho.example.com/${i}`, applyUrl: `https://rho.example.com/${i}` })]);
+  const seen: string[] = [];
+  const n = await recheckOpenings(async (url) => { seen.push(url); return { at: new Date().toISOString(), result: "reachable", httpStatus: 200 }; }, 50, 2);
+  assert.equal(seen.filter((u) => u.includes("rho.example.com")).length, 2, "at most 2 per site");
+  assert.ok(n >= 2);
+  const again: string[] = [];
+  await recheckOpenings(async (url) => { again.push(url); return { at: new Date().toISOString(), result: "reachable", httpStatus: 200 }; }, 50, 5);
+  assert.ok(!again.some((u) => seen.includes(u)), "checked this week: not checked again");
 });
 
 test("openings not seen or checked for the set number of days are discarded; recent ones stay", async () => {

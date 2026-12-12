@@ -369,6 +369,9 @@ test("Dec 4 batch: ad-style spam and German listings are skipped; part-time titl
   for (const t of ["_ URGENT HIRING | ENTRY-LEVEL REMOTE ROLE | IMMEDIATE START", "Creative Strategist (m/w/d) im Bereich Online Marketing", "RoX Student Talent Pool: Werkstudent/in oder Praktikant/in", "_ GET HIRED FAST | REMOTE JOB ENTRY-LEVEL"])
     assert.equal(junkTitle(t), true, t);
   for (const t of ["Finance Intern", "Data/ML Intern", "Student Worker - Library", "Part-Time Sales Associate"]) assert.equal(junkTitle(t), false, t);
+  // Ad spam seen in the shared openings table (Dec 12); a real hourly posting that says "Start ASAP" stays.
+  for (const t of ["-- _REMOTE ENTRY-LEVEL POSITION - Full/Part-Time Available| Beginner Friendly - Start ASAP", '" No Experience? No Problem! | Remote Job | Entry-Level | Start ASAP', "-Remote Opportunity | Entry-Level Candidates Welcome | Start ASAP"]) assert.equal(junkTitle(t), true, t);
+  assert.equal(junkTitle("Dietary Aide – New Castle Nursing & Rehab $14.00–$14.50/hour | Part-time | Start ASAP"), false);
   assert.equal(studentTitle("Part-Time Sales Associate"), true);
   assert.equal(studentTitle("Student Worker - Library"), true);
 });

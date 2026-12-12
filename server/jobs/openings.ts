@@ -26,6 +26,11 @@ const BOARD_FIELD: Record<string, string> = {
   education: "Education & teaching", "social work": "Psychology & social work", legal: "Law & government", government: "Law & government",
   "public safety": "Public safety", design: "Art & design", entertainment: "Film, theater & music",
   communications: "Journalism & communications", media: "Journalism & communications", hospitality: "Hospitality & events", sports: "Sports & recreation",
+  // The catalog's own field tags (server/jobs/tagFields.ts FIELD_SEARCH words) that aren't directory words above (Dec 12:
+  // 31% of checked openings had no industry because these were never passed in).
+  quantitative: "Finance", "customer service": "Customer service", technician: "Engineering", "information systems": "Information systems & IT",
+  software: "Software & computer science", "human resources": "Human resources",
+  humanities: "Humanities", nonprofit: "Nonprofit & ministry", "any major (general)": "Any major", "any major (part-time)": "Any major (part-time)",
 };
 
 /** The industry tag: the first setup field whose words appear in the title, else the employer's directory field. */
@@ -45,8 +50,9 @@ export function careerPathOf(title: string, industry: string): string {
 }
 
 export type OpeningTags = { company: string; companyKey: string; industry: string; careerPath: string };
-export function tagsOf(job: Pick<Job, "title" | "company">, boardFields: string[] = []): OpeningTags {
-  const industry = industryOf(job.title, boardFields);
+/** The catalog tagged each opening's fields when it read it (title, duties, then AI): those come before the employer's. */
+export function tagsOf(job: Pick<Job, "title" | "company" | "fields">, boardFields: string[] = []): OpeningTags {
+  const industry = industryOf(job.title, [...(job.fields || []), ...boardFields]);
   return { company: job.company, companyKey: orgKey(job.company), industry, careerPath: careerPathOf(job.title, industry) };
 }
 
@@ -69,7 +75,8 @@ export async function recordFound(jobs: Job[], boardFieldsByCompany: Record<stri
        SELECT url, title, company, company_key, kind, location, industry, career_path, source_name, deadline
        FROM jsonb_to_recordset($1::jsonb) AS r(url text, title text, company text, company_key text, kind text, location text, industry text, career_path text, source_name text, deadline text)
        ON CONFLICT (url) DO UPDATE SET title = EXCLUDED.title, company = EXCLUDED.company, company_key = EXCLUDED.company_key,
-         kind = EXCLUDED.kind, location = EXCLUDED.location, industry = EXCLUDED.industry, career_path = EXCLUDED.career_path,
+         kind = EXCLUDED.kind, location = EXCLUDED.location, industry = COALESCE(NULLIF(EXCLUDED.industry, ''), checked_openings.industry),
+         career_path = COALESCE(NULLIF(EXCLUDED.career_path, ''), checked_openings.career_path),
          source_name = EXCLUDED.source_name, deadline = EXCLUDED.deadline, last_seen = now(), times_seen = checked_openings.times_seen + 1`,
       [JSON.stringify(vals, jsonSafe)],
     );
@@ -121,4 +128,26 @@ export async function openingsSummary() {
               COUNT(*) FILTER (WHERE check_result IS NULL)::int AS unchecked, COUNT(DISTINCT company_key)::int AS companies FROM checked_openings`),
   ]);
   return { ...totals[0], keepDays: keepDays(), byIndustry, byPath };
+}
+
+/** Re-checks the shared openings themselves, not only students' saved ones (Dec 12: 92% had never been checked):
+ *  never-checked first, then the most-seen, then anything checked over a week ago. Polite: `limit` pages a run, at most
+ *  `perHost` per employer site. `check` fetches one page (the same plain fetch as "Is it still open?", no AI). */
+export async function recheckOpenings(check: (url: string) => Promise<Pick<JobCheck, "at" | "result" | "httpStatus">>, limit = 60, perHost = 5): Promise<number> {
+  const rows = await q(
+    `SELECT url FROM checked_openings WHERE last_checked IS NULL OR last_checked < now() - interval '7 days'
+     ORDER BY (last_checked IS NULL) DESC, times_seen DESC, last_seen DESC LIMIT $1`, [limit * 8]);
+  const hosts = new Map<string, number>();
+  let done = 0;
+  for (const { url } of rows as { url: string }[]) {
+    if (done >= limit) break;
+    let host = "";
+    try { host = new URL(url).host; } catch { continue; }
+    if ((hosts.get(host) || 0) >= perHost) continue;
+    hosts.set(host, (hosts.get(host) || 0) + 1);
+    const c = await check(url);
+    await q("UPDATE checked_openings SET last_checked = $2, check_result = $3, http_status = $4 WHERE url = $1", [url, c.at, c.result, c.httpStatus]);
+    done++;
+  }
+  return done;
 }
