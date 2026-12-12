@@ -57,3 +57,40 @@ test("generate: an eligibility conflict answers 409 before any AI call; reminder
   assert.deepEqual(((await (await del("?since=2026-11-22T06:00:00Z")).json()) as any).chat.map((m: any) => m.id), ["m1"]);
   assert.deepEqual(((await (await del("")).json()) as any).chat, []);
 });
+
+// Cross-system (Dec 12): removing an opening that tailored materials use is refused; editing a base line drops the
+// tailored change written for its old wording, so approval can't overwrite the student's newer words.
+test("removing a started opening is refused; editing a tailored line drops its stale change", async (t) => {
+  const app = express();
+  app.use(express.json());
+  const server = createServer(app);
+  await registerRoutes(server, app);
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  t.after(() => new Promise<void>((r) => server.close(() => r())));
+  const base = "http://127.0.0.1:" + (server.address() as AddressInfo).port;
+  const job = { id: "jx1", kind: "internship", title: "Analyst Intern", company: "Synthetic Co", location: "", format: "", dates: "", deadline: "", deadlineText: "", eligibility: [], requirements: [], summary: "", applyUrl: "https://example.com/a", sourceUrl: "", sourceName: "link", label: "Imported", checkedAt: new Date().toISOString(), checks: [], origin: "imported" } as unknown as Job;
+  const free = { ...job, id: "jx2", applyUrl: "https://example.com/b" } as Job;
+  await ensureUser({ id: "tr-2", kind: "guest", name: "", email: "", picture: "" });
+  const ws = emptyWorkspace();
+  ws.openingsCheckedAt = new Date().toISOString();
+  ws.jobs = [job, free];
+  ws.savedJobIds = ["jx2"];
+  const doc = { contact: {}, sections: [{ id: "s1", heading: "Experience", entries: [{ id: "e1", role: "Intern", org: "A", dates: "", bullets: [{ id: "b1", text: "Built a model" }] }] }], skills: [] };
+  ws.resume = { fileName: "r.pdf", uploadedAt: "2026-12-01T00:00:00Z", rawText: "", parsedBy: "rules", doc, skills: [] } as any;
+  const change = { id: "c1", bulletId: "b1", entryLabel: "", original: "Built a model", revised: "Built a valuation model", requirementId: "r1", requirementQuote: "", reason: "", evidence: "", status: "accepted", flags: [] };
+  ws.applications = [{ id: "app2", jobId: "jx1", createdAt: "", generatedAt: "2026-12-02T00:00:00Z", gaps: [], changes: [change as any], letter: "", letterFlags: [], letterApproved: false, personalize: [], ats: [], versions: [] }];
+  await saveWorkspace("tr-2", ws);
+  const cookie = "__Host-or_sid=" + (await createSession("tr-2")).token;
+  const h = { Cookie: cookie, "Content-Type": "application/json" };
+  assert.equal((await fetch(base + "/api/jobs/jx1", { method: "DELETE", headers: h })).status, 409);
+  const ok = await fetch(base + "/api/jobs/jx2", { method: "DELETE", headers: h });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(((await ok.json()) as any).savedJobIds, []);
+  const edited = JSON.parse(JSON.stringify(doc));
+  edited.sections[0].entries[0].bullets[0].text = "Built a three-statement model in Excel";
+  const r = await fetch(base + "/api/resume/doc", { method: "PUT", headers: h, body: JSON.stringify({ doc: edited }) });
+  assert.equal(r.status, 200);
+  const a = ((await r.json()) as any).applications[0];
+  assert.deepEqual(a.changes, []);
+  assert.match(a.staleReason, /1 suggested change was/);
+});
