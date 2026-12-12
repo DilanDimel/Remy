@@ -14,10 +14,10 @@ const make = (url: string, from?: string): Sender | null => (url ? { transport: 
 export function mailer(main: Sender | null, fallback: Sender | null, replyTo?: string) {
   return {
     ready: () => !!(main || fallback),
-    async send(to: string, subject: string, text: string, html?: string) {
+    async send(to: string, subject: string, text: string, html?: string, headers?: Record<string, string>) {
       const first = main || fallback;
       if (!first) throw Object.assign(new Error("Email isn't set up on this server yet."), { status: 503 });
-      const mail = { to, subject, text, ...(html ? { html } : {}), ...(replyTo ? { replyTo } : {}) };
+      const mail = { to, subject, text, ...(html ? { html } : {}), ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) };
       try {
         await first.transport.sendMail({ ...mail, from: first.from });
       } catch (e: any) {
@@ -37,7 +37,8 @@ const live = mailer(
 );
 
 export const emailReady = live.ready;
-export const sendEmail = (to: string, subject: string, text: string, html?: string) => live.send(to, subject, text, html);
+/** `headers`: e.g. List-Unsubscribe for automatic emails (server/notify/stop.ts). */
+export const sendEmail = (to: string, subject: string, text: string, html?: string, headers?: Record<string, string>) => live.send(to, subject, text, html, headers);
 
 /** The student's own email log with one more sent email (newest last, at most 30). */
 export const logEmail = (ws: { emails?: { at: string; kind: "match" | "reminder" | "digest"; subject: string }[] }, kind: "match" | "reminder" | "digest", subject: string, at = new Date().toISOString()) =>

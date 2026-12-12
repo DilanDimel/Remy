@@ -1,0 +1,1 @@
+Email (Dec 12): one-click unsubscribe (RFC 8058). `server/notify/stop.ts` signs a link per student + kind (reminders, digest, matches; key MAIL_STOP_SECRET or CRON_SECRET), `sendEmail` takes headers, `GET /api/email/stop` shows a button only (scanners open links), `POST` turns that switch off. Sign-in codes never get it.
