@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, ChevronRight, ShieldCheck } from "lucide-react";
 import type { KnownFact, TimelineItem } from "@shared/knows";
 import { api, useStore } from "../lib/store";
-import { go, replaceRoute } from "../lib/router";
+import { go } from "../lib/router";
 import { Empty, Spinner } from "../components/common";
 
 const when = (iso: string) => (iso ? new Date(iso.length === 10 ? iso + "T12:00" : iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
@@ -43,10 +43,4 @@ export function KnowsMore() {
       </aside>
     </div>
   );
-}
-
-/** Old links to /knows land on the one place it lives now. */
-export default function Knows() {
-  useEffect(() => { replaceRoute("/accounts?tab=memory"); }, []);
-  return null;
 }
