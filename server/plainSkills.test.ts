@@ -19,6 +19,12 @@ test("certifications to earn now: desk fields get Excel and Google's; nursing ge
   assert.ok(!nurse.some((n) => /Excel|Google Data|Google Project/.test(n)));
   assert.match(nurse[0], /BLS/);
   assert.ok(fin.some((n) => /Excel/.test(n)));
+  // A lab job (SOC 19) gets research training, not Excel or Google's desk certificates.
+  const lab = starterCertsFor({ key: "biology", label: "Biology" }, "Biology", ["19-1042"]).map((c) => c.name);
+  assert.match(lab[0], /CITI/);
+  assert.ok(!lab.some((n) => /Excel|Google Data|Google Project/.test(n)));
+  // A finance major looking at an economist job (also SOC 19) keeps the business certificates.
+  assert.ok(starterCertsFor({ key: "finance", label: "Finance" }, "", ["19-3011"]).some((c) => /Excel/.test(c.name)));
 });
 
 test("explore lanes: one per field the student picked, in their order, no duplicates, at most four", () => {
