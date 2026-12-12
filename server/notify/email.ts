@@ -52,3 +52,12 @@ export async function sendEmail(to: string, subject: string, text: string, html?
 /** The student's own email log with one more sent email (newest last, at most 30). */
 export const logEmail = (ws: { emails?: { at: string; kind: "match" | "reminder" | "digest"; subject: string }[] }, kind: "match" | "reminder" | "digest", subject: string, at = new Date().toISOString()) =>
   [...(ws.emails || []), { at, kind, subject: subject.slice(0, 200) }].slice(-30);
+
+/** One budget across Remy's automatic emails (Dec 12 research: LinkedIn saw 45% more unsubscribes and spam reports from
+ *  sending everything). Optional ones (match emails) wait while another went out in the last 20 hours or 4 in 7 days;
+ *  deadline reminders and the weekly digest the student set up still go, and count toward it. */
+export function inboxFull(log: { at: string }[] | undefined, now = new Date()) {
+  const ago = (x: { at: string }) => (now.getTime() - Date.parse(x.at)) / 36e5;
+  const recent = (log || []).filter((x) => ago(x) >= 0);
+  return recent.some((x) => ago(x) < 20) || recent.filter((x) => ago(x) < 24 * 7).length >= 4;
+}
