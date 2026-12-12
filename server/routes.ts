@@ -103,8 +103,8 @@ import { pruneOpenings, recordFound, recordCheck, listOpenings, openingsSummary 
 import { askedLength, keepAskedLength } from "./coach/outreachAsk";
 import { noUpgrade } from "./coach/noUpgrade";
 import { needsFullPosting, readFullPosting } from "./jobs/fullPosting";
-import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP, CATALOG_BOARD, discoverJobs, EMPLOYERS, FIELD_CHECK_SYSTEM, fieldCheckPrompt, fieldCheckReply, type FieldCheck, isEmptyListing, refillEmpty, kindOf, studentRead, USAJOBS } from "./jobs/sources";
-import { catalogPostings, catalogStats, catalogTick } from "./jobs/catalog";
+import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP, CATALOG_BOARD, cachedBoard, discoverJobs, EMPLOYERS, FIELD_CHECK_SYSTEM, fieldCheckPrompt, fieldCheckReply, type FieldCheck, isEmptyListing, refillEmpty, kindOf, studentRead, USAJOBS } from "./jobs/sources";
+import { catalogPostings, catalogStats, catalogTick, orCatalogCopy } from "./jobs/catalog";
 import { coverage } from "./jobs/coverage";
 import { emailReady, logEmail, sendEmail } from "./notify/email";
 import { codeEmail } from "./notify/layout";
@@ -544,7 +544,7 @@ async function findOpenings(ctx: Ctx, named: string[] = [], opts: { background?:
   const fieldCheck: FieldCheck | undefined = !opts.background && aiStatus().available
     ? async (list) => fieldCheckReply(await withAi(ctx, "Field check", () => aiJson(FIELD_CHECK_SYSTEM, fieldCheckPrompt(ctx.ws, list), 300)), list.length)
     : undefined;
-  const r = await discoverJobs(ctx.ws, unique, undefined, undefined, inOwnerView() ? undefined : studentRead, fieldCheck);
+  const r = await discoverJobs(ctx.ws, unique, undefined, undefined, orCatalogCopy(inOwnerView() ? cachedBoard : studentRead), fieldCheck);
   // Shared, tagged record of what Remy found (public postings only); never slows or fails the student's search.
   recordFound(r.jobs, Object.fromEntries(unique.map((b) => [b.company, b.fields || []]))).catch((e) => console.error("checked openings: record failed", e?.message));
   const readAt = nowIso();
