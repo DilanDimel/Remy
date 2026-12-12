@@ -4,10 +4,11 @@
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
 import { useMemo, type ReactNode } from "react";
 import { Award, Bookmark, Briefcase, Check, ChevronDown, Compass, FilePlus, FileText, GraduationCap, MessageCircle, Search, ThumbsDown, ThumbsUp, Users, Wrench } from "lucide-react";
-import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
+import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
 import { shortJob, skillProof } from "@shared/words";
 import { certsToAdd, heldText, holdsCert } from "@shared/certs";
+import { ALL_PATHS } from "@shared/types";
 import type { PathFeel, PathPicks, ResumeDoc, Task } from "@shared/types";
 import { api, rid, useOwnersOnly, useStore } from "../lib/store";
 import { go } from "../lib/router";
@@ -50,10 +51,10 @@ export function PathPlan() {
   // is for students with no major yet or who chose it (it used to catch every unmapped major).
   const unsure = !road && (picks.field === "none" || !p.major.trim());
   const { careers } = useFieldData(road && road.key !== mine?.key ? road.label : "");
-  const year = Math.min(5, Math.max(1, yearNumber(p.classYear) || 1));
+  const year = planYear(p);
   const about = [p.major, p.minors, p.targetRoles].join(" ");
   // Grad students are year 5 too, but "After college" isn't what they are.
-  const yearName = year === 5 && /grad|master|doctor|ph\.?d/i.test(p.classYear) ? "Grad student" : YEARS[year];
+  const yearName = year === 5 && /grad|master|doctor|ph\.?d/i.test(p.classYear) ? "Grad student" : !yearNumber(p.classYear) && NOT_IN_SCHOOL.includes(p.path || "") ? ALL_PATHS.find(([k]) => k === p.path)![1] : YEARS[year];
   const resumeText = JSON.stringify(w.resume || "").toLowerCase();
   const task = (title: string) => w.tasks.find((t) => t.title.toLowerCase() === title.toLowerCase());
   const add = (title: string, why: string, category: Task["category"], due = "") => run(() => save("tasks", [{ id: rid("t"), title, why, due, category, done: false, source: "Added from My Path" }, ...w.tasks.filter((t) => t.title !== title)]), due ? "On your calendar" : "Added to your to-dos");
@@ -109,7 +110,7 @@ export function PathPlan() {
   if (rec && year <= 4 && !rec.later) steps.push({ short: rec.open ? "Save 3 internships, apply to 1" : `Get ready for ${rec.opens}`, title: rec.open ? `Save 3 ${rec.label.toLowerCase()} internships and apply to 1` : `Get ready for ${rec.label.toLowerCase()} internships in ${rec.opens}`, why: rec.forYear ? `${rec.forYear.split(". ")[0].replace(/\.$/, "")}.` : `They usually open ${rec.window}, ${rec.ahead}.`, act: { label: rec.open ? "See open internships" : "Polish your resume", run: () => go(rec.open ? "/opportunities?kind=jobs" : "/resume?tab=base") } });
   // Community is still locked for students, so "Find someone" opens a LinkedIn people search for their school and field.
   const people = canGo("/community") ? { label: "Find someone", run: () => go("/community") } : { label: "Find on LinkedIn", run: () => openOut(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent([p.school.split(/[(·,]/)[0].trim(), road?.label || p.major].filter(Boolean).join(" "))}`) };
-  steps.push({ short: "Talk to one person in the field", title: `Talk to one person who works in ${road || p.major.trim() ? midSentence(field) : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: an upperclassman in your major.", act: people });
+  steps.push({ short: "Talk to one person in the field", title: `Talk to one person who works in ${road || p.major.trim() ? midSentence(field) : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: " + (year >= 5 ? "someone you already know who does it." : "an upperclassman in your major."), act: people });
   steps.push(w.resume
     ? { short: "Save 2 openings", title: "Save 2 openings you'd apply to next summer", why: "Saving them puts their deadlines on your Calendar, so nothing sneaks up on you.", act: { label: "See openings", run: () => go("/opportunities") } }
     : { short: "Add your resume", title: "Add your resume", why: "Remy checks every opening against it and shows you what to fix first.", act: { label: "Add resume", run: () => go("/resume") } });
@@ -265,7 +266,8 @@ function NotSure({ year, picks, savePicks, setField, task, toggle }: { year: num
   const good = DIRS.filter((d) => tried[d.k] === "Energized" || tried[d.k] === "Fine").sort((a, b) => +(tried[a.k] !== "Energized") - +(tried[b.k] !== "Energized"));
   const next = [0, 1, 2].flatMap((i) => good.map((d) => d.roads[i])).map((k) => ROADS.find((r) => r.key === k)!).filter(Boolean).slice(0, 3);
   const tryIt = (d: (typeof DIRS)[number]) => { openOut(d.url); if (!(d.k in tried)) savePicks({ tried: { ...tried, [d.k]: "" } }); };
-  const ask = "Ask one upperclassman how they chose", askWhy = "A 10-minute chat is enough. Ask what they wish they'd known as a " + YEARS[year].toLowerCase() + ".";
+  // After college (or not in school) there's no upperclassman, and "as a after college" didn't read (Dec 12).
+  const ask = year >= 5 ? "Ask one person who does the work how they chose" : "Ask one upperclassman how they chose", askWhy = "A 10-minute chat is enough. Ask what they wish they'd known " + (year >= 5 ? "when they started." : "as a " + YEARS[year].toLowerCase() + ".");
   const triedOne = Object.keys(tried).length > 0;
   return (<>
     <section className="card mp-card" aria-labelledby="mp-try">

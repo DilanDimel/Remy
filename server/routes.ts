@@ -14,7 +14,7 @@ import { fileFromJson, MAX_UPLOAD } from "./platform/upload";
 import { z } from "zod";
 import type {
   Application, AppConfig, BulletChange, ChatAction, ClaimFlag, Job, JobCheck, JobFit, Me, MemoryFact, PageOdd, ResumeDoc, ResumeLook, ResumeStyle, Suggestion, TrackStatus, Workspace, Story, StoryPart } from "@shared/types";
-import { PATHS } from "@shared/types";
+import { ALL_PATHS } from "@shared/types";
 import { INSIDER_AFTER_DAYS, INSIDER_ON, INSIDER_SURVEY, insiderEligible, insiderSurveyDue, termsFor } from "@shared/beta";
 import { TRANSCRIPT_WINDOW, isScanned, numbersPrinted, readerSystem, transcriptGrounded, transcriptText } from "./resume/transcript";
 import { NAME_CHECK, firstName, fullerName, knownName, nameUnsure, sameName } from "@shared/names";
@@ -186,6 +186,10 @@ function sectionSaver(me: Me, ws: Workspace): (() => Promise<void>) & { touched:
     const mine = ws as unknown as Record<string, unknown>;
     const changed: Record<string, unknown> = {};
     for (const k of Object.keys(mine)) if (k !== "updatedAt" && JSON.stringify(mine[k]) !== before.get(k)) changed[k] = mine[k];
+    // Fits are judged against the profile this request loaded. If the student changed it meanwhile (setup saves "where to
+    // look" while discovery runs), they're stale: leave them out, and GET /api/jobs judges them again (Dec 12: a Dallas
+    // opening showed to a Columbus student in setup).
+    if ("fits" in changed && !("profile" in changed) && JSON.stringify((await loadWorkspace(me.id)).profile) !== before.get("profile")) delete changed.fits;
     if (!Object.keys(changed).length) return;
     // The database merges just these sections into what's stored, in one statement.
     const fresh = await saveSections(me.id, changed as Partial<Workspace>);
@@ -372,7 +376,7 @@ function profileSummary(ws: Workspace, outreach = false) {
   const PRIVATE = /^(GPA|Work authorization|Wants to avoid|Practical limits|Already tried|Biggest worry):/;
   return [
     `What they're working toward (the first thing they told Remy; may be a tapped choice): ${p.goal || ""}`,
-    `Name: ${nameUnsure(ws) ? `not confirmed yet (sign-in account: ${p.name}; resume: ${ws.resume!.doc.contact.name}); don't call the student by either until they choose` : p.preferredName || p.name}`, `Path: ${PATHS.find(([k]) => k === p.path)?.[1] || ""}${p.path && p.path !== "four-year" ? " (not a four-year degree: suggest certificates, licenses, apprenticeships and roles that don't require a bachelor's where they fit; never assume a major or graduation)" : ""}`, `School: ${p.school}`, `Major: ${p.major}`, `Minor: ${p.minors || ""}`, `GPA: ${p.gpa || ""}`, `Class year: ${p.classYear || classYearOf(ws)}`, `Graduation: ${p.graduation}`,
+    `Name: ${nameUnsure(ws) ? `not confirmed yet (sign-in account: ${p.name}; resume: ${ws.resume!.doc.contact.name}); don't call the student by either until they choose` : p.preferredName || p.name}`, `Path: ${ALL_PATHS.find(([k]) => k === p.path)?.[1] || ""}${p.path && !["four-year", "graduated"].includes(p.path) ? " (not a four-year degree: suggest certificates, licenses, apprenticeships and roles that don't require a bachelor's where they fit; never assume a major or graduation)" : ""}`, `School: ${p.school}`, `Major: ${p.major}`, `Minor: ${p.minors || ""}`, `GPA: ${p.gpa || ""}`, `Class year: ${p.classYear || classYearOf(ws)}`, `Graduation: ${p.graduation}`,
     `Location: ${p.location}`, `Wants opportunities in: ${p.regions}`, `Opportunity types wanted: ${p.opportunityTypes}`, `Target roles: ${p.targetRoles}`, `Goals: ${p.goals}`, `Interests: ${p.interests}`,
     `Work authorization: ${p.workAuth}`, `Open to relocating: ${p.relocation}`, `When they want to start: ${p.timeline || ""}`, `Dream employers: ${p.dreamEmployers || ""}`, `Wants to avoid: ${p.avoid || ""}`,
     `Practical limits: ${p.constraints || ""}`, `Already tried: ${p.tried || ""}`, `Biggest worry: ${p.worries || ""}`,

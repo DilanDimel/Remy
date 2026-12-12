@@ -294,6 +294,13 @@ export function roadFor(field: string, path = ""): Road | null {
   return ROADS.find((r) => r.field.test(field) && !r.not?.test(field)) || null;
 }
 
+/** Not in school now (working, a trade, the military, left college, just graduated): My Path plans for them as after
+ *  college, not as a first-year (Dec 12: someone who left college saw "Planning for First-year"). */
+export const NOT_IN_SCHOOL = ["working", "trade", "apprenticeship", "military", "some-college", "graduated"];
+/** The year My Path plans for, 1–5 (5 = after college), from the class year or, without one, the path. */
+export const planYear = (p: { classYear: string; path?: string }) =>
+  !yearNumber(p.classYear) && NOT_IN_SCHOOL.includes(p.path || "") ? 5 : Math.min(5, Math.max(1, yearNumber(p.classYear) || 1));
+
 /** "First-year" … "Senior" as 1–4; graduate students and graduates count as after college. */
 export const yearNumber = (classYear: string) => {
   const i = YEARS.findIndex((y) => y && classYear.toLowerCase().startsWith(y.toLowerCase().slice(0, 5)));
