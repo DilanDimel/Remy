@@ -6137,3 +6137,15 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   .ivw-consent { border: 0; padding: 0; gap: 8px; } /* already inside the question card: no box in a box */
   .ivw-opt { padding: 10px 12px; }
 }
+/* What Remy knows (pages/Knows.tsx, Dec 12 proposal, owners-only `knows`). */
+.kn { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.kn-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.kn-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+.kn-card h3 { margin: 4px 0 0; font-size: var(--text-base); }
+.kn-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.kn-row:first-child, .kn-card > b + .kn-row { border-top: 0; }
+.kn-grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kn-src { display: inline-block; margin-top: 4px; font-size: var(--text-xs); font-weight: 600; color: var(--muted-text); background: var(--lav); border-radius: 999px; padding: 2px 8px; }
+.kn-ok { color: var(--sage); flex: none; }
+.kn-n { font-size: var(--text-xs); font-weight: 700; color: var(--muted-text); flex: none; width: 48px; }
+@media (max-width: 900px) { .kn { grid-template-columns: minmax(0, 1fr); } }

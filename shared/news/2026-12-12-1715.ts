@@ -2,7 +2,7 @@ import type { NewsNote } from "../news";
 
 export default {
   kind: "New",
-  title: "Interview practice checks: your answer's shape, pace, filler words and eye contact",
-  body: "After each practice answer, Remy shows its Situation, Task, Action and Result in your own words and tells you if the result is missing. If you turn them on, voice checks and an eye-contact coach run on your own device; nothing is recorded or uploaded.",
   owners: true,
+  title: "See what Remy knows about you",
+  body: "A new page, What Remy knows, lists every fact Remy uses to reach out to you (your setup, resume, applications, interviews, people you met and what Remy remembered from chat), each with where it came from. Change any of it on its own page, or forget a remembered fact right there. Below it, what happened lately: sign-ins, emails Remy sent and steps you took. Open it from your profile menu, or More on a phone.",
 } satisfies NewsNote;
