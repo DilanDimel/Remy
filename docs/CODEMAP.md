@@ -177,7 +177,7 @@ Shapes live in `shared/types.ts`. Each student's whole account (profile, resume,
 | `alumni`, `alumni_invites`, `alumni_asks` | 026, 027 | Alumni who help students: their card, monthly cap and heads-up email opt-in, invite links per group, and each student's ask with how it ended (027) |
 | `alumni_questions`, `alumni_routes`, `alumni_helpers` | 031 | Routed questions: who each went to, their answer or pass, and students who help younger students |
 | `alumni_jobs`, `alumni_referrals`, (column) `alumni_asks.next` | 035 | Alumni hub: "my team is hiring" notes (public link, 30 days, referrals a month), referral asks and the alum's call, what the student did next |
-| `chat_threads`, `chat_messages`, `chat_reports`, `chat_age` | 039 | Community chat between a student and an alum: conversations (request/open/declined, who blocked), messages with the scam shield's verdict, reports for the team, the student's 18+ answer |
+| `chat_threads`, `chat_messages`, `chat_reports`, `chat_age` | 040 | Community chat between a student and an alum: conversations (request/open/declined, who blocked), messages with the scam shield's verdict, reports for the team, the student's 18+ answer |
 | `email_blocks` | 036 | Addresses Resend reported as hard-bounced or marked as spam |
 | (columns) `alumni_questions.report`, `alumni_helpers.email` | 033 | Why a question was reported; where a helper's heads-up goes. Route state `freed` = someone else answered |
 
