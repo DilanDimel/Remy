@@ -8,7 +8,7 @@ import { useJobs } from "@/lib/jobs";
 import { useAccess, useSession } from "@/lib/session";
 import { degreeLine } from "@shared/searchFor";
 import { font, useTheme } from "@/lib/theme";
-import { Input, Nav, Preview, beforePrefs, useSave } from "./common";
+import { Input, Nav, Preview, fitsSoFar, useSave } from "./common";
 import { AskCard } from "@/components/OfficeGuide";
 import { dayKey } from "@shared/daily";
 import { remyAsks, type Ask } from "@shared/remyAsks";
@@ -41,9 +41,9 @@ function SetupChecks({ onBack, onNext }: { onBack: () => void; onNext: () => voi
 
 // The website's review step shows ProfileForm without the preference fields (those come on the next step).
 const FIELDS: [keyof Profile, string, string?][] = [
-  ["name", "Full name"], ["preferredName", "What should Remy call you?"], ["applicationEmail", "Email for applications", "e.g. you@tcu.edu"],
-  ["school", "School"], ["major", "Major(s)"], ["minors", "Minor(s)"], ["gpa", "GPA", "e.g. 3.6 (optional)"], ["location", "Location"],
-  ["goal", "What you're working toward", "e.g. a summer 2027 finance internship in Dallas"],
+  ["name", "Full name"], ["preferredName", "What should Remy call you?"], ["applicationEmail", "Email for applications", "e.g. your school email"],
+  ["school", "School"], ["major", "Major(s)"], ["minors", "Minor(s)", "Leave blank if none"], ["gpa", "GPA", "e.g. 3.6 (optional)"], ["location", "Location"],
+  ["goal", "What you're working toward", "e.g. a summer internship close to home"],
 ];
 const OTHER_PATH: Record<string, string> = { major: "Program, trade or field" };
 const titleCase = (h: string) => (h === h.toUpperCase() ? h.toLowerCase().replace(/^\w/, (x) => x.toUpperCase()) : h);
@@ -71,7 +71,8 @@ export function Review({ onBack, onNext }: { onBack: () => void; onNext: () => v
     setLooking(true);
     api<{ workspace: Workspace }>("POST", "/api/jobs/discover", {}).then((d) => { setWs(d.workspace); return reload(); }).catch(() => {}).finally(() => setLooking(false));
   }, []);
-  const first = jobs.filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && beforePrefs(w, j)).slice(0, 3);
+  // Jobs and internships only (events aren't openings to apply to), in places that fit, like the preview.
+  const first = jobs.filter((j) => j.kind !== "event" && fitsSoFar(w, j, fits[j.id])).slice(0, 3);
   // Simpler Remy (Dec 3, owners only): the degree is checked on its own and can't stay empty on a four-year path (website's DegreeCheck).
   const simple = useAccess()("simple") === "open";
   const [noMajor, setNoMajor] = useState(false);
@@ -138,7 +139,8 @@ export function Review({ onBack, onNext }: { onBack: () => void; onNext: () => v
         <View style={{ gap: 8 }}>
           <T kind="h2">From your resume</T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {w.resume.doc.sections.map((s) => <Chip key={s.id} text={`${titleCase(s.heading)} · ${s.entries.length}`} />)}
+            {w.resume.doc.sections.filter((s) => s.entries.length).map((s) => <Chip key={s.id} text={`${titleCase(s.heading)} · ${s.entries.length}`} />)}
+            {!!w.resume.doc.skills.length && <Chip text={`Skills · ${w.resume.doc.skills.reduce((n, k) => n + k.items.split(",").filter((x) => x.trim()).length, 0)}`} />}
           </View>
           <T kind="small">{w.resume.parsedBy === "builder" ? "Built with Remy from your own answers. Edit any line on the Resume tab."
             : unverified.length ? `${unverified.length} line${unverified.length === 1 ? "" : "s"} couldn't be matched word for word to your file. You can fix them on the Resume tab.`

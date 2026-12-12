@@ -24,7 +24,7 @@
 .achv-bare { max-width: none; }
 .achv-gift.got { opacity: 1; filter: none; }
 .achv-foot { font-size: 13px; color: var(--muted-text); }
-@media (max-width: 690px) { .achv-head { align-items: flex-start; flex-direction: column; gap: 4px; } html .achv-head.page-head > div:first-child { flex: none; } .achv-grid { grid-template-columns: 1fr; } .achv-next { flex-wrap: wrap; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .achv-head { align-items: flex-start; flex-direction: column; gap: 4px; } html .achv-head.page-head > div:first-child { flex: none; } .achv-grid { grid-template-columns: 1fr; } .achv-next { flex-wrap: wrap; } }
 
 /* Outfit picker in Remy's chat header */
 /* outfit swatch: jacket colour with a V of shirt and a tie stripe (no extra Remy faces) */
@@ -62,6 +62,6 @@
 @keyframes ach-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes ach-pop { 0% { transform: scale(.4) rotate(-20deg); } 100% { transform: none; } }
 @keyframes ach-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@media (max-width: 690px) { .ach-toast { left: 16px; right: 16px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); } .shell.asst-open .ach-toast { right: 16px; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .ach-toast { left: 16px; right: 16px; width: auto; bottom: calc(76px + env(safe-area-inset-bottom)); } .shell.asst-open .ach-toast { right: 16px; } }
 @media (prefers-reduced-motion: reduce) { .ach-toast, .ach-toast .achv-badge { animation: none; } .ach-toast .ach-bar { animation-duration: 6s; } }
 /* Round faces are allowed (like the chat button); the no-cut-off rule in index.css hides other Remys in pages. */

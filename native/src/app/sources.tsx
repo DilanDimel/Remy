@@ -72,6 +72,8 @@ export default function Sources() {
 
       {config?.googleCalendar ? <><Sect title="Google Calendar" /><GoogleCalendarCard /></> : null}
 
+      {/* Only where it unlocks something: verified already, no school known yet, or the school with the alumni list (website's offerSchoolEmail). */}
+      {(!!verified || !ws.profile.school.trim() || /\bTCU\b|texas christian/i.test(ws.profile.school)) && <>
       <Sect title="School email" />
       <View style={card} testID={verified ? "school-verified" : "school-verify"}>
         {verified ? <>
@@ -91,6 +93,7 @@ export default function Sources() {
           </View>
         </>}
       </View>
+      </>}
 
       <Sect title={`Import history · ${ws.imports.length}`} />
       {ws.imports.length ? (

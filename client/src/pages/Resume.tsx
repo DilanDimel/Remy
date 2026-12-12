@@ -109,7 +109,7 @@ function BaseResume({ subParam }: { subParam: string | null }) {
   // Students who'd rather not see their file can minimize it; the choice is remembered on this device.
   // No choice yet: open on laptops, minimized on phones (the file preview is a screen tall there).
   const [exported, setExported] = useState(false); // asks "Did Remy help?" once, after a download
-  const [preview, setPreviewState] = useState(() => { try { const v = localStorage.getItem("remy.resumePreview"); return v ? v !== "hidden" : !window.matchMedia("(max-width: 640px)").matches; } catch { return true; } });
+  const [preview, setPreviewState] = useState(() => { try { const v = localStorage.getItem("remy.resumePreview"); return v ? v !== "hidden" : !window.matchMedia("(max-width: 640px), (horizontal-viewport-segments: 2)").matches; } catch { return true; } });
   const setPreview = (fn: (p: boolean) => boolean) => setPreviewState((p) => { const n = fn(p); try { localStorage.setItem("remy.resumePreview", n ? "shown" : "hidden"); } catch { /* private mode */ } return n; });
   const [building, setBuilding] = useState(false);
   const [formats, setFormats] = useState(false); // Remy's three clean formats
