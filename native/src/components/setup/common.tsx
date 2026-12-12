@@ -121,6 +121,14 @@ export function beforePrefs(w: Workspace, j: Job) {
   return !!w.profile.opportunityTypes || !/full.?time|switch/i.test(w.profile.goal || "") || j.kind !== "internship";
 }
 
+/** Shown while setup runs. Until the server has scored an opening it only shows when no places are picked yet
+ *  (a Dallas posting flashed up for a student who had just picked Columbus). The website's fitsSoFar. */
+export const fitsSoFar = (w: Workspace, j: Job, f?: { excluded?: boolean; regionMatch?: boolean | null }) =>
+  (f ? !f.excluded && f.regionMatch !== false : !w.profile.regions) && beforePrefs(w, j);
+
+/** Sections with something in them, plus Skills (kept apart but shown as one), so every count agrees (website's sectionCount). */
+export const sectionCount = (doc: { sections: { entries: unknown[] }[]; skills: unknown[] }) => doc.sections.filter((s) => s.entries.length).length + (doc.skills.length ? 1 : 0);
+
 /** One opening in a setup preview: the employer's real logo, the title and the company (the website's ob-pv rows). */
 export function Preview({ j }: { j: Job }) {
   const { c } = useTheme();

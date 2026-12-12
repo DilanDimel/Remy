@@ -1,12 +1,14 @@
 import { requireOptionalNativeModule } from "expo";
+import { Platform } from "react-native";
 
 // The document and photo pickers came with the Nov 24 store build. An older build that gets this code as an update has
 // no such native module, so each picker is looked up first and the screens fall back to the website when it's missing.
 const OLD_BUILD = "This needs the newest version of the Remy app. Until then, upload it on remyai.org.";
 export type Picked = { uri: string; name: string; type: string; size?: number };
 
-export const canPickFiles = () => !!requireOptionalNativeModule("ExpoDocumentPicker");
-export const canPickImages = () => !!requireOptionalNativeModule("ExponentImagePicker");
+// The web preview has no native modules but its pickers work (a file chooser), so it never counts as an old build.
+export const canPickFiles = () => Platform.OS === "web" || !!requireOptionalNativeModule("ExpoDocumentPicker");
+export const canPickImages = () => Platform.OS === "web" || !!requireOptionalNativeModule("ExponentImagePicker");
 
 /** A PDF or Word resume from Files, iCloud Drive or Google Drive. null when the student cancels. */
 export async function pickResume(): Promise<Picked | null> {

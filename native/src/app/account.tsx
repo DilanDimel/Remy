@@ -11,6 +11,9 @@ import { useSession } from "@/lib/session";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 import { CareerTime } from "@/components/CareerTime";
+import { ProfileFields } from "@/components/ProfileFields";
+import { ProfilePhoto } from "@/components/ProfilePhoto";
+import { splitQA } from "@shared/remyAsks";
 import { hasScreens, langOf, LANGUAGES } from "@shared/i18n";
 import { myDevice, useLang, useT } from "@/lib/lang";
 import { useAccess } from "@/lib/session";
@@ -80,19 +83,10 @@ export default function Account() {
 
   return (
     <ScrollView testID="account-screen" style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 4 }}>
-        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.foxSoft, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontFamily: font.bold, fontSize: 18, color: c.foxDeep }}>{(p.name || me?.email || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</Text>
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}><T kind="h2" numberOfLines={1}>{p.name || "Your account"}</T><T kind="small" numberOfLines={1}>{me?.email}</T></View>
-      </View>
+      <View style={{ marginTop: 4 }}><ProfilePhoto /></View>
 
-      <Sect title="Profile" right={<Pressable testID="button-edit-profile" hitSlop={8} onPress={() => { tap(); router.push("/profile" as any); }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>Edit</Text></Pressable>} />
-      <Group>
-        <Row first title="School" sub={p.school || "Not added"} testID="row-profile-school" />
-        <Row title="Major and year" sub={[p.major, p.classYear].filter(Boolean).join(" · ") || "Not added"} testID="row-profile-major" />
-        <Row title="What you're looking for" sub={p.targetRoles || "Not added"} testID="row-profile-roles" />
-      </Group>
+      <Sect title="Profile" right={<Pressable testID="button-edit-profile" hitSlop={8} onPress={() => { tap(); router.push("/profile" as any); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>All details</Text></Pressable>} />
+      <ProfileFields keys={["school", "major", "classYear", "targetRoles"]} testID="account-profile" />
 
       <Language />
 
@@ -101,7 +95,7 @@ export default function Account() {
       {suggested.map((m) => (
         <View key={m.id} style={[card, { borderColor: c.fox, marginBottom: 10 }]} testID="memory-suggested">
           <T kind="label" style={{ color: c.foxDeep }}>Remy wants to remember</T>
-          <T>{m.text}</T>
+          {(() => { const q = splitQA(m.text); return q ? <View><T style={{ fontFamily: font.bold }}>{q[1]}</T><T kind="small">You answered: {q[0]}</T></View> : <T>{m.text}</T>; })()}
           {!!m.conflict && <T kind="small" style={{ color: c.foxDeep }}>{m.conflict}</T>}
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
             {m.conflict ? <>
@@ -116,7 +110,7 @@ export default function Account() {
       ))}
       <Group>
         {approved.map((m, i) => (
-          <Row key={m.id} first={i === 0} title={m.text} sub={m.source} testID="row-memory"
+          <Row key={m.id} first={i === 0} title={splitQA(m.text)?.[1] || m.text} sub={splitQA(m.text) ? `You answered: ${splitQA(m.text)![0]}` : m.source} testID="row-memory"
             right={<Pressable testID="button-delete-memory" accessibilityLabel={`Remove ${m.text}`} hitSlop={10} onPress={() => put(m.id, ws.memory.filter((x) => x.id !== m.id))}><Icon name="x" size={18} color={c.faint} /></Pressable>} />
         ))}
       </Group>
