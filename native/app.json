@@ -59,7 +59,8 @@
           }
         }
       ],
-      ["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
+      ["expo-audio", { "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": false

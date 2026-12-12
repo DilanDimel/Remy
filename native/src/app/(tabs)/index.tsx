@@ -11,6 +11,7 @@ import { offerFor, remyOffers } from "@shared/remyOffers";
 import { ApplyNudge } from "@/components/ApplyNudge";
 import { InsiderCard } from "@/components/Insider";
 import { LogCapture } from "@/components/LogNative";
+import { PushAsk } from "@/components/PushAsk";
 import { Button, Group, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, success, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
@@ -154,6 +155,8 @@ export default function Home() {
           </View>
         </View>
       )}
+
+      {!offer && <PushAsk />}
 
       <PageHead title={`${greeting()}${name ? `, ${name}` : ""}.`} sub={simple ? undefined : line} />
 
