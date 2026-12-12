@@ -13,13 +13,14 @@ import { api } from "@/lib/api";
 import { askRemy, go, openJobs } from "@/lib/nav";
 import { useAccess, useCanGo, useSession } from "@/lib/session";
 import { DatedPlanCard, IntlGuideCard, ProgramsCardNative } from "@/components/PathDates";
+import { PathCircle } from "@/components/PathCircle";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
 // My Path as one plan (Dec 4), the website's PathPlan (client/src/components/PathPlan.tsx) for a phone: This semester
 // with dated steps, Jobs your major leads to (US Bureau of Labor Statistics), Learn on the way, and Later. Rows in
 // groups instead of boxes inside boxes, the path hue (gold) for the page's tile, one main action.
-type Occ = { soc: string; title: string; change: number; openings: number | null; wage: number | null };
+type Occ = { soc: string; title: string; change: number; openings: number | null; wage: number | null; education: string };
 const money = (n: number) => "$" + n.toLocaleString("en-US");
 const short = (s: string) => s.split(/[;(]| — /)[0].trim();
 const dayOf = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
@@ -157,6 +158,9 @@ export function PathPlan() {
         {programs.length > 0 && <ProgramsCardNative list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
         {visa && <IntlGuideCard />}
 
+        {/* Julio's circle (Dec 12): owners first behind `circle`, like the website; everyone else keeps the list. */}
+        {open("circle") ? (careers ? <PathCircle jobs={roles.slice(0, 6)} field={fieldName} year={YEARS[year]} road={road} about={about} inCollege={year <= 4} school={p.school.split(/[(·,]/)[0].trim()}
+          has={(n) => holdsCert(n, held) || !!skillProof(n, [resumeText])} liked={liked} passed={passed} rate={rate} task={task} add={(t, why) => add(t, why)} toggle={toggle} /> : <T kind="small" style={{ marginTop: 16 }}>Loading jobs…</T>) : <>
         <Sect title="Jobs your major leads to" />
         <View style={box}>
           <View style={{ padding: 16, paddingBottom: 12 }}><T kind="muted">Tell Remy which sound like you. Pay and growth from the US Bureau of Labor Statistics.</T></View>
@@ -177,6 +181,7 @@ export function PathPlan() {
             <Text style={{ flex: 1, fontFamily: font.semi, fontSize: 14.5, color: c.mutedText }}>Heard of a job but not sure what it is? e.g. FP&A, actuary</Text>
           </Pressable>
         </View>
+        </>}
 
         <Sect title="Learn on the way" right={<Text style={{ fontFamily: font.semi, fontSize: 13, color: c.mutedText }}>{skills.filter((s) => s.has).length} of {skills.length} on your resume</Text>} />
         <Group>
