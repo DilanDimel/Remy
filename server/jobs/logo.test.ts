@@ -101,3 +101,9 @@ test("edgesFill: a solid coloured square fills the tile, a white or see-through 
   assert.equal(edgesFill(img(255, 255, 255, 255), n), false);
   assert.equal(edgesFill(img(232, 89, 12, 0), n), false);
 });
+
+test("company-site reads can't reach internal addresses (fetchPublic checks every address)", async () => {
+  const { fetchPublic } = await import("../resume/parse");
+  for (const u of ["http://169.254.169.254/latest/meta-data/", "http://127.0.0.1:8080/", "http://localhost/", "http://[::1]/", "http://10.0.0.5/"])
+    await assert.rejects(fetchPublic(u), /can't be reached/, u);
+});
