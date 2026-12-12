@@ -6054,6 +6054,35 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 /* Large text or the smallest phones (300-359px): the week strip's days touch so each stays a full finger wide */
 @media (max-width: 359px) { .cal-days { gap: 0; } }
 
+/* Keep or Pass round (Dec 12 proposal #15, owners-only behind `keeppass`, components/KeepRound.tsx). */
+.kr { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.kr-line { color: var(--muted-text); margin: 0; }
+.kr p, .kr-start p { max-width: none; }
+.kr-card { touch-action: pan-y; user-select: none; display: flex; flex-direction: column; gap: 4px; }
+.kr-k { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--fox-deep); }
+.kr-head { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.kr-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kr-title h2 { margin: 0; font-size: var(--text-lg, 1.25rem); line-height: 1.2; overflow-wrap: anywhere; }
+.kr-fit { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.kr-fit b { font-size: 28px; font-weight: 800; color: var(--sage); line-height: 1.1; }
+.kr-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); margin: 0; }
+.kr-row:first-child { border-top: 0; }
+.kr-row svg { flex-shrink: 0; }
+.kr-yes { color: var(--sage); }
+.kr-why { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 2px; }
+.kr-why svg { flex-shrink: 0; margin-top: 2px; }
+.kr-acts { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.kr-acts .btn:not(.btn-ghost) { min-width: 140px; }
+.kr-hint { text-align: center; }
+.kr-ask { flex-direction: column; align-items: stretch; gap: 8px; }
+.kr-chips { flex-wrap: wrap; gap: 6px; }
+.kr-done { text-align: center; align-items: center; }
+.kr-start { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.kr-start p { flex: 1; min-width: 200px; margin: 0; }
+@media (max-width: 690px) {
+  .kr-head { align-items: flex-start; }
+  .kr-acts .btn:not(.btn-ghost) { flex: 1; min-width: 0; min-height: 48px; }
+}
 /* Admin → History: go back in history like a document's version history (components/SiteHistory.tsx, Dec 12). */
 .sh { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
 .sh-list { position: sticky; top: 12px; max-height: calc(100vh - 140px); overflow: auto; padding: 12px; }
