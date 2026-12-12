@@ -440,5 +440,14 @@ test("studentTitle: first jobs with no student word count (level one, associate,
     "Customer Service Representative", "Customer Success Associate", "Sales Development Representative (Remote USA based)", "BDR", "Bank Teller", "Teller I",
     "GE Vernova Commercial Development Program - US 2027-1", "Merrill Advisor Development Program - Financial Advisor: Greater Dallas Market"]) assert.ok(studentTitle(t), t);
   for (const t of ["Arts & Sciences Career Development Program Coordinator", "Development Program Manager", "Associate Director, Corporate Strategy", "Associate General Counsel",
-    "Associate Veterinarian", "Senior Sales Development Representative", "Analyst II", "Analyst I/II", "Engineer in Training", "Engineer 10", "Customer Service Manager", "Head Teller, Mill Valley Branch"]) assert.ok(!studentTitle(t), t);
+    "Associate Veterinarian", "Senior Sales Development Representative", "Analyst II", "Analyst II/III", "Engineer in Training", "Engineer 10", "Customer Service Manager", "Head Teller, Mill Valley Branch"]) assert.ok(!studentTitle(t), t);
+});
+
+test("studentTitle: level ranges from one, Jr., plurals and misspelled reps count; board seats and instructors don't", () => {
+  for (const t of ["Analyst I/II", "Process Engineer I-III", "IT Specialist I, II, or III", "Maintenance Technician I or II", "Service Technician I - IV", "Staff Accountant I",
+    "Jr. Financial Analyst", "Jr Software Engineer", "Customer Service Rep", "Customer Care Rep.", "Customer Service Represntative", "Engineering Co-Ops Spring 2027",
+    "RN Clinical Nurse (Ambulatory) - New Grads Welcome", "2027 Early Careers: Analyst, Underwriting", "Welder Apprentice II", "Maintenance Technician Apprenticeship",
+    "Accounting and Finance Rotation Program", "Leadership Development Programs - Operations", "Channel Manager - West (entry level)", "Veterinarian Technician I"]) assert.ok(studentTitle(t), t);
+  for (const t of ["Staff Engineer I", "Senior Engineer I", "Analyst II/III", "Psychology, William R. Sharpe, Jr. Hospital", "Customer Service Reporting Analyst",
+    "State Apprenticeship and Training Council | Board Member", "Electrical Apprenticeship Instructor - Olathe", "Senior Recruiter, Early Careers Talent", "Lead Customer Service Representative"]) assert.ok(!studentTitle(t), t);
 });
