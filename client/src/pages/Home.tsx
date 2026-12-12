@@ -189,7 +189,7 @@ export default function Home() {
           <div className="hm-glance" data-testid="home-glance">
             <button onClick={() => go("/calendar")} style={{ "--h": "var(--hue-cal)" } as React.CSSProperties} data-testid="button-glance-dates"><CalendarCheck size={15} /><b>{upcoming.filter((c) => (daysUntil(c.date) ?? 99) <= 7).length}</b> {t("dates this week")}</button>
             <button onClick={() => go("/opportunities")} style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties} data-testid="button-glance-new"><Briefcase size={15} /><b>{newJobs}</b> {t("new openings")}</button>
-            {trackerOpen && <button onClick={() => go("/progress?tab=applications")} style={{ "--h": "var(--hue-track)" } as React.CSSProperties} data-testid="button-glance-apps"><ListChecks size={15} /><b>{w.tracker.filter((x) => !["Saved", "Rejected", "Withdrawn"].includes(x.status)).length}</b> {t("applications in play")}</button>}
+            {trackerOpen && <button onClick={() => go("/progress?tab=tracker")} style={{ "--h": "var(--hue-track)" } as React.CSSProperties} data-testid="button-glance-apps"><ListChecks size={15} /><b>{w.tracker.filter((x) => !["Saved", "Rejected", "Withdrawn"].includes(x.status)).length}</b> {t("applications in play")}</button>}
           </div>
           {/* Simpler Remy: one Remy note per page, and on Home that's "your one thing right now" below. */}
           {ownerView && !simple && <p className="remy-line" data-testid="remy-line">{remyLine({ day: dayKey(), hour: new Date().getHours(), interviewSoon: !!interview, cheer, done: doneNow, total: starting.length, newJobs, deadlines: soon, pending: w.applications.filter((a) => a.changes.some((c) => c.status === "pending")).length })}</p>}

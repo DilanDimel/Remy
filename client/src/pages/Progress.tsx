@@ -39,7 +39,9 @@ export default function Progress({ calendar }: { calendar?: boolean }) {
   // Remy's log (owners first, Dec 10): Tracker's first tab, "track everything you do". Old hours stay under it until moved.
   const log = useAccess()("log") === "open";
   const asked = query.get("tab") as Tab | null;
-  const tab: Tab = calendar ? "calendar" : asked === "log" && !log ? "tracker" : asked || "calendar";
+  const known: Tab[] = ["calendar", "log", "tracker", "email", "todos", "hours"];
+  // An old or mistyped ?tab= (e.g. "applications") showed an empty page; it now lands on Calendar.
+  const tab: Tab = calendar ? "calendar" : asked === "log" && !log ? "tracker" : asked && known.includes(asked) ? asked : "calendar";
   const { ws } = useStore();
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const open = ws!.suggestions.filter((s) => s.state === "open").length;

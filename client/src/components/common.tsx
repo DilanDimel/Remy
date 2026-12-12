@@ -116,9 +116,10 @@ export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" |
 
 /** One header on every tab (one design, Dec 5): area tile, title, one line, actions on the right, then an optional
  *  context row ("Searching for", "Planning for") of chips. Pages used to copy this markup each in their own way. */
+/** On phones the title sits in the top bar, so a header that only holds a fixed intro line (.ph-intro) is hidden there. */
 export function PageHead({ hue, icon, title, line, actions, context, testid }: { hue: Parameters<typeof AreaTile>[0]["hue"]; icon: ReactNode; title: ReactNode; line?: ReactNode; actions?: ReactNode; context?: ReactNode; testid?: string }) {
   return (<>
-    <div className="page-head" data-hue={hue} style={{ "--h": `var(--hue-${hue})` } as React.CSSProperties} data-testid={testid}>
+    <div className={"page-head" + (typeof line === "string" && !actions ? " ph-intro" : "")} data-hue={hue} style={{ "--h": `var(--hue-${hue})` } as React.CSSProperties} data-testid={testid}>
       <div><h1><AreaTile hue={hue}>{icon}</AreaTile>{title}</h1>{typeof line === "string" ? <p>{line}</p> : line}</div>
       {actions}
     </div>
@@ -134,8 +135,10 @@ export function RemyNext({ title, why, label, onDo, onNotNow, count, testid = "r
     <section className="remy-next" aria-label="Remy's next step" data-testid={testid}>
       <div className="remy-next-text">
         <span className="remy-next-k"><Sparkles aria-hidden="true" /> Remy's next step</span>
-        <h2 data-testid={ids.title}>{title}</h2>
-        {why && <p className="why-line"><b>Why</b> {why}</p>}
+        <div>
+          <h2 data-testid={ids.title}>{title}</h2>
+          {why && <p className="why-line"><b>Why</b> {why}</p>}
+        </div>
       </div>
       <div className="remy-next-acts">
         <button className="btn btn-primary" onClick={onDo} data-testid={ids.button || `button-${testid}`}>{label}</button>

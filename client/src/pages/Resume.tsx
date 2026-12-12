@@ -52,7 +52,7 @@ export default function Resume({ query }: { query: URLSearchParams }) {
   const setTab = (t: Tab) => go(`/resume?tab=${t}`);
   return (
     <>
-      <div className="page-head" data-hue="resume" style={{ "--h": "var(--hue-resume)" } as React.CSSProperties}>
+      <div className="page-head ph-intro" data-hue="resume" style={{ "--h": "var(--hue-resume)" } as React.CSSProperties}>
         <div>
           <span className="eyebrow">Resume/CV</span>
           <h1><span className="title-slogan">Your experience, clearly expressed.</span><AreaTile hue="resume"><FileText /></AreaTile><span className="title-plain">Resume &amp; CV</span></h1>
