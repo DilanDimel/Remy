@@ -12,6 +12,7 @@ import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 import { CareerTime } from "@/components/CareerTime";
 import { ProfileFields } from "@/components/ProfileFields";
+import { KnowsMore } from "./knows";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
 import { PushSettings } from "@/components/PushAsk";
 import { splitQA } from "@shared/remyAsks";
@@ -91,16 +92,16 @@ export default function Account() {
       <Sect title="Profile" right={<Pressable testID="button-edit-profile" hitSlop={8} onPress={() => { tap(); router.push("/profile" as any); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>All details</Text></Pressable>} />
       <ProfileFields keys={["school", "major", "classYear", "targetRoles"]} testID="account-profile" />
 
-      {(access("brief") === "open" || access("knows") === "open") && (
+      {access("brief") === "open" && (
         <Group style={{ marginTop: 16 }}>
           {access("brief") === "open" && <Row first title="Today's brief" sub="What Remy thinks is worth your time today" left={<Icon name="sun" color={c.mutedText} />} right={<Icon name="chev" color={c.mutedText} />} onPress={() => router.push("/brief" as any)} testID="row-brief" />}
-          {access("knows") === "open" && <Row first={access("brief") !== "open"} title="What Remy knows" sub="Every fact Remy uses, and where it came from" left={<Icon name="eye" color={c.mutedText} />} right={<Icon name="chev" color={c.mutedText} />} onPress={() => router.push("/knows" as any)} testID="row-knows" />}
         </Group>
       )}
 
       <Language />
 
-      <Sect title={`Remy's memory · ${approved.length}`} />
+      {/* One place (Dec 12, #874): with `knows` open, Remy's memory is "What Remy knows" and the rest of what he knows follows it. */}
+      <Sect title={access("knows") === "open" ? "What Remy knows" : `Remy's memory · ${approved.length}`} />
       {/* Option D (Dec 12 proposal, key `setup2`): one line says how many and how many are in the student's own words. */}
       {access("setup2") === "open" && approved.length > 0 && <T kind="small" style={{ marginHorizontal: 4, marginBottom: 4, color: c.ink }}><Text testID="memory-count" style={{ fontFamily: font.bold }}>{approved.length} {approved.length === 1 ? "fact" : "facts"}</Text>{own ? `, ${own} in your own words` : ""}.</T>}
       <T kind="small" style={{ marginHorizontal: 4, marginBottom: 10 }}>What Remy keeps in mind when he helps you. Remove anything that's wrong.</T>
@@ -131,6 +132,7 @@ export default function Account() {
           style={{ flex: 1, height: 46, borderRadius: BUTTON_RADIUS, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 12, fontFamily: font.body, fontSize: 15.5, color: c.ink }} />
         <Button testID="button-add-memory" label="Add" busy={busy === "add"} disabled={!adding.trim()} onPress={add} />
       </View>
+      {access("knows") === "open" && <KnowsMore />}
 
       <Sect title="Career time" />
       <View style={card}><CareerTime intro /></View>
