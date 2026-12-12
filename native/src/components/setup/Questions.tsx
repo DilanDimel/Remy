@@ -5,7 +5,7 @@ import { alreadyIn, fitsField, inField, setupReply, tappedResumeClaim } from "@s
 import { Button, Pill, T } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useConfig } from "@/lib/config";
-import { useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
 import { font, useTheme } from "@/lib/theme";
 import { Input, Nav, Say, useSave } from "./common";
 
@@ -18,6 +18,7 @@ export function Questions({ onBack, onNext }: { onBack: () => void; onNext: () =
   const { config } = useConfig();
   const { c } = useTheme();
   const save = useSave();
+  const setup2 = useAccess()("setup2") === "open"; // option E (Dec 12): the same header as the other steps
   const w = ws!;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,10 +74,17 @@ export function Questions({ onBack, onNext }: { onBack: () => void; onNext: () =
   );
   return (
     <View style={{ flexGrow: 1, gap: 18 }}>
-      <Say size={56}>
-        <T kind="label">{qs.length ? `Question ${Math.min(idx + 1, qs.length)} of ${qs.length}` : "A few questions"}</T>
-        <T kind="muted">Three quick questions so I can pick better openings for you.</T>
-      </Say>
+      {setup2 ? (
+        <Say title="A few quick questions">
+          <T kind="label">{qs.length ? `Question ${Math.min(idx + 1, qs.length)} of ${qs.length}` : "A few questions"}</T>
+          <T kind="muted">So I can pick better openings for you. Skip any you'd rather not answer.</T>
+        </Say>
+      ) : (
+        <Say size={56}>
+          <T kind="label">{qs.length ? `Question ${Math.min(idx + 1, qs.length)} of ${qs.length}` : "A few questions"}</T>
+          <T kind="muted">Three quick questions so I can pick better openings for you.</T>
+        </Say>
+      )}
       <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
         {answered.map((x, i) => (
           <View key={i} style={{ gap: 8 }}>
