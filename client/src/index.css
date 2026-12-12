@@ -220,7 +220,7 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .remy-next-acts { display: flex; gap: 8px; flex: none; }
 .remy-next-count { flex: none; min-width: 64px; text-align: right; font-size: 12px; color: var(--muted-text); }
 .remy-next-count b { display: block; font-size: 21px; color: var(--ink); font-variant-numeric: tabular-nums; }
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .remy-next { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; }
   .remy-next h2, .main .remy-next h2, html[data-look] body .main .remy-next h2 { font-size: 17px; }
   .remy-next .why-line { font-size: 13px; }
@@ -234,7 +234,7 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .nav-group { padding: 14px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
 .nav-collapsed .nav-group { display: none; }
 .me-btn { display: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 700; font-size: 13px; align-items: center; justify-content: center; }
-@media (max-width: 760px) { .me-btn { display: inline-flex; } }
+@media (max-width: 760px), (horizontal-viewport-segments: 2) { .me-btn { display: inline-flex; } }
 /* Simpler Remy: the Tracker table. Desktop is a real table; phones turn each row into a labelled card. */
 .tt-bar { flex-wrap: wrap; gap: 10px; }
 .tt-card { padding: 0; overflow-x: auto; }
@@ -251,7 +251,7 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .tt-act { white-space: nowrap; text-align: right; }
 .tt-act > * { vertical-align: middle; }
 .tt-none { padding: 14px; margin: 0; }
-@media (max-width: 760px) {
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
   .tt-card { background: transparent; border: 0; box-shadow: none; }
   .tt thead { display: none; }
   .tt, .tt tbody, .tt tr, .tt td { display: block; width: 100%; }
@@ -550,8 +550,8 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .lp-foot-brand { display: grid; gap: 10px; align-content: start; }
 .lp-foot-brand p { color: var(--muted-text); max-width: 34ch; }
 .lp-foot-bottom { grid-column: 1 / -1; color: var(--faint); border-top: 1px solid var(--line); padding-top: 16px; }
-@media (max-width: 820px) { .lp-foot { grid-template-columns: 1fr 1fr; } .lp-foot-brand { grid-column: 1 / -1; } }
-@media (max-width: 820px) {
+@media (max-width: 820px), (horizontal-viewport-segments: 2) { .lp-foot { grid-template-columns: 1fr 1fr; } .lp-foot-brand { grid-column: 1 / -1; } }
+@media (max-width: 820px), (horizontal-viewport-segments: 2) {
   .lp-hero { grid-template-columns: 1fr; gap: 32px; padding-top: 20px; padding-bottom: 48px; }
   .lp-steps { grid-template-columns: 1fr; }
   .lp-get, .lp-get.flip { grid-template-columns: 1fr; gap: 20px; }
@@ -602,7 +602,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .lp [id], #beta-terms { scroll-margin-top: 72px; }
 @media (prefers-reduced-motion: reduce) { .rv, .lp-steps.rv:not(.in) li { opacity: 1; transform: none; } }
 /* phone: chip rows scroll sideways instead of stacking; tighter spacing so the example shows sooner */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .lp-hero { padding-top: 12px; padding-bottom: 36px; gap: 24px; }
   .lp-hero h1 { font-size: clamp(2.3rem, 9.5vw, 3rem); }
   .lp-hero-copy { gap: 14px; }
@@ -667,13 +667,13 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .lp-nevers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 28px; font-size: 14px; }
 .lp-nevers svg { color: var(--sage); }
 .lp-nevers span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; color: var(--muted-text); }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .lp-bento { grid-template-columns: 1fr; }
   .lp-tile.wide { grid-column: auto; grid-template-columns: 1fr; }
   .lp-beam-line { left: 50%; height: 48%; top: -6%; }
   .lp-beam-floor { left: 50%; top: 44%; width: 520px; height: 260px; }
 }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .lp-dark { padding-top: 24px; padding-bottom: 48px; }
   .lp-bento-sec { padding-top: 44px; }
   .lp-tile { padding: 20px; border-radius: 20px; }
@@ -701,12 +701,12 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .auth-stage .landing-card .icon-btn { width: 44px; height: 44px; }
 .auth-stage .input { min-height: 44px; }
 .auth-link { display: inline-block; padding: 13px 0; margin: -13px 0; }
-@media (max-width: 860px) {
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
   .auth-stage { align-items: center; }
   .auth-side { display: none; }
 }
 /* iPhones zoom into any text box under 16px and stay zoomed: keep inputs at 16px on phones */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .input, .textarea, .select { font-size: 16px; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .input, .textarea, .select { font-size: 16px; } }
 /* readability fixes from the contrast audit (Nov 5): every landing text at least 4.5:1 in light and dark */
 .lp-ex-tag, .lp-foot-bottom, .lp-old, .lp-todo.done { color: var(--muted-text); }
 .lp-jump b, .lp-live .pref-chip[aria-pressed="true"] { color: var(--fox-800); }
@@ -729,7 +729,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 [data-theme="dark"] .terms-check:has(input:checked) { background: rgba(232, 106, 42, .14); }
 .terms-check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--fox-deep); }
 .terms-go { width: 100%; justify-content: center; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .auth-stage:has(.terms-card) { padding: 12px; }
   .auth-stage .terms-card { max-height: calc(100dvh - 24px); padding: 18px 16px 14px; }
   .terms-head h1 { font-size: 1.25rem; }
@@ -751,7 +751,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .ob .ob-progress li.on span { background: var(--fox); box-shadow: 0 0 10px rgba(232, 106, 42, .6); }
 .ob .ob-progress em { display: none; }
 .conn-soon { margin: 2px 2px 0; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .ob { padding: 18px 12px 40px; gap: 14px; }
   .ob .ob-card { padding: 18px 16px; }
   .pref-chip { min-height: 44px; }
@@ -826,7 +826,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .adm-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-inline { display: inline-flex; align-items: center; gap: 4px; }
 .admin-pre { white-space: pre-wrap; font-size: 11px; background: var(--surface-2); padding: 10px; border-radius: 8px; overflow-x: auto; max-height: 260px; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm { grid-template-columns: minmax(0, 1fr); background: var(--bg); }
   .adm-nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
   .adm-role, .adm-back { display: none; }
@@ -868,7 +868,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .li-btn.primary { background: var(--linkedin); color: var(--white); }
 .li-menu { position: absolute; right: 12px; bottom: -4px; display: flex; flex-direction: column; gap: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .li-menu span { display: flex; align-items: center; gap: 5px; padding: 4px 8px; white-space: nowrap; }
-@media (max-width: 720px), (pointer: coarse) and (max-height: 500px) { .li-step { grid-template-columns: 1fr; } }
+@media (max-width: 720px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .li-step { grid-template-columns: 1fr; } }
 .conn-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted-text); border: 1px solid var(--line); white-space: nowrap; }
 .conn-badge.busy { background: var(--fox-soft); color: var(--fox-deep); border-color: transparent; }
 .conn-badge.busy .spinner { width: 12px; height: 12px; }
@@ -908,7 +908,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .ob-progress em { font-style: normal; font-size: 12px; color: var(--faint); }
 .ob-progress li.on em { color: var(--muted-text); }
 .ob-progress li[aria-current] em { color: var(--ink); font-weight: 700; }
-@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) { .ob-progress li:not([aria-current]) em { visibility: hidden; } }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .ob-progress li:not([aria-current]) em { visibility: hidden; } }
 .source-row { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .source-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--lav); color: var(--plum); display: grid; place-items: center; flex-shrink: 0; }
 .dropzone { border: 1.5px dashed var(--faint); border-radius: 14px; padding: 26px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; background: var(--surface-2); cursor: pointer; }
@@ -974,18 +974,18 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .mobile-nav { display: none; }
 
 /* ---------- responsive ---------- */
-@media (max-width: 1180px) {
+@media (max-width: 1180px), (horizontal-viewport-segments: 2) {
   .shell.asst-open { --asst-w: 320px; }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 1020px) {
+@media (max-width: 1020px), (horizontal-viewport-segments: 2) {
   .shell, .shell.asst-open { grid-template-columns: var(--nav-w, 236px) minmax(0, 1fr); }
   .assistant { position: fixed; right: 0; top: 0; bottom: 0; width: min(380px, 100vw); z-index: 40; box-shadow: -8px 0 30px rgba(0, 0, 0, 0.12); }
   .split, .split-cal { grid-template-columns: 1fr; }
   .hero { grid-template-columns: 1fr; }
   .pipeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .shell, .shell.asst-open, .shell.nav-collapsed { grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
   .mobile-nav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); justify-content: space-around; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
@@ -1021,7 +1021,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .road.road-long li { grid-template-columns: 20px 1fr; align-items: start; }
 .road.road-long li i { grid-row: span 2; }
 .road.road-long li span { text-align: left; font-size: var(--text-sm); }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   /* Home fits a phone: the next step and this week's to-dos on the first screen. */
   .hide-phone { display: none !important; }
   .hero { padding: 20px; gap: 14px; }
@@ -1061,7 +1061,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 /* buttons answer a tap (no page-wide entrance animation: an animated wrapper traps pop-up overlays inside it) */
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn, .seg button, .pref-chip { -webkit-tap-highlight-color: transparent; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   /* the breadcrumb bar already names the page */
   .page-head .eyebrow { display: none; }
   .page-head h1 { font-size: clamp(1.45rem, 6.5vw, 1.8rem); }
@@ -1094,14 +1094,14 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
   .shell .pdf-preview { height: min(calc(80vh / var(--app-zoom)), 1000px); }
   .shell .celebrate { max-width: calc(100vw / var(--app-zoom) - 32px); }
   .toast-wrap { zoom: var(--app-zoom); }
-  @media (max-width: 1020px) { .shell .assistant { width: min(380px, calc(100vw / var(--app-zoom))); } }
+  @media (max-width: 1020px), (horizontal-viewport-segments: 2) { .shell .assistant { width: min(380px, calc(100vw / var(--app-zoom))); } }
 }
 
 /* ---- Jobs, walkthrough stage 6 (Nov 5): a job on the first phone screen, short cards, thumb-sized controls ---- */
 .opp-search { width: 200px; }
 .opp-phone-only { display: none; }
 .job-contact { padding: 0; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .opp-actions { width: 100%; flex-wrap: nowrap; }
   .opp-phone-only { display: inline; }
   .opp-actions .btn { flex: 1; min-height: 44px; justify-content: center; }
@@ -1142,7 +1142,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .mobile-nav a[aria-current="page"] svg { color: var(--fox-light); }
 /* empty chat: centered welcome */
 .asst-body > .first-win:first-child { margin: auto 0; gap: 10px; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   /* every page on a phone: thumb-sized controls, all tabs visible (no sideways scrolling), slogans off the first screen */
   .btn, .seg button, .tab, .input, .select, select { min-height: 44px; }
   .icon-btn { width: 44px; height: 44px; }
@@ -1153,23 +1153,23 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
   .tabs > .tab:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 .pick-more-phone { display: none; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   /* Tailor's opening picker: a short list on phones instead of a sideways strip */
   .opening-strip { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; padding-bottom: 0; }
   .opening-strip .pick-extra, .opening-strip .pick-more-wide { display: none; }
   .opening-strip .pick-more-phone { display: flex; }
 }
 .link-btn { min-height: 0; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .link-btn { min-height: 44px; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .link-btn { min-height: 44px; } }
 .phone-only { display: none !important; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .phone-only { display: flex !important; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .phone-only { display: flex !important; } }
 /* rows in styled lists (road steps, job lists, picks) use the card's full width; plain bullet text keeps the 72ch reading width */
 ul[class] > li, ol[class] > li { max-width: none; }
 .cred-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
 .cred { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
 .cred p { margin: 0; max-width: none; }
 .phone-only-block { display: none !important; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .phone-only-block { display: block !important; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .phone-only-block { display: block !important; } }
 
 /* Owners' menu in groups (Nov 7) */
 .adm-nav-group { display: grid; gap: 2px; margin-bottom: 10px; }
@@ -1201,7 +1201,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .adm-nav nav a { padding: 8px 12px; }
 /* Owners' dashboard on a phone (Nov 7): a slim top bar (logo + Back to Remy) and the tabs as one row that scrolls
    sideways, instead of the full menu filling the first screen. Numbers two per row; filters share the row evenly. */
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm { grid-template-rows: auto 1fr; }
   .adm-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 16px 8px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
   .adm-back { display: inline-flex; margin: 0; grid-column: 2; grid-row: 1; }
@@ -1230,7 +1230,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .season-card { flex-wrap: nowrap; }
 /* Phones (Nov 7): a to-do's title gets the full width; its date sits under it instead of in a narrow side column.
    The openings search gets its own row instead of being squeezed by the checkboxes. */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .todo-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; }
   .todo-row > .check { grid-column: 1; grid-row: 1; }
   .todo-row > .item-main { grid-column: 2; grid-row: 1; }
@@ -1261,7 +1261,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .story-chat { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .story-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; cursor: pointer; }
 .story-row:hover, .story-row.on { border-color: var(--fox); }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { .story-chat { grid-template-columns: 1fr; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .story-chat { grid-template-columns: 1fr; } }
 
 /* Opportunities (audit Nov 17, section 6): on every screen a closed card shows company, title, place, due date, one short
    "why it fits" and the buttons; skills, eligibility and gaps open with Details (they were always shown on laptops). */
@@ -1290,7 +1290,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .game-bar { height: 6px; border-radius: 3px; background: var(--line); margin: 9px 0 4px; overflow: hidden; }
 .game-bar > div { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #ff922b, var(--fox)); }
 .game-missions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) { .game-missions { grid-template-columns: 1fr; } }
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .game-missions { grid-template-columns: 1fr; } }
 .game-mission { border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
 .game-mission.ok { border-color: #2f9e44; background: rgba(47, 158, 68, .06); }
 .game-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--fox-soft); color: var(--fox); }
@@ -1305,7 +1305,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .dir-grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 16px; align-items: start; }
 .dir-row { text-align: left; cursor: pointer; width: 100%; }
 .dir-box { display: inline-block; width: 13px; height: 13px; border: 1.5px solid var(--muted-text); border-radius: 4px; opacity: .6; }
-@media (max-width: 900px) { .dir-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .dir-grid { grid-template-columns: 1fr; } }
 
 /* Tailoring steps (owner feedback, Nov 20): three numbered steps instead of four tabs; on phones one compact row. */
 .step-bar { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1317,7 +1317,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .step-bar .step-text { display: grid; gap: 1px; min-width: 0; }
 .decided-row { width: 100%; padding: 6px 0; border-top: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
 .decided-row:first-child { border-top: 0; }
-@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .step-bar .step { flex-direction: column; gap: 4px; padding: 8px 6px; text-align: center; }
   .step-bar .step-text b { font-size: 12px; line-height: 1.2; }
   .step-bar .step-text .muted { display: none; }
@@ -1338,7 +1338,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .design-preview[data-theme="dark"] { --surface: #1c1c1c; --surface-2: #161616; }
 /* Job-type filters: short labels on phones so all four fit in one row. */
 .opp-kind-short, .dream-short { display: none; }
-@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .design-preview .opp-filters .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .design-preview .opp-filters .seg button { padding: 0 4px; }
   .design-preview .opp-kind-long { display: none; }
@@ -1425,11 +1425,11 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .hero2-step { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; font-size: var(--text-sm); font-weight: 600; padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
 .hero2-step:hover { color: var(--fox-deep); }
 .hero2 .burst { position: absolute; left: 70px; top: 40px; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .hero2 { grid-template-columns: auto 1fr; }
   .hero2-steps { grid-column: 1 / -1; }
 }
-@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .hero2 { grid-template-columns: 1fr; padding: 16px; }
   .hero2-remy svg { width: 64px; height: auto; }
   .hero2-bubble::before { display: none; }
@@ -1473,7 +1473,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .remy-dock-name { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
 /* Phones (Nov 27): the face alone didn't read as a button, so it says "Ask Remy" there. */
 .remy-dock .remy-dock-name { display: none; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .remy-dock { gap: 6px; border-radius: 999px; } .remy-dock .remy-dock-face { width: 38px; height: 38px; } .remy-dock .remy-dock-name { display: inline; font-size: var(--text-xs); padding: 4px 10px; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .remy-dock { gap: 6px; border-radius: 999px; } .remy-dock .remy-dock-face { width: 38px; height: 38px; } .remy-dock .remy-dock-name { display: inline; font-size: var(--text-xs); padding: 4px 10px; } }
 @media (prefers-reduced-motion: reduce) { .asst-avatar::after, .act-row { animation: none !important; } }
 /* One Remy at a time (stage 2): the Activity list starts at the top; with the panel open, Home's card drops its own fox;
    on desktop the corner button gives way to the top-centre avatar (phones keep the corner button). */
@@ -1483,11 +1483,11 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .redesign-2 .asst-open .hero2-bubble::before { display: none; }
 /* The top-right Remy face replaces the floating button at every width, so there is one way to open him. */
 .redesign-2 .asst-fab { display: none; }
-@media (max-width: 900px) { .redesign-2 .asst-open .hero2 { grid-template-columns: 1fr; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .redesign-2 .asst-open .hero2 { grid-template-columns: 1fr; } }
 .redesign-2 .hero2-remy { display: none; }
 .redesign-2 .hero2 { grid-template-columns: 1fr auto; }
 .redesign-2 .hero2-bubble::before { display: none; }
-@media (max-width: 900px) { .redesign-2 .hero2 { grid-template-columns: 1fr; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .redesign-2 .hero2 { grid-template-columns: 1fr; } }
 
 /* ---------- Look polish A (owners first, Nov 22, 2026; design review "Remy design review and polish plan") ----------
    Paper, ink, one orange: fewer boxes, a clearer type scale, no template tells. Button corners unchanged for now. */
@@ -1529,7 +1529,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 /* Owners (Nov 24): a closed to-do shows one line of its reason, so three long to-dos still fit 1440x800; open shows two. */
 .redesign-2 .home-lists .todo-row:not(.open) .why { -webkit-line-clamp: 1; }
 /* Opportunities on a phone (owners): openings sooner. One-line dream employers, the "hiding" note as plain text, not a box. */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 [data-testid="dream-row"] { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .redesign-2 [data-testid="dream-row"] > .xs { display: none; } /* "Import it" repeats the Import button just above */
   .redesign-2 [data-testid="notice-filtered"] { background: none; border: 0; padding: 0; font-size: var(--text-xs); color: var(--muted-text); }
@@ -1546,7 +1546,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .example-star dd { margin: 0; }
 .example-pitch { margin: 0; line-height: 1.6; }
 .example-role { font-size: var(--text-lg); }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   /* Tailor is the one main action; the rest share one compact row under it, all still visible */
   .redesign-2 .job-acts { gap: 6px; }
   .redesign-2 .job-acts > [data-testid="button-tailor-job"] { flex: 1 0 100%; justify-content: center; min-height: 42px; }
@@ -1568,7 +1568,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .tpick-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .tpick-text b, .tpick-text .xs { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tpick-go { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: var(--text-sm); white-space: nowrap; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .tpick-row .chip { display: none; } .tpick-text b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } } /* the row keeps title, company and Tailor; the chip repeats Opportunities */
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .tpick-row .chip { display: none; } .tpick-text b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } } /* the row keeps title, company and Tailor; the chip repeats Opportunities */
 .owner-tools { display: flex; align-items: center; gap: 6px; padding: 8px 4px 4px; }
 .owner-seg { flex: 1; }
 .owner-tools + .side-foot { margin-top: 0; }
@@ -1608,7 +1608,7 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .doc-body ul { padding-left: 0 !important; list-style: none; gap: 12px; }
 .doc-body ul > li { padding-left: 18px; position: relative; }
 .doc-body ul > li::before { content: ""; position: absolute; left: 0; top: 0.7em; width: 6px; height: 6px; border-radius: 50%; background: var(--fox); }
-@media (max-width: 860px) {
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
   .doc { padding: 0 16px 48px; }
   .doc-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .doc-toc { display: none; }
@@ -1667,8 +1667,8 @@ ul[class] > li, ol[class] > li { max-width: none; }
 .op-date { border-radius: 12px; border: 1px solid var(--line); text-align: center; padding: 4px 0; line-height: 1.1; }
 .op-date small { display: block; font-size: var(--text-xs); font-weight: 800; text-transform: uppercase; color: var(--fox-deep); }
 .op-date b { font-size: 1.15rem; font-weight: 800; }
-@media (max-width: 1100px) { .op-cols { grid-template-columns: minmax(0, 1fr); } .op-rail { position: static; } }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .op-pick { grid-template-columns: minmax(0, 1fr); padding: 16px; } .op-pick-mono { display: none; } }
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .op-cols { grid-template-columns: minmax(0, 1fr); } .op-rail { position: static; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .op-pick { grid-template-columns: minmax(0, 1fr); padding: 16px; } .op-pick-mono { display: none; } }
 /* Owner Progress (tabs redesign, Nov 22): count tiles, lanes, and what's next. Reuses .op-card/.op-tile/.op-dl. */
 .pr-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .op-tile.pr-plain { background: var(--surface); border: 1px dashed var(--line); }
@@ -1700,8 +1700,8 @@ html.redesign-2 .org-logo-fill img { width: 100%; height: 100%; object-fit: cove
 .pr-todo i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line); }
 .pr-todo em { font-style: normal; font-size: var(--text-xs); color: var(--faint); font-weight: 700; }
 .pr-todo em.late { color: var(--error); }
-@media (max-width: 900px) { .pr-flow { grid-template-columns: repeat(5, 78%); overflow-x: auto; scroll-snap-type: x mandatory; } .pr-lane { scroll-snap-align: start; } .pr-cols { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .pr-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .pr-flow { grid-template-columns: repeat(5, 78%); overflow-x: auto; scroll-snap-type: x mandatory; } .pr-lane { scroll-snap-align: start; } .pr-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .pr-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* Owner Community (tabs redesign, Nov 22): faces, warmth bars. Reuses .op-pick/.op-card/.pr-cols. */
 .cm-face { border-radius: 50%; }
 .cm-top { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
@@ -1714,7 +1714,7 @@ html.redesign-2 .org-logo-fill img { width: 100%; height: 100%; object-fit: cove
 .cm-guide { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: var(--text-sm); }
 .cm-guide dt { font-size: var(--text-xs); font-weight: 800; color: var(--fox-deep); padding-top: 2px; }
 .cm-guide dd { margin: 0; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .cm-alumni { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .cm-alumni { grid-template-columns: minmax(0, 1fr); } }
 /* Owner Interview: the job practice set is the peach highlight, like Home's Remy card; question rows stay plain cards. */
 .iv-stage { background: var(--fox-soft); border-radius: 20px; padding: 18px 20px; }
 .iv-stage h3 { font-size: var(--text-lg); }
@@ -1770,13 +1770,13 @@ html.redesign-2 .org-logo-fill img { width: 100%; height: 100%; object-fit: cove
 .iv-star { display: inline-flex; gap: 3px; flex: none; }
 .iv-star i { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-style: normal; font-size: .68rem; font-weight: 800; background: var(--surface-2); color: var(--muted-text); }
 .iv-star i.d { background: var(--fox-soft); color: var(--fox-deep); }
-@media (max-width: 900px) { .iv-play { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .iv-stage { padding: 16px; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .iv-play { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .iv-stage { padding: 16px; } }
 .cal-week { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
 .cal-week .op-date { background: var(--surface); }
 /* "this-week", not "soon": the global .soon (Coming soon pages) made the date chip 640px tall. */
 .cal-week .op-date.this-week { border-color: var(--fox); }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .redesign-2 .hero2-bubble p { max-width: none; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .redesign-2 .hero2-bubble p { max-width: none; } }
 /* Owner Home, reference pass (Nov 22): streak card by the greeting, getting started inside the card, job cards, season band */
 .streak-peek { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); animation: soul-in .45s ease both; }
 .streak-peek > svg { color: var(--muted-text); flex: none; transition: color .3s; }
@@ -1819,28 +1819,28 @@ button.ms-text:hover { text-decoration: underline; text-underline-offset: 3px; }
    second column: whole rows only, never a cut-off one. Tall screens show more rows (up to six), short ones fewer. */
 .home-extra { display: contents; }
 @media (min-width: 1021px) {
-  .page:has(.home-lists) > .home-lists { flex: 1 1 0; min-height: 220px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
-  .home-lists > section { min-height: 0; overflow: hidden; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; column-gap: 120px; }
-  .home-lists > section > * { width: 100%; }
+  :where(html:not(.spanned)) .page:has(.home-lists) > .home-lists{ flex: 1 1 0; min-height: 220px; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
+  :where(html:not(.spanned)) .home-lists > section{ min-height: 0; overflow: hidden; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; column-gap: 120px; }
+  :where(html:not(.spanned)) .home-lists > section > *{ width: 100%; }
 }
-@media (max-width: 1020px) { .home-extra { display: none; } }
+@media (max-width: 1020px), (horizontal-viewport-segments: 2) { .home-extra { display: none; } }
 /* One screen, every page (Dilan, Nov 26): on desktop, pages with a long list or document fill the window and only that
    list scrolls, inside its own panel; the title, tabs and filters stay put. Home: the lists show what fits (above).
    Opportunities: the openings column. Resume: the resume view (resume, file or formats). Phones scroll as usual. */
 @media (min-width: 1021px) {
-  .main > .page:is(:has(.home-lists), :has(.op-cols), :has(.r1-grid)) { flex: 1 1 auto; min-height: 0; }
-  .page:is(:has(.home-lists), :has(.op-cols), :has(.r1-grid)) > * { flex-shrink: 0; }
+  :where(html:not(.spanned)) .main > .page:is(:has(.home-lists), :has(.op-cols), :has(.r1-grid)){ flex: 1 1 auto; min-height: 0; }
+  :where(html:not(.spanned)) .page:is(:has(.home-lists), :has(.op-cols), :has(.r1-grid)) > *{ flex-shrink: 0; }
 }
 @media (min-width: 1101px) {
-  .page > .op-cols { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .op-cols > .stack, .op-cols > .op-rail { min-height: 0; overflow-y: auto; position: static; padding: 2px 6px 16px 2px; margin: -2px -6px 0 -2px; }
+  :where(html:not(.spanned)) .page > .op-cols{ flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  :where(html:not(.spanned)) .op-cols > .stack, :where(html:not(.spanned)) .op-cols > .op-rail{ min-height: 0; overflow-y: auto; position: static; padding: 2px 6px 16px 2px; margin: -2px -6px 0 -2px; }
   /* Cards fade out at the panel's edges instead of being cut by a hard line while the list scrolls (Dilan, Nov 27). */
-  .op-cols > .stack { padding-top: 10px; -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 12px, var(--black) calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, transparent, var(--black) 12px, var(--black) calc(100% - 20px), transparent); }
-  .page > .stack:has(> .r1 > .r1-grid), .page > .stack > .r1:has(> .r1-grid) { flex: 1 1 0; min-height: 0; }
-  .r1 > :not(.r1-grid) { flex-shrink: 0; }
-  .r1 > .r1-grid { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
-  .r1-grid > * { min-height: 0; overflow-y: auto; position: static; }
-  .r1-grid > .r1-view { padding: 0 4px 16px 0; }
+  :where(html:not(.spanned)) .op-cols > .stack{ padding-top: 10px; -webkit-mask-image: linear-gradient(to bottom, transparent, var(--black) 12px, var(--black) calc(100% - 20px), transparent); mask-image: linear-gradient(to bottom, transparent, var(--black) 12px, var(--black) calc(100% - 20px), transparent); }
+  :where(html:not(.spanned)) .page > .stack:has(> .r1 > .r1-grid), :where(html:not(.spanned)) .page > .stack > .r1:has(> .r1-grid){ flex: 1 1 0; min-height: 0; }
+  :where(html:not(.spanned)) .r1 > :not(.r1-grid){ flex-shrink: 0; }
+  :where(html:not(.spanned)) .r1 > .r1-grid{ flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  :where(html:not(.spanned)) .r1-grid > *{ min-height: 0; overflow-y: auto; position: static; }
+  :where(html:not(.spanned)) .r1-grid > .r1-view{ padding: 0 4px 16px 0; }
 }
 .redesign-2 .home-list-head { border-bottom: 0; padding-bottom: 4px; }
 .job-card.item { gap: 12px; padding: 10px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 16px; }
@@ -1865,11 +1865,11 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 [data-theme="dark"] .season-band { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
 [data-theme="dark"] .season-band .btn { background: var(--ink); color: var(--bg); }
 [data-theme="dark"] .season-cd { border-right-color: var(--line); }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .redesign-2 .hero2.has-track { grid-template-columns: 1fr; }
   .hero2-track { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--fox-deep) 16%, transparent); }
 }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .streak-peek { width: 100%; }
   .streak-dots { display: none; }
   .streak-peek .btn { margin-left: auto; }
@@ -1889,15 +1889,15 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
   .redesign-2 .hero2-bubble p { max-width: calc(100% - 90px); }
 }
 /* Owner phones: up to three tabs sit in one row; four or more use the two-column grid so long words like "Applications" are not split. */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .tabs:not(:has(> :nth-child(4))) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
   .redesign-2 .tabs:not(:has(> :nth-child(4))) .tab { text-align: center; padding-left: 4px; padding-right: 4px; }
 }
 /* Owner desktop: the big page title already names the page, so the "Remy › Page" bar goes (60 px back at the top).
    It stays when it holds Remy's face (panel closed) and on phones. */
 @media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) {
-  .redesign-2 .topbar:not(:has(.remy-dock)) { display: none; }
-  .redesign-2 .topbar .crumb { visibility: hidden; }
+  .redesign-2:where(:not(.spanned)) .topbar:not(:has(.remy-dock)){ display: none; }
+  .redesign-2:where(:not(.spanned)) .topbar .crumb{ visibility: hidden; }
 }
 .cm-starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }
 .cm-starter { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; padding: 18px; background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); color: var(--ink); }
@@ -1909,7 +1909,7 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .pr-start p b { color: var(--ink); }
 .pr-start-row { display: flex; align-items: center; gap: 10px; }
 .pr-start-row .pr-mini-t { flex: 1; min-width: 0; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .pr-start-row { flex-wrap: wrap; } .pr-start-row .pr-mini-t { flex-basis: calc(100% - 50px); } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .pr-start-row { flex-wrap: wrap; } .pr-start-row .pr-mini-t { flex-basis: calc(100% - 50px); } }
 @keyframes soul-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes soul-pop { 0% { transform: scale(.6); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes soul-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--fox) 45%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -1942,8 +1942,8 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .rm-side h3 { margin: 0; font-size: 1.05rem; }
 .rm-todo { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding-bottom: 10px; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .rm-good { display: flex; flex-direction: column; gap: 3px; color: var(--sage); }
-@media (max-width: 1100px) { .rm-body { grid-template-columns: 1fr; } .rm-side { position: static; } }
-@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) { .rm-paper { padding: 16px 14px; font-size: 13px; } .rm-row { flex-wrap: wrap; gap: 0 10px; } }
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .rm-body { grid-template-columns: 1fr; } .rm-side { position: static; } }
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .rm-paper { padding: 16px 14px; font-size: 13px; } .rm-row { flex-wrap: wrap; gap: 0 10px; } }
 
 /* Resume as one page (stage 3, owners first): the real resume big on the left, "Tell Remy" on the right, then
    Make it stronger and the ATS check on the same page. No steps. */
@@ -1962,8 +1962,8 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .r1-section { display: flex; flex-direction: column; gap: 8px; }
 .r1-section > h3 { margin: 8px 0 0; }
 .r1-save { position: sticky; bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: var(--stage); color: var(--paper); border-radius: var(--radius); z-index: 4; }
-@media (max-width: 1100px) { .r1-grid { grid-template-columns: 1fr; } .r1-side { position: static; } }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .r1-view .pdf-preview { height: 80vh; } }
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .r1-grid { grid-template-columns: 1fr; } .r1-side { position: static; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .r1-view .pdf-preview { height: 80vh; } }
 .rm-plain .rm-body { grid-template-columns: 1fr; }
 
 /* Stage 3 revision (Dilan): no separate "Tell Remy" box (the chat does it), full-width resume, more room. */
@@ -1991,10 +1991,10 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .rm-paper { padding: 40px 48px; font-size: 14.5px; line-height: 1.6; max-width: 900px; }
 .rm-plain .rm-paper { margin: 0 auto; width: 100%; }
 .chat-proposal { display: flex; flex-direction: column; gap: 8px; max-width: 92%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) { .rm-paper { padding: 18px 16px; font-size: 13.5px; } }
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .rm-paper { padding: 18px 16px; font-size: 13.5px; } }
 /* Closed-panel Remy sits in the top bar's right corner; a little smaller on phones. */
 .remy-dock-face { width: 44px; height: 44px; }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { .remy-dock-face { width: 38px; height: 38px; } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .remy-dock-face { width: 38px; height: 38px; } }
 .remy-dock-face .fox { animation: none; }
 .remy-dock-face .fox .fox-body { animation: fox-bob 3.4s ease-in-out infinite; }
 .rm-paper li, .rm-paper p { max-width: none; }
@@ -2002,7 +2002,7 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .r1 .rm-body { grid-template-columns: minmax(0, 1fr) 360px; }
 .rm-side-review { max-height: calc(100vh - 90px); overflow-y: auto; padding: 0; background: none; border: 0; }
 .rm-side-review .review-item input, .rm-side-review .review-item textarea { width: 100%; min-width: 0; }
-@media (max-width: 1100px) { .r1 .rm-body { grid-template-columns: 1fr; } .rm-side-review { max-height: none; } }
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .r1 .rm-body { grid-template-columns: 1fr; } .rm-side-review { max-height: none; } }
 /* Side column as stacked smaller cards (review, ATS, approved & downloads). */
 .r1-side-stack { display: flex; flex-direction: column; gap: 12px; }
 .r1-side-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -2021,7 +2021,7 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .fmt-preview { display: block; height: clamp(200px, calc(100vh - 500px), 680px); width: auto; max-width: 100%; margin: 0 auto; aspect-ratio: 8.5 / 11; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); object-fit: contain; }
 .fmt-loading { background: var(--surface-2, var(--line)); }
 .fmt-strip { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid color-mix(in srgb, var(--error) 40%, var(--line)); border-radius: var(--radius); }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) { .fmt-grid { grid-template-columns: 1fr; } }
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .fmt-grid { grid-template-columns: 1fr; } }
 .r1-side-card > .card, .r1-side-card .card { border: 0; padding: 0; box-shadow: none; background: none; }
 .rm-side-review { max-height: none; overflow: visible; position: static; }
 .r1 .rm-paper { max-width: none; }
@@ -2110,7 +2110,7 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .lp2-foot { border-top: 1px solid var(--l2-line); padding: 28px 0 40px; display: flex; justify-content: space-between; gap: 16px 20px; flex-wrap: wrap; font-size: 13.5px; color: var(--l2-muted); }
 .lp2-foot nav { display: flex; gap: 8px 20px; flex-wrap: wrap; }
 .lp2-foot a:hover { color: var(--l2-ink); }
-@media (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 720px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .lp2-w { padding: 0 16px; }
   .lp2-hero { padding-top: 40px; }
   .lp2-lede { font-size: 1.05rem; }
@@ -2149,7 +2149,7 @@ html.redesign-2:has(.tour) .remy-offer { display: none; }
 .lp2-three.rv.in > div:nth-child(2) { transition-delay: .1s; }
 .lp2-three.rv.in > div:nth-child(3) { transition-delay: .2s; }
 @media (prefers-reduced-motion: reduce) { .lp2-three.rv:not(.in) > div { opacity: 1; transform: none; } }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .lp2-hero { grid-template-columns: 1fr; gap: 36px; padding-top: 32px; }
   .lp2-explore { grid-template-columns: 1fr; gap: 24px; }
 }
@@ -2344,12 +2344,12 @@ button.dp-unit-head { width: 100%; border: 0; font: inherit; text-align: left; c
 .dp-done-hero .dp-dots { width: min(320px, 100%); }
 @keyframes dp-pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
 
-@media (max-width: 1100px) { .dp-roadwrap { grid-template-columns: minmax(0, 1fr) 300px; } }
-@media (max-width: 960px) {
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .dp-roadwrap { grid-template-columns: minmax(0, 1fr) 300px; } }
+@media (max-width: 960px), (horizontal-viewport-segments: 2) {
   .dp-top, .dp-roadwrap { grid-template-columns: minmax(0, 1fr); }
   .dp-detail-col { position: static; }
 }
-@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .dp-today { grid-template-columns: minmax(0, 1fr); padding: 22px; }
   .btn.dp-start { grid-row: auto; grid-column: 1; width: 100%; }
   .dp-stop { transform: translateX(calc(var(--off, 0) * 34px)); width: 170px; }
@@ -2419,10 +2419,10 @@ button.dp-unit-head { width: 100%; border: 0; font: inherit; text-align: left; c
 .pm-pill { font-size: var(--text-xs); font-weight: 800; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); color: var(--muted-text); }
 .pm-pill.done { background: var(--sage-bg); color: var(--sage); }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
   .pm-rows { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .pm-row-btn { grid-template-columns: 34px minmax(0, 1fr) 64px; }
   .pm-growth { grid-template-columns: 1fr; }
   .pm-track { display: none; }
@@ -2613,20 +2613,20 @@ button.ps-tag:focus-visible { outline: 2px solid var(--fox); outline-offset: 2px
 /* Bigger office and panel (Dilan, Nov 24): on a laptop or wider, My Path fills the window. The office is as wide as the
    stage height allows (room 860:420 + its title row), up to 60%; the panel takes the rest; the wall continues above the room. */
 @media (min-width: 900px) and (min-height: 600px) {
-  .main:has(> .page > .ps) > .page { flex: 1 0 auto; min-height: 100%; --page-max: 1760px; max-width: var(--page-max); }
-  .page > .ps { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  :where(html:not(.spanned)) .main:has(> .page > .ps) > .page{ flex: 1 0 auto; min-height: 100%; --page-max: 1760px; max-width: var(--page-max); }
+  :where(html:not(.spanned)) .page > .ps{ flex: 1; display: flex; flex-direction: column; gap: 14px; }
 }
 @container ps (min-width: 761px) {
   @media (min-width: 900px) and (min-height: 600px) {
-    .ps-stage { flex: 1; min-height: 360px; container: stage / size; display: flex; }
-    .ps-office { display: flex; flex-direction: column; padding: 10px 12px 12px; flex: 0 1 calc((100cqh - 66px) * 2.048 + 26px); min-width: 0; max-width: 60%; }
-    .ps.guide .ps-office { flex-basis: calc((100cqh - 230px) * 2.048 + 26px); max-width: 64%; }
+    :where(html:not(.spanned)) .ps-stage{ flex: 1; min-height: 360px; container: stage / size; display: flex; }
+    :where(html:not(.spanned)) .ps-office{ display: flex; flex-direction: column; padding: 10px 12px 12px; flex: 0 1 calc((100cqh - 66px) * 2.048 + 26px); min-width: 0; max-width: 60%; }
+    :where(html:not(.spanned)) .ps.guide .ps-office{ flex-basis: calc((100cqh - 230px) * 2.048 + 26px); max-width: 64%; }
     /* Remy's talk changes height (a question with answers is taller), so the room fits what's left instead of overflowing. */
-    .ps.guide .ps-roomwrap { container: office / size; min-height: 0; align-items: center; }
-    .ps.guide .ps-room { width: min(100%, 100cqh * 860 / 420); }
-    .ps-side { flex: 1 1 40%; min-width: 400px; }
-    .ps.guide .ps-side { flex-basis: 36%; min-width: 380px; }
-    .ps-roomwrap { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; background: var(--room-wall); border-radius: 16px; }
+    :where(html:not(.spanned)) .ps.guide .ps-roomwrap{ container: office / size; min-height: 0; align-items: center; }
+    :where(html:not(.spanned)) .ps.guide .ps-room{ width: min(100%, 100cqh * 860 / 420); }
+    :where(html:not(.spanned)) .ps-side{ flex: 1 1 40%; min-width: 400px; }
+    :where(html:not(.spanned)) .ps.guide .ps-side{ flex-basis: 36%; min-width: 380px; }
+    :where(html:not(.spanned)) .ps-roomwrap{ flex: 1; display: flex; flex-direction: column; justify-content: flex-end; background: var(--room-wall); border-radius: 16px; }
   }
   /* reward tiles: art beside the label, 56px tall instead of 96 */
   .ps-track { padding-top: 10px; margin-top: 4px; gap: 8px; }
@@ -2731,7 +2731,7 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .lk-occ span { font-size: 12.5px; color: var(--lk-muted); }
 .lk-note { max-width: none; margin-top: 16px !important; font-size: 12.5px; color: var(--lk-muted); }
 
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .lk-hero { padding: 20px 0 44px; }
   .lk-top { grid-template-columns: 1fr; gap: 8px; }
   .lk-remy { order: -1; }
@@ -2746,7 +2746,7 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 }
 /* Short phone screens (in-app browsers like Instagram's are ~660px tall): Remy shrinks to a small face beside the
    bubble, under the headline, so the year/major box and "Show me my matches" fit on the first screen (Dilan, Nov 28). */
-@media (max-width: 760px) and (max-height: 860px), (pointer: coarse) and (max-height: 500px) and (max-height: 860px) {
+@media (max-width: 760px) and (max-height: 860px), (pointer: coarse) and (max-height: 500px) and (max-height: 860px), (horizontal-viewport-segments: 2) and (max-height: 860px) {
   .lk-top { gap: 14px; }
   .lk-remy { order: 0; display: flex; align-items: center; gap: 10px; justify-items: initial; }
   .lk-bubble { flex: 1; max-width: none; margin: 0; padding: 10px 12px; }
@@ -2793,7 +2793,7 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .ob-owner .ob-card { max-width: 980px; box-shadow: var(--shadow); border: 1px solid var(--line); }
 /* One fox: Remy lives in the notebook, so the step cards drop theirs. */
 .ob-owner .ob-card svg.fox { display: none; }
-@media (max-width: 860px) {
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
   .ob-owner { grid-template-columns: 1fr; }
   .ob-note { position: static; height: auto; padding: 16px 16px 14px; gap: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
   .ob-note .logo { font-size: 17px; }
@@ -2822,21 +2822,21 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .pref-inline { display: contents; }
 .ob-owner .conn-soon { display: none; }
 @media (min-width: 1100px) {
-  .ob-owner .pref-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; }
-  .ob-owner .pref-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1px; background: var(--surface); }
+  :where(html:not(.spanned)) .ob-owner .pref-pair{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; align-items: start; }
+  :where(html:not(.spanned)) .ob-owner .pref-groups{ grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1px; background: var(--surface); }
   /* An open group takes the full width, so its closed neighbour isn't stretched into an empty box. */
-  .ob-owner .pref-group.open { grid-column: 1 / -1; }
-  .ob-owner .pref-group { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
-  .ob-owner .pref-group + .pref-group { border-top: 0; }
-  .ob-owner .ob-card .textarea { min-height: 56px; }
-  .ob-owner .ob-card [data-testid=school-verify] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; }
-  .ob-owner .ob-card [data-testid=school-verify] > p.small { display: none; }
-  .ob-owner .ob-card [data-testid=school-verify] .row { flex: 1 1 320px; flex-wrap: nowrap; }
-  .ob-owner .ob-card [data-testid=school-verify] .row .input { flex: 1; width: auto; }
-  .ob-owner .pref-inline { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; }
-  .ob-owner .pref-inline .field { flex: 0 1 200px; }
-  .ob-owner .pref-inline { align-items: center; }
-  .ob-owner .pref-inline .pref-grow { flex: 1 1 260px; width: auto; }
+  :where(html:not(.spanned)) .ob-owner .pref-group.open{ grid-column: 1 / -1; }
+  :where(html:not(.spanned)) .ob-owner .pref-group{ background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  :where(html:not(.spanned)) .ob-owner .pref-group + .pref-group{ border-top: 0; }
+  :where(html:not(.spanned)) .ob-owner .ob-card .textarea{ min-height: 56px; }
+  :where(html:not(.spanned)) .ob-owner .ob-card [data-testid=school-verify]{ flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; }
+  :where(html:not(.spanned)) .ob-owner .ob-card [data-testid=school-verify] > p.small{ display: none; }
+  :where(html:not(.spanned)) .ob-owner .ob-card [data-testid=school-verify] .row{ flex: 1 1 320px; flex-wrap: nowrap; }
+  :where(html:not(.spanned)) .ob-owner .ob-card [data-testid=school-verify] .row .input{ flex: 1; width: auto; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline .field{ flex: 0 1 200px; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline{ align-items: center; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline .pref-grow{ flex: 1 1 260px; width: auto; }
 }
 /* Zero scroll at laptop size (Dilan, Nov 23): tighter spacing in the step card, smaller chips, and Back/Next pinned
    to the bottom of the screen so they never scroll away. */
@@ -2847,21 +2847,21 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .ob-owner .ob-card > div > .row-between:last-child { position: sticky; bottom: 0; z-index: 2; margin: 0 -20px -20px; padding: 12px 20px; background: var(--surface); border-top: 1px solid var(--line); border-radius: 0 0 20px 20px; }
 .ob-owner .ob-main { padding-top: 20px; padding-bottom: 20px; }
 @media (min-width: 1100px) {
-  .ob-owner .ob-card .pref-group-head .grow { display: flex; align-items: baseline; gap: 8px; }
-  .ob-owner .pref-inline .field { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-basis: 280px; }
-  .ob-owner .pref-inline .field > span { white-space: nowrap; }
-  .ob-owner .pref-inline .field .input { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+  :where(html:not(.spanned)) .ob-owner .ob-card .pref-group-head .grow{ display: flex; align-items: baseline; gap: 8px; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline .field{ display: flex; flex-direction: row; align-items: center; gap: 8px; flex-basis: 280px; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline .field > span{ white-space: nowrap; }
+  :where(html:not(.spanned)) .ob-owner .pref-inline .field .input{ min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
 }
-@media (max-width: 860px) { .ob-owner .ob-card > div > .row-between:last-child { margin: 0 -16px -18px; padding: 12px 16px; } }
+@media (max-width: 860px), (horizontal-viewport-segments: 2) { .ob-owner .ob-card > div > .row-between:last-child { margin: 0 -16px -18px; padding: 12px 16px; } }
 /* Owner setup, right side (Nov 23): live preview of what Remy builds from each step (resume being read, first openings).
    Wide screens only; narrower ones keep the two-column notebook + step. */
 .ob-pv { display: none; }
 @media (min-width: 1240px) {
-  .ob-owner { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(280px, 340px); }
-  .ob-pv { position: sticky; top: 0; height: calc(100vh / var(--app-zoom, 1)); display: flex; flex-direction: column; gap: 14px; padding: 28px 28px 28px 0; }
-  .ob-pv .ob-paper { flex: 1 1 auto; max-height: none; }
+  :where(html:not(.spanned)) .ob-owner{ grid-template-columns: minmax(260px, 300px) minmax(0, 1fr) minmax(280px, 340px); }
+  :where(html:not(.spanned)) .ob-pv{ position: sticky; top: 0; height: calc(100vh / var(--app-zoom, 1)); display: flex; flex-direction: column; gap: 14px; padding: 28px 28px 28px 0; }
+  :where(html:not(.spanned)) .ob-pv .ob-paper{ flex: 1 1 auto; max-height: none; }
 }
-@media (min-width: 1100px) { .ob-owner .ob-card .grid-2 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; } }
+@media (min-width: 1100px) { :where(html:not(.spanned)) .ob-owner .ob-card .grid-2{ grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 14px; } }
 .ob-pv-h { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-text); }
 .ob-pv-say { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted-text); }
 .ob-paper { position: relative; overflow: hidden; display: grid; gap: 9px; align-content: start; padding: 26px 24px; min-height: 420px; max-height: 72vh; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
@@ -2929,7 +2929,7 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .adm-mini { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; height: 54px; }
 .adm-mini span { display: flex; align-items: flex-end; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
 .adm-mini i { display: block; width: 100%; background: var(--fox); border-radius: 6px 6px 0 0; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm-hero { grid-template-columns: 1fr; }
   .adm-needs { border-left: 0; border-top: 1px solid color-mix(in srgb, var(--fox) 22%, transparent); }
   .adm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2937,7 +2937,7 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 @media (max-width: 480px), (pointer: coarse) and (max-height: 500px) { .adm-past { grid-template-columns: 1fr 1fr; } .adm-past > :first-child { grid-column: 1 / -1; } .adm-hero-main, .adm-needs { padding: 18px; } }
 .adm-main { overflow-x: clip; } /* the last sign-up bar's hidden tooltip pushed phones 4px wide */
 .adm-band-people > span { white-space: nowrap; }
-@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) { .adm-band { display: grid; gap: 12px; } .adm-band-n { border-right: 0; padding-right: 0; } .adm-band-btn { justify-self: start; } }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .adm-band { display: grid; gap: 12px; } .adm-band-n { border-right: 0; padding-right: 0; } .adm-band-btn { justify-self: start; } }
 
 /* Inside the Expo app's website sheet: the app has its own tab bar and Remy chat (client/src/lib/native.ts). */
 html.in-app-sheet .mobile-nav, html.in-app-sheet .topbar { display: none !important; }
@@ -2950,7 +2950,7 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 .redesign-2 .page-real .resume-paper { width: 100%; max-width: 816px; min-height: 1056px; padding: 72px; font-size: 14.67px; line-height: 1.3; border-radius: 2px; }
 .redesign-2 .page-real .resume-paper h4 { font-size: 1em; }
 .redesign-2 .page-real-key .changed { color: var(--stage-2); }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) { .redesign-2 .page-real .resume-paper { min-height: 0; padding: 20px 16px !important; font-size: 12px !important; } }
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .redesign-2 .page-real .resume-paper { min-height: 0; padding: 20px 16px !important; font-size: 12px !important; } }
 
 /* Every device (owners, Nov 23): phones, tablets, Safari, Chrome, Firefox. */
 @media (pointer: coarse) {
@@ -2969,7 +2969,7 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
   /* No hover on touch: the owners' dashboard shows what it would only reveal on hover. */
   .redesign-2 .adm-tip, .redesign-2 .adm-task-actions { opacity: 1; }
 }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   /* Remy's panel takes the whole phone screen (it left a strip of page showing) with a smaller face, so the chat has room above the keyboard. */
   .redesign-2 .assistant { width: 100vw; left: 0; }
   .redesign-2 .asst-avatar { width: 56px; height: 56px; }
@@ -2981,7 +2981,7 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 /* My Path side panel: a line under the tabs, so rows scrolled under them read as scrolled, not cut off. */
 .redesign-2 .ps-side-head { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 /* Phones: a pop-up's buttons stay pinned at its bottom (Save on "Add to calendar" sat below the fold on iPhone). */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .modal > .row:last-child { position: sticky; bottom: -22px; margin: 0 -22px -22px; padding: 12px 22px 22px; background: var(--surface); border-top: 1px solid var(--line); }
 }
 /* Owners: Remy's question pinned under the line on the resume itself, one flagged line at a time (Nov 23). */
@@ -3001,7 +3001,7 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 .remy-offer.docked > .stack-sm { flex-direction: column !important; align-items: flex-start; }
 .remy-offer.docked > .stack-sm > .remy-offer-text { flex: none; }
 .remy-offer-x { position: absolute; top: 8px; right: 8px; padding: 4px; border-radius: 8px; color: var(--muted-text); }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .remy-offer { width: calc(100% - 32px); margin-top: 12px; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .remy-offer { width: calc(100% - 32px); margin-top: 12px; } }
 /* Owners: the menu link of a page Remy just changed glows for a moment (lib/remyDoes.ts). */
 @keyframes remy-touch { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30%, 70% { box-shadow: 0 0 0 3px var(--fox); } }
 .remy-touched { animation: remy-touch 1.2s ease-in-out 2; border-radius: 10px; }
@@ -3139,14 +3139,14 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 .ivco-co { display: grid; gap: 4px; text-align: left; cursor: pointer; color: inherit; font: inherit; padding: 12px 16px; }
 .ivco-co b { display: block; } .ivco-co small { display: block; font-size: var(--text-xs); color: var(--muted-text); } .ivco-co.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
 @media (min-width: 1021px) {
-  .main > .page:has(> .ivco) { flex: 1 1 auto; min-height: 0; }
-  .page > .ivco { flex: 1 1 0; min-height: 0; } .ivco > * { flex-shrink: 0; }
-  .ivco > .ivco-lesson, .ivco > .ivco-practice { flex: 1 1 0; min-height: 0; }
-  .ivco-practice { align-items: stretch; grid-template-rows: minmax(0, 1fr); } .ivco-qlist { max-height: none; min-height: 0; }
-  .ivco-drill { min-height: 0; overflow-y: auto; }
+  :where(html:not(.spanned)) .main > .page:has(> .ivco){ flex: 1 1 auto; min-height: 0; }
+  :where(html:not(.spanned)) .page > .ivco{ flex: 1 1 0; min-height: 0; } :where(html:not(.spanned)) .ivco > *{ flex-shrink: 0; }
+  :where(html:not(.spanned)) .ivco > .ivco-lesson, :where(html:not(.spanned)) .ivco > .ivco-practice{ flex: 1 1 0; min-height: 0; }
+  :where(html:not(.spanned)) .ivco-practice{ align-items: stretch; grid-template-rows: minmax(0, 1fr); } :where(html:not(.spanned)) .ivco-qlist{ max-height: none; min-height: 0; }
+  :where(html:not(.spanned)) .ivco-drill{ min-height: 0; overflow-y: auto; }
 }
 @container ivc (max-width: 760px) { .ivco-home, .ivco-practice { grid-template-columns: minmax(0, 1fr); } .ivco-kinds { grid-template-columns: minmax(0, 1fr); } .ivco-qlist { max-height: 220px; order: 2; } }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .ivco-steps { gap: 4px; } .ivco-st { flex-direction: column; gap: 4px; padding: 8px 4px; text-align: center; } .ivco-st small { display: none; } .ivco-st b { font-size: var(--text-xs); line-height: 1.2; overflow-wrap: anywhere; } .ivco-st > span:last-child { max-width: 100%; }
   .ivco-next { padding: 16px; } .ivco-next-row > :first-child { display: none; } .ivco-lesson { padding: 14px; }
   .ivco-slot, .ivco-pslot, .ivco-plan { grid-template-columns: minmax(0, 1fr); gap: 2px; } .ivco-pslot > b { padding-top: 0; } .ivco-plan { gap: 12px; } .ivco-legend { grid-template-columns: minmax(0, 1fr); } .ivco-meter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3154,8 +3154,8 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 }
 @container ivc (max-width: 760px) { .ivc-grid { grid-template-columns: minmax(0, 1fr); } }
 @container ivc (max-width: 520px) { .ivc-seat { grid-template-columns: minmax(0, 1fr); } .ivc-fox { display: none; } }
-@media (max-height: 760px) and (min-width: 1001px) { .ivc-hide-short { display: none; } }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+@media (max-height: 760px) and (min-width: 1001px) { :where(html:not(.spanned)) .ivc-hide-short{ display: none; } }
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .ivc { gap: 10px; }
   .ivc-head h1 { font-size: 1.6rem; }
   .ivc-say { font-size: var(--text-sm); margin-top: 2px; }
@@ -3185,7 +3185,7 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 }
 /* Nov 23 PM review: during the walk-through Remy's words sat under the office, below the fold at 1440x800.
    On wide screens they sit over the bottom of the office instead (the ask box is hidden while he guides). */
-@media (min-width: 900px) { .redesign-2 .ps-roomwrap > .ps-bubble:not(.chat) { position: absolute; left: 14px; right: 14px; bottom: 14px; margin: 0; } }
+@media (min-width: 900px) { .redesign-2:where(:not(.spanned)) .ps-roomwrap > .ps-bubble:not(.chat){ position: absolute; left: 14px; right: 14px; bottom: 14px; margin: 0; } }
 /* Owners' Calendar (Nov 23 PM review): month beside "Coming up", one screen at 1440x800. */
 .cal-owner { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); gap: 16px; align-items: start; }
 .cal-owner > aside .cal-week { grid-template-columns: minmax(0, 1fr); max-height: 220px; overflow: auto; }
@@ -3193,10 +3193,10 @@ html.in-app-sheet .page { padding-bottom: calc(24px + env(safe-area-inset-bottom
 .cal-owner > aside .conn-row .grow { flex: 1 1 140px; min-width: 0; }
 .cal-owner > aside .conn-row .grow > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html.redesign-2 .cal-owner .cal-cell { min-height: clamp(56px, calc((100dvh - 330px) / var(--weeks, 6)), 120px); }
-@media (max-width: 1100px) { .cal-owner { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .cal-owner { grid-template-columns: minmax(0, 1fr); } }
 /* Phones (Nov 23 PM review): "Refresh Remy's suggestions" beside the title squeezed "My Path" onto two lines and the
    subtitle into a column of single words. The button goes under the subtitle, and the office header row wraps cleanly. */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .pm-head { flex-direction: column; align-items: flex-start; }
   .ps-office > .pt-card-head { flex-wrap: wrap; row-gap: 2px; }
   .ps-office > .pt-card-head .ps-again { margin-left: auto; }
@@ -3224,7 +3224,7 @@ select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):n
 select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):hover { border-color: var(--muted-text); }
 select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select):focus-visible { outline: none; border-color: var(--fox); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fox) 22%, transparent); }
 select:not([multiple]):not([size]):disabled { opacity: .55; cursor: default; }
-@media (max-width: 640px), (pointer: coarse) { select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) { min-height: 44px; font-size: 16px; } }
+@media (max-width: 640px), (pointer: coarse), (horizontal-viewport-segments: 2) { select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) { min-height: 44px; font-size: 16px; } }
 @supports (appearance: base-select) {
   select:not([multiple]):not([size]), .ctx-row > label.chip select, .lk-ask select, .adm-assign select, ::picker(select) { appearance: base-select; }
   select:not([multiple]):not([size]):not(.lk-ask select):not(.adm-assign select):not(.ctx-row select) { appearance: base-select; display: inline-flex; align-items: center; gap: 8px; padding-right: 12px; background-image: none; }
@@ -3255,7 +3255,7 @@ select:not([multiple]):not([size]):disabled { opacity: .55; cursor: default; }
   html[data-theme="dark"] select option:focus-visible { background: color-mix(in srgb, var(--ink) 10%, transparent); }
   @media (hover: hover) { html[data-theme="dark"] select option:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); } }
   /* Phones: a sheet from the bottom with thumb-sized rows over a dimmed page, like the phone's own pickers. */
-  @media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+  @media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
     ::picker(select), html[data-theme] ::picker(select) {
       position: fixed; position-area: none; inset: auto 0 0 0; width: 100%; max-width: none; min-width: 0; max-height: min(70dvh, 520px); margin: 0;
       padding: 10px 10px calc(14px + env(safe-area-inset-bottom, 0px)); border-width: 1px 0 0; border-radius: 20px 20px 0 0;
@@ -3292,9 +3292,9 @@ html.redesign-2 label.row > input[type="checkbox"] { margin-top: 2px; }
 /* Account (Nov 23 PM review): Appearance cards the same height; approved AI memory facts in two columns of compact rows. */
 .redesign-2 .acc-settings { align-items: stretch !important; }
 @media (min-width: 900px) {
-  .redesign-2 .mem-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 0; }
-  .redesign-2 .mem-card > :first-child { grid-column: 1 / -1; margin-bottom: 6px; }
-  .redesign-2 .mem-card > .item { padding-block: 8px; }
+  .redesign-2:where(:not(.spanned)) .mem-card{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; row-gap: 0; }
+  .redesign-2:where(:not(.spanned)) .mem-card > :first-child{ grid-column: 1 / -1; margin-bottom: 6px; }
+  .redesign-2:where(:not(.spanned)) .mem-card > .item{ padding-block: 8px; }
 }
 
 /* Rewards page (owners, Nov 23): pins, levels and titles, outfits and office, streak. Pin tiers use the palette only:
@@ -3367,10 +3367,10 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .rw-rules li { display: flex; gap: 10px; }
 .rw-rules p { margin: 2px 0 0; color: var(--muted-text); font-size: var(--text-sm); }
 .rw-ri { width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; background: var(--lav); }
-@media (max-width: 1100px) {
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) {
   .rw-pins { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .rw-pins, .rw-levels, .rw-streak { grid-template-columns: minmax(0, 1fr); }
   .rw-ladder { grid-template-columns: minmax(0, 1fr); }
   .rw-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
@@ -3379,17 +3379,17 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 /* Short laptop windows (Dilan, Nov 26: one screen at 1280x720 too): tighter outfits/office tiles, the streak rules in two
    columns, Account's profile rows a little closer. Desktop only; tall windows and phones keep the roomy sizes. */
 @media (min-width: 1021px) and (max-height: 790px) {
-  .rw-wardrobe { gap: 8px; }
-  .rw-card { padding: 10px 14px; gap: 8px; }
-  .rw-item { padding: 5px 4px; gap: 1px; }
-  .rw .rw-grid.items .rw-art { height: 40px; }
-  .rw .rw-grid.items .rw-art .ps-thing { width: 38px; height: 34px; }
-  .rw .rw-grid.items { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
-  .rw-streak { grid-template-columns: minmax(200px, .7fr) 2fr; }
-  .rw-rules { grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-  .rw-rules p { font-size: var(--text-xs); }
-  .ac-three .ac-f { padding: 2px 0; }
-  .ac-three.card-pad { padding-top: 12px; padding-bottom: 12px; }
+  :where(html:not(.spanned)) .rw-wardrobe{ gap: 8px; }
+  :where(html:not(.spanned)) .rw-card{ padding: 10px 14px; gap: 8px; }
+  :where(html:not(.spanned)) .rw-item{ padding: 5px 4px; gap: 1px; }
+  :where(html:not(.spanned)) .rw .rw-grid.items .rw-art{ height: 40px; }
+  :where(html:not(.spanned)) .rw .rw-grid.items .rw-art .ps-thing{ width: 38px; height: 34px; }
+  :where(html:not(.spanned)) .rw .rw-grid.items{ grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+  :where(html:not(.spanned)) .rw-streak{ grid-template-columns: minmax(200px, .7fr) 2fr; }
+  :where(html:not(.spanned)) .rw-rules{ grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  :where(html:not(.spanned)) .rw-rules p{ font-size: var(--text-xs); }
+  :where(html:not(.spanned)) .ac-three .ac-f{ padding: 2px 0; }
+  :where(html:not(.spanned)) .ac-three.card-pad{ padding-top: 12px; padding-bottom: 12px; }
 }
 /* Pin case and levels, round 2 (Demetre, Nov 24) */
 .rw-case .rw-card-head { flex-wrap: wrap; gap: 8px; }
@@ -3409,10 +3409,10 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .rw-medal small { font-size: var(--text-xs); color: var(--muted-text); }
 /* Short laptop windows (1280x720, 1366x768; Dilan, Nov 26): smaller medals, more to a row, so the case fits one screen. */
 @media (min-width: 1021px) and (max-height: 790px) {
-  .rw-medals { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 2px; }
-  .rw-medal { padding: 6px 4px; gap: 4px; }
-  .rw-medal .rw-pin { zoom: .76; }
-  .rw-medal b { font-size: var(--text-xs); }
+  :where(html:not(.spanned)) .rw-medals{ grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 2px; }
+  :where(html:not(.spanned)) .rw-medal{ padding: 6px 4px; gap: 4px; }
+  :where(html:not(.spanned)) .rw-medal .rw-pin{ zoom: .76; }
+  :where(html:not(.spanned)) .rw-medal b{ font-size: var(--text-xs); }
 }
 .rw-dots { display: flex; gap: 4px; }
 .rw-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line); }
@@ -3439,10 +3439,10 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .rw-lvnum { width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--lv, var(--fox)); color: var(--white); font-style: normal; font-weight: 800; font-size: var(--text-xl); box-shadow: 0 3px 0 color-mix(in srgb, var(--lv, var(--fox)) 70%, var(--black)); }
 .rw-ladder.short { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rw-ladder.short li { border: 1.5px dashed color-mix(in srgb, var(--lv, var(--line)) 40%, var(--line)); }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { .rw-ladder.short { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .rw-ladder.short { grid-template-columns: minmax(0, 1fr); } }
 .rw-grid.items { grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); }
 .rw-grid.outfits { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) { .rw-grid.outfits, .rw-grid.items { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .rw-grid.outfits, .rw-grid.items { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
 /* Owners' What's new (Nov 23): a day-by-day timeline beside the selected note. Phones show the list, then the note. */
 .modal.wn { max-width: 900px; width: 100%; height: min(620px, 90vh); padding: 0; gap: 0; display: grid; grid-template-columns: 300px 1fr; overflow: hidden; border-radius: 20px; }
 .wn-left { display: flex; flex-direction: column; min-height: 0; background: var(--surface-2); border-right: 1px solid var(--line); }
@@ -3506,7 +3506,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .wn-pick svg { color: var(--fox); }
 .wn-pick b { font-size: var(--text-sm); line-height: 1.3; }
 .wn-pick span { margin-top: auto; font-size: var(--text-xs); color: var(--faint); }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .modal-back:has(.wn) { padding: 0; align-items: flex-end; }
   .modal.wn { display: flex; height: 94dvh; max-height: 94dvh; border-radius: 20px 20px 0 0; }
   .wn-left { width: 100%; border-right: 0; background: var(--surface); }
@@ -3562,7 +3562,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .soon-card p { margin: 0; max-width: 34ch; font-size: var(--text-sm); color: var(--muted-text); line-height: 1.5; }
 .soon-card p.soon-note { font-size: var(--text-xs); margin-bottom: 8px; }
 .soon-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fox-deep); background: var(--fox-soft); padding: 4px 12px; border-radius: 999px; }
-@media (max-width: 690px) { .soon-card { padding: 20px 20px 24px; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .soon-card { padding: 20px 20px 24px; } }
 @media (prefers-reduced-motion: reduce) { .soon-card.fade-up { animation: none; } }
 .feat-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
 .feat-row:first-of-type { border-top: 0; }
@@ -3600,7 +3600,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .b2-grid li > span:last-child { font-size: var(--text-sm); color: var(--muted-text); line-height: 1.45; }
 .b2-ic { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--fox-soft); color: var(--fox-deep); margin-bottom: 4px; }
 .b2-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
-@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .modal.b2 { padding: 20px; gap: 14px; }
   .b2-head { gap: 12px; }
   .b2-head .asst-avatar { width: 64px; height: 64px; }
@@ -3670,7 +3670,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .adm2-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; font-size: var(--text-sm); color: var(--muted-text); text-decoration: none; }
 .adm2-foot b { color: var(--ink); }
 .adm2-cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm2-top, .adm2-row, .adm2-cols2 { grid-template-columns: minmax(0, 1fr); }
   .adm2-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm2-spark, .adm2-big { display: none; }
@@ -3699,8 +3699,8 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .adm2-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; }
 .adm2-full { min-height: calc(100vh - 52px); }
 .adm2-full > .adm2-row:last-child { flex: 1; }
-@media (max-width: 900px) { .adm2-full { min-height: 0; } }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .adm2-full { min-height: 0; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm2-row-sys { grid-template-columns: minmax(0, 1fr); }
   .adm2-cols small { font-size: 9px; }
   .adm2-tile strong { font-size: 1.5rem; }
@@ -3723,7 +3723,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .adm2-day { display: block; font-size: var(--text-xs); color: var(--faint); font-weight: 700; padding: 8px 2px 2px; }
 .adm2-act:first-child .adm2-day { padding-top: 0; }
 .adm2-foot .btn { margin: 0; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm2-clock { flex-wrap: wrap; width: 100%; }
   .adm2-clock .input { width: 100%; }
   .adm2-person { grid-template-columns: 32px minmax(0, 1fr) 48px 30px; }
@@ -3731,7 +3731,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 }
 .adm2-push { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; }
 .adm2-colv { color: var(--ink) !important; font-weight: 800 !important; }
-@media (max-width: 900px) { .adm-head:has(.adm2-clock) { flex-direction: column; align-items: stretch; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .adm-head:has(.adm2-clock) { flex-direction: column; align-items: stretch; } }
 .adm2-add { display: grid; grid-template-columns: minmax(0, 1fr) auto 160px auto; gap: 8px; align-items: center; }
 .adm2-add .input { height: 38px; }
 .adm2-row-board { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
@@ -3745,7 +3745,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .adm2-cal .has::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--fox); }
 .adm2-meets { flex: 1; min-height: 0; overflow: auto; }
 .adm2-gcal { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; margin-top: auto; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm2-add, .adm2-row-board { grid-template-columns: minmax(0, 1fr); }
   .adm2-board .adm-col { min-height: 120px; }
 }
@@ -3754,7 +3754,7 @@ button.rw-item:not(:disabled) { cursor: pointer; }
    the last row fills what is left (its lists scroll inside) but never gets shorter than 420px. More than that and the
    page scrolls as usual. */
 .adm2-fixed > * { flex-shrink: 0; }
-@media (min-width: 901px) { .adm2-fixed > :last-child { flex: 1 1 0; min-height: 420px; contain: size; } } /* size: its own content never stretches it */
+@media (min-width: 901px) { :where(html:not(.spanned)) .adm2-fixed > :last-child{ flex: 1 1 0; min-height: 420px; contain: size; } } /* size: its own content never stretches it */
 .adm2-fixed .adm2-col, .adm2-fixed .adm2-card { min-height: 0; overflow: hidden; }
 .adm2-fixed .adm2-board { min-height: 0; }
 .adm2-fixed .adm2-board .adm-col { min-height: 0; overflow: auto; }
@@ -3762,11 +3762,11 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .adm2-chips .pref-chip { padding: 5px 11px; font-size: var(--text-xs); white-space: nowrap; }
 .adm2-cal span { padding: 3px 0; }
 .adm2-meets .adm-row { padding: 8px 0; }
-@media (max-width: 900px) { .adm2-fixed { height: auto; } .adm2-fixed .adm2-board .adm-col { max-height: none; } .adm2-chips { flex-wrap: wrap; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .adm2-fixed { height: auto; } .adm2-fixed .adm2-board .adm-col { max-height: none; } .adm2-chips { flex-wrap: wrap; } }
 /* Team & hours → Using Remy (Nov 26): each owner's own use of Remy. Computer = ink, phone = grey, app = orange. */
 .ou-seg { flex: none; }
 .adm2-fixed .ou-detail { overflow: auto; }
-@media (min-width: 901px) and (max-height: 760px) { .ou-byday { display: none !important; } .ou-people + .adm2-foot { margin-top: auto; } }
+@media (min-width: 901px) and (max-height: 760px) { :where(html:not(.spanned)) .ou-byday{ display: none !important; } :where(html:not(.spanned)) .ou-people + .adm2-foot{ margin-top: auto; } }
 .ou-people { display: grid; }
 .ou-row { display: grid; grid-template-columns: 32px minmax(110px, 1fr) 52px 84px 64px minmax(0, 104px) 52px 66px; gap: 12px; align-items: center; padding: 8px 6px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font: inherit; color: inherit; border-radius: 0; cursor: pointer; width: 100%; }
 .ou-row:hover { background: var(--lav-2); }
@@ -3797,8 +3797,8 @@ button.rw-item:not(:disabled) { cursor: pointer; }
 .ou-chips span { font-size: var(--text-xs); background: var(--lav-2); border-radius: 999px; padding: 4px 10px; }
 .ou-chips.ou-no span { background: none; border: 1px dashed var(--line); color: var(--muted-text); }
 @media (min-width: 901px) and (max-width: 1399px) { .ou-row { grid-template-columns: 32px minmax(100px, 1fr) 52px 84px 60px 52px 62px; } .ou-row .ou-areas { display: none; } }
-@media (max-width: 1199px) { .ou-view.adm2-fixed { height: auto; } .ou-view .adm2-row-sys { grid-template-columns: minmax(0, 1fr); } .ou-view .ou-byday { display: flex !important; } }
-@media (max-width: 900px) {
+@media (max-width: 1199px), (horizontal-viewport-segments: 2) { .ou-view.adm2-fixed { height: auto; } .ou-view .adm2-row-sys { grid-template-columns: minmax(0, 1fr); } .ou-view .ou-byday { display: flex !important; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm-head:has(.ou-seg) { flex-wrap: wrap; }
   .ou-seg { width: 100%; } .ou-seg button { flex: 1; }
   .ou-row { grid-template-columns: 32px minmax(0, 1fr) auto 54px; row-gap: 4px; padding: 10px 4px; }
@@ -3812,19 +3812,19 @@ button.rw-item:not(:disabled) { cursor: pointer; }
   .ou-you { display: none; }
   .ou-nums b { font-size: 1.2rem; }
 }
-@media (max-width: 900px) { .adm-head:has(.adm2-chips) { flex-direction: column; align-items: stretch; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .adm-head:has(.adm2-chips) { flex-direction: column; align-items: stretch; } }
 .adm2-seg { display: inline-flex; background: var(--lav); border-radius: 10px; padding: 3px; gap: 2px; }
 .adm2-seg button { border: 0; background: transparent; padding: 5px 10px; border-radius: 8px; font: inherit; font-size: var(--text-xs); font-weight: 700; color: var(--muted-text); cursor: pointer; white-space: nowrap; }
 .adm2-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent); }
 .adm2-scroll { flex: 1; min-height: 0; overflow: auto; align-content: start; }
-@media (max-width: 900px) { .adm2-scroll { max-height: none; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .adm2-scroll { max-height: none; } }
 /* Openings tab (owners' dashboard v2): clickable bars filter the list. */
 button.adm2-bar { background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
 button.adm2-bar:hover span { text-decoration: underline; }
 .adm2-open { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--text-sm); }
 .adm2-open:last-child { border-bottom: 0; }
 .adm2-open .adm-ellipsis { display: block; }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .adm2-h { flex-wrap: wrap; }
   .adm2-h h3 { white-space: nowrap; }
   [data-testid="openings-list"] .adm2-scroll { max-height: 60vh; }
@@ -3951,7 +3951,7 @@ html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); bo
 .ac-log li:first-child { border-top: 0; }
 .ac-log i { width: 8px; height: 8px; border-radius: 50%; background: var(--sage); } .ac-log i.x { background: var(--amber); }
 .ac-log em { font-style: normal; font-size: var(--text-xs); color: var(--faint); font-weight: 700; white-space: nowrap; }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .ac-grid-src, .ac-grid-mem, .ac-grid-even, .ac-top, .ac-id, .ac-three, .ac-srcs, .ac-facts, .ac-acts, .ac-danger { grid-template-columns: minmax(0, 1fr); }
   .ac-nudge { grid-template-columns: 36px minmax(0, 1fr); } .ac-nudge > .btn { grid-column: 1 / -1; justify-self: start; }
   .ac-wait > div { grid-template-columns: minmax(0, 1fr); }
@@ -3979,13 +3979,13 @@ html.redesign-2 input.ac-sw:checked, .ac-sw:checked { background: var(--ink); bo
 .rel-seg button[aria-pressed="true"].rel-owners { color: var(--fox-deep); }
 .rel-seg button[aria-pressed="true"].rel-locked { color: var(--amber); }
 .rel-seg button[aria-pressed="true"].rel-released { color: var(--sage); }
-@media (max-width: 1180px) { .rel-list { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 900px) {
+@media (max-width: 1180px), (horizontal-viewport-segments: 2) { .rel-list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm2-release { grid-template-columns: minmax(0, 1fr); }
   .adm2-access { border-right: 0; border-bottom: 1px solid var(--line); }
   .adm2-access .btn { margin-top: 4px; }
 }
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .adm2-access, .rel-panel { padding: 14px 16px; }
   .rel-row { flex-direction: column; align-items: stretch; gap: 8px; }
   .rel-seg { display: flex; }
@@ -4000,13 +4000,13 @@ button.adm2-stu:hover b { text-decoration: underline; }
 .adm2-steps strong { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .adm2-steps span { font-size: var(--text-xs); font-weight: 700; }
 .adm2-steps em { font-style: normal; font-size: var(--text-xs); color: var(--muted-text); }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .adm2-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   [data-testid="students-list"] .adm2-scroll, [data-testid="insider-checkins"] .adm2-scroll { max-height: 60vh; }
 }
 .adm2-steps > div { padding: 8px; min-width: 0; }
 .adm2-steps span, .adm2-steps em { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .adm-head:has(.adm2-headbtns) { flex-direction: column; align-items: flex-start; }
 }
 
@@ -4111,11 +4111,11 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .dp-round-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 16px; align-items: start; }
 .dp-round.wide:has(.dp-role) .dp-round-body { align-items: stretch; }
 /* Wide screens: the round fills the window below its progress bar, so there's no empty band under the card. */
-@media (min-width: 1101px) { .dp-round.wide:has(.dp-role) { min-height: calc(100dvh / var(--app-zoom) - var(--dp-round-gap, 64px)); grid-template-rows: auto 1fr; } .dp-round-main > .dp-role { height: 100%; }
+@media (min-width: 1101px) { :where(html:not(.spanned)) .dp-round.wide:has(.dp-role){ min-height: calc(100dvh / var(--app-zoom) - var(--dp-round-gap, 64px)); grid-template-rows: auto 1fr; } :where(html:not(.spanned)) .dp-round-main > .dp-role{ height: 100%; }
   /* The clues take the spare height (bigger text), the answer tiles stay a comfortable tap size. */
-  .dp-round-main > .dp-role { grid-template-rows: auto 1fr auto auto; align-content: stretch; }
-  .dp-role .dp-clues li:not(.hid) { font-size: clamp(1.05rem, .7rem + .7vw, 1.3rem); align-content: center; }
-  .dp-role .dp-tiles { grid-auto-rows: minmax(88px, auto); } }
+  :where(html:not(.spanned)) .dp-round-main > .dp-role{ grid-template-rows: auto 1fr auto auto; align-content: stretch; }
+  :where(html:not(.spanned)) .dp-role .dp-clues li:not(.hid){ font-size: clamp(1.05rem, .7rem + .7vw, 1.3rem); align-content: center; }
+  :where(html:not(.spanned)) .dp-role .dp-tiles{ grid-auto-rows: minmax(88px, auto); } }
 .dp-round-main { display: grid; min-width: 0; }
 .dp-side { display: grid; gap: 14px; align-content: start; }
 .dp-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; display: grid; gap: 10px; }
@@ -4172,8 +4172,8 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .dp-facts-row .up b { color: var(--sage); }
 .dp-role-end .btn.dp-wide { height: auto; min-height: 54px; }
 .dp-role-foot { margin: 0; font-size: var(--text-sm); color: var(--muted-text); font-weight: 600; }
-@media (max-width: 1100px) { .dp-round-body { grid-template-columns: minmax(0, 1fr); } .dp-side { display: none; } .dp-round.wide { max-width: 720px; } }
-@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .dp-round-body { grid-template-columns: minmax(0, 1fr); } .dp-side { display: none; } .dp-round.wide { max-width: 720px; } }
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .dp-role { padding: 16px; gap: 12px; }
   .dp-role .dp-min { display: none; }
   .dp-role-head > :first-child { width: 60px; height: 60px; }
@@ -4190,7 +4190,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 
 /* Phone website (Dilan, Nov 25; mockups in project files phone-web/): the top bar names the page in big type next to
    Remy's face, so the page's own big title goes; More is a bottom sheet with the other pages as tiles. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .topbar { min-height: 56px; padding: 8px 16px; border-bottom: 0; }
   .redesign-2 .crumb .crumb-root { display: none; }
   .redesign-2 .crumb b { font-size: 0; }
@@ -4210,7 +4210,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .more-tile .nav-lock { position: absolute; top: 10px; right: 10px; color: var(--faint); }
 .more-tile[aria-current="page"] { border-color: var(--fox); box-shadow: inset 0 0 0 1px var(--fox); }
 /* Phone sign-in: the homepage's light paper look, full screen, no dark stage around a card. */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .auth-stage:not(:has(.terms-card)) { background: var(--bg); color: var(--ink); padding: 0; align-items: stretch; }
   .auth-stage:not(:has(.terms-card)) .lp-beam { display: none; }
   .auth-stage:not(:has(.terms-card)) .landing-card { max-width: none; width: 100%; min-height: 100dvh; border: 0; border-radius: 0; box-shadow: none; background: var(--bg); display: flex; flex-direction: column; justify-content: center; padding: 16px 20px calc(24px + env(safe-area-inset-bottom)); }
@@ -4218,7 +4218,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 }
 /* Phone Home (Dilan, Nov 25 mockup): "Remy noticed" shrinks to a slim row, the greeting and Remy's one thing fit the
    first screen. Other pages get the same slim offer row. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .remy-offer:not(.docked) { width: calc(100% - 32px); margin: 4px auto 6px; padding: 10px 34px 10px 12px; gap: 10px; }
   .redesign-2 .remy-offer:not(.docked) .remy-offer-face { display: none; }
   /* The whole sentence shows (a 3-line cut hid what Remy offered to do), with the button under it, as in the app. */
@@ -4236,7 +4236,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 }
 /* Phone Jobs (Dilan, Nov 25): For you / Saved / Applied on top, short rows, an opening opens as a bottom sheet. */
 .jobs-seg { display: none; }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .jobs-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-bottom: 4px; }
   .redesign-2 .jobs-seg button { justify-content: center; }
 }
@@ -4260,14 +4260,14 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .job-sheet .job-top > .stack-sm > .row:first-child > .xs { flex-basis: 100%; }
 .job-sheet .job-card .job-why { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
 /* Phone Applied (Progress): the stages stack as a list instead of a board that scrolls sideways; empty ones are one line. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .pr-flow { grid-template-columns: minmax(0, 1fr); overflow: visible; }
   .redesign-2 .pr-lane > .pr-ghost { display: none; }
   .redesign-2 .pr-lane:not(:has(> :not(h4, .pr-ghost))) { padding: 8px 10px; }
 }
 /* Phone Resume (Dilan, Nov 25): My resume / Tailor as a segmented switch, and Remy's question about a line is a card
    pinned above the tab bar while the line he's fixing sits at the top of the screen. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .res-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--lav-2); }
   .redesign-2 .res-tabs .tab { justify-content: center; text-align: center; border: 0; border-radius: 9px; }
   .redesign-2 .res-tabs .tab[aria-selected="true"] { background: var(--fox-soft); color: var(--fox-deep); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fox) 40%, transparent); }
@@ -4297,13 +4297,13 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 @media (max-width: 360px) { .cal-week-strip > .row-between h2 { font-size: 1rem; } .cal-week-strip > .row-between .btn-sm { padding-inline: 6px; } }
 /* Phone Remy chat (Dilan, Nov 25): a slim header (face, name, Chat/Activity, close) so the chat gets the screen, and
    "Remy noticed" sits in the chat as his message instead of a card that squeezed it. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .redesign-2 .asst-body .remy-offer.docked { margin: 4px 0 0; max-width: 92%; box-shadow: none; }
   .redesign-2 .asst-body .remy-offer.docked .remy-offer-face { display: none; }
 }
 /* Phone first visit (Dilan, Nov 25): terms on the light paper look, About/Privacy with a light header and a
    swipeable "jump to" row, setup with one slim header (logo, thin step bar, Remy's one line). */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .auth-stage:has(.terms-card) { background: var(--bg); color: var(--ink); padding: 12px; }
   .auth-stage:has(.terms-card) .lp-beam { display: none; }
   .auth-stage:has(.terms-card) .terms-card { box-shadow: none; }
@@ -4316,7 +4316,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
   .doc-top nav .doc-back span { display: none; }
 }
 @media (max-width: 300px) { .doc-top { flex-wrap: wrap; } } /* folded-phone cover screens: the logo and the links share two lines */
-@media (max-width: 860px) {
+@media (max-width: 860px), (horizontal-viewport-segments: 2) {
   .doc-toc { display: flex; flex-direction: row; position: sticky; top: 0; z-index: 5; gap: 6px; margin: 0 -16px; padding: 10px 16px; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-bottom: 1px solid var(--line); }
   .doc-toc b { display: none; }
   .doc-toc a { flex: none; white-space: nowrap; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
@@ -4332,7 +4332,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
   .ob-known { display: none; }
 }
 .signup-bar { display: none; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .signup-bar { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line); backdrop-filter: blur(8px); transform: translateY(110%); transition: transform .25s ease; }
   .signup-bar.on { transform: none; }
   .signup-bar .btn { flex: 1; justify-content: center; min-height: 46px; }
@@ -4344,7 +4344,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .conn-more > summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; min-height: 44px; }
 .conn-more > summary::-webkit-details-marker { display: none; }
 .conn-more-hint { display: none; grid-column: 1; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted-text); }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .conn-more-hint { display: block; }
   .conn-more > summary::after { content: "+"; grid-column: 2; grid-row: 1 / span 2; font-size: 20px; color: var(--fox); }
   .conn-more[open] > summary::after { content: "\2013"; }
@@ -4355,11 +4355,11 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .pf-row b { font-weight: 500; overflow-wrap: anywhere; }
 /* Phones (Dilan, Nov 25 review): no dead space. Pages end just above the tab bar (it was ~250px of empty paper),
    sections sit closer together, and nothing slides sideways. */
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .page { padding-bottom: 16px; gap: 14px; }
   #main { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .rw .tabs .tab { white-space: normal; flex-shrink: 1; }
   .ps-side-seg { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
   .ps-side-seg button { padding: 6px 2px; font-size: var(--text-xs); flex-direction: column; gap: 0; line-height: 1.2; min-width: 0; }
@@ -4388,12 +4388,12 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .ask-inline-form { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 4px 4px 4px 14px; background: var(--bg); }
 .ask-inline-form:focus-within { border-color: var(--ink); }
 .ask-inline-form input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: var(--text-sm); color: var(--ink); min-height: 36px; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .ask-inline { padding: 12px; gap: 10px; } .ask-inline-face { width: 34px; height: 34px; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .ask-inline { padding: 12px; gap: 10px; } .ask-inline-face { width: 34px; height: 34px; } }
 
 /* Openings by kind (owners first, Nov 27): the kind tag on a card, and on phones the kind tabs scroll in one row. */
 .op-type { font-size: var(--text-xs); font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--ink); color: var(--surface); white-space: nowrap; }
 .op-type em { font-style: normal; font-weight: 600; opacity: .8; }
-@media (max-width: 560px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 560px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .opp-filters .seg.opp-types { display: flex; overflow-x: auto; scrollbar-width: none; }
   .opp-filters .seg.opp-types::-webkit-scrollbar { display: none; }
   .opp-filters .seg.opp-types button { flex: 0 0 auto; white-space: nowrap; padding: 0 12px; }
@@ -4437,7 +4437,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .pref-q { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 /* Edit on "Check my notes": the box opens in the row's own cell, with Save and Cancel under it. */
 .ob-card .field .row .btn-sm { min-height: 32px; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) { .pref-q { padding: 0; border: 0; background: none; } }
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .pref-q { padding: 0; border: 0; background: none; } }
 .pm-later { list-style: none; padding: 14px 4px 6px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-text); }
 /* Explore mode on My Path (owners first): one card per field the student is trying. */
 .pt-lanes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -4529,9 +4529,20 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .jd-secs details > :not(summary) { padding: 0 14px 14px; }
 .jd-page-cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 .jd-page-side { position: sticky; top: 64px; }
-/* Chrome on Galaxy Z Fold and Pixel Fold reports the fold: the gap between the panes sits on it. */
+/* Dual-screen phones opened flat (Surface Duo; Chrome reports the two screens as viewport segments): nothing sits on
+   the hinge. The left screen is the phone layout (every phone query also lists this case, and PHONE_QUERY in
+   use-mobile.tsx); the right screen holds Remy's panel (App.tsx keeps it open here), the opening you tapped on Jobs, or
+   any pop-up or sheet. */
 @media (horizontal-viewport-segments: 2) {
-  .op-cols.op-split { column-gap: calc(env(viewport-segment-left 1 0, 0px) - env(viewport-segment-right 0 0, 0px) + 16px); }
+  :root { --app-zoom: 1; --seg0-end: env(viewport-segment-right 0 0, 50vw); --seg1-start: env(viewport-segment-left 1 0, 50vw); --seg1-w: env(viewport-segment-width 1 0, 50vw); }
+  body { overflow-x: hidden; }
+  .shell, .shell.asst-open, .shell.nav-collapsed { width: var(--seg0-end); overflow-x: clip; }
+  .mobile-nav, .signup-bar { right: auto; width: var(--seg0-end); }
+  .shell > .assistant { position: fixed; top: 0; bottom: 0; right: auto; left: var(--seg1-start); width: var(--seg1-w); box-shadow: none; border-left: 0; z-index: 30; }
+  .asst-fab { left: calc(var(--seg1-start) + var(--seg1-w) - 72px); right: auto; }
+  .modal-back { left: var(--seg1-start); }
+  .op-cols.op-split { grid-template-columns: minmax(0, 1fr); }
+  .op-split > .op-pane { position: fixed; top: 0; bottom: 0; left: var(--seg1-start); width: var(--seg1-w); max-height: none; z-index: 35; overflow-y: auto; background: var(--bg); padding: 16px 16px 28px; }
 }
 /* 1,021 to 1,099 wide (Fold 8 Ultra and tablets sideways): Remy's panel slides over the page like on smaller screens,
    instead of a third column that squeezed the page to 536 px. */
@@ -4666,30 +4677,30 @@ html[data-look] { --paper-hl-action: #e6defa; }
 /* Night trial, scrolling (Dilan, Dec 3): long pages (Jobs, Resume) scroll as one page, so the title and filters move away
    instead of the list scrolling in a box under them. The side panel stays in view. Home keeps its one-screen dashboard. */
 @media (min-width: 1021px) {
-  html[data-look="night"] .main > .page:is(:has(.op-cols), :has(.r1-grid)) { flex: none; min-height: auto; }
+  html[data-look="night"]:where(:not(.spanned)) .main > .page:is(:has(.op-cols), :has(.r1-grid)){ flex: none; min-height: auto; }
   /* Home stays one screen (Dilan, Dec 3: "it doesn't need scrolling for anything"). Rows that don't fit still move out
      of sight whole (the one-screen rule above), but a row he opens no longer vanishes: that card turns into a short
      scrolling list and keeps the opened row in view. */
-  html[data-look="night"] .home-lists > section:has(.open, [aria-expanded="true"]) { display: block; overflow-y: auto; scrollbar-width: thin; }
-  html[data-look="night"] .home-lists .home-extra { display: none; }
+  html[data-look="night"]:where(:not(.spanned)) .home-lists > section:has(.open, [aria-expanded="true"]){ display: block; overflow-y: auto; scrollbar-width: thin; }
+  html[data-look="night"]:where(:not(.spanned)) .home-lists .home-extra{ display: none; }
   /* Tighter rows so three fit in the space a laptop leaves (each opening card was ~100 px). */
-  html[data-look="night"] .home-lists .job-card.item { padding: 10px 12px; margin-bottom: 6px; }
-  html[data-look="night"] .home-lists .job-tags { margin-top: 4px; gap: 4px; }
-  html[data-look="night"] .home-lists .job-tags .chip { padding: 1px 8px; font-size: 12px; line-height: 18px; }
-  html[data-look="night"] .home-lists .todo-row { padding-top: 10px; padding-bottom: 10px; }
+  html[data-look="night"]:where(:not(.spanned)) .home-lists .job-card.item{ padding: 10px 12px; margin-bottom: 6px; }
+  html[data-look="night"]:where(:not(.spanned)) .home-lists .job-tags{ margin-top: 4px; gap: 4px; }
+  html[data-look="night"]:where(:not(.spanned)) .home-lists .job-tags .chip{ padding: 1px 8px; font-size: 12px; line-height: 18px; }
+  html[data-look="night"]:where(:not(.spanned)) .home-lists .todo-row{ padding-top: 10px; padding-bottom: 10px; }
   /* Less air between the blocks so the lists get the room (Night Home). */
-  html[data-look="night"] .page:has(> .home-lists) { gap: 16px; padding-top: 20px; padding-bottom: 20px; }
-  html[data-look="night"] .page:has(> .home-lists) > .hero2 { padding: 20px 24px; }
-  html[data-look="night"] .page:has(> .home-lists) > .card-pad { padding: 14px 18px; }
+  html[data-look="night"]:where(:not(.spanned)) .page:has(> .home-lists){ gap: 16px; padding-top: 20px; padding-bottom: 20px; }
+  html[data-look="night"]:where(:not(.spanned)) .page:has(> .home-lists) > .hero2{ padding: 20px 24px; }
+  html[data-look="night"]:where(:not(.spanned)) .page:has(> .home-lists) > .card-pad{ padding: 14px 18px; }
 }
 @media (min-width: 1101px) {
-  html[data-look="night"] .page > .op-cols { flex: none; min-height: auto; grid-template-rows: auto; align-items: start; }
-  html[data-look="night"] .op-cols > .stack { overflow: visible; padding: 0; margin: 0; -webkit-mask-image: none; mask-image: none; }
-  html[data-look="night"] .op-cols > .op-rail { overflow: visible; position: sticky; top: 64px; margin: 0; padding: 0; }
-  html[data-look="night"] .page > .stack:has(> .r1 > .r1-grid), html[data-look="night"] .page > .stack > .r1:has(> .r1-grid), html[data-look="night"] .r1 > .r1-grid { flex: none; min-height: auto; }
-  html[data-look="night"] .r1 > .r1-grid { grid-template-rows: auto; align-items: start; }
-  html[data-look="night"] .r1-grid > * { overflow: visible; }
-  html[data-look="night"] .r1-grid > :not(.r1-view) { position: sticky; top: 64px; }
+  html[data-look="night"]:where(:not(.spanned)) .page > .op-cols{ flex: none; min-height: auto; grid-template-rows: auto; align-items: start; }
+  html[data-look="night"]:where(:not(.spanned)) .op-cols > .stack{ overflow: visible; padding: 0; margin: 0; -webkit-mask-image: none; mask-image: none; }
+  html[data-look="night"]:where(:not(.spanned)) .op-cols > .op-rail{ overflow: visible; position: sticky; top: 64px; margin: 0; padding: 0; }
+  html[data-look="night"]:where(:not(.spanned)) .page > .stack:has(> .r1 > .r1-grid), html[data-look="night"]:where(:not(.spanned)) .page > .stack > .r1:has(> .r1-grid), html[data-look="night"]:where(:not(.spanned)) .r1 > .r1-grid{ flex: none; min-height: auto; }
+  html[data-look="night"]:where(:not(.spanned)) .r1 > .r1-grid{ grid-template-rows: auto; align-items: start; }
+  html[data-look="night"]:where(:not(.spanned)) .r1-grid > *{ overflow: visible; }
+  html[data-look="night"]:where(:not(.spanned)) .r1-grid > :not(.r1-view){ position: sticky; top: 64px; }
 }
 /* Night trial: "Hiding 17 openings…" is a quiet line under the filters, not a box. */
 html[data-look="night"] [data-testid="notice-filtered"] { background: none; border: 0; padding: 0 2px; font-size: var(--text-sm); color: var(--muted-text); }
@@ -4708,7 +4719,7 @@ html[data-look="night"] [data-testid="notice-filtered"] strong { color: var(--in
 .ss-gift > span { display: grid; gap: 6px; }
 .ss-bar { display: block; height: 4px; border-radius: 99px; background: var(--lav); overflow: hidden; }
 .ss-bar > i { display: block; height: 100%; background: var(--fox); border-radius: 99px; }
-@media (max-width: 900px) { .season-strip { flex-direction: column; align-items: stretch; } .ss-side { width: auto; padding-left: 0; border-left: 0; } }
+@media (max-width: 900px), (horizontal-viewport-segments: 2) { .season-strip { flex-direction: column; align-items: stretch; } .ss-side { width: auto; padding-left: 0; border-left: 0; } }
 /* Owners (Dilan, Dec 3): no small Remy squeezed beside a card's heading or inside a circle, where his drawing reads as
    cut off at the chest. The card's words already say it's Remy. He stays where he's a character: the chat, the fox
    button that opens it, setup's guide, the office, interviews and the tour. */
@@ -4725,7 +4736,7 @@ html.redesign-2 .remy-offer { padding-left: 16px; }
 .tpick-wrap.has-last { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
 .tpick-last { position: sticky; top: 64px; }
 .tpick-last .btn { align-self: flex-start; }
-@media (max-width: 1100px) { .tpick-wrap.has-last { grid-template-columns: 1fr; } .tpick-last { position: static; order: -1; } }
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .tpick-wrap.has-last { grid-template-columns: 1fr; } .tpick-last { position: static; order: -1; } }
 /* Owners (Dec 3): drag handles on the menu's and Remy's inner edges (PanelResize). */
 .shell.sizable:not(.nav-collapsed) { --nav-w: var(--nav-user, 248px); }
 .shell.sizable.asst-open { --asst-w: var(--asst-user, 360px); }
@@ -4793,8 +4804,8 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
 .pp-year.past { opacity: .6; }
 .pp-year-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
 .pp-year ul { margin: 0; padding-left: 16px; font-size: var(--text-sm); display: flex; flex-direction: column; gap: 4px; }
-@media (max-width: 1100px) { .pp-moves { grid-template-columns: 1fr; } .pp-grid { grid-template-columns: 1fr; } .pp-years { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 760px) {
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .pp-moves { grid-template-columns: 1fr; } .pp-grid { grid-template-columns: 1fr; } .pp-years { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
   .pp-field { min-width: 0; width: 100%; }
   .pp-years { grid-template-columns: 1fr; }
   .pp-table thead { display: none; }
@@ -4810,7 +4821,7 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
 @container (max-width: 1150px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr) 290px; } }
 @container (max-width: 760px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
 .rm-side.rfp { position: sticky; top: 64px; max-height: calc(100dvh - 80px); overflow-y: auto; padding: 0; gap: 0; }
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) { .r1 .rm-body:has(> .rfp) { grid-template-columns: minmax(0, 1fr); } .rm-side.rfp { position: static; max-height: none; } }
 .rfp-in { display: flex; flex-direction: column; }
 .rfp-sec { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
 .rfp-sec + .rfp-sec { border-top: 1px solid var(--line); }
@@ -4862,8 +4873,8 @@ html.redesign-2 .main, html.redesign-2 .assistant .asst-body { scrollbar-gutter:
    Fix 1: boxes end where their content ends. The one-screen rule caps a list's height, it never stretches an
    empty box to fill the window (Home "Coming up" was a 448 px box with one line in it). */
 @media (min-width: 1021px) {
-  html[data-look] .page:has(.home-lists) > .home-lists { flex: 0 1 auto; }
-  html[data-look] .home-lists > section { align-self: start; max-height: 100%; }
+  html[data-look]:where(:not(.spanned)) .page:has(.home-lists) > .home-lists{ flex: 0 1 auto; }
+  html[data-look]:where(:not(.spanned)) .home-lists > section{ align-self: start; max-height: 100%; }
 }
 /* Fix 6: phone bug. "Hiding 8 openings… Show anyway" reads as one sentence (Night split it into flex pieces). */
 html[data-look] [data-testid="notice-filtered"] > div { display: block; line-height: 1.5; }
@@ -4883,7 +4894,7 @@ html[data-look] .empty-text { flex: 1; min-width: 0; gap: 2px; }
 html[data-look] .empty-text h3 { font-size: var(--text-base); margin: 0; }
 html[data-look] .empty-text p { margin: 0; max-width: 60ch; }
 html[data-look] .empty > :is(.btn, a, button) { flex: none; white-space: nowrap; }
-@media (max-width: 560px) {
+@media (max-width: 560px), (horizontal-viewport-segments: 2) {
   html[data-look] .empty { flex-wrap: wrap; }
   html[data-look] .empty-text { flex-basis: calc(100% - 54px); }
   html[data-look] .empty > :is(.btn, a, button) { margin-left: 54px; }
@@ -4896,17 +4907,17 @@ html[data-look] .empty > :is(.btn, a, button) { flex: none; white-space: nowrap;
 .tt-ghost tr:nth-child(2) { opacity: .7; }
 .tt-ghost tr:nth-child(3) { opacity: .45; }
 .tt-ghost-table { table-layout: fixed; }
-@media (max-width: 720px) { .tt-ghost-table { display: none; } }
+@media (max-width: 720px), (horizontal-viewport-segments: 2) { .tt-ghost-table { display: none; } }
 /* Calendar, nothing on the month: shorter days, so a blank month doesn't fill the screen. */
 html[data-look] .cal-grid:not(:has(.cal-ev)) .cal-cell { min-height: 54px; }
 
 /* Polish pass, every-screen sweep (Dec 4): admin cards end where their content ends; no peach selected chips. */
 @media (min-width: 901px) {
-  html[data-look] .adm2-fixed > .adm2-row { align-items: start; }
-  html[data-look] .adm2-fixed > .adm2-row > * { max-height: 100%; }
-  html[data-look] .adm2-fixed > .adm2-row > .adm2-board { align-self: stretch; }
+  html[data-look]:where(:not(.spanned)) .adm2-fixed > .adm2-row{ align-items: start; }
+  html[data-look]:where(:not(.spanned)) .adm2-fixed > .adm2-row > *{ max-height: 100%; }
+  html[data-look]:where(:not(.spanned)) .adm2-fixed > .adm2-row > .adm2-board{ align-self: stretch; }
 }
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   html[data-look] .adm2-clock .input { flex: 1 1 100%; }
   html[data-look] .hero2-art { display: none; }
   html[data-look] .tab[aria-selected="true"], html.redesign-2[data-look] .res-tabs .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
@@ -4976,8 +4987,8 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 .mp-feel { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 12px 0 16px; border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--muted-text); }
 .mp-feel b { color: var(--ink); font-weight: 650; }
 .mp-dir { grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; }
-@media (max-width: 1100px) { .mp-two { grid-template-columns: 1fr; } }
-@media (max-width: 700px) {
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .mp-two { grid-template-columns: 1fr; } }
+@media (max-width: 700px), (horizontal-viewport-segments: 2) {
   .mp-card { padding: 16px 16px 4px; }
   .mp-row { grid-template-columns: 28px minmax(0, 1fr); }
   .mp-act { grid-column: 2; justify-content: flex-start; margin-top: 8px; }
@@ -4998,7 +5009,7 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 .dp-on svg { width: 14px; height: 14px; }
 .dp-more { margin: 4px 0 12px; }
 :is(.dp, [data-testid=programs-card]) .mp-act .btn svg { width: 15px; height: 15px; }
-@media (max-width: 700px) { .mp-row.dp-row { grid-template-columns: 56px minmax(0, 1fr); } }
+@media (max-width: 700px), (horizontal-viewport-segments: 2) { .mp-row.dp-row { grid-template-columns: 56px minmax(0, 1fr); } }
 /* International student mode (Dec 11, owners). */
 .intl-secs { margin: 4px 0 16px; }
 .intl-secs summary b { white-space: normal; }
@@ -5093,7 +5104,7 @@ html[data-look] .seg button[aria-pressed="true"], html[data-look] .seg button[ar
 .pt-pulse { transform-box: fill-box; transform-origin: center; animation: pt-pulse 1.8s ease-out infinite; }
 html[data-motion="still"] .pt *, html[data-motion="still"] .pt { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .pt * { animation: none !important; } }
-@media (max-width: 1180px) { .pt-body { grid-template-columns: 1fr; } }
+@media (max-width: 1180px), (horizontal-viewport-segments: 2) { .pt-body { grid-template-columns: 1fr; } }
 /* My Path ability map (Dec 11, Julio: an RPG ability tree focused on jobs). Owners only for now. Night stage in both
    themes, one gem colour per job cluster, a fox-orange hub. */
 .pw-stage { border-radius: 16px; background: radial-gradient(60% 55% at 50% 45%, var(--stage-2) 0%, var(--stage-deep) 75%); padding: 8px; }
@@ -5145,24 +5156,24 @@ html[data-motion="still"] .pt *, html[data-motion="still"] .pt { animation: none
 @keyframes pw-pulse { from { opacity: .8; transform: scale(.85); } to { opacity: 0; transform: scale(1.35); } }
 html[data-motion="still"] .pw-node, html[data-motion="still"] .pw-zone, html[data-motion="still"] .pw-pulse { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pw-node, .pw-zone, .pw-pulse { animation: none; } }
-@media (max-width: 700px) { .pw-stage { margin: 0 -6px; padding: 4px; } .pw-points { justify-content: start; }
+@media (max-width: 700px), (horizontal-viewport-segments: 2) { .pw-stage { margin: 0 -6px; padding: 4px; } .pw-points { justify-content: start; }
   /* One short line under the title on phones, not a big counter on a line of its own (Dec 11). */
   .pw .pw-points { grid-template-columns: auto auto auto; gap: 8px; margin-top: -6px; } .pw .pw-points i { grid-row: auto; width: 10px; height: 10px; } .pw .pw-points b { font-size: var(--text-sm); } }
 /* The key sits beside the map on wide screens and above it once the panel drops under the map (Dec 11). */
 .pw .pw-top { display: none; }
 /* Dec 11 live scroll: below 1180px a tapped circle's panel opened far under the map, so nothing seemed to happen. It slides up over the map instead. */
-@media (max-width: 1180px) { .pw aside.pt-panel:not(.pw-side), .pv aside.pt-panel { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 640px; margin: 0 auto; max-height: 58vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px color-mix(in oklab, var(--ink) 22%, transparent); animation: pw-sheet var(--dur-2) var(--ease-out) both; } }
-@media (max-width: 690px) { .pw aside.pt-panel:not(.pw-side), .pv aside.pt-panel { left: 8px; right: 8px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-height: 52vh; } }
+@media (max-width: 1180px), (horizontal-viewport-segments: 2) { .pw aside.pt-panel:not(.pw-side), .pv aside.pt-panel { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 640px; margin: 0 auto; max-height: 58vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 18px 50px color-mix(in oklab, var(--ink) 22%, transparent); animation: pw-sheet var(--dur-2) var(--ease-out) both; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .pw aside.pt-panel:not(.pw-side), .pv aside.pt-panel { left: 8px; right: 8px; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); max-height: 52vh; } }
 @keyframes pw-sheet { from { opacity: 0; transform: translateY(24px); } }
 /* My Path versions (owners, Dec 11): the switch and the four mockup maps, on paper, ink and one orange. */
 .pv-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pv-switch .chip-on { background: var(--ink); color: var(--surface); border: 1px solid var(--ink); }
 .pv-body { display: grid; gap: 16px; }
 .pv-body.has-panel { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; }
-@media (max-width: 1180px) { .pv-body.has-panel { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1180px), (horizontal-viewport-segments: 2) { .pv-body.has-panel { grid-template-columns: minmax(0, 1fr); } }
 .pv-stage { border-radius: 16px; border: 1px solid var(--line); padding: 10px; --pv-bg: var(--surface-2); background: radial-gradient(circle, color-mix(in oklab, var(--ink) 9%, transparent) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--pv-bg); }
 .pv-stage svg { display: block; width: 100%; height: auto; margin: 0 auto; overflow: visible; font-family: var(--font-body); }
-@media (min-width: 700px) { .pv-stage svg { max-height: calc(100vh - 150px); } }
+@media (min-width: 700px) { :where(html:not(.spanned)) .pv-stage svg{ max-height: calc(100vh - 150px); } }
 .pv .pv-ink { fill: var(--ink); font-weight: 700; } .pv .pv-mut { fill: var(--muted-text); font-weight: 600; } .pv .pv-big { fill: var(--ink); font-weight: 800; }
 .pv .pv-ink, .pv .pv-mut, .pv .pv-big, .pv .pv-tag { paint-order: stroke; stroke: var(--pv-bg); stroke-width: 4px; stroke-linejoin: round; }
 .pv .pv-tag { font-weight: 800; letter-spacing: .08em; }
@@ -5171,12 +5182,12 @@ html[data-motion="still"] .pw-node, html[data-motion="still"] .pw-zone, html[dat
 .pv .pv-n { cursor: pointer; outline: none; }
 .pv .pv-n:focus-visible > :nth-child(2), .pv .pv-n:hover > circle:first-child { stroke: var(--ink); stroke-width: 2; }
 .pv .pv-pulse { stroke: color-mix(in oklab, var(--fox) 40%, transparent); }
-@media (max-width: 1180px) { .pw .pw-top { display: grid; animation: none; } .pw .pw-side { display: none; } }
+@media (max-width: 1180px), (horizontal-viewport-segments: 2) { .pw .pw-top { display: grid; animation: none; } .pw .pw-side { display: none; } }
 /* Later years: one row per year, not a line of fragments (Dec 11, "the bottom looks confusing"). */
 .pw .pt-later { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
 .pw .pt-later > b { grid-column: 1 / -1; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-text); }
 .pw .pt-later > span { display: contents; }
-@media (max-width: 700px) {
+@media (max-width: 700px), (horizontal-viewport-segments: 2) {
   .pt { padding: 16px 14px 14px; }
   .pt-grown { text-align: left; width: 100%; justify-content: start; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; }
   .pt-grown span { grid-column: 1 / -1; }
@@ -5225,13 +5236,13 @@ html[data-look] .search-for.card { background: none; border: 0; box-shadow: none
 /* Resume: one orange button (Fix them one by one); export is a plain button. */
 html[data-look] [data-testid="button-export-base-pdf"].btn-primary { background: var(--surface); color: var(--ink); border: 1px solid var(--line); box-shadow: none; }
 /* Interview has no top bar (Remy's office), so its title sat 59px above every other page's; line it up. */
-@media (min-width: 1021px) { html[data-look] .ivc-head { margin-top: 68px; } }
+@media (min-width: 1021px) { html[data-look]:where(:not(.spanned)) .ivc-head{ margin-top: 68px; } }
 /* Tracker: counts as one quiet line, not four coloured tiles. */
 html[data-look] .pr-tiles { display: flex; flex-wrap: wrap; gap: 8px 32px; }
 html[data-look] .pr-tiles .op-tile { background: none; padding: 0; border: 0; min-width: 0; display: flex; align-items: baseline; gap: 6px; }
 html[data-look] .pr-tiles .op-tile b { color: var(--ink); font-size: var(--t-21); }
 html[data-look] .pr-tiles .op-tile span { color: var(--muted-text); font-size: var(--text-sm); font-weight: 500; }
-@media (max-width: 640px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 640px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   html[data-look] .tabs { display: flex; overflow-x: auto; gap: 6px; scrollbar-width: none; padding: 2px 16px 2px 0; }
   html[data-look] .tabs > .tab { flex: none; white-space: nowrap; border-radius: 999px; padding: 0 16px; min-height: 40px; grid-column: auto; }
 }
@@ -5265,7 +5276,7 @@ html[data-look] body :is(.sidebar .nav-group) { font-size: var(--t-12); }
 html[data-look] body :is(.photo-lg > .avatar) { font-size: var(--t-21); }
 html[data-look] body .hero2-bubble > p { font-size: var(--t-15); }
 html[data-look] body .adm2-big > b { font-size: var(--t-40); }
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   html[data-look] body :is(.hero2-bubble > h2, h2.ivc-h2, .grow > h2) { font-size: var(--t-21); }
   html[data-look] body .main :is(h1, .page-head h1[data-testid]) { font-size: var(--t-28); }
   html[data-look] body .mobile-nav a { font-size: var(--t-12); }
@@ -5282,7 +5293,7 @@ html[data-look] body :is(.modal, .profile-menu, .r1-more-list) { box-shadow: var
 /* Spacing on the 4px grid: cards 20 (16 on phones), fields 8 by 12. */
 html[data-look] body :is(.op-card, .adm2-card) { padding: 16px 20px; }
 html[data-look] body :is(.input, .select) { padding-top: 8px; padding-bottom: 8px; }
-@media (max-width: 690px) { html[data-look] body :is(.card-pad, .op-card, .adm2-card) { padding: 16px; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { html[data-look] body :is(.card-pad, .op-card, .adm2-card) { padding: 16px; } }
 
 /* ---------- Motion (owner view, Dec 3: smooth on every device; lib/motion.ts sets html[data-motion]) ----------
    Rules: animate only transform and opacity (the GPU moves them without redrawing the page); no endless loops on
@@ -5413,14 +5424,14 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .lk-him { display: flex; gap: 8px; align-items: flex-end; }
 .lk-him > span:last-child { padding: 7px 11px; border-radius: 14px 14px 14px 4px; background: var(--lk-card); border: 1px solid var(--lk-line); }
 .lk-meet-in { display: grid; grid-template-columns: 1fr 1.1fr; gap: 40px; align-items: center; }
-@media (max-width: 1080px) { .lk-places { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 1080px), (horizontal-viewport-segments: 2) { .lk-places { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   .lk-remy .lk-ring { width: 170px; height: 170px; }
   .lk-remy .lk-ring svg { width: 124px; height: auto; }
   .lk-places { grid-template-columns: 1fr; gap: 12px; }
   .lk-meet-in { grid-template-columns: 1fr; gap: 22px; }
 }
-@media (max-width: 760px) and (max-height: 860px), (pointer: coarse) and (max-height: 500px) and (max-height: 860px) {
+@media (max-width: 760px) and (max-height: 860px), (pointer: coarse) and (max-height: 500px) and (max-height: 860px), (horizontal-viewport-segments: 2) and (max-height: 860px) {
   .lk-remy .lk-ring { flex: none; order: 1; width: 64px; height: 64px; }
   .lk-remy .lk-ring svg { width: 48px; }
 }
@@ -5431,7 +5442,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .lk-mini .lk-job b { display: block; }
 .lk-mini .lk-job span:not(.lk-ok) { display: block; color: var(--lk-muted); font-size: 12.5px; }
 /* Phones: the four places swipe sideways like app cards instead of one long column. */
-@media (max-width: 760px) {
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
   .lk-places { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 22px -20px 0; padding: 0 20px 6px; scrollbar-width: none; }
   .lk-places::-webkit-scrollbar { display: none; }
   .lk-place { flex: 0 0 82%; scroll-snap-align: center; }
@@ -5441,7 +5452,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .lk-ach li b { font-size: 15px; color: var(--lk-ink); }
 .lk-ach li > span:last-child { grid-column: 2; font-size: 13.5px; color: var(--lk-muted); }
 .lk-ach-dot { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: color-mix(in srgb, var(--hue) 85%, var(--lk-ink)); background: color-mix(in srgb, var(--hue) 14%, transparent); }
-@media (max-width: 760px) { .lk-ach { grid-template-columns: 1fr; gap: 10px; } .lk-ach li { padding: 14px 16px; } }
+@media (max-width: 760px), (horizontal-viewport-segments: 2) { .lk-ach { grid-template-columns: 1fr; gap: 10px; } .lk-ach li { padding: 14px 16px; } }
 /* ONE REMY FACE PER SCREEN (Dilan, Dec 4: "there is too many remy face on that screen... we should only have 1"):
    owner setup already has his face in the notebook, so the step cards don't add another. */
 .ob-owner .ob-main svg.fox { display: none; }
@@ -5459,7 +5470,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
   .mobile-nav, .tabs, .seg, .btn, .more-tile, .me-btn, .remy-dock { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .btn:active, .seg button:active, .tab:active, .mobile-nav a:active, .more-tile:active, .remy-dock:active, .me-btn:active, .rm-pill:active { transform: scale(.97); }
 }
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .shell { height: auto !important; min-height: 100dvh; }
   .main { overflow: visible; }
   html { scroll-padding-top: 72px; scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
@@ -5516,13 +5527,13 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 @media (max-width: 340px) { .mp-when { grid-template-columns: repeat(2, auto); } }
 /* Resume "More": the menu hung off the left edge of every phone (it opened leftward from a button near the middle).
    On phones it opens as a sheet just above the tab bar, like the dropdowns. */
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .r1-more-list { position: fixed; left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 45; min-width: 0; }
   .r1-more-list > button { min-height: 44px; }
 }
 /* Text-sized buttons inside a sentence or a list row (Hide/Show openings, resume flags, "Fix" links, to-do and opening titles on Home, Source and certificate links, My Path check circles)
    keep their look on phones but get an invisible touch area about 44px tall (they were 16-24px). */
-@media (max-width: 690px), (pointer: coarse) and (max-height: 500px) {
+@media (max-width: 690px), (pointer: coarse) and (max-height: 500px), (horizontal-viewport-segments: 2) {
   :is([data-testid="notice-filtered"] .btn-sm, .rm-flag, .rfp-link, .item-title, .dp-src a, .mp-row b > a) { position: relative; }
   :is([data-testid="notice-filtered"] .btn-sm, .rm-flag, .rfp-link, .item-title, .dp-src a, .mp-row b > a)::after { content: ""; position: absolute; inset: -10px 0; }
   .mp-check { position: relative; }
@@ -5545,17 +5556,17 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
    (66 px left at 1920) and the owner top bar left with Remy's face (55-72 px up). */
 .page { --page-max: 1440px; }
 @media (min-width: 1100px) {
-  .main { container: main / inline-size; }
-  .main > .page { width: auto; max-width: var(--page-max); margin-left: max(0px, (100cqw + var(--asst-w, 0px) - var(--page-max)) / 2); margin-right: 0; }
+  :where(html:not(.spanned)) .main{ container: main / inline-size; }
+  :where(html:not(.spanned)) .main > .page{ width: auto; max-width: var(--page-max); margin-left: max(0px, (100cqw + var(--asst-w, 0px) - var(--page-max)) / 2); margin-right: 0; }
   /* The header keeps its buttons beside the title in a narrower page instead of dropping them a row (48 px jump on Jobs). */
-  .page-head { flex-wrap: nowrap; }
-  .page-head > div:first-child { flex: 1 1 0; min-width: 0; }
-  .page-head > :not(:first-child) { flex: none; }
+  :where(html:not(.spanned)) .page-head{ flex-wrap: nowrap; }
+  :where(html:not(.spanned)) .page-head > div:first-child{ flex: 1 1 0; min-width: 0; }
+  :where(html:not(.spanned)) .page-head > :not(:first-child){ flex: none; }
 }
 /* Owner computers and tablets (Dilan, Dec 6): the top bar keeps one height (the 69 px it has holding Remy's face) whether
    his panel is open or closed and on every tab, so the title never moves up. It used to vanish when the panel opened. */
 @media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) {
-  html.redesign-2 .main > .topbar { display: flex; flex: none; height: 69px; min-height: 0; padding-top: 0; padding-bottom: 0; }
+  html.redesign-2:where(:not(.spanned)) .main > .topbar{ display: flex; flex: none; height: 69px; min-height: 0; padding-top: 0; padding-bottom: 0; }
 }
 
 /* ---------- Alumni who help students (pages/Alumni.tsx, Community, Admin → Alumni; Dec 7) ---------- */
@@ -5620,15 +5631,15 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 .al-tbl td small{display:block;color:var(--muted-text);font-size:var(--text-xs)}
 .al-funnel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
-@media (max-width:900px){.al-grid{grid-template-columns:1fr}.al-cols{grid-template-columns:1fr}.al-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:690px){.al-form{grid-template-columns:1fr}.al-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.al-tile b{font-size:20px}.al-invite{flex-direction:column;align-items:stretch}.al-h{font-size:24px}.al-tbl .hide-p{display:none}.al-search{max-width:none;flex-basis:100%}.al-stage .landing-card{padding:20px 16px}}
+@media (max-width:900px), (horizontal-viewport-segments: 2) {.al-grid{grid-template-columns:1fr}.al-cols{grid-template-columns:1fr}.al-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-form{grid-template-columns:1fr}.al-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.al-tile b{font-size:20px}.al-invite{flex-direction:column;align-items:stretch}.al-h{font-size:24px}.al-tbl .hide-p{display:none}.al-search{max-width:none;flex-basis:100%}.al-stage .landing-card{padding:20px 16px}}
 
 .al-radio2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .al-stage .landing-card{padding:20px 26px}
 .al-stage .al-sec{margin:10px 0 6px}.al-stage .al-form{gap:8px 12px}.al-stage .al-in{height:36px}
-@media (max-width:690px){.al-radio2{grid-template-columns:1fr}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-radio2{grid-template-columns:1fr}}
 
-@media (max-width:690px){.al-filters .al-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}.al-filters .al-qs span,.al-qs button{cursor:pointer;color:var(--ink);white-space:nowrap}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-filters .al-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}.al-filters .al-qs span,.al-qs button{cursor:pointer;color:var(--ink);white-space:nowrap}}
 .al-f .input{height:38px}
 .al-share{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
 .al-stage{align-items:center}
@@ -5650,7 +5661,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .tb .tb-say { color: var(--muted-text); font-size: var(--text-sm); flex: 1; min-width: 200px; }
 .tb .mp-seg { background: var(--surface-2); padding: 3px; border-radius: 999px; gap: 2px; }
 .tb .mp-seg button { padding: 6px 16px; min-height: 32px; box-sizing: border-box; display: inline-flex; align-items: center; }
-@media (max-width: 690px) { .tb { gap: 8px 10px; padding: 12px 14px; } .tb b { flex: 1 1 calc(100% - 100px); } .tb .mp-seg, .tb > .btn { order: 2; } .tb > .btn { margin-left: auto; } .tb .tb-say { flex-basis: 100%; order: 3; } .tb .mp-seg button { min-height: 40px; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .tb { gap: 8px 10px; padding: 12px 14px; } .tb b { flex: 1 1 calc(100% - 100px); } .tb .mp-seg, .tb > .btn { order: 2; } .tb > .btn { margin-left: auto; } .tb .tb-say { flex-basis: 100%; order: 3; } .tb .mp-seg button { min-height: 40px; } }
 .ps.clean .ps-xp, .ps.clean .ps-chips, .ps.clean .ps-roomwrap, .ps.clean .ps-again, .ps.clean .ps-steps, .ps.clean .ps-talk::after { display: none !important; }
 .ps.clean .ps-stage { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; min-height: 0; flex: none; }
 .ps.clean .ps-office { max-width: none !important; flex: none !important; }
@@ -5663,16 +5674,16 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .ps.clean .ps-stage { container-type: normal; min-height: 0 !important; } /* not sized to the window here */
 .ps.clean .ps-side-body { position: static !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; padding-bottom: 16px; }
 .ps.clean .ps-side-head { position: sticky; top: 60px; z-index: 4; background: var(--surface); border-radius: 20px 20px 0 0; }
-@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) { html.redesign-2 .ps.clean .ps-side-head { top: 69px; } html.redesign-2 .main:not(:has(> .topbar .remy-dock)) .ps.clean .ps-side-head { top: 0; } } /* Remy's panel open: no top bar there, so pin to the top */
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (pointer: fine) { html.redesign-2:where(:not(.spanned)) .ps.clean .ps-side-head{ top: 69px; } html.redesign-2:where(:not(.spanned)) .main:not(:has(> .topbar .remy-dock)) .ps.clean .ps-side-head{ top: 0; } } /* Remy's panel open: no top bar there, so pin to the top */
 @container ps (min-width: 761px) {
   @media (min-width: 900px) {
-    .ps.clean .ps-stage { grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr) !important; align-items: start; }
-    .ps.clean .ps-office { position: sticky; top: 81px; }
+    :where(html:not(.spanned)) .ps.clean .ps-stage{ grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr) !important; align-items: start; }
+    :where(html:not(.spanned)) .ps.clean .ps-office{ position: sticky; top: 81px; }
   }
 }
 /* Phones: Resume's "Your resume / Your file" switch spans the width like the other switches (Dec 4 follow-up). */
-@media (max-width: 690px) { .r1-tabs { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .r1-tabs > button { justify-content: center; text-align: center; min-height: 40px; } }
-@media (max-width: 690px) { .ps.clean .ps-side-head { top: calc(60px + env(safe-area-inset-top, 0px)); } .page > .tb { margin-bottom: 0; } .redesign-2 .pm-head > div:has(> h1:only-child) { display: none; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .r1-tabs { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); } .r1-tabs > button { justify-content: center; text-align: center; min-height: 40px; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .ps.clean .ps-side-head { top: calc(60px + env(safe-area-inset-top, 0px)); } .page > .tb { margin-bottom: 0; } .redesign-2 .pm-head > div:has(> h1:only-child) { display: none; } }
 .tst-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .tst-sum div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
 .tst-sum b { display: block; font-size: 1.2rem; color: var(--ink); }
@@ -5681,7 +5692,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .tst-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 110px 140px 64px; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: var(--text-sm); color: var(--ink); }
 .tst-row.h { color: var(--muted-text); font-size: var(--text-xs); font-weight: 650; border-top: 0; }
 .tst-row small { display: block; color: var(--muted-text); font-size: var(--text-xs); overflow-wrap: anywhere; }
-@media (max-width: 690px) { .tst-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tst-row { grid-template-columns: minmax(0, 1fr) auto; } .tst-row > span:nth-child(2), .tst-row > span:nth-child(3), .tst-row.h > span:nth-child(4) { display: none; } .tst-row > span:nth-child(4) { grid-column: 1; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .tst-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tst-row { grid-template-columns: minmax(0, 1fr) auto; } .tst-row > span:nth-child(2), .tst-row > span:nth-child(3), .tst-row.h > span:nth-child(4) { display: none; } .tst-row > span:nth-child(4) { grid-column: 1; } }
 /* Alumni round 2 (Dec 8): ask endings on the alum page and the student's "Your questions" card. */
 .al-li-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .al-li .al-quote{margin-top:4px}
@@ -5694,12 +5705,12 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-ask-top small{display:block;color:var(--muted-text);font-size:var(--text-xs)}
 .al-ask-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .al-thank{background:var(--surface-2);border-radius:12px;padding:10px 12px}
-@media (max-width:690px){.al-li{flex-wrap:wrap}.al-li-acts{justify-content:flex-start}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-li{flex-wrap:wrap}.al-li-acts{justify-content:flex-start}}
 .al-tbl th{white-space:nowrap}
-@media (max-width:690px){.al-copies{flex-direction:column;align-items:flex-end}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-copies{flex-direction:column;align-items:flex-end}}
 .al-tbl td{overflow-wrap:normal;word-break:normal}
 .al-tbl td:first-child{min-width:110px}
-@media (max-width:690px){.al-tbl .chip{white-space:normal;text-align:center}.al-tbl td,.al-tbl th{padding-left:6px;padding-right:6px}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-tbl .chip{white-space:normal;text-align:center}.al-tbl td,.al-tbl th{padding-left:6px;padding-right:6px}}
 /* Owners' Alumni view (Dec 8): the switch gets a third choice, so it takes its own row; the alum page says it's a preview. */
 .owner-tools { flex-wrap: wrap; }
 .owner-seg { flex-basis: 100%; }
@@ -5780,8 +5791,8 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .lg-nums div { display: grid; gap: 2px; padding: 10px 4px; border-radius: 12px; background: var(--surface-2); }
 .lg-nums b { font-size: var(--text-xl); font-weight: 800; letter-spacing: -.02em; } .lg-nums span { font-size: var(--text-xs); color: var(--muted-text); }
 .lg-empty p { margin: 6px 0 0; }
-@media (max-width: 1100px) { .lg-grid { grid-template-columns: 1fr; } }
-@media (max-width: 690px) {
+@media (max-width: 1100px), (horizontal-viewport-segments: 2) { .lg-grid { grid-template-columns: 1fr; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .lg-capture { border-radius: 18px; padding: 16px; }
   .lg-capture-head h2 { font-size: var(--text-lg); }
   .lg-read { padding: 0 14px 14px; }
@@ -5795,7 +5806,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 }
 .lg-capture.compact .lg-box { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .lg-capture.compact .lg-box .textarea { min-height: 40px; padding-top: 10px; }
-@media (max-width: 690px) { .lg-capture.compact .lg-box { grid-template-columns: 1fr; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .lg-capture.compact .lg-box { grid-template-columns: 1fr; } }
 /* Who to contact on a job (Dec 10, owners-only "contacts"): one row per person, initials, name and why, one action. */
 .jp-lead { margin: 0; }
 .jp-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
@@ -5806,7 +5817,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .jd-list .op-link { white-space: normal; text-align: left; } /* long company + school names wrap instead of running off a phone */
 .jp-find li > .muted { display: block; }
 .tt-add { font-weight: 700; }
-@media (max-width: 690px) { .jp-row { padding: 10px; gap: 10px; } .jp-row .btn { min-height: 44px; } .jp-who b, .jp-who span { white-space: normal; overflow-wrap: anywhere; } }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) { .jp-row { padding: 10px; gap: 10px; } .jp-row .btn { min-height: 44px; } .jp-who b, .jp-who span { white-space: normal; overflow-wrap: anywhere; } }
 .jp-sheet { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .jp-sheet > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; }
 .jp-sheet > summary::-webkit-details-marker { display: none; }
@@ -5898,7 +5909,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .mn-wave i { width: 4px; border-radius: 4px; background: var(--fox); opacity: .75; }
 .mn-say { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); font-size: var(--text-sm); text-align: left; display: grid; gap: 4px; width: 100%; }
 .mn-say q { font-weight: 700; color: var(--ink); }
-@media (max-width: 760px) {
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
   .mn-grid { grid-template-columns: minmax(0, 1fr); }
   .mn-count, .mn-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mn-srcs { grid-template-columns: minmax(0, 1fr); }
@@ -5942,7 +5953,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-routed:first-child{border-top:0;padding-top:0}
 .al-routed>small{color:var(--muted-text)}
 .al-routed .al-li-acts{justify-content:flex-start;align-items:center}
-@media (max-width:690px){.al-helper .row-between{flex-direction:column;align-items:flex-start}.al-askq .al-row{flex-direction:column;align-items:stretch}.al-askq .al-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.al-askq .al-qs button{white-space:nowrap}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-helper .row-between{flex-direction:column;align-items:flex-start}.al-askq .al-row{flex-direction:column;align-items:stretch}.al-askq .al-qs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.al-askq .al-qs button{white-space:nowrap}}
 .al-polish{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .al-polish p{margin:0;line-height:1.5;font-size:var(--text-sm)}
 .al-polish .al-flag{color:var(--amber);background:var(--amber-bg);border-radius:8px;padding:6px 8px}
@@ -5951,7 +5962,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 /* Admin → Alumni invite links on phones: opens move under the name so the table fits 344px. */
 .al-p-only{display:none}
 @media (max-width:400px){.al-tbl td:first-child{min-width:96px}}
-@media (max-width:690px){.al-tbl small.al-p-only{display:block}.al-tbl td small,.al-tbl td:first-child b{overflow-wrap:anywhere}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-tbl small.al-p-only{display:block}.al-tbl td small,.al-tbl td:first-child b{overflow-wrap:anywhere}}
 
 /* Write it with Remy (cover letter coach, client/src/components/LetterCoach.tsx): sections on the left, the posting
    check beside them on computers; one column on phones with the check last. */
@@ -5977,11 +5988,11 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .lc-flag { display: flex; gap: 6px; align-items: flex-start; color: var(--warn); }
 .lc-flag svg { flex: none; margin-top: 3px; }
 .lc-actions { flex-wrap: wrap; gap: 8px; }
-@media (max-width: 900px) {
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
   .lc-grid { grid-template-columns: minmax(0, 1fr); }
   .lc-side { position: static; }
 }
-@media (max-width: 690px) {
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .lc-actions .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
   .lc-style { max-width: none; }
 }
@@ -6006,8 +6017,8 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .alh-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .alh-door{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2)}
 .alh-door-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
-@media (max-width:900px){.alh-cols,.alh-strip{grid-template-columns:1fr}}
-@media (max-width:690px){.alh-tabs{margin:2px -16px 14px;padding:0 16px}}
+@media (max-width:900px), (horizontal-viewport-segments: 2) {.alh-cols,.alh-strip{grid-template-columns:1fr}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.alh-tabs{margin:2px -16px 14px;padding:0 16px}}
 /* Community (Dec 12): the quieter alumni actions share one row at the bottom of the ask card. */
 .al-more{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;padding-top:12px;border-top:1px solid var(--line)}
 .al-askq>.al-more{margin-top:2px}
@@ -6015,7 +6026,7 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-more .btn:hover{color:var(--ink)}
 .al-more .btn{padding-inline:8px}
 .al-more>.btn:first-child{margin-left:-8px}
-@media (max-width:690px){.al-more{flex-direction:column;align-items:flex-start;gap:0}.al-more>.btn{margin-left:-8px}}
+@media (max-width:690px), (horizontal-viewport-segments: 2) {.al-more{flex-direction:column;align-items:flex-start;gap:0}.al-more>.btn{margin-left:-8px}}
 
 /* ---- Every device (Dec 12 audit, 23 screens: iPad, iPad mini, Galaxy Fold7 open, Surface Duo spanned, iPhone Duo open, ...).
    Touch screens wider than a phone get the desktop layout but finger-sized controls (Apple HIG 44pt, Material 48dp,

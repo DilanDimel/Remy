@@ -98,9 +98,9 @@ export function Preferences({ onBack, scrollTop }: { onBack: () => void; scrollT
   const unsureChip = <Pill testID="pref-unsure" label="I'm not sure yet" on={unsure} onPress={() => setUnsure(!unsure)} />;
   return (
     <View style={{ flexGrow: 1, gap: 22 }}>
-      <Say>
+      <Say title={page === 0 ? "What are you looking for?" : "Almost there"}>
         <T kind="label">{`Page ${page + 1} of 2`}</T>
-        <T kind="muted">{page === 0 ? "What are you looking for? This decides which openings I show you, and anything that rules you out stays hidden." : "Almost there. Where should I look, and is there anything that would rule an opening out?"}</T>
+        <T kind="muted">{page === 0 ? "This decides which openings I show you, and anything that rules you out stays hidden." : "Where to look, and anything that would rule an opening out."}</T>
       </Say>
       {page === 0 ? <>
         <Q n={1} title={yearOpts.length ? "What year are you in?" : "When did you finish school?"} optional={!yearOpts.length}>
@@ -151,7 +151,7 @@ export function Preferences({ onBack, scrollTop }: { onBack: () => void; scrollT
           <T kind="small">Only to skip postings you can't take: "won't sponsor" ones if you'll need sponsorship, U.S. citizens only ones if you aren't one. You can still open them. Leave it blank and nothing is hidden.</T>
         </Q>
         <Q n={7} title="Dream employers" optional>
-          <Input testID="input-pref-dream" value={dream} onChangeText={setDream} placeholder="e.g. Goldman Sachs" />
+          <Input testID="input-pref-dream" value={dream} onChangeText={setDream} placeholder="Any company, hospital, school or agency" />
           <T kind="small">Remy checks their career sites first.</T>
         </Q>
         <Q n={8} title="Anything to leave out?" optional><Input testID="input-pref-avoid" value={avoid} onChangeText={setAvoid} placeholder="e.g. tobacco, cold calling" /></Q>

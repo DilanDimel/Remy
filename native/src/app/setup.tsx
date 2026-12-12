@@ -55,11 +55,12 @@ function WelcomeBack({ onContinue, onRestart }: { onContinue: () => void; onRest
   const step = w.onboarding.step;
   const first = firstName(w);
   const [busy, setBusy] = useState(false);
+  const said = w.onboarding.answers.filter((a) => a.a.trim()).length; // a skipped question is saved with an empty answer
   const done: [string, boolean, string][] = [
     ["Your resume", !!w.resume, w.resume ? w.resume.fileName : "Not added yet"],
     ["Profile reviewed", step > 2, step > 2 ? "School, major and graduation confirmed" : "Next up"],
     ["Your preferences", step > 3, step > 3 ? [w.profile.opportunityTypes, w.profile.regions].filter(Boolean).join(" · ") : "Still to do"],
-    ["A few questions", step > 4, `${w.onboarding.answers.length} of ${w.onboarding.questions.length || 3} answered`],
+    ["A few questions", step > 4 && said > 0, step > 4 && !said ? "Skipped for now" : `${said} of ${w.onboarding.questions.length || 3} answered`],
   ];
   return (
     <View style={{ gap: 18 }} testID="welcome-back">
