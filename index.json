@@ -1,0 +1,246 @@
+[
+ {
+  "id": "2026-12-12-1748-332edf5",
+  "date": "2026-12-12T17:48:41Z",
+  "sha": "332edf5f5ea9fe5c9987647995e4da4471603a44",
+  "pr": 864,
+  "label": "App: My Path circle, behind the circle switch",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-12-1748-332edf5/calendar-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-12-1748-332edf5/community-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-12-1748-332edf5/home-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-12-1748-332edf5/jobs-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-12-1748-332edf5/landing-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-12-1748-332edf5/path-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-12-1748-332edf5/resume-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-12-1748-332edf5/tracker-desk.jpg",
+    "phone": "v/2026-12-12-1748-332edf5/tracker-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-12-08-today",
+  "date": "2026-12-08T18:00:00Z",
+  "sha": "",
+  "pr": null,
+  "label": "Remy on Dec 8",
+  "pages": {
+   "home": {
+    "desk": "v/2026-12-08-today/home-desk.jpg",
+    "phone": "v/2026-12-08-today/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-08-today/jobs-desk.jpg",
+    "phone": "v/2026-12-08-today/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-08-today/landing-desk.jpg",
+    "phone": "v/2026-12-08-today/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-08-today/path-desk.jpg",
+    "phone": "v/2026-12-08-today/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-08-today/resume-desk.jpg",
+    "phone": "v/2026-12-08-today/resume-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-12-04-simpler-remy",
+  "date": "2026-12-04T18:00:00Z",
+  "sha": "",
+  "pr": 704,
+  "label": "Simpler Remy released to students, homepage refresh",
+  "pages": {
+   "home": {
+    "desk": "v/2026-12-04-simpler-remy/home-desk.jpg",
+    "phone": "v/2026-12-04-simpler-remy/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-04-simpler-remy/jobs-desk.jpg",
+    "phone": "v/2026-12-04-simpler-remy/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-04-simpler-remy/landing-desk.jpg",
+    "phone": "v/2026-12-04-simpler-remy/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-04-simpler-remy/path-desk.jpg",
+    "phone": "v/2026-12-04-simpler-remy/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-04-simpler-remy/resume-desk.jpg",
+    "phone": "v/2026-12-04-simpler-remy/resume-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-11-24-big-upgrade",
+  "date": "2026-11-24T18:00:00Z",
+  "sha": "",
+  "pr": 422,
+  "label": "The Big Upgrade released to students",
+  "pages": {
+   "home": {
+    "desk": "v/2026-11-24-big-upgrade/home-desk.jpg",
+    "phone": "v/2026-11-24-big-upgrade/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-11-24-big-upgrade/jobs-desk.jpg",
+    "phone": "v/2026-11-24-big-upgrade/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-11-24-big-upgrade/landing-desk.jpg",
+    "phone": "v/2026-11-24-big-upgrade/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-11-24-big-upgrade/path-desk.jpg",
+    "phone": "v/2026-11-24-big-upgrade/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-11-24-big-upgrade/resume-desk.jpg",
+    "phone": "v/2026-11-24-big-upgrade/resume-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-11-21-less-ai-look",
+  "date": "2026-11-21T18:00:00Z",
+  "sha": "",
+  "pr": 131,
+  "label": "\"Less AI look\" pass",
+  "pages": {
+   "home": {
+    "desk": "v/2026-11-21-less-ai-look/home-desk.jpg",
+    "phone": "v/2026-11-21-less-ai-look/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-11-21-less-ai-look/jobs-desk.jpg",
+    "phone": "v/2026-11-21-less-ai-look/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-11-21-less-ai-look/landing-desk.jpg",
+    "phone": "v/2026-11-21-less-ai-look/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-11-21-less-ai-look/path-desk.jpg",
+    "phone": "v/2026-11-21-less-ai-look/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-11-21-less-ai-look/resume-desk.jpg",
+    "phone": "v/2026-11-21-less-ai-look/resume-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-11-05-new-app-look",
+  "date": "2026-11-05T18:00:00Z",
+  "sha": "",
+  "pr": 41,
+  "label": "Dark homepage and the app redesign",
+  "pages": {
+   "home": {
+    "desk": "v/2026-11-05-new-app-look/home-desk.jpg",
+    "phone": "v/2026-11-05-new-app-look/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-11-05-new-app-look/jobs-desk.jpg",
+    "phone": "v/2026-11-05-new-app-look/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-11-05-new-app-look/landing-desk.jpg",
+    "phone": "v/2026-11-05-new-app-look/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-11-05-new-app-look/path-desk.jpg",
+    "phone": "v/2026-11-05-new-app-look/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-11-05-new-app-look/resume-desk.jpg",
+    "phone": "v/2026-11-05-new-app-look/resume-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-10-19-renamed-remy-fox",
+  "date": "2026-10-19T18:00:00Z",
+  "sha": "",
+  "pr": 8,
+  "label": "Renamed to Remy, the fox coach and the orange look",
+  "pages": {
+   "home": {
+    "desk": "v/2026-10-19-renamed-remy-fox/home-desk.jpg",
+    "phone": "v/2026-10-19-renamed-remy-fox/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-10-19-renamed-remy-fox/jobs-desk.jpg",
+    "phone": "v/2026-10-19-renamed-remy-fox/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-10-19-renamed-remy-fox/landing-desk.jpg",
+    "phone": "v/2026-10-19-renamed-remy-fox/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-10-19-renamed-remy-fox/path-desk.jpg",
+    "phone": "v/2026-10-19-renamed-remy-fox/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-10-19-renamed-remy-fox/resume-desk.jpg",
+    "phone": "v/2026-10-19-renamed-remy-fox/resume-phone.jpg"
+   }
+  }
+ },
+ {
+  "id": "2026-10-18-offer-ready-first",
+  "date": "2026-10-18T18:00:00Z",
+  "sha": "",
+  "pr": 1,
+  "label": "First site: \"Offer Ready\", purple, the assistant is Pip",
+  "pages": {
+   "home": {
+    "desk": "v/2026-10-18-offer-ready-first/home-desk.jpg",
+    "phone": "v/2026-10-18-offer-ready-first/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-10-18-offer-ready-first/jobs-desk.jpg",
+    "phone": "v/2026-10-18-offer-ready-first/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-10-18-offer-ready-first/landing-desk.jpg",
+    "phone": "v/2026-10-18-offer-ready-first/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-10-18-offer-ready-first/path-desk.jpg",
+    "phone": "v/2026-10-18-offer-ready-first/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-10-18-offer-ready-first/resume-desk.jpg",
+    "phone": "v/2026-10-18-offer-ready-first/resume-phone.jpg"
+   }
+  }
+ }
+]
