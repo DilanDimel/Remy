@@ -125,7 +125,7 @@ server/*.test.ts     tests of routes and shared/ logic; feature tests sit beside
 `checkin.ts` (weekly check-in → resume line), `nudges.ts` (Remy reaches out first), `brief.ts` (company and role brief before tailoring), `pitch.ts`, `interview.ts` and `interviewDate.ts` (mock interview), `asks.ts`, `keepDecided.ts`, `noUpgrade.ts`, `outreachAsk.ts`, `storyLines.ts`, `language.ts`.
 
 ### server/notify/
-`email.ts` (Resend first, Gmail fallback), `layout.ts` (branded email), `texts.ts` (opt-in Twilio texts for urgent deadlines), `gcal.ts` (Remy's own calendar in the student's Google account), `reminders.ts`.
+`email.ts` (Resend first, Gmail fallback), `layout.ts` (branded email), `texts.ts` (opt-in Twilio texts for urgent deadlines), `gcal.ts` (Remy's own calendar in the student's Google account), `reminders.ts`, `stop.ts` (signed one-click unsubscribe, `/api/email/stop`), `bounces.ts` (Resend webhook `/api/email/events`: hard bounces and spam complaints block an address; codes still go through the fallback).
 
 ### Main API routes
 
@@ -177,6 +177,7 @@ Shapes live in `shared/types.ts`. Each student's whole account (profile, resume,
 | `alumni`, `alumni_invites`, `alumni_asks` | 026, 027 | Alumni who help students: their card, monthly cap and heads-up email opt-in, invite links per group, and each student's ask with how it ended (027) |
 | `alumni_questions`, `alumni_routes`, `alumni_helpers` | 031 | Routed questions: who each went to, their answer or pass, and students who help younger students |
 | `alumni_jobs`, `alumni_referrals`, (column) `alumni_asks.next` | 035 | Alumni hub: "my team is hiring" notes (public link, 30 days, referrals a month), referral asks and the alum's call, what the student did next |
+| `email_blocks` | 036 | Addresses Resend reported as hard-bounced or marked as spam |
 | (columns) `alumni_questions.report`, `alumni_helpers.email` | 033 | Why a question was reported; where a helper's heads-up goes. Route state `freed` = someone else answered |
 
 Never edit a migration that has shipped; add the next number.

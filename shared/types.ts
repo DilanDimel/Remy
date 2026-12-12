@@ -640,7 +640,7 @@ export interface Workspace {
   /** My Path testers only: the New vs Before comparison. */
   pathTest?: PathTest;
   /** Match emails Remy sent (server/coach/nudges.ts) and the student's Yes / Not now. Server-written. */
-  nudges?: { id: string; jobId: string; at: string; answer?: "yes" | "later"; answeredAt?: string }[];
+  nudges?: { id: string; jobId: string; at: string; answer?: "yes" | "later"; answeredAt?: string; kind?: "draft" | "sent"; appId?: string }[];
   /** Owners: emails Remy sent this student (subject and kind), newest last, at most 30, so Remy's chat knows what
    *  he already emailed them. Only this student's own emails. Server-written (server/notify/email.ts logEmail). */
   emails?: { at: string; kind: "match" | "reminder" | "digest"; subject: string }[];
