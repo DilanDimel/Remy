@@ -258,9 +258,19 @@ function LoadBar() {
   return <Animated.View style={{ width: 48, height: 3, borderRadius: 2, backgroundColor: c.fox, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [-48, 120] }) }] }} />;
 }
 
-export function Sect({ title, right }: { title: string; right?: ReactNode }) {
+export function Sect({ title, right, hue, icon }: { title: string; right?: ReactNode; hue?: string; icon?: IconName }) {
   const { c } = useTheme();
-  return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 24, marginBottom: 8, marginHorizontal: 4 }}><Text style={{ fontFamily: font.bold, fontSize: 12, letterSpacing: 0.8, textTransform: "uppercase", color: c.mutedText }}>{title}</Text>{right}</View>;
+  return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 24, marginBottom: 8, marginHorizontal: 4 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}>
+      {hue && icon && <HueTile color={hue} icon={icon} size={22} />}
+      <Text style={{ fontFamily: font.bold, fontSize: 12, letterSpacing: 0.8, textTransform: "uppercase", color: c.mutedText }}>{title}</Text>
+    </View>{right}</View>;
+}
+
+/** A small icon tile in one hue (web #878): solid with a white icon, or `soft` (a light tint with the icon in the hue). */
+export function HueTile({ color, icon, size = 30, soft }: { color: string; icon: IconName; size?: number; soft?: boolean }) {
+  const { c } = useTheme();
+  return <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: soft ? mix(color, 0.14, c.surface) : color, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={size * 0.58} color={soft ? color : c.onFox} strokeWidth={2.2} /></View>;
 }
 
 /** A grouped list row, iOS-settings style. */

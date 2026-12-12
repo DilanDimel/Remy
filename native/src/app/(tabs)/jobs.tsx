@@ -10,7 +10,7 @@ import { shortTitle } from "@shared/org";
 import { degreeNeed } from "@shared/degree";
 import { searchFor } from "@shared/searchFor";
 import { OP_TYPES, opLabel, opType, type OpType } from "@shared/opportunityType";
-import { Button, Chip, FitBadge, Icon, Loading, Logo, Pill, Screen, Sect, T, TWO_PANE_W, success, tap, PageHead } from "@/components/ui";
+import { Button, Chip, FitBadge, Icon, Loading, Logo, mix, Pill, Screen, Sect, T, TWO_PANE_W, success, tap, PageHead } from "@/components/ui";
 import { JobView } from "../job";
 import { useJobs } from "@/lib/jobs";
 import { Tracker } from "../progress";
@@ -61,7 +61,7 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
       </View>
       {showPay && <Text testID="text-job-pay" style={{ fontFamily: pay ? font.bold : font.body, fontSize: 14.5, color: pay ? c.ink : c.mutedText }}>{pay ? `Pay: ${pay}` : "Pay not listed"}</Text>}
       {rough && fit ? <Text testID="job-rough" numberOfLines={3} style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: c.ink }}><Text style={{ fontFamily: font.bold }}>Rough match: </Text>Remy picked it from your major, year and the places you chose. Add your resume to see how your experience matches this role.</Text>
-      : !!fit?.why && <Text numberOfLines={3} style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: c.ink }}><Text style={{ fontFamily: font.bold }}>Why it fits you: </Text>{fit.why}</Text>}
+      : !!fit?.why && <View testID="job-why" style={{ backgroundColor: mix(c.fox, 0.07, c.surface), borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10 }}><Text numberOfLines={3} style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: c.ink }}><Text style={{ fontFamily: font.bold }}>Why it fits you: </Text>{fit.why}</Text></View>}
       {children}
     </Pressable>
   );

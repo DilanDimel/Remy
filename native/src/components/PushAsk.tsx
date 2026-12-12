@@ -54,6 +54,7 @@ export function PushAsk() {
 /** Account → Phone notifications: one switch for this phone, and a test send for owners. */
 export function PushSettings() {
   const { ws, refresh } = useSession();
+  const { c } = useTheme();
   const owners = useOwnersOnly();
   const [on, setOn] = useState<boolean | null>(null);
   const [note, setNote] = useState("");
@@ -75,7 +76,7 @@ export function PushSettings() {
   };
   return (
     <>
-      <Sect title="Phone notifications" />
+      <Sect title="Phone notifications" hue={c.fox} icon="mail" />
       <Group>
         <Row first title="Deadline heads-ups" sub={canPush() ? "The day before and the day of, 8am to 10pm" : "Needs the newest version of the Remy app"}
           right={<Switch testID="switch-push" value={!!on} disabled={!canPush() || on === null} onValueChange={flip} />} />
