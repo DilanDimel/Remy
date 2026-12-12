@@ -790,6 +790,24 @@ export interface AlumProfile extends Omit<AlumCard, "linkedin"> { id: string; le
  *  answered (the alum marked it), cant (the alum can't help; frees the slot). */
 export type AlumAskState = "open" | "replied" | "quiet" | "answered" | "cant";
 export interface AlumMe { email: string; status: "new" | "pending" | "live" | "paused"; card: AlumCard; cap: number; notify: boolean; thisMonth: number; helped: number; invite: string; asks: { id: string; student: string; topic: string; at: string; state: AlumAskState; outcome: string }[] }
+/** Community chat (feature "chat", server/alumni/chat.ts). One conversation as one side sees it. No "Seen" either way. */
+export interface ChatThread {
+  id: string; /** student side: who they wrote to */ alumId: string; name: string; line: string; state: "request" | "open" | "declined"; request: boolean;
+  blocked: "" | "me" | "them"; last: { body: string; at: string; mine: boolean } | null; unread: number;
+  /** How fast this alum usually replies, in days (student side, null until there are a few replies). */
+  replyDays: number | null;
+  /** Why this side can't write now ("" = can write). */
+  why: string;
+}
+/** shield: the scam shield's level for the reader ("stop" = hidden behind a warning); warn: its plain warnings. */
+export interface ChatMessage { id: string; mine: boolean; body: string; at: string; shield: "ok" | "warn" | "stop"; warn: string[] }
+/** adult: the student's answer to "Are you 18 or older?" (null = not asked yet; alumni are always true). */
+export interface ChatInbox { adult: boolean | null; threads: ChatThread[] }
+export interface ChatReportRow {
+  id: string; by: "student" | "alum" | "shield"; why: string; note: string; state: "open" | "done"; at: string;
+  student: string; alum: string; alumId: string; alumStatus: string; blocked: string;
+  messages: { side: "student" | "alum"; body: string; at: string; reported: boolean }[];
+}
 /** One of the student's own asks, newest first, with where to write a follow-up or thank-you. */
 export interface MyAlumAsk { id: string; name: string; topic: string; at: string; days: number; state: AlumAskState; outcome: string; email: string; linkedin: string }
 
