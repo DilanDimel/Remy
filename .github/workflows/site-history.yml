@@ -1,0 +1,47 @@
+name: Site history
+# Owners' "go back in history" view (Admin → History, Dec 12, Dilan): after merges to main, pictures of each main page as a
+# sample student sees it (computer and phone) are saved as a new version on the site-history branch. A burst of merges
+# makes one version: each new merge cancels the waiting run, and a run waits 15 minutes before taking pictures.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: site-history
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - if: github.event_name == 'push'
+        run: sleep 900
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Take pictures
+        run: |
+          OR_DB_PATH=/tmp/db PORT=5077 NODE_ENV=production node dist/index.cjs > /tmp/server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:5077/api/config >/dev/null && break; sleep 2; done
+          BASE=http://127.0.0.1:5077 OUT=/tmp/shots node script/site-shots.mjs
+      - name: Save the version
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code "$url" site-history >/dev/null; then
+            git clone --depth 1 --branch site-history "$url" /tmp/h
+          else
+            git init -b site-history /tmp/h && git -C /tmp/h remote add origin "$url"
+          fi
+          node script/site-history-add.mjs /tmp/h /tmp/shots "$GITHUB_SHA" "$(git show -s --format=%cI HEAD | xargs -I{} date -u -d {} +%Y-%m-%dT%H:%M:%SZ)" "$(git show -s --format=%s HEAD)"
+          cd /tmp/h
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && (git diff --cached --quiet || (git commit -q -m "Site version ${GITHUB_SHA::7}" && git push -q origin site-history))

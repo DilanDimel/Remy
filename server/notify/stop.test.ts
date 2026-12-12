@@ -48,3 +48,18 @@ test("opening the link changes nothing; the one-click POST turns that kind off",
   assert.equal((await loadWorkspace("stop-1")).settings.notify.weeklyPlan, false);
   assert.equal((await fetch(base + "/api/email/stop?t=nope", { method: "POST" })).status, 400);
 });
+
+test("links signed with the cron secret keep working once MAIL_STOP_SECRET is set; other keys don't", () => {
+  const was = { m: process.env.MAIL_STOP_SECRET, c: process.env.CRON_SECRET };
+  try {
+    delete process.env.MAIL_STOP_SECRET; process.env.CRON_SECRET = "cron-key";
+    const old = stopToken("u-old", "matches");
+    process.env.MAIL_STOP_SECRET = "mail-key";
+    assert.deepEqual(readStopToken(old), { userId: "u-old", kind: "matches" });
+    assert.deepEqual(readStopToken(stopToken("u-new", "digest")), { userId: "u-new", kind: "digest" });
+    process.env.CRON_SECRET = "rotated";
+    assert.equal(readStopToken(old), null);
+  } finally {
+    for (const [k, v] of [["MAIL_STOP_SECRET", was.m], ["CRON_SECRET", was.c]] as const) v === undefined ? delete process.env[k] : (process.env[k] = v);
+  }
+});

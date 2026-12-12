@@ -20,6 +20,7 @@ test("hub: hiring note → referral only after an answer and an application → 
   const key = await confirmAlum("riley.hub@example.com", await makeInvite("Test", "owner@remyai.org"));
   await saveAlum(key, { card, cap: 3 });
   const alum = (await liveAlumni()).find((a) => a.name === "Riley Hub")!;
+  await setRelease("test", "alumnihub", "owners"); // released by default since Dec 12; the owners-only path still works
   assert.equal(await hubOpenFor("riley.hub@example.com"), false, "owners-only until released");
   assert.equal((await alumHub(alum.id, "riley.hub@example.com")).open, false);
 

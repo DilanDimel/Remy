@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { FEATURES, RELEASES, releasesOf, type Release } from "@shared/features";
-import { AlertTriangle, ArrowLeft, ArrowRight, BarChart3, Briefcase, Check, GraduationCap, KanbanSquare, Server, Plus, RotateCcw, Trash2, UserCheck, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, BarChart3, Briefcase, Check, GraduationCap, History, KanbanSquare, Server, Plus, RotateCcw, Trash2, UserCheck, Users } from "lucide-react";
 import { api, fmtDate, useStore } from "../lib/store";
 import { go, useRoute } from "../lib/router";
 import { BetaBadge, CopyButton, Logo, useTitle, Empty, Modal, Remy, Rich, Spinner } from "../components/common";
 import { acceptDraft, acceptHtml } from "@shared/acceptEmail";
 import type { OwnerActivity, OwnerUse } from "@shared/types";
 import { WhatsNew } from "../components/WhatsNew";
+import { HistoryTab } from "../components/SiteHistory";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { greetingFor } from "@shared/greeting";
 
@@ -41,10 +42,10 @@ type Team = {
 };
 const ANSWERS: [Answer, string][] = [["yes", "Going"], ["maybe", "Maybe"], ["no", "Can't go"]];
 
-const TABS = [["overview", "Overview", BarChart3], ["beta", "Students", UserCheck], ["system", "System", Server], ["openings", "Openings", Briefcase], ["alumni", "Alumni", GraduationCap], ["errors", "Errors & feedback", AlertTriangle], ["board", "Board & calendar", KanbanSquare], ["team", "Team & hours", Users]] as const;
+const TABS = [["overview", "Overview", BarChart3], ["beta", "Students", UserCheck], ["system", "System", Server], ["openings", "Openings", Briefcase], ["alumni", "Alumni", GraduationCap], ["errors", "Errors & feedback", AlertTriangle], ["board", "Board & calendar", KanbanSquare], ["team", "Team & hours", Users], ["history", "History", History]] as const;
 type Tab = (typeof TABS)[number][0];
 // The menu in three groups: students first, then data, then the team's own work (Hours first: the one the team checks).
-const NAV_GROUPS: [string, Tab[]][] = [["Students", ["overview", "beta", "alumni"]], ["Data", ["system", "openings", "errors"]], ["Team", ["team", "board"]]];
+const NAV_GROUPS: [string, Tab[]][] = [["Students", ["overview", "beta", "alumni"]], ["Data", ["system", "openings", "errors", "history"]], ["Team", ["team", "board"]]];
 const HISTORY_AFTER = 3 * 86400_000;
 const COLS: [Status, string][] = [["todo", "To do"], ["doing", "In progress"], ["done", "Done"]];
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -106,6 +107,7 @@ export default function Admin() {
         {tab === "system" && <SystemTab />}
         {tab === "openings" && <OpeningsTab />}
         {tab === "alumni" && <AlumniTab />}
+        {tab === "history" && <HistoryTab />}
         {tab === "team" && query.get("view") === "use" ? <UsingRemy /> : (tab === "board" || tab === "team") && <TeamTab tab={tab} />}
       </main>
     </div>
@@ -641,7 +643,6 @@ function OpeningsTab() {
 type Services = {
   server: { commit: string; branch: string; instance: string; startedAt: string; uptimeMin: number; memoryMb: number; memoryLimitMb: number; node: string };
   errors: { server: number; browser: number };
-  deploys: { available: false } | { available: true; error?: string; deploys?: { status: string; createdAt: string | null; finishedAt: string | null; message: string; commit: string }[] };
   ai: { available: false } | { available: true; error?: string; label?: string; freeTier?: boolean; account?: { left: number; bought: number; spent: number } | null; usage?: number | null; limit?: number | null; remaining?: number | null; usageDaily?: number | null; usageWeekly?: number | null; usageMonthly?: number | null };
   aiChain: { available: boolean; model: string; via: string; ownerTrial?: string };
   voice?: { available: false } | { available: true; error?: string; tier?: string; used?: number | null; limit?: number | null; resetsAt?: string | null; made?: { lines: number; chars: number; credits: number } };
@@ -656,7 +657,6 @@ function SystemTab() {
   if (!d || !s) return <div className="row"><Spinner /> Loading…</div>;
   const up = d.server.uptimeMin < 90 ? `${d.server.uptimeMin} min` : d.server.uptimeMin < 2880 ? `${Math.round(d.server.uptimeMin / 60)} h` : `${Math.round(d.server.uptimeMin / 1440)} days`;
   const ai = d.ai.available && !d.ai.error ? d.ai : null;
-  const dep = d.deploys.available ? d.deploys : null;
   const tp = Math.round((100 * s.transfer.monthMb) / 1024 / s.transfer.limitGb);
   const memP = d.server.memoryLimitMb ? d.server.memoryMb / d.server.memoryLimitMb : 0;
   // The account balance is what runs out (every key draws from it); the live key's own cap is a second limit.
@@ -734,7 +734,7 @@ function SystemTab() {
         <Modal title="Tables, server and messages" onClose={() => setTables(false)}>
           <div className="adm2-list">{s.tables.map((t) => <div key={t.name}><code>{t.name}</code><b>{t.mb} MB</b><span>{t.rows.toLocaleString()} rows</span></div>)}</div>
           <p className="xs muted">{s.workspaces.n} accounts stored · 90% under {s.workspaces.p90_kb} KB · largest {s.workspaces.max_kb} KB. Live version {d.server.commit || "local build"}{d.server.branch ? ` from ${d.server.branch}` : ""}, started {new Date(d.server.startedAt).toLocaleString()}.</p>
-          {dep?.deploys ? dep.deploys.map((x, i) => <div key={i} className="row-between small"><span><b>{x.status}</b> · {x.message || x.commit}</span><span className="xs muted">{x.createdAt ? ago(x.createdAt) : ""}</span></div>) : <p className="xs muted">{dep?.error || "Deploys now run on DigitalOcean: check cloud.digitalocean.com/apps for the deploy history."}</p>}
+          <p className="xs muted">Deploy history is in DigitalOcean: cloud.digitalocean.com/apps.</p>
           {o?.texts?.recent.length ? <ul className="stack-sm small">{o.texts.recent.map((x) => <li key={x.at + x.to}><span className="muted">{fmtDate(x.at.slice(0, 10))} to {x.to}{x.mode === "test" ? " (test)" : ""}:</span> {x.body}</li>)}</ul> : null}
         </Modal>
       )}

@@ -77,7 +77,22 @@ export const FEATURES: Feature[] = [
   { key: "lastmile", label: "After the offer: relocation, housing, first weeks and the return offer", path: "", release: "released", teaser: "" },
   // Alumni hub, part 1 (Dec 11, Dilan): the alum's "Your impact" and "Hiring" tabs, and "From your alumni this month" on
   // Community (hiring notes, referral offers after a real exchange). server/alumni/hub.ts. Alumni see the tabs once released.
-  { key: "alumnihub", label: "Alumni hub: alumni impact, hiring notes and referral offers", path: "", release: "owners", teaser: "" },
+  { key: "alumnihub", label: "Alumni hub: alumni impact, hiring notes and referral offers", path: "", release: "released", teaser: "" },
+  // The combined proposal (Dec 12, Dilan: "build it all ... make sure everything build is only in owners view"). One key per
+  // feature, all owners-only until the team releases each one. Threads building them: systems-deep-dive/OWNERS.md.
+  { key: "brief", label: "Morning brief: Remy reaches out first with today's cards", path: "", release: "owners", teaser: "" },
+  { key: "knows", label: "What Remy knows: everything Remy has learned about you, editable", path: "", release: "owners", teaser: "" },
+  { key: "arbiter", label: "Outreach Arbiter: one budget and one why-line for every email, text and nudge", path: "", release: "owners", teaser: "" },
+  { key: "events", label: "Student Event Graph: every step a student takes, in one timeline", path: "", release: "owners", teaser: "" },
+  { key: "circle", label: "My Path circle: you in the middle, tap a job to see what it takes", path: "", release: "owners", teaser: "" },
+  { key: "watch", label: "Interview that watches: pace, filler words and eye contact, on your device", path: "", release: "owners", teaser: "" },
+  { key: "chat", label: "Community chat with scam shield, Report and Block", path: "", release: "owners", teaser: "" },
+  { key: "keeppass", label: "Keep or Pass round on Opportunities", path: "", release: "owners", teaser: "" },
+  { key: "everyone", label: "Remy for everyone: \"Where are you right now?\", school optional, kinds of work", path: "", release: "owners", teaser: "" },
+  { key: "setup2", label: "Setup and account options A to F", path: "", release: "owners", teaser: "" },
+  { key: "push", label: "App push notifications", path: "", release: "owners", teaser: "" },
+  { key: "outcomes", label: "Outcome graph and ghost-job predictor", path: "", release: "owners", teaser: "" },
+  { key: "emails2", label: "Email upgrades: sends in your time zone, one sign-in code email, bounce notice", path: "", release: "owners", teaser: "" },
 ];
 
 export type Releases = Record<string, Release>;

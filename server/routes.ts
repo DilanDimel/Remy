@@ -24,6 +24,7 @@ import { partialReply } from "./ai/streamReply";
 import { startStream, streamLine } from "./platform/stream";
 import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
+import { siteHistory } from "./platform/siteHistory";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
 import { employerPreferences, interestContext, interestEnabled, ownInterest } from "./jobs/ranking";
@@ -86,9 +87,10 @@ import { doActions, undoDid } from "./ai/chatDo";
 import { forSpeech, speech, voiceAccount } from "./ai/voice";
 import { addLoop, MORE_TOOLS, moreContext, reachOut } from "./ai/remyTools";
 import { sendTexts, textMode, usPhone } from "./notify/texts";
+import { isPushToken, sendPush, sendPushes } from "./notify/push";
 import { step } from "@shared/progress";
 import { conferencesFor } from "./jobs/conferences";
-import { fetchLogoImage, iconUrl, logoDomainFor } from "./jobs/logo";
+import { iconUrl, keptLogoImage, logoDomainFor, logoHostAllowed } from "./jobs/logo";
 import { opLabel, opType } from "@shared/opportunityType";
 import { competitionsFor, competitionsOpen } from "./jobs/competitions";
 import { trimOpenings } from "./resume/trim";
@@ -790,6 +792,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch(failed("alumni routing")),
       routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch(failed("alumni thanks")),
       sendTexts(daysBefore(centralToday(), 14), centralToday()).catch(failed("urgent texts")),
+      sendPushes(daysBefore(centralToday(), 14), centralToday(), Number(new Date().toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false }))).catch(failed("deadline pushes")),
       cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch(failed("cleanup")),
       cleanupLimits().catch(failed("rate limit cleanup")),
       // Hours and AI cost from merged PRs (docs/ai/), onto the owners' Team & hours tab.
@@ -890,7 +893,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.end();
   });
 
-  // Company logo for an opening card (server/jobs/logo.ts): a redirect to the employer's icon, or 404 for initials.
+  // Company logo for an opening card (server/jobs/logo.ts): the employer's icon bytes, or 404 for initials.
   // Public like the icons themselves (the phone app's <Image> sends no cookie); the server fetches only the employer's
   // board page and "<name>.com", never a URL the caller gives.
   app.get("/api/logo", async (req, res) => {
@@ -899,16 +902,16 @@ export async function registerRoutes(_server: Server, app: Express) {
     const d = await logoDomainFor(company, url);
     res.set("Cache-Control", `public, max-age=${d ? 7 * 86400 : 86400}`);
     if (!d) return res.status(404).end();
-    const target = d.startsWith("https://") ? d : iconUrl(d);
-    if (req.query.raw !== "1") return res.redirect(302, target);
-    const img = await fetchLogoImage(target);
+    // Bytes, never a redirect: the student's browser doesn't ask Google which employer it's looking at (Dec 12).
+    const img = await keptLogoImage(d.startsWith("https://") ? d : iconUrl(d));
     return img ? res.type(img.type).set("X-Content-Type-Options", "nosniff").send(img.body) : res.status(404).end();
   });
   // The same logo bytes for a logo link the card already has (shared/logos.ts), from Remy's own address (see fetchLogoImage).
   app.get("/api/logo/img", async (req, res) => {
     const src = String(req.query.src || "").slice(0, 800);
-    if (!allowLocal("logoimg:" + clientIp(req), 300, 10 * 60_000)) return res.status(429).end();
-    const img = await fetchLogoImage(src);
+    // Every logo on a page comes through here now, so the limit is generous (a campus shares one address); bad links cost nothing.
+    if (!logoHostAllowed(src) || !allowLocal("logoimg:" + clientIp(req), 3000, 10 * 60_000)) return res.status(404).end();
+    const img = await keptLogoImage(src);
     if (!img) return res.status(404).end();
     res.set({ "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
     return res.type(img.type).send(img.body);
@@ -990,12 +993,14 @@ export async function registerRoutes(_server: Server, app: Express) {
   }));
   app.get("/api/admin/services", route(async (_req, res, ctx) => {
     owner(ctx);
-    const [errors, deploys, ai, voice] = await Promise.all([services.recentErrors(), services.renderDeploys(), services.openRouter(), voiceAccount()]);
-    res.json({ server: services.serverNow(), errors, deploys, ai, aiChain: aiStatus(), voice });
+    const [errors, ai, voice] = await Promise.all([services.recentErrors(), services.openRouter(), voiceAccount()]);
+    res.json({ server: services.serverNow(), errors, ai, aiChain: aiStatus(), voice });
   }));
   // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
   app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
   app.get("/api/admin/funnel", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.funnel()); }));
+  // Go back in history (Admin → History): pictures of every saved version of the site and the merged PRs between them.
+  app.get("/api/admin/history", route(async (_req, res, ctx) => { owner(ctx); res.json(await siteHistory()); }));
   app.get("/api/admin/outcomes", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.outcomes()); }));
   // Checked openings by company, industry, career path or status (owners only; public postings, no student data).
   app.get("/api/admin/openings", route(async (req, res, ctx) => {
@@ -2412,6 +2417,37 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     ctx.ws.reminded = [...new Set([...(ctx.ws.reminded || []), ...keys.flatMap((k: string) => [`${k}:soon`, `${k}:day`, `${k}:skip`])])].slice(-300);
     await ctx.save();
     res.json({ skipped: keys.length });
+  }));
+  // App push (the `push` switch, owners first): the app sends its Expo token after the student says yes; Off forgets it.
+  const pushOpen = async (ctx: Ctx) => accessOf(await features.releases(), "push", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) === "open";
+  app.post("/api/push/token", route(async (req, res, ctx) => {
+    if (!(await pushOpen(ctx))) bad("Phone notifications aren't on for your account yet.", 403);
+    const token = req.body?.token;
+    if (!isPushToken(token)) bad("That isn't a phone notification token.");
+    ctx.ws.push = { ...ctx.ws.push, tokens: [...new Set([...(ctx.ws.push?.tokens || []), token])].slice(-5) };
+    await ctx.save();
+    res.json({ on: true });
+  }));
+  app.delete("/api/push/token", route(async (req, res, ctx) => {
+    const token = String(req.body?.token || "");
+    ctx.ws.push = { ...ctx.ws.push, tokens: token ? (ctx.ws.push?.tokens || []).filter((t) => t !== token) : [] };
+    await ctx.save();
+    res.json({ on: false });
+  }));
+  // "Not now" on the app's ask: it stays away for 30 days.
+  app.post("/api/push/later", route(async (_req, res, ctx) => {
+    ctx.ws.push = { tokens: [], ...ctx.ws.push, laterAt: new Date().toISOString() };
+    await ctx.save();
+    res.json({ ok: true });
+  }));
+  // Owners: a test push to their own phones, to check the Apple/Google setup end to end.
+  app.post("/api/push/test", route(async (_req, res, ctx) => {
+    if (!ctx.me.owner) bad("Owners only.", 403);
+    const tokens = ctx.ws.push?.tokens || [];
+    if (!tokens.length) bad("Turn on phone notifications in the app first.");
+    const r = await sendPush(tokens, { title: "Remy test", body: "Phone notifications work. Tap to open Remy.", url: "/" });
+    if (r.gone.length) { ctx.ws.push = { ...ctx.ws.push, tokens: tokens.filter((t) => !r.gone.includes(t)) }; await ctx.save(); }
+    res.json({ sent: r.ok, gone: r.gone.length });
   }));
   app.post("/api/checkin", route(async (req, res, ctx) => {
     if (req.body?.kind !== "Nothing new") {
