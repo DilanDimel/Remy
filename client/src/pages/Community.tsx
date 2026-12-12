@@ -13,7 +13,8 @@ import { AlumCardView, inviteUrl } from "./Alumni";
 import { PersonHistory, useMeetingsOpen } from "../components/MeetingNotes";
 import { AskQuestions } from "../components/AlumniQuestions";
 import { ALUM_NEXT, type AlumNext, type AlumProfile, type MyAlumAsk } from "@shared/types";
-import { ChatInboxView, StartChat, studentChat, type Conv } from "../components/Chat";
+import { ChatInboxView, HelperPicker, StartChat, studentChat, type Conv } from "../components/Chat";
+import type { ChatHelper } from "@shared/types";
 import { CHAT_TOPIC } from "@shared/scamShield";
 
 
@@ -87,6 +88,9 @@ export default function Community() {
   const [unread, setUnread] = useState(0);
   const [started, setStarted] = useState<Conv | null>(null);
   const [messaging, setMessaging] = useState<AlumProfile | null>(null);
+  // Students a step ahead (helpers who said yes): picked from a list, then the same request as to an alum.
+  const [picking, setPicking] = useState(false);
+  const [helper, setHelper] = useState<ChatHelper | null>(null);
   useEffect(() => {
     if (!chatOn) return;
     studentChat.inbox().then((b) => { setUnread(b.threads.reduce((n, t) => n + t.unread, 0)); if (b.threads.length) setTab("Messages"); }, () => {});
@@ -101,7 +105,9 @@ export default function Community() {
       <PageHead hue="people" icon={<Users />} title="Community" line={owner ? <CommunityLine contacts={w.contacts} touched={(p) => lastTouch(w, p)} /> : <p>People you've met who can help with your career. Remy asks you a few questions, then writes the email — you approve every word and send it yourself.</p>}
         actions={<div className="row"><button className="btn btn-secondary" onClick={() => setAdding(true)} data-testid="button-add-contact"><Plus size={16} /> Add a contact</button></div>} />
       {chatOn && <ChatTabs tab={tab} setTab={setTab} unread={unread} />}
-      {chatOn && tab === "Messages" ? <ChatInboxView side="student" chat={studentChat} startWith={started} onUnread={setUnread} /> : <>
+      {chatOn && tab === "Messages" ? <ChatInboxView side="student" chat={studentChat} startWith={started} onUnread={setUnread}
+        top={<div className="ch-start-row"><button className="btn btn-secondary btn-sm" onClick={() => setPicking(true)} data-testid="button-chat-helpers"><MessageCircle size={14} /> Message a student a step ahead</button>
+          <button className="btn btn-secondary btn-sm" onClick={() => setTab("People")} data-testid="button-chat-alumni"><GraduationCap size={14} /> Message an alum</button></div>} /> : <>
       {/* Community is everyone who can help, not only alumni (Dilan, Nov 19); alumni matching is one later addition. */}
       {!owner && <div className="notice small" data-testid="community-intro"><GraduationCap size={16} style={{ color: "var(--plum)", marginTop: 2 }} /><div><strong>Anyone who can help counts:</strong> a recruiter from a career fair, a professor, an alum, a classmate, a coworker or a manager. Add them here and Remy reminds you to follow up and helps you write to them. <span className="muted">Coming soon: alumni from your school in your field, once your school shares its alumni list.</span></div></div>}
       {owner && (() => { const n = nudgeFor(w, openAt); return n && n.c.id !== notNow ? (
@@ -165,6 +171,8 @@ export default function Community() {
       )}
 
       </>}
+      {picking && <HelperPicker onClose={() => setPicking(false)} onPick={(h) => { setPicking(false); setHelper(h); }} onOpen={async (id) => { setPicking(false); setStarted(await studentChat.open(id)); }} />}
+      {helper && <StartChat name={helper.name} line={helper.line} helper={helper.key} onClose={() => setHelper(null)} onStarted={(c) => { setHelper(null); setStarted(c); }} />}
       {messaging && <StartChat name={messaging.name} alumId={messaging.id} onClose={() => setMessaging(null)} onStarted={(c) => { setMessaging(null); setStarted(c); setTab("Messages"); }} />}
       {adding && (
         <Modal title="Add a contact" onClose={() => { setAdding(false); if (event) { setEvent(null); setC(blank); } }}>
