@@ -7,7 +7,7 @@ import { fieldFor } from "./fields";
 export function yearOptions(path = ""): string[] {
   if (path === "community-college") return ["First-year", "Sophomore"];
   if (path === "high-school") return ["9th grade", "10th grade", "11th grade", "12th grade"];
-  if (["trade", "apprenticeship", "working", "military"].includes(path)) return [];
+  if (["trade", "apprenticeship", "working", "military", "graduated", "some-college"].includes(path)) return [];
   return ["First-year", "Sophomore", "Junior", "Senior", "Graduate student"];
 }
 
@@ -29,7 +29,7 @@ export function defaultTypes(goal = "", path = ""): string[] {
   // A high-schooler's "job" is a part-time one: full-time openings would bury the programs they can do now.
   if (path === "high-school") return ["Part-time / campus jobs", "Programs & insight days"];
   if (/part[- ]?time/.test(g)) return ["Part-time / campus jobs"];
-  if (/full[- ]?time|\bjob\b|career|after (i )?graduat|hired|position/.test(g) || ["working", "military", "trade", "apprenticeship"].includes(path)) return ["Full-time jobs"];
+  if (/full[- ]?time|\bjob\b|career|after (i )?graduat|hired|position/.test(g) || ["working", "military", "trade", "apprenticeship", "graduated", "some-college"].includes(path)) return ["Full-time jobs"];
   return ["Internships"];
 }
 

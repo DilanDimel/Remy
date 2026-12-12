@@ -10,7 +10,7 @@ export function SeasonCard({ w }: { w: Workspace }) {
   const owner = useOwnerView();
   // Internship seasons are a college thing; trade, apprenticeship, high school, working and military paths don't have one.
   // The field is the student's target roles when they named some ("Welding Technology Certificate" isn't tech).
-  if (["trade", "apprenticeship", "high-school", "working", "military"].includes(w.profile.path || "")) return null;
+  if (["trade", "apprenticeship", "high-school", "working", "military", "some-college"].includes(w.profile.path || "")) return null;
   if (/certificate|apprentic|weld|hvac|plumb|electrician|cosmetolog|lineworker|cdl\b/i.test(`${w.profile.major} ${w.profile.targetRoles}`)) return null;
   // One source for everyone (Dec 4): the recruiting-windows study, with what it means for this student's year.
   const year = yearNumber(w.profile.classYear || "");
