@@ -67,6 +67,7 @@ import { isNativeApp } from "./lib/native";
 import { startMotion } from "./lib/motion";
 import { useDeviceLanguage, useT } from "./lib/i18n";
 import { FirstLanguage } from "./components/LanguageChoice";
+import ProposalPreview from "./pages/ProposalPreview";
 
 
 // feature: a key in shared/features.ts; owners release it (or lock it with a teaser) from Admin → Beta.
@@ -374,6 +375,7 @@ function Shell() {
   const pendingReview = w.applications.reduce((s, a) => s + a.changes.filter((c) => c.status === "pending").length, 0);
   const openSuggestions = w.suggestions.filter((s) => s.state === "open").length;
   const page = (() => {
+    if (query.get("preview")) return <ProposalPreview which={query.get("preview")!} />;
     switch (current.path) {
       case "/path": return <PathPage query={query} />;
       case "/resume": return <Resume query={query} />;
