@@ -33,13 +33,13 @@ export function Goal() {
   };
   return (
     <View style={{ flexGrow: 1, gap: 16 }} testID="focus-pick">
-      <Say title={`Hi${first ? ` ${first}` : ""}! What are you working toward?`}>"Not sure yet" is a fine answer.</Say>
+      <Say title={`Hi${first ? ` ${first}` : ""}! Let's start with you.`}>Two quick answers. Everything Remy suggests starts from these, so be as specific as you like. "Not sure yet" is a fine answer.</Say>
       <Q title="Where are you right now?">
         <Chips options={PATHS.map(([, l]) => l)} value={PATHS.filter(([k]) => k === path).map(([, l]) => l)} multi={false} testID="path"
           onChange={([l]) => setPath(PATHS.find(([, x]) => x === l)?.[0] || "")} />
       </Q>
       <Q title="What are you working toward?">
-        <Chips options={GOALS.map(([g]) => g)} value={chip ? [goal] : []} multi={false} testID="goal" onChange={([g]) => setGoal(g || "")} />
+        <Chips options={GOALS.map(([g]) => g)} value={chip ? [goal] : []} multi={false} testID="goal" onChange={([g]) => { setGoal(g || ""); if (g) save("profile", { ...w.profile, ...(path ? { path } : {}), goal: g }).catch(() => {}); }} />
         <Input testID="input-goal" value={chip ? "" : goal} onChangeText={setGoal} maxLength={300} placeholder="Or in your own words" />
       </Q>
       <Nav note={error || (!path ? "Pick where you are right now." : !goal.trim() ? "Tap a goal or write your own." : undefined)}

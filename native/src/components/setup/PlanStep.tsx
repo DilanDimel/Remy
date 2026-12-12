@@ -7,7 +7,7 @@ import { useConfig } from "@/lib/config";
 import { useJobs } from "@/lib/jobs";
 import { useSession } from "@/lib/session";
 import { font, useTheme } from "@/lib/theme";
-import { Nav, Preview, Say, beforePrefs } from "./common";
+import { Nav, Preview, Say, fitsSoFar } from "./common";
 import { CareerTime } from "@/components/CareerTime";
 
 const shortDate = (d: string) => { const t = new Date(d.length === 10 ? d + "T12:00:00" : d); return isNaN(+t) ? d : t.toLocaleDateString("en-US", { month: "short", day: "numeric" }); };
@@ -19,7 +19,7 @@ export function PlanStep({ onBack, onFinish }: { onBack: () => void; onFinish: (
   const { c } = useTheme();
   const { jobs, fits, loading } = useJobs();
   const w = ws!;
-  const matches = jobs.filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && beforePrefs(w, j));
+  const matches = jobs.filter((j) => fitsSoFar(w, j, fits[j.id]));
   const [busy, setBusy] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [error, setError] = useState("");
@@ -50,8 +50,8 @@ export function PlanStep({ onBack, onFinish }: { onBack: () => void; onFinish: (
             <T style={{ fontFamily: font.bold }}>Most employer career sites didn't answer just now</T>
             <T kind="small">{`Remy reached ${w.lastSearch.reached} of ${w.lastSearch.scanned} (they may be down for maintenance). It will try again in about 30 minutes, and your openings will be waiting on the Jobs tab.`}</T>
           </> : <>
-            <T style={{ fontFamily: font.bold }}>No openings fit all your choices right now</T>
-            <T kind="small">Remy checks again about once a day. Adding more places or fields shows more.</T>
+            <T style={{ fontFamily: font.bold }}>{w.profile.regions ? "No openings fit all your choices right now" : "Nothing near you yet"}</T>
+            <T kind="small">{w.profile.regions ? "Remy checks again about once a day. Adding more places or fields shows more." : "Tell Remy where to look and he'll search there."}</T>
           </>}
       </Card>
       {w.plan && !busy && (

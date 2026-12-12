@@ -6,7 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import type { Workspace } from "@shared/types";
 import { dayKey } from "@shared/daily";
 import { officeSteps, type OfficeSpot, type OfficeStep } from "@shared/officeSteps";
-import { remyAsks, type Ask } from "@shared/remyAsks";
+import { remyAsks, splitQA, type Ask } from "@shared/remyAsks";
 import { Button, success, tap } from "@/components/ui";
 import type { OfficeMark } from "@/components/Office";
 import { api } from "@/lib/api";
@@ -163,7 +163,9 @@ export function AskCard({ ask, next, onAnswered, onNext }: { ask: Ask; next: num
         </View>))}</View>}
       {ask.items && <View style={{ gap: 6 }}>{ask.items.map((it) => { const isNo = no.includes(it.id); return (
         <View key={it.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Text style={{ flex: 1, fontFamily: font.body, fontSize: 14, color: c.ink }}>{it.text}</Text>
+          {(() => { const q = splitQA(it.text); return q
+            ? <View style={{ flex: 1 }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.ink }}>{q[1]}</Text><Text style={{ fontFamily: font.body, fontSize: 12.5, color: c.mutedText }}>You answered: {q[0]}</Text></View>
+            : <Text style={{ flex: 1, fontFamily: font.body, fontSize: 14, color: c.ink }}>{it.text}</Text>; })()}
           {[["Yes", !isNo, () => setNo(no.filter((x) => x !== it.id)), "button-ask-yes"], ["No", isNo, () => setNo([...no, it.id]), "button-ask-no"]].map(([label, onIt, press, id]) => (
             <Pressable key={label as string} testID={id as string} accessibilityRole="button" accessibilityState={{ selected: onIt as boolean }} accessibilityLabel={`${label}: ${it.text}`} onPress={() => { tap(); (press as () => void)(); }}
               style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, justifyContent: "center", borderWidth: 1, borderColor: onIt ? c.ink : c.line, backgroundColor: onIt ? c.ink : c.surface }}>
