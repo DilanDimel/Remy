@@ -10,7 +10,7 @@ import { ApiError, api } from "@/lib/api";
 import { shareFromServer } from "@/lib/files";
 import { useJobs } from "@/lib/jobs";
 import { go } from "@/lib/nav";
-import { useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
@@ -31,6 +31,7 @@ export default function Tailor() {
   const [err, setErr] = useState("");
   const [conflict, setConflict] = useState("");
   const [letterAsk, setLetterAsk] = useState("");
+  const letterCoach = useAccess()("coverletter") === "open";
   const [at, setAt] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -209,6 +210,7 @@ export default function Tailor() {
       </View>
     )}
     {errLine}
+    {letterCoach && <Button testID="button-letter-coach" kind="ghost" icon="doc" label={a.coach && Object.keys(a.coach.parts).length ? "Keep writing your cover letter" : "Write your cover letter with Remy"} flex onPress={() => { tap(); router.push({ pathname: "/letter", params: { app: a.id } } as any); }} />}
     <Button testID="button-tailor-website" kind="ghost" label="Cover letter and checks on the website" flex onPress={() => go(`/resume?tab=tailor&app=${a.id}`, "Tailor", { page: true })} />
   </>);
 }
