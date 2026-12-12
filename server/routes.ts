@@ -26,6 +26,7 @@ import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
 import { siteHistory } from "./platform/siteHistory";
 import { eventsFor, logEvent } from "./platform/events";
+import { arbiterPick, briefCards, budgetOf, BUDGET, localNow } from "@shared/arbiter";
 import { knownFacts, timeline } from "@shared/knows";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
@@ -57,6 +58,7 @@ import * as features from "./platform/features";
 import * as alumni from "./alumni/alumni";
 import * as routing from "./alumni/routing";
 import * as hub from "./alumni/hub";
+import * as chat from "./alumni/chat";
 import { fieldsOf as alumFieldsOf } from "@shared/alumQuestion";
 import { accessOf, redesignOut } from "@shared/features";
 import { followUpsDue } from "@shared/followUp";
@@ -111,7 +113,7 @@ import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP
 import { catalogPostings, catalogStats, catalogTick, orCatalogCopy } from "./jobs/catalog";
 import { coverage } from "./jobs/coverage";
 import { emailReady, logEmail, sendEmail } from "./notify/email";
-import { codeEmail } from "./notify/layout";
+import { codeEmail, codeMail } from "./notify/layout";
 import { currentResumeDocx, docxStyle, editResumeDocx } from "./resume/docxEdit";
 import { currentResumePdf, currentResumeTwin, fieldsOf, readTwin, twinFromLayout, twinPdf } from "./resume/pdfTwin";
 import { factsForChat, pageFacts } from "./resume/pageCheck";
@@ -119,7 +121,7 @@ import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
 import { keepDecided, reconcileWithBase } from "./coach/keepDecided";
 import { applyStop, readStopToken, STOP_KINDS, stopHeaders, stopPage } from "./notify/stop";
-import { blocksOf, resendSigned, saveBlock } from "./notify/bounces";
+import { blockOf, blocksOf, resendSigned, saveBlock } from "./notify/bounces";
 import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
@@ -426,6 +428,9 @@ async function fillFullPosting(job: Job, ws: Workspace) {
 // Openings that can't be applied to anymore. Checked on every read rather than cached in
 // fits, because a deadline passes and a link breaks without the student doing anything.
 const centralToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+/** Email upgrades (proposal 4.5, key `emails2`, owners first): open for this address's owner, or released. */
+const emails2For = async (email: string) => accessOf(await features.releases(), "emails2", await admin.isOwner({ kind: "google", email })) === "open";
+const HOST = () => process.env.PUBLIC_HOST || "remyai.org";
 /** The date `days` before a YYYY-MM-DD date, same format (dates compare as text). */
 const daysBefore = (day: string, days: number) => new Date(Date.parse(day + "T12:00:00Z") - days * 86_400_000).toISOString().slice(0, 10);
 function closedReason(ws: Workspace, job: Job): string | undefined {
@@ -617,35 +622,45 @@ export async function registerRoutes(_server: Server, app: Express) {
   // Expired sessions and guest workspaces idle for 30 days are removed at start-up and every 6 hours.
   // Deadline reminders by email, for students who left them on (checked with every sweep).
   // shortcut: loads every signed-in workspace each sweep; move to a SQL filter past ~1,000 students.
+  /** The student's own day and hour when emails2 is open for them and their device told us a time zone; else Central, tz "". */
+  const localFor = async (email: string, ws: Workspace) => {
+    const tz = ws.settings.timeZone && (await emails2For(email)) ? ws.settings.timeZone : "";
+    try { if (tz) return { tz, ...localNow(new Date(), tz) }; } catch { /* unknown zone: Central */ }
+    return { tz: "", ...localNow(new Date()) };
+  };
   const deadlineReminders = async () => {
     if (!emailReady()) return;
     const today = centralToday();
     for (const u of await q("SELECT u.id, u.email, u.name FROM users u WHERE u.kind IN ('google','supabase')")) {
       if (!(await beta.emailAllowed(u.email))) continue; // no emails to accounts outside the Founding Cohort
       const ws = await loadWorkspace(u.id);
-      const due = dueReminders(ws, today);
+      const local = await localFor(u.email, ws);
+      if (local.tz && (local.hour < BUDGET.quietTo || local.hour >= BUDGET.quietFrom)) continue; // their night: the next sweep sends it
+      const due = dueReminders(ws, local.today);
       if (!due.length) continue;
       // Finish it / Not now buttons and the branded email: owners only while they're tested.
       // Redesigned emails: owners while they're tested, everyone once the redesign is released.
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       const { subject, text, html } = reminderEmail(firstName(ws) || (isOwner && String(u.name || "").trim().split(/\s+/)[0]) || "there", due, process.env.PUBLIC_HOST || "remyai.org", isOwner);
       try { await sendEmail(ws.profile.applicationEmail || u.email, subject, text, html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "reminders")); } catch (e: any) { console.error("deadline reminder failed", e?.message); continue; }
-      await saveSections(u.id, { reminded: [...(ws.reminded || []), ...due.map((d) => d.key)].slice(-300), ...(isOwner ? { emails: logEmail(ws, "reminder", subject) } : {}) } as any);
+      await saveSections(u.id, { reminded: [...(ws.reminded || []), ...due.map((d) => d.key)].slice(-300), emails: logEmail(ws, "reminder", subject) } as any);
     }
     // Weekly digest, after 7am Central on the student's day.
     const now = new Date(), hour = Number(now.toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false }));
-    if (hour < 7) return;
-    const weekday = new Date(today + "T12:00:00Z").getUTCDay();
     for (const u of await q("SELECT u.id, u.email, u.name FROM users u WHERE u.kind IN ('google','supabase')")) {
       if (!(await beta.emailAllowed(u.email))) continue; // no emails to accounts outside the Founding Cohort
       const ws = await loadWorkspace(u.id);
+      // After 7am on the student's day: their own time zone with emails2 (they saved one), Central for everyone else.
+      const local = await localFor(u.email, ws);
+      if ((local.tz ? local.hour : hour) < 7) continue;
+      const weekday = new Date((local.tz ? local.today : today) + "T12:00:00Z").getUTCDay();
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       // Follow-ups (owners first, Dec 11): only when the release is open for this person (a real owner, or released).
       const followOpen = accessOf(await features.releases(), "followups", await admin.isOwner({ kind: "google", email: u.email })) === "open";
-      const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
+      const d = weeklyDigest(ws, local.tz ? local.today : today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
       if (!d) continue;
       try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "digest")); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
-      await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), ...(isOwner ? { emails: logEmail(ws, "digest", d.subject) } : {}) } as any);
+      await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), emails: logEmail(ws, "digest", d.subject) } as any);
     }
   };
   // Background jobs: reminder emails, weekly digest, idle-guest cleanup, cache prune. They run at boot, every 6 hours
@@ -1011,6 +1026,32 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (accessOf(r, "knows", owner) !== "open") bad("Not open yet.", 404);
     res.json({ facts: knownFacts(ctx.ws), timeline: accessOf(r, "events", owner) === "open" ? timeline(ctx.ws, await eventsFor(ctx.me.id)).slice(0, 60) : [] });
   }));
+  // Email upgrades (key emails2): whether Remy's emails to this student's address were stopped by a bounce or spam report.
+  app.get("/api/email/status", route(async (_req, res, ctx) => {
+    if (!(await emails2For(ctx.me.email)) || !(ctx.me.owner ? ctx.ws.settings.ownerView !== false : true)) bad("Not open yet.", 404);
+    const email = ctx.ws.profile.applicationEmail || ctx.me.email;
+    res.json({ email, blocked: email ? await blockOf(email).catch(() => null) : null });
+  }));
+  // Morning brief (owners first, key "brief"): today's cards from the Outreach Arbiter (shared/arbiter.ts) and the budget.
+  app.get("/api/brief", route(async (_req, res, ctx) => {
+    const r = await features.releases(), owner = !!ctx.me.owner && ctx.ws.settings.ownerView !== false;
+    if (accessOf(r, "brief", owner) !== "open") bad("Not open yet.", 404);
+    res.json({ cards: briefCards(ctx.ws), budget: budgetOf(ctx.ws) });
+  }));
+  // Outreach Arbiter, owners (key "arbiter"): counts only, so no student's applications show on the dashboard (Privacy).
+  app.get("/api/admin/arbiter", route(async (_req, res, ctx) => {
+    owner(ctx);
+    const now = new Date(), byKind: Record<string, number> = {}, held: Record<string, number> = {};
+    let students = 0, send = 0, nothing = 0, usedWeek = 0;
+    for (const u of await recentStudents(new Date(now.getTime() - 21 * 864e5).toISOString(), true)) {
+      const ws = await loadWorkspace(u.id); students++;
+      const p = arbiterPick(ws, now); usedWeek += budgetOf(ws, now).usedWeek;
+      if (!p.card) { nothing++; continue; }
+      byKind[p.card.kind] = (byKind[p.card.kind] || 0) + 1;
+      if (p.send) send++; else held[p.reason] = (held[p.reason] || 0) + 1;
+    }
+    res.json({ students, send, nothing, byKind, held, avgWeek: students ? Math.round((usedWeek / students) * 10) / 10 : 0, budget: BUDGET });
+  }));
   // Go back in history (Admin → History): pictures of every saved version of the site and the merged PRs between them.
   app.get("/api/admin/history", route(async (_req, res, ctx) => { owner(ctx); res.json(await siteHistory()); }));
   app.get("/api/admin/outcomes", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.outcomes()); }));
@@ -1061,6 +1102,14 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.json(await alumni.alumniAdmin());
   }));
   app.get("/api/admin/alumni/questions", route(async (_req, res, ctx) => { owner(ctx); res.json(await routing.questionsAdmin()); }));
+  // Community chat reports (server/alumni/chat.ts): what students and alumni reported, and what the scam shield caught.
+  app.get("/api/admin/chat/reports", route(async (_req, res, ctx) => { owner(ctx); res.json(await chat.reportsAdmin()); }));
+  app.post("/api/admin/chat/reports/:id", route(async (req, res, ctx) => {
+    const me = owner(ctx);
+    await chat.closeReport(String(req.params.id));
+    await admin.logAction(me, "chat: closed a report", String(req.params.id));
+    res.json(await chat.reportsAdmin());
+  }));
   app.post("/api/admin/alumni/questions/:id/restore", route(async (req, res, ctx) => {
     const me = owner(ctx);
     await routing.restoreQuestion(String(req.params.id));
@@ -1332,6 +1381,13 @@ export async function registerRoutes(_server: Server, app: Express) {
       if (devCodes()) console.log(`[dev] sign-in code for ${email}: ${code}`);
       else {
         // Owners get the branded email while it's tested; students keep the plain one.
+        if (await emails2For(email)) {
+          const m = codeMail({ host: HOST(), code, name: ((await userByEmail(email))?.name || "").trim().split(/\s+/)[0], what: "sign in to Remy" });
+          await sendEmail(email, m.subject, m.text, m.html, undefined, "code");
+          const blocked = await blockOf(email).catch(() => null);
+          // The webhook (#837) stopped Remy's other emails to this address: say so, codes still go.
+          return res.json({ sent: true, email, ...(blocked ? { note: `Your code is on its way. Remy stopped its other emails to this address because ${blocked === "complained" ? "one was marked as spam" : "one bounced"}, so check spam, or continue with Google.` } : {}) });
+        }
         const html = (await admin.isOwner({ kind: "google", email })) || redesignOut(await features.releases())
           ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: ((await userByEmail(email))?.name || "").trim().split(/\s+/)[0], heading: "Your sign-in code", intro: "Here's your code to sign in to Remy.", why: "Didn't ask for this? You can ignore this email. No one can sign in without the code." })
           : undefined;
@@ -3537,6 +3593,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     if (!(await allow("school-code-to:" + email, 3, 24 * 60 * 60_000))) bad("Several codes were already sent to this address today. Please try again tomorrow.", 429);
     const code = await newSchoolCode(ctx.me.id, email);
     if (devCodes()) console.log(`[dev] school email code for ${email}: ${code}`);
+    else if (await emails2For(ctx.me.email)) { const m = codeMail({ host: HOST(), code, name: firstName(ctx.ws), what: "link this school email to your Remy account" }); await sendEmail(email, m.subject, m.text, m.html, undefined, "code"); }
     else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.`,
       inOwnerView() ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: firstName(ctx.ws), heading: "Confirm your school email", intro: "Here's your code to link this school email to your Remy account.", why: "Didn't ask for this? You can ignore this email. Nothing changes without the code." }) : undefined, undefined, "code");
     res.json({ sent: true, email });
@@ -3572,6 +3629,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     try {
       const code = await newSigninCode(email);
       if (devCodes()) console.log(`[dev] alumni code for ${email}: ${code}`);
+      else if (await emails2For(email)) { const m = codeMail({ host: HOST(), code, what: "open your Remy alumni page" }); await sendEmail(email, m.subject, m.text, m.html, undefined, "code"); }
       else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nType it on the alumni page to confirm your email. It expires in 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.\n\nRemy`,
         codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: "", heading: "Confirm your email", intro: "Here's your code to open your Remy alumni page.", why: "Didn't ask for this? You can ignore this email. Nothing happens without the code." }), undefined, "code");
       res.json({ sent: true, email });
@@ -3618,6 +3676,22 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
   app.post("/api/alumni/me/jobs/close", alumRoute(async (req) => { const a = await hubAlum(req); await hub.closeJob(a.id, String(req.body?.id || "")); return hub.alumHub(a.id, a.email); }));
   app.post("/api/alumni/me/referrals", alumRoute(async (req) => { const a = await hubAlum(req); await hub.decideReferral(a.id, String(req.body?.id || ""), String(req.body?.state || "")); return hub.alumHub(a.id, a.email); }));
   app.post("/api/alumni/me/delete", alumRoute(async (req) => { await alumni.deleteAlum(String(req.body?.key || "")); return { deleted: true }; }));
+  // The alum's side of Community chat (server/alumni/chat.ts). Threads only exist once a student wrote, so no feature gate here.
+  const chatAlum = async (req: Request) => {
+    const id = await alumni.alumIdOf(String(req.body?.key || ""));
+    if (!(await allow("chat-alum:" + id, 60, 24 * 60 * 60_000))) bad("That's a lot for one day. Try again tomorrow.", 429);
+    return id;
+  };
+  app.post("/api/alumni/me/chat", alumRoute(async (req) => chat.inbox("alum", await alumni.alumIdOf(String(req.body?.key || "")))));
+  app.post("/api/alumni/me/chat/open", alumRoute(async (req) => chat.messages("alum", await alumni.alumIdOf(String(req.body?.key || "")), String(req.body?.id || ""))));
+  app.post("/api/alumni/me/chat/send", alumRoute(async (req) => { const me = await chatAlum(req); await chat.send("alum", me, String(req.body?.id || ""), String(req.body?.body || "")); return chat.messages("alum", me, String(req.body?.id || "")); }));
+  app.post("/api/alumni/me/chat/decline", alumRoute(async (req) => { const me = await chatAlum(req); await chat.decline(me, String(req.body?.id || "")); return chat.messages("alum", me, String(req.body?.id || "")); }));
+  app.post("/api/alumni/me/chat/block", alumRoute(async (req) => { const me = await chatAlum(req); await chat.block("alum", me, String(req.body?.id || ""), req.body?.on !== false); return chat.messages("alum", me, String(req.body?.id || "")); }));
+  app.post("/api/alumni/me/chat/report", alumRoute(async (req) => {
+    const me = await chatAlum(req);
+    await chat.report("alum", me, String(req.body?.id || ""), String(req.body?.why || ""), String(req.body?.note || ""), String(req.body?.messageId || ""), req.body?.block !== false);
+    return chat.messages("alum", me, String(req.body?.id || ""));
+  }));
   // Students (signed in, feature open for them): the list, an ask, and a link to invite an alum they know.
   const alumniOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "alumni", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Alumni aren't open yet.", 404); };
   app.get("/api/alumni", route(async (_req, res, ctx) => { await alumniOpen(ctx); res.json({ alumni: await alumni.liveAlumni() }); }));
@@ -3656,6 +3730,39 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
   app.post("/api/alumni/invite", route(async (_req, res, ctx) => {
     await alumniOpen(ctx);
     res.json({ token: await alumni.makeInvite(`From ${firstName(ctx.ws) || "a student"} (student)`, ctx.me.id) });
+  }));
+
+  // Community chat (Dec 12, server/alumni/chat.ts; owners-only "chat"): requests first, scam shield, Report, Block, age gate.
+  const chatOpen = async (ctx: Ctx) => { if (accessOf(await features.releases(), "chat", !!ctx.me.owner && ctx.ws.settings.ownerView !== false) !== "open") bad("Chat isn't open yet.", 404); };
+  app.get("/api/chat", route(async (_req, res, ctx) => { await chatOpen(ctx); res.json(await chat.inbox("student", ctx.me.id)); }));
+  app.post("/api/chat/age", route(async (req, res, ctx) => { await chatOpen(ctx); await chat.setAge(ctx.me.id, req.body?.adult === true); res.json(await chat.inbox("student", ctx.me.id)); }));
+  app.get("/api/chat/:id", route(async (req, res, ctx) => { await chatOpen(ctx); res.json(await chat.messages("student", ctx.me.id, String(req.params.id))); }));
+  app.post("/api/chat/start", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-new:" + ctx.me.id, 5, 24 * 60 * 60_000))) bad("You've started several conversations today. Give them a few days to answer.", 429);
+    const p = ctx.ws.profile;
+    const who = [firstName(ctx.ws), p.classYear?.toLowerCase(), p.major].filter(Boolean).join(", ");
+    const r = await chat.start({ id: ctx.me.id, who }, String(req.body?.alumId || ""), String(req.body?.body || ""));
+    // Remy's own heads-up to the alum (their opt-in, at most one a day, no links to press): never the student's words.
+    if (r.tell && (await allow("alum-tell:" + r.tell, 1, 24 * 60 * 60_000))) {
+      const text = `Hi ${r.name.split(" ")[0] || "there"},\n\nA student from your school sent you a message on Remy: ${who || "a student"}.\n\nRead it and reply on your alumni page, under Messages. One short reply is plenty, and you can say no or block anyone there.\n\nYour alumni page: https://${process.env.PUBLIC_HOST || "remyai.org"}/alumni\nTurn these emails off there any time.\n\nRemy`;
+      if (devCodes()) console.log(`[dev] chat heads-up to ${r.tell}`);
+      else sendEmail(r.tell, "A student from your school sent you a message", text).catch((e: any) => console.error("chat heads-up failed", e?.message));
+    }
+    res.json(await chat.messages("student", ctx.me.id, r.id));
+  }));
+  app.post("/api/chat/:id/send", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-send:" + ctx.me.id, 40, 24 * 60 * 60_000))) bad("That's a lot of messages today. Try again tomorrow.", 429);
+    await chat.send("student", ctx.me.id, String(req.params.id), String(req.body?.body || ""));
+    res.json(await chat.messages("student", ctx.me.id, String(req.params.id)));
+  }));
+  app.post("/api/chat/:id/block", route(async (req, res, ctx) => { await chatOpen(ctx); await chat.block("student", ctx.me.id, String(req.params.id), req.body?.on !== false); res.json(await chat.messages("student", ctx.me.id, String(req.params.id))); }));
+  app.post("/api/chat/:id/report", route(async (req, res, ctx) => {
+    await chatOpen(ctx);
+    if (!(await allow("chat-report:" + ctx.me.id, 10, 24 * 60 * 60_000))) bad("You've sent several reports today. The team is reading them.", 429);
+    await chat.report("student", ctx.me.id, String(req.params.id), String(req.body?.why || ""), String(req.body?.note || ""), String(req.body?.messageId || ""), req.body?.block !== false);
+    res.json(await chat.messages("student", ctx.me.id, String(req.params.id)));
   }));
 
   // Alumni routing (Dec 11, server/alumni/routing.ts): one coached question goes to 3 matched alumni or student helpers,

@@ -10,6 +10,7 @@ import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner, useTitle } from "../components/common";
 import { RoutedList } from "../components/AlumniQuestions";
 import { HubHiring, HubImpact, HubTabs, type HubTab } from "../components/AlumniHub";
+import { alumChat, ChatInboxView, sampleChat, type ChatApi } from "../components/Chat";
 
 const KEY = "remy-alum-key";
 const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
@@ -244,6 +245,10 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
     : void hubTry(() => api<AlumHub>("POST", "/api/alumni/me/jobs/close", { key: k, id }));
   const decide = (id: string, state: "referred" | "no") => preview ? setHub({ ...hub!, referrals: hub!.referrals.map((r) => (r.id === id ? { ...r, state } : r)) })
     : void hubTry(() => api<AlumHub>("POST", "/api/alumni/me/referrals", { key: k, id, state }));
+  // Community chat (owners-only "chat"): students' messages, once one has written. Owners' preview shows a sample.
+  const [chat] = useState<ChatApi>(() => (preview ? sampleChat() : alumChat(k)));
+  const [chats, setChats] = useState(0);
+  useEffect(() => { chat.inbox().then((b) => setChats(b.threads.length), () => {}); }, [chat]);
   const first = me.card.name.split(" ")[0];
   const status = { live: ["Live", "chip-live"], paused: ["Paused", "chip-plain"], pending: ["Being checked", "chip-verify"], new: ["", ""] }[me.status];
   return (
@@ -259,6 +264,7 @@ function Home({ k, me, preview, setMe, onEdit, onGone }: { k: string; me: AlumMe
         <div className="al-tile"><b>{me.helped}</b><span>Students helped</span></div>
         <div className="al-tile"><b>{me.asks.length}</b><span>Asks so far</span></div>
       </div>
+      {chats > 0 && <section className="stack-sm" data-testid="alumni-messages"><div className="al-sec" style={{ marginTop: 0 }}>Messages from students</div><ChatInboxView side="alum" chat={chat} /></section>}
       {hub?.open && <HubTabs tab={tab} setTab={setTab} asks={hub.referrals.filter((r) => r.state === "open").length} />}
       {hub?.open && tab === "Your impact" ? <HubImpact hub={hub} notify={me.notify} />
         : hub?.open && tab === "Hiring" ? <HubHiring hub={hub} name={me.card.name} line={[me.card.year && `Class of ${me.card.year}`, me.card.major].filter(Boolean).join(" · ")} onSave={saveJob} onClose={closeJob} onDecide={decide} /> :
