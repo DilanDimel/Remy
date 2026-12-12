@@ -9,8 +9,11 @@ import type { Workspace } from "@shared/types";
 export const STOP_KINDS = { reminders: "deadline reminders", digest: "the weekly digest", matches: "new-match emails" } as const;
 export type StopKind = keyof typeof STOP_KINDS;
 
+// Links are signed with MAIL_STOP_SECRET (its own key since Dec 12, so the cron secret can change without breaking them);
+// links signed earlier with CRON_SECRET still work when read.
 const key = () => process.env.MAIL_STOP_SECRET || process.env.CRON_SECRET || (process.env.NODE_ENV === "production" ? "" : "remy-dev-only");
-const sign = (body: string) => createHmac("sha256", key()).update("stop:" + body).digest("base64url").slice(0, 32);
+const readKeys = () => [key(), process.env.CRON_SECRET || ""].filter((k, i, a) => k && a.indexOf(k) === i);
+const sign = (body: string, k = key()) => createHmac("sha256", k).update("stop:" + body).digest("base64url").slice(0, 32);
 
 export function stopToken(userId: string, kind: StopKind): string {
   const body = Buffer.from(`${userId}|${kind}`).toString("base64url");
@@ -20,9 +23,9 @@ export function stopToken(userId: string, kind: StopKind): string {
 /** The student and kind a token stands for, or null if it was changed, is for another kind, or no key is set. */
 export function readStopToken(t: string): { userId: string; kind: StopKind } | null {
   const [body, mac] = String(t || "").split(".");
-  if (!body || !mac || !key()) return null;
-  const want = Buffer.from(sign(body)), got = Buffer.from(mac);
-  if (want.length !== got.length || !timingSafeEqual(want, got)) return null;
+  if (!body || !mac) return null;
+  const got = Buffer.from(mac);
+  if (!readKeys().some((k) => { const want = Buffer.from(sign(body, k)); return want.length === got.length && timingSafeEqual(want, got); })) return null;
   const [userId, kind] = Buffer.from(body, "base64url").toString("utf8").split("|");
   return userId && kind in STOP_KINDS ? { userId, kind: kind as StopKind } : null;
 }

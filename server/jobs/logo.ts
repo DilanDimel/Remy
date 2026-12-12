@@ -11,6 +11,8 @@ import { baseDomain, domainFits, logoDomain, nameWords } from "@shared/logos";
 export { baseDomain, domainFits, nameWords };
 import { orgKey } from "@shared/org";
 import { fetchPublic } from "../resume/parse";
+import { createHash } from "node:crypto";
+import { r2Get, r2Put } from "../platform/r2";
 import { faviconUrl, knownDomain } from "@shared/logos";
 const KNOWN = (c: string) => !!knownDomain(c);
 
@@ -209,4 +211,24 @@ export async function fetchLogoImage(raw: string): Promise<{ type: string; body:
     return body.length > 300_000 ? null : { type: type.split(";")[0], body };
   }
   return null;
+}
+
+// Logo bytes kept by Remy (Dec 12): in memory, then in R2 (server/platform/r2.ts), so each logo is fetched from Google or
+// a job board once for everyone instead of once per student browser, and those hosts never see who is looking.
+const kept = new Map<string, { img: { type: string; body: Buffer } | null; at: number }>();
+export async function keptLogoImage(src: string, fetchImg = fetchLogoImage): Promise<{ type: string; body: Buffer } | null> {
+  if (!logoHostAllowed(src)) return null;
+  const hit = kept.get(src);
+  if (hit && Date.now() - hit.at < (hit.img ? 30 : 1) * DAY) return hit.img;
+  const name = `logos/${createHash("sha256").update(src).digest("hex")}`;
+  const stored = await r2Get(name);
+  let img: { type: string; body: Buffer } | null = stored && Date.now() - stored.at < 30 * DAY ? { type: stored.type, body: Buffer.from(stored.b64, "base64") } : null;
+  if (!img) {
+    img = await fetchImg(src);
+    if (img) r2Put(name, { type: img.type, b64: img.body.toString("base64"), at: Date.now() });
+  }
+  kept.set(src, { img, at: Date.now() });
+  // shortcut: oldest-first eviction at 5,000 logos (~10 MB); R2 still holds the rest.
+  if (kept.size > 5000) kept.delete(kept.keys().next().value!);
+  return img;
 }
