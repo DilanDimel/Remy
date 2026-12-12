@@ -731,6 +731,8 @@ export interface AppConfig {
   schoolEmail: { ready: boolean; domains: string[] };
   /** Remy can email its own 6-digit sign-in codes (used instead of Supabase's sign-in links). */
   emailCodes?: boolean;
+  /** Urgent deadline texts can really be sent (Twilio is set up). */
+  texts?: boolean;
   /** Google Calendar connection is set up on this server. */
   googleCalendar: boolean;
   /** Which version of Remy the server runs; when it changes, an open tab offers to reload. */
