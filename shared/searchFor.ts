@@ -4,7 +4,7 @@ import type { ResumeDoc, Workspace } from "./types";
 
 export type SearchChip = { key: "major" | "roles" | "types" | "regions"; label: string; missing?: boolean };
 
-const notFourYear = (ws: Workspace) => !!ws.profile.path && ws.profile.path !== "four-year";
+const notFourYear = (ws: Workspace) => !!ws.profile.path && !["four-year", "graduated"].includes(ws.profile.path);
 
 /** The chips, in the order Remy weighs them. A missing major is its own chip so the student sees why matches look off. */
 export function searchFor(ws: Workspace): SearchChip[] {

@@ -175,6 +175,8 @@ function Root() {
 
 /** Every student agrees to the beta terms once (and again when they change) before using Remy. */
 function BetaAgreement() {
+  const setup2 = useAccess()("setup2") === "open";
+  const face = <Remy size={setup2 ? 56 : 44} mood="wave" />;
   const { setWs, run, config } = useStore();
   const { version, terms, heads } = termsFor(config?.beta?.open);
   const [ok, setOk] = useState(false);
@@ -194,7 +196,10 @@ function BetaAgreement() {
     <div className="landing-screen auth-stage">
       <div className="lp-beam" aria-hidden><span className="lp-beam-floor" /></div>
       <div className="landing-card fade-up terms-card" data-testid="beta-agreement">
-        <div className="terms-head"><Remy size={44} mood="wave" /><div><h1>Before you start <BetaBadge /></h1><p className="small muted">{BETA_TERMS_LEAD}</p></div><ThemeToggle /></div>
+        {/* Option F (Dec 12 proposal, key `setup2`): the same type scale as the sign-in card it follows. */}
+        {setup2 ? (
+          <div className="terms-head2"><div className="row-between"><span /><ThemeToggle /></div><div className="landing">{face}<h1 className="motto">Before you start</h1><p className="sub">{BETA_TERMS_LEAD}</p></div></div>
+        ) : <div className="terms-head">{face}<div><h1>Before you start <BetaBadge /></h1><p className="small muted">{BETA_TERMS_LEAD}</p></div><ThemeToggle /></div>}
         <ol className="terms-list" tabIndex={0} aria-label="Beta terms" ref={list} onScroll={checkEnd}>
           {terms.map((t, i) => <li key={t}><b>{heads[i] || `Point ${i + 1}`}</b><span>{t}</span></li>)}
         </ol>
@@ -868,6 +873,12 @@ function ProfileMenu({ initials, active }: { initials: string; active: boolean }
   const { ws, me, run, refresh, save } = useStore();
   const ownerView = useOwnerView();
   const knowsOpen = useAccess()("knows") === "open", briefOpen = useAccess()("brief") === "open";
+  const emails2 = useAccess()("emails2") === "open";
+  // Emails at the student's own morning (key `emails2`): keep the device's time zone in settings.
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (emails2 && ws && tz && ws.settings.timeZone !== tz) void save("settings", { timeZone: tz });
+  }, [emails2, ws?.settings.timeZone]);
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

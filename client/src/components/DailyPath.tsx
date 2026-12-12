@@ -9,7 +9,7 @@ import type { Job, JobFit, PathPlan, Workspace } from "@shared/types";
 import { postingSkills } from "@shared/requirements";
 import { plainSkill } from "@shared/plainSkills";
 import { heldText, holdsCert } from "@shared/certs";
-import { NEED_LABEL, ROADS, roadFor, starterCertsFor, YEARS, yearNumber, type Road } from "@shared/roads";
+import { NEED_LABEL, ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, type Road } from "@shared/roads";
 import { seasonFor } from "@shared/seasons";
 import { levelOf, xpOf, type GameState } from "@shared/game";
 import { CARD_LABEL, CARD_XP, dailyStreak, dayKey, streakDays, weekDots, withCard, type DailyCard } from "@shared/daily";
@@ -117,7 +117,7 @@ function useNarrow() {
 }
 
 export function buildStops(w: Workspace, road: Road | undefined, careers: { field: string; jobs: Occ[] }[] | null, future: FutureData | null, plan?: PathPlan): Stop[] {
-  const year = Math.min(5, Math.max(1, yearNumber(w.profile.classYear) || 1));
+  const year = planYear(w.profile);
   const g = stateOf(w), known = new Set((g.known || []).map((k) => k.toLowerCase()));
   const task = (t: string) => w.tasks.find((x) => x.title.toLowerCase() === t.toLowerCase());
   const held = heldText(w); // certificates the student already holds (shared/certs.ts) aren't suggested again
@@ -166,7 +166,7 @@ export function RoadMap({ onPlay }: { onPlay: () => void }) {
   const road = ROADS.find((r) => r.key === key);
   const { careers, future } = useFieldData(road && road.key !== mine?.key ? road.label : "");
   const stops = useMemo(() => buildStops(w, road, careers, future, w.plan), [w, road, careers, future]);
-  const year = Math.min(5, Math.max(1, yearNumber(p.classYear) || 1));
+  const year = planYear(p);
   const [sel, setSel] = useState<string>("");
   const [opened, setOpened] = useState<number[]>([]); // past years start folded so the map opens on this year
   const picked = stops.find((s) => s.id === sel) || stops.find((s) => s.status === "now") || stops[0];

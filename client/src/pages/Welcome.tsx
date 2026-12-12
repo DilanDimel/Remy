@@ -113,8 +113,8 @@ function SignIn() {
   const magicTo = async (to: string) => {
     setBusy("Work/School Email");
     track("signup_start", { method: "email_code" });
-    const ok = await run(() => api("POST", "/api/auth/email/start", { email: to }).then(() => true).catch(failed("email_code")));
-    if (ok) { setSent(to); setCode(""); toast(codes ? "Check your inbox for a 6-digit code" : "Check your inbox for a sign-in link"); }
+    const ok = await run(() => api<{ note?: string }>("POST", "/api/auth/email/start", { email: to }).then((r) => r || {}).catch(failed("email_code")));
+    if (ok) { setSent(to); setCode(""); toast(ok.note || (codes ? "Check your inbox for a 6-digit code" : "Check your inbox for a sign-in link")); }
     setBusy("");
   };
   const magic = () => magicTo(email.trim());

@@ -14,7 +14,7 @@ import { fileFromJson, MAX_UPLOAD } from "./platform/upload";
 import { z } from "zod";
 import type {
   Application, AppConfig, BulletChange, ChatAction, ClaimFlag, Job, JobCheck, JobFit, Me, MemoryFact, PageOdd, ResumeDoc, ResumeLook, ResumeStyle, Suggestion, TrackStatus, Workspace, Story, StoryPart } from "@shared/types";
-import { PATHS } from "@shared/types";
+import { ALL_PATHS } from "@shared/types";
 import { INSIDER_AFTER_DAYS, INSIDER_ON, INSIDER_SURVEY, insiderEligible, insiderSurveyDue, termsFor } from "@shared/beta";
 import { TRANSCRIPT_WINDOW, isScanned, numbersPrinted, readerSystem, transcriptGrounded, transcriptText } from "./resume/transcript";
 import { NAME_CHECK, firstName, fullerName, knownName, nameUnsure, sameName } from "@shared/names";
@@ -26,7 +26,7 @@ import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
 import { siteHistory } from "./platform/siteHistory";
 import { eventsFor, logEvent } from "./platform/events";
-import { arbiterPick, briefCards, budgetOf, BUDGET } from "@shared/arbiter";
+import { arbiterPick, briefCards, budgetOf, BUDGET, localNow } from "@shared/arbiter";
 import { knownFacts, timeline } from "@shared/knows";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
@@ -113,7 +113,7 @@ import { boardsFor, orderEmployers, preferMetros, pruneBoardCache, CAREERONESTOP
 import { catalogPostings, catalogStats, catalogTick, orCatalogCopy } from "./jobs/catalog";
 import { coverage } from "./jobs/coverage";
 import { emailReady, logEmail, sendEmail } from "./notify/email";
-import { codeEmail } from "./notify/layout";
+import { codeEmail, codeMail } from "./notify/layout";
 import { currentResumeDocx, docxStyle, editResumeDocx } from "./resume/docxEdit";
 import { currentResumePdf, currentResumeTwin, fieldsOf, readTwin, twinFromLayout, twinPdf } from "./resume/pdfTwin";
 import { factsForChat, pageFacts } from "./resume/pageCheck";
@@ -121,7 +121,7 @@ import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
 import { keepDecided, reconcileWithBase } from "./coach/keepDecided";
 import { applyStop, readStopToken, STOP_KINDS, stopHeaders, stopPage } from "./notify/stop";
-import { blocksOf, resendSigned, saveBlock } from "./notify/bounces";
+import { blockOf, blocksOf, resendSigned, saveBlock } from "./notify/bounces";
 import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
@@ -186,6 +186,10 @@ function sectionSaver(me: Me, ws: Workspace): (() => Promise<void>) & { touched:
     const mine = ws as unknown as Record<string, unknown>;
     const changed: Record<string, unknown> = {};
     for (const k of Object.keys(mine)) if (k !== "updatedAt" && JSON.stringify(mine[k]) !== before.get(k)) changed[k] = mine[k];
+    // Fits are judged against the profile this request loaded. If the student changed it meanwhile (setup saves "where to
+    // look" while discovery runs), they're stale: leave them out, and GET /api/jobs judges them again (Dec 12: a Dallas
+    // opening showed to a Columbus student in setup).
+    if ("fits" in changed && !("profile" in changed) && JSON.stringify((await loadWorkspace(me.id)).profile) !== before.get("profile")) delete changed.fits;
     if (!Object.keys(changed).length) return;
     // The database merges just these sections into what's stored, in one statement.
     const fresh = await saveSections(me.id, changed as Partial<Workspace>);
@@ -372,7 +376,7 @@ function profileSummary(ws: Workspace, outreach = false) {
   const PRIVATE = /^(GPA|Work authorization|Wants to avoid|Practical limits|Already tried|Biggest worry):/;
   return [
     `What they're working toward (the first thing they told Remy; may be a tapped choice): ${p.goal || ""}`,
-    `Name: ${nameUnsure(ws) ? `not confirmed yet (sign-in account: ${p.name}; resume: ${ws.resume!.doc.contact.name}); don't call the student by either until they choose` : p.preferredName || p.name}`, `Path: ${PATHS.find(([k]) => k === p.path)?.[1] || ""}${p.path && p.path !== "four-year" ? " (not a four-year degree: suggest certificates, licenses, apprenticeships and roles that don't require a bachelor's where they fit; never assume a major or graduation)" : ""}`, `School: ${p.school}`, `Major: ${p.major}`, `Minor: ${p.minors || ""}`, `GPA: ${p.gpa || ""}`, `Class year: ${p.classYear || classYearOf(ws)}`, `Graduation: ${p.graduation}`,
+    `Name: ${nameUnsure(ws) ? `not confirmed yet (sign-in account: ${p.name}; resume: ${ws.resume!.doc.contact.name}); don't call the student by either until they choose` : p.preferredName || p.name}`, `Path: ${ALL_PATHS.find(([k]) => k === p.path)?.[1] || ""}${p.path && !["four-year", "graduated"].includes(p.path) ? " (not a four-year degree: suggest certificates, licenses, apprenticeships and roles that don't require a bachelor's where they fit; never assume a major or graduation)" : ""}`, `School: ${p.school}`, `Major: ${p.major}`, `Minor: ${p.minors || ""}`, `GPA: ${p.gpa || ""}`, `Class year: ${p.classYear || classYearOf(ws)}`, `Graduation: ${p.graduation}`,
     `Location: ${p.location}`, `Wants opportunities in: ${p.regions}`, `Opportunity types wanted: ${p.opportunityTypes}`, `Target roles: ${p.targetRoles}`, `Goals: ${p.goals}`, `Interests: ${p.interests}`,
     `Work authorization: ${p.workAuth}`, `Open to relocating: ${p.relocation}`, `When they want to start: ${p.timeline || ""}`, `Dream employers: ${p.dreamEmployers || ""}`, `Wants to avoid: ${p.avoid || ""}`,
     `Practical limits: ${p.constraints || ""}`, `Already tried: ${p.tried || ""}`, `Biggest worry: ${p.worries || ""}`,
@@ -424,6 +428,9 @@ async function fillFullPosting(job: Job, ws: Workspace) {
 // Openings that can't be applied to anymore. Checked on every read rather than cached in
 // fits, because a deadline passes and a link breaks without the student doing anything.
 const centralToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+/** Email upgrades (proposal 4.5, key `emails2`, owners first): open for this address's owner, or released. */
+const emails2For = async (email: string) => accessOf(await features.releases(), "emails2", await admin.isOwner({ kind: "google", email })) === "open";
+const HOST = () => process.env.PUBLIC_HOST || "remyai.org";
 /** The date `days` before a YYYY-MM-DD date, same format (dates compare as text). */
 const daysBefore = (day: string, days: number) => new Date(Date.parse(day + "T12:00:00Z") - days * 86_400_000).toISOString().slice(0, 10);
 function closedReason(ws: Workspace, job: Job): string | undefined {
@@ -615,13 +622,21 @@ export async function registerRoutes(_server: Server, app: Express) {
   // Expired sessions and guest workspaces idle for 30 days are removed at start-up and every 6 hours.
   // Deadline reminders by email, for students who left them on (checked with every sweep).
   // shortcut: loads every signed-in workspace each sweep; move to a SQL filter past ~1,000 students.
+  /** The student's own day and hour when emails2 is open for them and their device told us a time zone; else Central, tz "". */
+  const localFor = async (email: string, ws: Workspace) => {
+    const tz = ws.settings.timeZone && (await emails2For(email)) ? ws.settings.timeZone : "";
+    try { if (tz) return { tz, ...localNow(new Date(), tz) }; } catch { /* unknown zone: Central */ }
+    return { tz: "", ...localNow(new Date()) };
+  };
   const deadlineReminders = async () => {
     if (!emailReady()) return;
     const today = centralToday();
     for (const u of await q("SELECT u.id, u.email, u.name FROM users u WHERE u.kind IN ('google','supabase')")) {
       if (!(await beta.emailAllowed(u.email))) continue; // no emails to accounts outside the Founding Cohort
       const ws = await loadWorkspace(u.id);
-      const due = dueReminders(ws, today);
+      const local = await localFor(u.email, ws);
+      if (local.tz && (local.hour < BUDGET.quietTo || local.hour >= BUDGET.quietFrom)) continue; // their night: the next sweep sends it
+      const due = dueReminders(ws, local.today);
       if (!due.length) continue;
       // Finish it / Not now buttons and the branded email: owners only while they're tested.
       // Redesigned emails: owners while they're tested, everyone once the redesign is released.
@@ -632,15 +647,17 @@ export async function registerRoutes(_server: Server, app: Express) {
     }
     // Weekly digest, after 7am Central on the student's day.
     const now = new Date(), hour = Number(now.toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false }));
-    if (hour < 7) return;
-    const weekday = new Date(today + "T12:00:00Z").getUTCDay();
     for (const u of await q("SELECT u.id, u.email, u.name FROM users u WHERE u.kind IN ('google','supabase')")) {
       if (!(await beta.emailAllowed(u.email))) continue; // no emails to accounts outside the Founding Cohort
       const ws = await loadWorkspace(u.id);
+      // After 7am on the student's day: their own time zone with emails2 (they saved one), Central for everyone else.
+      const local = await localFor(u.email, ws);
+      if ((local.tz ? local.hour : hour) < 7) continue;
+      const weekday = new Date((local.tz ? local.today : today) + "T12:00:00Z").getUTCDay();
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       // Follow-ups (owners first, Dec 11): only when the release is open for this person (a real owner, or released).
       const followOpen = accessOf(await features.releases(), "followups", await admin.isOwner({ kind: "google", email: u.email })) === "open";
-      const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
+      const d = weeklyDigest(ws, local.tz ? local.today : today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
       if (!d) continue;
       try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "digest")); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
       await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), emails: logEmail(ws, "digest", d.subject) } as any);
@@ -1009,6 +1026,12 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (accessOf(r, "knows", owner) !== "open") bad("Not open yet.", 404);
     res.json({ facts: knownFacts(ctx.ws), timeline: accessOf(r, "events", owner) === "open" ? timeline(ctx.ws, await eventsFor(ctx.me.id)).slice(0, 60) : [] });
   }));
+  // Email upgrades (key emails2): whether Remy's emails to this student's address were stopped by a bounce or spam report.
+  app.get("/api/email/status", route(async (_req, res, ctx) => {
+    if (!(await emails2For(ctx.me.email)) || !(ctx.me.owner ? ctx.ws.settings.ownerView !== false : true)) bad("Not open yet.", 404);
+    const email = ctx.ws.profile.applicationEmail || ctx.me.email;
+    res.json({ email, blocked: email ? await blockOf(email).catch(() => null) : null });
+  }));
   // Morning brief (owners first, key "brief"): today's cards from the Outreach Arbiter (shared/arbiter.ts) and the budget.
   app.get("/api/brief", route(async (_req, res, ctx) => {
     const r = await features.releases(), owner = !!ctx.me.owner && ctx.ws.settings.ownerView !== false;
@@ -1358,6 +1381,13 @@ export async function registerRoutes(_server: Server, app: Express) {
       if (devCodes()) console.log(`[dev] sign-in code for ${email}: ${code}`);
       else {
         // Owners get the branded email while it's tested; students keep the plain one.
+        if (await emails2For(email)) {
+          const m = codeMail({ host: HOST(), code, name: ((await userByEmail(email))?.name || "").trim().split(/\s+/)[0], what: "sign in to Remy" });
+          await sendEmail(email, m.subject, m.text, m.html, undefined, "code");
+          const blocked = await blockOf(email).catch(() => null);
+          // The webhook (#837) stopped Remy's other emails to this address: say so, codes still go.
+          return res.json({ sent: true, email, ...(blocked ? { note: `Your code is on its way. Remy stopped its other emails to this address because ${blocked === "complained" ? "one was marked as spam" : "one bounced"}, so check spam, or continue with Google.` } : {}) });
+        }
         const html = (await admin.isOwner({ kind: "google", email })) || redesignOut(await features.releases())
           ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: ((await userByEmail(email))?.name || "").trim().split(/\s+/)[0], heading: "Your sign-in code", intro: "Here's your code to sign in to Remy.", why: "Didn't ask for this? You can ignore this email. No one can sign in without the code." })
           : undefined;
@@ -3563,6 +3593,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     if (!(await allow("school-code-to:" + email, 3, 24 * 60 * 60_000))) bad("Several codes were already sent to this address today. Please try again tomorrow.", 429);
     const code = await newSchoolCode(ctx.me.id, email);
     if (devCodes()) console.log(`[dev] school email code for ${email}: ${code}`);
+    else if (await emails2For(ctx.me.email)) { const m = codeMail({ host: HOST(), code, name: firstName(ctx.ws), what: "link this school email to your Remy account" }); await sendEmail(email, m.subject, m.text, m.html, undefined, "code"); }
     else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nIt expires in 10 minutes. If you didn't ask for this, you can ignore this email.`,
       inOwnerView() ? codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: firstName(ctx.ws), heading: "Confirm your school email", intro: "Here's your code to link this school email to your Remy account.", why: "Didn't ask for this? You can ignore this email. Nothing changes without the code." }) : undefined, undefined, "code");
     res.json({ sent: true, email });
@@ -3598,6 +3629,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     try {
       const code = await newSigninCode(email);
       if (devCodes()) console.log(`[dev] alumni code for ${email}: ${code}`);
+      else if (await emails2For(email)) { const m = codeMail({ host: HOST(), code, what: "open your Remy alumni page" }); await sendEmail(email, m.subject, m.text, m.html, undefined, "code"); }
       else await sendEmail(email, `${code} is your Remy code`, `Your Remy code is ${code}.\n\nType it on the alumni page to confirm your email. It expires in 10 minutes.\n\nIf you didn't ask for this, you can ignore this email.\n\nRemy`,
         codeEmail({ host: process.env.PUBLIC_HOST || "remyai.org", code, name: "", heading: "Confirm your email", intro: "Here's your code to open your Remy alumni page.", why: "Didn't ask for this? You can ignore this email. Nothing happens without the code." }), undefined, "code");
       res.json({ sent: true, email });

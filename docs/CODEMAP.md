@@ -109,6 +109,7 @@ server/*.test.ts     tests of routes and shared/ logic; feature tests sit beside
 - `heapProfile.ts`: V8 sampling heap profiler from startup; `GET /api/admin/heap` (owners) names the code holding live memory.
 - `services.ts`: health, live version and AI balance for the dashboard. `posthog.ts`: analytics config, named events and person facts, PostHog person delete. `presence.ts`: owners' own usage.
 - `siteHistory.ts`: Admin → History, saved pictures of the site per version (site-history branch, `script/site-shots.mjs` + `.github/workflows/site-history.yml`) and the merged PRs between them; `GET /api/admin/history`.
+- Email upgrades (key `emails2`): one code email (`codeMail` in `server/notify/layout.ts`), sends in the student's own time zone (`settings.timeZone`), blocked-address notice (`GET /api/email/status`, `components/EmailBlocked.tsx`).
 - Outreach Arbiter: `shared/arbiter.ts` picks what Remy brings up first (deadline, interview, follow-up, waiting draft, new opening) with a why-line and the 1-a-day, 4-a-week budget; Today's brief page (`/brief`, `GET /api/brief`, key `brief`) and the owners' counts card (`components/ArbiterCard.tsx`, `GET /api/admin/arbiter`, key `arbiter`).
 - `events.ts`: Student Event Graph rows (`student_events`, migration 039); `shared/knows.ts` builds the timeline and the facts for What Remy knows (`/knows`, `GET /api/knows`).
 - `contrib.ts`: team hours and AI cost from merged PRs. `aiKey.ts`: the lead AI's own key (`REMY_AI_KEY`). `slack.ts`, `library.ts`: Remy in the team Slack and its private team library.
@@ -210,7 +211,7 @@ native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Job
                          coach), admin-*
 native/src/components/   native components (PathPlan, Achievements badges and outfit swatches, the "New achievement"
                          pop-up in Moments, Remy's office, setup steps, cards, steppers; LogNative = Remy's log, TrackerExtras =
-                         follow-ups + After the offer sheets, PathDates = dated plan/programs/visa, AlumniAsk = Community's ask card, PushAsk = phone-notification ask + Account switch,
+                         follow-ups + After the offer sheets, PathDates = dated plan/programs/visa, AlumniAsk = Community's ask card, PushAsk = phone-notification ask + Account switch, PathCircle = My Path circle (`circle` switch),
                          ProfileFields = edit-in-place profile rows, ProfilePhoto = avatar + photo upload/crop, Chat = Community's Messages tab)
 native/src/lib/          API client, session, jobs provider, tokens (generated from client/src/index.css), rules
 app.json, eas.json       Expo app config and EAS build profiles (preview, production)
