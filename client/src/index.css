@@ -6322,3 +6322,7 @@ html[data-motion="still"] .mpc-core, html[data-motion="still"] .mpc-tile { anima
   .ch-helper{flex-wrap:wrap}
   .ch-helper .btn{min-height:44px}
 }
+.br-strip { display: flex; flex-direction: column; gap: 12px; }
+.br-strip-h { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-base); }
+.br-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+@media (max-width: 690px) { .br-row { grid-template-columns: 1fr; } }

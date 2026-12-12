@@ -21,6 +21,7 @@ import { nextAction } from "@shared/nextAction";
 import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
 import { OrgLogo } from "../components/OrgLogo";
 import { LogCapture } from "../components/ExperienceLog";
+import { BriefStrip } from "./Brief";
 import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
 import { useUsualWait } from "../components/Outcomes";
 import { greetingFor } from "@shared/greeting";
@@ -63,6 +64,7 @@ export default function Home() {
   const mine = new Set([...w.savedJobIds, ...w.applications.map((a) => a.jobId)]);
   const closedSince = w.jobs.filter((j) => { const c = j.checks?.[0]; return mine.has(j.id) && !!c && c.at > from && (c.result === "closed-signal" || c.httpStatus === 404 || c.httpStatus === 410); }).length;
   const canGo = useCanGo();
+  const briefOpen = useAccess()("brief") === "open"; // Today's brief (owners first): replaces the single next-step card
   const logOpen = useAccess()("log") === "open"; // Remy's log (owners first, Dec 10): the box under the next step
   const sinceRows: [string, string, string][] = [
     // These open the Openings page with the cards they count first (it shows 10 at a time).
@@ -187,12 +189,16 @@ export default function Home() {
         })()}
       </div>
 
-      {ownerView && simple && !later && (
-        // One design (Dec 5): Home's next step is the same "Remy's next step" card as every tab; the corner button is Remy's face.
-        <RemyNext title={next.title} why={next.why} label={<>{next.cta} <ArrowRight size={16} /></>} onDo={() => (interview ? addPrep() : go(next.link))} onNotNow={notNow}
-          count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
-          ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
-      )}
+      {(() => {
+        const nextCard = ownerView && simple && !later ? (
+          // One design (Dec 5): Home's next step is the same "Remy's next step" card as every tab; the corner button is Remy's face.
+          <RemyNext title={next.title} why={next.why} label={<>{next.cta} <ArrowRight size={16} /></>} onDo={() => (interview ? addPrep() : go(next.link))} onNotNow={notNow}
+            count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
+            ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
+        ) : null;
+        // Today's brief replaces the next-step card; with nothing in the brief (a new account), the next step stays.
+        return briefOpen ? <BriefStrip empty={nextCard} /> : nextCard;
+      })()}
       {/* Remy's log (owners first, Dec 10): the same box as Tracker's Log tab, right on Home. */}
       {simple && logOpen && <LogCapture compact onLogged={(e) => go(`/progress?tab=log&open=${e.id}`)} />}
       {ownerView && !simple && (
