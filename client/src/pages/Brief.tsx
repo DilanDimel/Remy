@@ -43,17 +43,15 @@ function Card({ c, later, at }: { c: BriefCard; later: (c: BriefCard) => void; a
 }
 
 /** Home, owners with `brief` open: Remy speaks first, at the top of the page (Dilan, Dec 12: the new parts weren't visible). */
-export function BriefStrip({ empty }: { empty?: ReactNode }) {
+export function BriefStrip({ empty, onShown }: { empty?: ReactNode; onShown?: (keys: string[]) => void }) {
   const { d, later } = useBrief();
+  // Home leaves what the brief already shows out of its lists, so nothing appears twice (Dilan, Dec 12).
+  useEffect(() => { onShown?.(d?.cards.map((c) => c.key) || []); }, [d]);
   if (!d) return null;
   if (!d.cards.length && empty) return <>{empty}</>;
   return (
     <section className="br-strip" aria-label="Today's brief" data-testid="home-brief">
       <div className="row-between"><b className="br-strip-h"><Sun size={16} aria-hidden /> Today's brief</b>
-        <span className="row" style={{ gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={() => go("/accounts?tab=memory")} data-testid="button-home-knows">What Remy knows</button>
-          <button className="btn btn-ghost btn-sm" onClick={() => go("/brief")} data-testid="button-home-brief">Open <ChevronRight size={14} /></button>
-        </span>
       </div>
       {d.cards.length ? <div className="br-row">{d.cards.map((c) => <Card key={c.key} c={c} later={later} at="home-brief" />)}</div>
         : <p className="sm muted">You're caught up: no deadline, interview or follow-up is close. Remy brings the next one here.</p>}

@@ -25,7 +25,6 @@ export const brand = {
   schSuit: "#2b2f36",
   schLapel: "#1f2328",
   schTie: "#b4471c",
-  schCheek: "#f59e8b",
   schShirt: "#ffffff",
   schBlack: "#1f1f1f",
   schTweed: "#2f5d46",

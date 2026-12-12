@@ -6,7 +6,7 @@ import { go } from "../lib/router";
 import { useOwnerView } from "../lib/store";
 
 /** When the student's field usually recruits interns, so they know whether to apply now or prepare. */
-export function SeasonCard({ w }: { w: Workspace }) {
+export function SeasonCard({ w, inline }: { w: Workspace; inline?: boolean }) {
   const owner = useOwnerView();
   // Internship seasons are a college thing; trade, apprenticeship, high school, working and military paths don't have one.
   // The field is the student's target roles when they named some ("Welding Technology Certificate" isn't tech).
@@ -16,6 +16,14 @@ export function SeasonCard({ w }: { w: Workspace }) {
   const year = yearNumber(w.profile.classYear || "");
   const s = seasonFor(w.profile.targetRoles, undefined, year) || seasonFor([w.profile.major, w.profile.interests].join(" "), undefined, year);
   if (!s) return null;
+  // Home (Dec 12): one line at the top of "Openings for you", not a lone band at the bottom of the page.
+  if (inline) return (
+    <div className={"season-line" + (s.open ? " open" : "")} data-testid="season-card">
+      <CalendarClock size={15} aria-hidden />
+      <span className="grow"><b>{s.open ? `${s.label} internships are recruiting now.` : `${s.label} internships open in ${s.opens}.`}</b> {s.forYear || `Usually ${s.window}.`} <a href={s.source} target="_blank" rel="noreferrer">Source</a></span>
+      {!s.open && <button className="btn btn-ghost btn-sm" onClick={() => go("/resume?tab=base")} data-testid="button-season-go">Get ready</button>}
+    </div>
+  );
   if (owner) return (
     // Owners: a plain band with the countdown up front (no dark bands, Dilan Nov 22).
     <section className="season-band" data-testid="season-card">

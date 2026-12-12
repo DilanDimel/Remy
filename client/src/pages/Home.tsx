@@ -4,8 +4,8 @@ import { ApplyLink } from "../components/ApplyLink";
 import { SeasonCard } from "../components/SeasonCard";
 import { ApplyNudge } from "../components/ApplyNudge";
 import { MissionBoard } from "../components/Game";
-import { ArrowRight, ArrowUpRight, Briefcase, CalendarCheck, Check, ChevronDown, ChevronUp, Compass, FileText, Flame, ListChecks, MapPin, Mic } from "lucide-react";
-import type { Job, Task, Workspace } from "@shared/types";
+import { ArrowRight, ArrowUpRight, Brain, Briefcase, CalendarCheck, Sun, Check, ChevronDown, ChevronUp, Compass, FileText, Flame, ListChecks, MapPin, Mic } from "lucide-react";
+import type { CalItem, Job, Task, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useMedia } from "../hooks/use-mobile";
 import { openRemy } from "../lib/tailorChat";
@@ -66,6 +66,7 @@ export default function Home() {
   const canGo = useCanGo();
   const briefOpen = useAccess()("brief") === "open"; // Today's brief (owners first): replaces the single next-step card
   const logOpen = useAccess()("log") === "open"; // Remy's log (owners first, Dec 10): the box under the next step
+  const knowsOpen = useAccess()("knows") === "open";
   const sinceRows: [string, string, string][] = [
     // These open the Openings page with the cards they count first (it shows 10 at a time).
     ...(newJobs ? [[`New openings for you`, String(newJobs), `/opportunities?show=new&since=${encodeURIComponent(from)}`] as [string, string, string]] : []),
@@ -112,17 +113,34 @@ export default function Home() {
     if (before >= 0 && doneNow > before) { setCheer(true); const t = setTimeout(() => setCheer(false), 3500); return () => clearTimeout(t); }
   }, [doneNow]);
   const { isFading, mark } = useCompleting();
+  // Coming up (Dilan, Dec 12): it said "Nothing due this week" with a deadline 3 days out, because it only read to-dos.
+  // Calendar entries for the next three weeks sit in the same list, soonest first.
+  const dayNow = dayKey();
+  const [briefKeys, setBriefKeys] = useState<string[]>([]);
+  const inBrief = (id: string) => briefKeys.some((k) => k.split(":")[1] === id);
+  const upcoming = w.calendar.filter((c) => c.date >= dayNow && (daysUntil(c.date) ?? 99) <= 21 && !w.tasks.some((x) => x.title === c.title)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const todos = w.tasks.filter((t) => !t.done || isFading(t.id)).sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")).slice(0, ownerView ? 6 : 3);
   // Only places the student chose (Opportunities can still show the rest).
   // Same rules as the Opportunities page: nothing it hides (not eligible, not in their fields, closed) shows here either.
   const active = (jobs || []).filter((j) => !w.hiddenJobIds.includes(j.id) && !fits[j.id]?.excluded && !fits[j.id]?.closed && fits[j.id]?.regionMatch !== false && (!j.deadline || (daysUntil(j.deadline) ?? 0) >= 0));
   const events = active.filter((j) => j.kind === "event").slice(0, 3);
   // Same order as Jobs and Resume (shared/order.ts): Home, Jobs and Resume each ranked openings their own way (Dec 4).
-  const opps = active.filter((j) => j.kind !== "event").sort(openingRanker(w, jobs || [], fits).compare()).slice(0, ownerView ? 6 : 3);
+  const opps = active.filter((j) => j.kind !== "event" && !inBrief(j.id)).sort(openingRanker(w, jobs || [], fits).compare()).slice(0, ownerView ? 6 : 3);
   const toggleTask = (t: Task) => { if (!t.done) mark(t.id); return run(() => api<Workspace>("PATCH", `/api/tasks/${t.id}`, { done: !t.done }).then(setWs)); };
   const moreLink = tab === "todos" ? (trackerOpen ? "/progress?tab=todos" : "")  : tab === "events" ? "/opportunities?kind=event" : "/opportunities?kind=jobs";
 
-  const todoRow = (t: Task) => (
+  const calRow = (c: CalItem) => {
+    const d = new Date(c.date + "T12:00"), n = daysUntil(c.date) ?? 0;
+    return (
+      <button key={c.id} className="item hm-cal" data-kind={c.kind} onClick={() => go("/calendar")} data-testid="button-home-cal">
+        <span className="hm-date"><small>{d.toLocaleDateString(undefined, { weekday: "short" })}</small><b>{d.getDate()}</b></span>
+        <span className="item-main"><b className="item-title">{c.title}</b><span className="why">{t(c.kind)}{c.time ? ` · ${new Date(`2000-01-01T${c.time}`).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}</span></span>
+        <span className={"chip " + (n <= 3 ? "chip-setup" : "chip-plain")}>{n === 0 ? t("Today") : n === 1 ? t("Tomorrow") : t("{d}d left", { d: n })}</span>
+      </button>
+    );
+  };
+  const coming = [...upcoming.filter((c) => !inBrief(c.id)).map((c) => ({ key: c.id, at: c.date, row: calRow(c) })), ...todos.map((x) => ({ key: x.id, at: x.due || "9999", row: todoRow(x) }))].sort((a, b) => a.at.localeCompare(b.at)).slice(0, ownerView ? 6 : 3);
+  function todoRow(t: Task) { return (
     <div key={t.id} className={"item todo-row" + (t.done ? " completing" : "") + (open === t.id ? " open" : "")}>
       <button className="check" role="checkbox" aria-checked={t.done} onClick={() => toggleTask(t)} aria-label={`Mark ${t.title} done`} data-testid="checkbox-task">{t.done && <Check size={13} />}</button>
       <div className="item-main">
@@ -139,7 +157,7 @@ export default function Home() {
       {t.due && <DueChip due={t.due} done={t.done} />}
       <button className="icon-btn" onClick={() => setOpen(open === t.id ? "" : t.id)} aria-label="Details">{open === t.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
     </div>
-  );
+  ); }
   // Owners (Nov 23 review): an empty "This week" card was dead space, so it offers today's My Path quests instead.
   const rated = Object.values(w.jobFeedback || {}).filter((f) => f.createdAt && dayKey(new Date(f.createdAt)) === dayKey()).length;
   const noTodos = !game ? (simple && ownerView
@@ -163,14 +181,26 @@ export default function Home() {
   return (
     <>
       <CoverGlance w={w} jobs={jobs || []} />
-      <div className="page-head">
+      <div className="page-head hm-hero">
         <div>
-          <span className="eyebrow">{t("Home")}</span>
+          <span className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</span>
           <h1 data-testid="text-greeting">{t(greeting())}{name ? `, ${name}` : ""}.</h1>
-          {!ownerView && <p className="hide-phone">Here's the one thing worth doing next, and a few things that matter this week.</p>}
+          {/* At a glance (Dec 12): three real counts, each a way in. */}
+          <div className="hm-glance" data-testid="home-glance">
+            <button onClick={() => go("/calendar")} style={{ "--h": "var(--hue-cal)" } as React.CSSProperties} data-testid="button-glance-dates"><CalendarCheck size={15} /><b>{upcoming.filter((c) => (daysUntil(c.date) ?? 99) <= 7).length}</b> {t("dates this week")}</button>
+            <button onClick={() => go("/opportunities")} style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties} data-testid="button-glance-new"><Briefcase size={15} /><b>{newJobs}</b> {t("new openings")}</button>
+            {trackerOpen && <button onClick={() => go("/progress?tab=applications")} style={{ "--h": "var(--hue-track)" } as React.CSSProperties} data-testid="button-glance-apps"><ListChecks size={15} /><b>{w.tracker.filter((x) => !["Saved", "Rejected", "Withdrawn"].includes(x.status)).length}</b> {t("applications in play")}</button>}
+          </div>
           {/* Simpler Remy: one Remy note per page, and on Home that's "your one thing right now" below. */}
           {ownerView && !simple && <p className="remy-line" data-testid="remy-line">{remyLine({ day: dayKey(), hour: new Date().getHours(), interviewSoon: !!interview, cheer, done: doneNow, total: starting.length, newJobs, deadlines: soon, pending: w.applications.filter((a) => a.changes.some((c) => c.status === "pending")).length })}</p>}
         </div>
+        {/* Research (Dec 12): page tools as real labelled buttons in the header, not ghost links tucked in a card corner. */}
+        {(knowsOpen || briefOpen) && <div className="hm-acts">
+          {knowsOpen && <button className="btn btn-secondary btn-sm" onClick={() => go("/accounts?tab=memory")} data-testid="button-home-knows-head"><Brain size={15} /> {t("What Remy knows")}</button>}
+          {briefOpen && <button className="btn btn-secondary btn-sm" onClick={() => go("/brief")} data-testid="button-home-brief-head"><Sun size={15} /> {t("Today's brief")}</button>}
+        </div>}
+        {/* Dilan, Dec 12: a big empty box mid-page looked off. Remy asks in one line, in the greeting, where today starts. */}
+        {simple && logOpen && <LogCapture compact onLogged={(e) => go(`/progress?tab=log&open=${e.id}`)} />}
         {ownerView && game && !simple && (() => {
           // Read-only peek at My Path's daily round (#161): the streak, this week's days and today's three cards.
           const g = streakDays(w); // same days as My Path: any real step counts, not only the round's cards
@@ -197,10 +227,9 @@ export default function Home() {
             ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
         ) : null;
         // Today's brief replaces the next-step card; with nothing in the brief (a new account), the next step stays.
-        return briefOpen ? <BriefStrip empty={nextCard} /> : nextCard;
+        return briefOpen ? <BriefStrip empty={nextCard} onShown={setBriefKeys} /> : nextCard;
       })()}
       {/* Remy's log (owners first, Dec 10): the same box as Tracker's Log tab, right on Home. */}
-      {simple && logOpen && <LogCapture compact onLogged={(e) => go(`/progress?tab=log&open=${e.id}`)} />}
       {ownerView && !simple && (
         // Redesign stage 2 (owners first, Nov 21): Remy himself says the one thing to do now, with one button.
         <section className={"hero2" + (starting.some((x) => !x.done) ? " has-track" : "")} aria-label="Next action" data-testid="hero2">
@@ -269,11 +298,12 @@ export default function Home() {
         // Look polish A (owners first, Nov 22): this week's to-dos and the best openings side by side, nothing behind tabs.
         <div className="home-lists" data-testid="home-lists">
           <section aria-labelledby="h-week">
-            <div className="home-list-head"><h2 id="h-week">{t("Coming up")}</h2>{/* Nov 23 PM review: it listed December to-dos under "This week" */}{trackerOpen && <a href="/progress?tab=todos" className="btn btn-ghost btn-sm">{t("All to-dos")} <ArrowUpRight size={14} /></a>}</div>
-            {todos.length ? todos.map((t, i) => more(i, todoRow(t), t.id)) : noTodos}
+            <div className="home-list-head"><h2 id="h-week"><span className="hm-ic" style={{ "--h": "var(--hue-cal)" } as React.CSSProperties}><CalendarCheck size={16} /></span>{t("Coming up")}</h2>{/* Nov 23 PM review: it listed December to-dos under "This week" */}{trackerOpen && <a href="/progress?tab=todos" className="btn btn-ghost btn-sm">{t("All to-dos")} <ArrowUpRight size={14} /></a>}</div>
+            {coming.length ? coming.map((x, i) => more(i, x.row, x.key)) : noTodos}
           </section>
           <section aria-labelledby="h-opps">
-            <div className="home-list-head"><h2 id="h-opps">{t("Openings for you")}</h2><a href="/opportunities?kind=jobs" className="btn btn-ghost btn-sm">{t("See all")} <ArrowUpRight size={14} /></a></div>
+            <div className="home-list-head"><h2 id="h-opps"><span className="hm-ic" style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties}><Briefcase size={16} /></span>{t("Openings for you")}</h2><a href="/opportunities?kind=jobs" className="btn btn-ghost btn-sm">{t("See all")} <ArrowUpRight size={14} /></a></div>
+            <SeasonCard w={w} inline />
             {opps.length ? opps.map((j, i) => more(i, jobRow(j, i), j.id)) : <p className="muted small" style={{ padding: "14px 0" }}>{jobs ? t("Nothing here yet.") : t("Loading…")}</p>}
             {events.length > 0 && <><h3 className="home-list-sub">{t("Events")}</h3>{events.map(jobRow)}</>}
           </section>
@@ -289,16 +319,17 @@ export default function Home() {
           {/* To-Dos have no bigger list while the Tracker is locked, so no link that goes nowhere. */}
           {moreLink && <a href={moreLink} className="btn btn-ghost btn-sm" data-testid="link-view-more">{t("View more")} <ArrowUpRight size={14} /></a>}
         </div>
-        {tab === "todos" && (todos.length ? todos.map(todoRow) : noTodos)}
+        {tab === "todos" && (coming.length ? coming.map((x) => x.row) : noTodos)}
         {tab !== "todos" && ((tab === "events" ? events : opps).length ? (tab === "events" ? events : opps).map((j) => (
           jobRow(j)
         )) : <p className="muted small" style={{ padding: "14px 0" }}>{jobs ? t("Nothing here yet.") : t("Loading…")}</p>)}
       </section>
       )}
+      {/* Order (Dilan, Dec 12): what's due and what's open come first; logging today sits under them. */}
       <ApplyNudge w={w} />
       {/* The weekly check-in, the day-7 question and "What did you do this week?" were removed (Dilan, Nov 19: boxes
           that ask for effort and give nothing back). Remy asks only when something happened (ApplyNudge: interviews, events). */}
-      <SeasonCard w={w} />
+      {!ownerView && <SeasonCard w={w} />}
     </>
   );
 }
