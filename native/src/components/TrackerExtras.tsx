@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { dueLabel, followMailto, followUpsDue, markFollowed, type FollowUp } from "@shared/followUp";
 import { lastMile, mileCount } from "@shared/lastMile";
@@ -20,11 +20,13 @@ const ymd = (d: Date) => d.toLocaleDateString("en-CA");
 export function Sheet({ title, sub, onClose, testID, children }: { title: string; sub?: string; onClose: () => void; testID: string; children: ReactNode }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  // Cap at 92% of the screen: a percent maxHeight resolves against the content-sized parent and cut off the last rows.
+  const { height } = useWindowDimensions();
   return (
     <Modal transparent animationType="slide" visible onRequestClose={onClose}>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <Pressable onPress={() => {}} testID={testID} style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: "92%", width: "100%", maxWidth: 720, alignSelf: "center" }}>
+          <Pressable onPress={() => {}} testID={testID} style={{ backgroundColor: c.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: height * 0.92, width: "100%", maxWidth: 720, alignSelf: "center" }}>
             <View style={{ alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: c.line, marginTop: 8 }} />
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right, gap: 12 }}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>

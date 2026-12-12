@@ -804,7 +804,17 @@ export interface ChatThread {
   replyDays: number | null;
   /** Why this side can't write now ("" = can write). */
   why: string;
+  /** Who the other person is: an alum, or an older student who helps (student-to-student chat). */
+  peer?: "alum" | "student";
+  /** The viewer's part: "asker" started it (Remy's private help shows), "helper" received it (can say no). */
+  role?: "asker" | "helper";
 }
+/** An older student who said yes to helping, as a younger student sees them before starting a chat. key is opaque. */
+export interface ChatHelper { key: string; name: string; line: string; replyDays: number | null; had: string }
+/** Remy, the quiet third person (only the student who asked sees it): a next question to ask, and why. */
+export interface ChatTip { ask: string; why: string }
+/** Remy's prep notes from the other person's advice, for the student to edit and save on a Tracker row. */
+export interface ChatNotes { lines: string[]; trackId: string; rows: { id: string; label: string }[] }
 /** shield: the scam shield's level for the reader ("stop" = hidden behind a warning); warn: its plain warnings. */
 export interface ChatMessage { id: string; mine: boolean; body: string; at: string; shield: "ok" | "warn" | "stop"; warn: string[] }
 /** adult: the student's answer to "Are you 18 or older?" (null = not asked yet; alumni are always true). */

@@ -362,7 +362,7 @@ export async function deleteAccount(userId: string) {
     await run("DELETE FROM alumni_questions WHERE student_id=$1", [userId]);
     await run("DELETE FROM alumni_routes WHERE who=$1", [userId]);
     await run("DELETE FROM alumni_helpers WHERE student_id=$1", [userId]);
-    await run("DELETE FROM chat_threads WHERE student_id=$1", [userId]); // their chats, messages and reports (cascade)
+    await run("DELETE FROM chat_threads WHERE student_id=$1 OR helper_id=$1", [userId]); // their chats, messages and reports (cascade)
     await run("DELETE FROM chat_age WHERE student_id=$1", [userId]);
     await run("UPDATE alumni_invites SET label='', made_by='' WHERE made_by=$1", [userId]);
     forget(userId);
