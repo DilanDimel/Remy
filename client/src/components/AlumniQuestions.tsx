@@ -1,7 +1,7 @@
 // Alumni routing (Dec 11, owners-only with "alumni"): the student writes one question and Remy coaches it as they type,
 // then sends it to the 3 best-matched alumni (student helpers fill in while the alumni pool is small). Answers come back
 // here; anyone quiet for 3 days is passed over. Helpers and alumni answer in RoutedList. server/alumni/routing.ts.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, Lightbulb } from "lucide-react";
 import { coachQuestion, QUESTION_TOPICS, ROUTE } from "@shared/alumQuestion";
 import type { AlumQuestion, RoutedQuestion } from "@shared/types";
@@ -13,7 +13,9 @@ const ago = (d: number) => (d === 0 ? "today" : d === 1 ? "yesterday" : `${d} da
 /** The student's question box plus their questions and answers. */
 type Polished = { polished: string; flags: string[] };
 
-export function AskQuestions({ alumni }: { alumni: number }) {
+/** One card for everything alumni: ask a question (opens up when tapped), then the quieter ways to grow your people in
+ *  one row underneath (Dec 12, Dilan: Community had four stacked cards before your own people and "looks confusing"). */
+export function AskQuestions({ alumni, more }: { alumni: number; more?: ReactNode }) {
   const { run, ws } = useStore();
   // The example speaks in the student's own year and major, not one field's (build for every major).
   const year = (ws?.profile.classYear || "").toLowerCase(), major = ws?.profile.major || "";
@@ -23,6 +25,8 @@ export function AskQuestions({ alumni }: { alumni: number }) {
   // From a job's "Who to contact" tab: /community?ask=<company> starts the question for the student to finish.
   const [body, setBody] = useState(() => { const c = new URLSearchParams(location.search).get("ask"); return c ? `I'm applying to ${c.slice(0, 80)}. ` : ""; });
   const [busy, setBusy] = useState("");
+  // Closed it's one line to tap; it opens with topics and tips once they start (or arrive from a job's "Who to contact").
+  const [opened, setOpened] = useState(() => new URLSearchParams(location.search).has("ask"));
   useEffect(() => { api<NonNullable<typeof data>>("GET", "/api/alumni/questions").then(setData, () => setData({ questions: [], helper: false, forMe: [] })); }, []);
   const coach = coachQuestion(body);
   // "Polish with Remy": shown next to the student's own words; they use it, edit it after, or keep theirs.
@@ -46,18 +50,27 @@ export function AskQuestions({ alumni }: { alumni: number }) {
     if (r && data) setData({ ...data, questions: r.questions });
   };
   if (!data) return <div className="row"><Spinner /></div>;
+  const open = opened || !!body.trim();
+  const year0 = ws?.profile.classYear;
+  const canHelp = data.helper || (!!year0 && year0 !== "First-year");
+  const toggleHelper = async () => {
+    setBusy("helper");
+    const r = await run(() => api<{ helper: boolean; forMe: RoutedQuestion[] }>("POST", "/api/alumni/helper", { on: !data.helper }));
+    setBusy("");
+    if (r) setData({ ...data, helper: r.helper, forMe: r.forMe });
+  };
   const shown = data.questions.filter((x) => x.state === "open" || x.days <= 30).slice(0, 4);
   return (
     <>
       <div className="op-card al-askq" data-testid="alumni-ask-question">
         <div className="stack-sm">
           <span className="op-kick">Ask the people who've done it</span>
-          <b className="iv-q-t">Write one question. Remy sends it to {alumni >= ROUTE.fanout ? `the ${ROUTE.fanout} alumni` : "the alumni and older students"} who fit it best.</b>
-          <span className="small muted">If nobody answers in {ROUTE.days} days, Remy passes it to the next person. Answers come back here.</span>
+          <b className="iv-q-t">Ask one question. Remy finds {alumni >= ROUTE.fanout ? `the ${ROUTE.fanout} alumni` : "the alumni and older students"} who fit it best.</b>
+          {open && <span className="small muted">If nobody answers in {ROUTE.days} days, Remy passes it to the next person. Answers come back here.</span>}
         </div>
-        <div className="al-qs" role="radiogroup" aria-label="What it's about">{QUESTION_TOPICS.map((t) => <button key={t} role="radio" className={topic === t ? "on" : ""} aria-checked={topic === t} onClick={() => setTopic(t)} data-testid="button-question-topic">{t}</button>)}</div>
-        <textarea className="textarea" value={body} onChange={(e) => setBody(e.target.value)} maxLength={1200} style={{ minHeight: 110 }} aria-label="Your question" autoFocus={new URLSearchParams(location.search).has("ask")}
-          placeholder={example} data-testid="input-question" />
+        {open && <div className="al-qs" role="radiogroup" aria-label="What it's about">{QUESTION_TOPICS.map((t) => <button key={t} role="radio" className={topic === t ? "on" : ""} aria-checked={topic === t} onClick={() => setTopic(t)} data-testid="button-question-topic">{t}</button>)}</div>}
+        <textarea className="textarea" value={body} onChange={(e) => setBody(e.target.value)} onFocus={() => setOpened(true)} maxLength={1200} style={{ minHeight: open ? 110 : 52 }} rows={open ? 4 : 1} aria-label="Your question" autoFocus={new URLSearchParams(location.search).has("ask")}
+          placeholder={open ? example : "Type your question, e.g. how did you land your first internship?"} data-testid="input-question" />
         {body.trim() && <ul className="al-coach" aria-live="polite" data-testid="question-coach">
           {coach.tips.length ? coach.tips.map((t) => <li key={t.id} className={t.block ? "must" : ""}><Lightbulb size={14} aria-hidden /> {t.say}</li>)
             : <li className="ok"><Check size={14} aria-hidden /> Clear and specific. Good to send.</li>}
@@ -71,11 +84,15 @@ export function AskQuestions({ alumni }: { alumni: number }) {
             <button className="btn btn-ghost btn-sm" onClick={() => setPolish(null)} data-testid="button-polish-keep">Keep mine</button>
           </div>
         </div>}
-        <div className="al-row">
+        {open && <div className="al-row">
           <p className="al-note">Only your first name, year and major go with it. Never your email.</p>
           {body.trim().split(/\s+/).length >= 6 && !polish && <button className="btn btn-ghost" onClick={tidy} disabled={!!busy} data-testid="button-question-polish">{busy === "polish" && <Spinner />} Polish with Remy</button>}
           <button className="btn btn-primary" onClick={send} disabled={!coach.ready || busy === "send"} data-testid="button-question-send">{busy === "send" && <Spinner />} Send my question</button>
-        </div>
+        </div>}
+        {(more || canHelp) && <div className="al-more" data-testid="community-more">
+          {more}
+          {canHelp && <button className="btn btn-ghost btn-sm" onClick={toggleHelper} disabled={busy === "helper"} aria-pressed={data.helper} title={data.helper ? "Remy sends you questions from younger students in your field when there aren't enough alumni, with at most one email a day." : "Answer the odd question from younger students in your field. A few lines each, only when alumni can't."} data-testid="button-helper-toggle">{busy === "helper" && <Spinner />} {data.helper ? "Helping younger students: turn off" : "Help younger students"}</button>}
+        </div>}
       </div>
       {shown.length > 0 && <div className="op-card al-asks" data-testid="alumni-your-questions">
         <span className="op-kick">Your questions</span>
@@ -95,40 +112,27 @@ export function AskQuestions({ alumni }: { alumni: number }) {
           </div>
         ))}
       </div>}
-      <HelperCard on={data.helper} forMe={data.forMe} set={(helper, forMe) => setData({ ...data, helper, forMe })} />
+      {data.helper && data.forMe.length > 0 && <HelperCard forMe={data.forMe} set={(forMe) => setData({ ...data, forMe })} />}
     </>
   );
 }
 
-/** Older students answering younger ones in their field while the alumni pool grows. */
-function HelperCard({ on, forMe, set }: { on: boolean; forMe: RoutedQuestion[]; set: (on: boolean, forMe: RoutedQuestion[]) => void }) {
-  const { ws, run } = useStore();
-  const [busy, setBusy] = useState(false);
-  const year = ws!.profile.classYear;
-  if (!on && (!year || year === "First-year")) return null;
-  const toggle = async () => {
-    setBusy(true);
-    const r = await run(() => api<{ helper: boolean; forMe: RoutedQuestion[] }>("POST", "/api/alumni/helper", { on: !on }));
-    setBusy(false);
-    if (r) set(r.helper, r.forMe);
-  };
+/** Questions from younger students for an older student who said "Help younger students" (the switch sits in the ask card). */
+function HelperCard({ forMe, set }: { forMe: RoutedQuestion[]; set: (forMe: RoutedQuestion[]) => void }) {
+  const { run } = useStore();
   const answer = async (id: string, text: string | null) => {
     const r = await run(() => api<{ forMe: RoutedQuestion[] }>("POST", "/api/alumni/helper/reply", text === null ? { id, skip: true } : { id, answer: text }));
-    if (r) set(on, r.forMe);
+    if (r) set(r.forMe);
     return !!r;
   };
   const flag = async (id: string, why: string) => {
     const r = await run(() => api<{ forMe: RoutedQuestion[] }>("POST", "/api/alumni/helper/report", { id, why }));
-    if (r) set(on, r.forMe);
+    if (r) set(r.forMe);
   };
   return (
     <div className="op-card al-helper" data-testid="alumni-helper">
-      <div className="row-between">
-        <div className="stack-sm"><span className="op-kick">Help students a step behind you</span>
-          <span className="small muted">{on ? "You're on. Remy sends you questions from younger students in your field when there aren't enough alumni, and emails you a heads-up (at most one a day)." : "Answer the odd question from younger students in your field. A few lines each, only when alumni can't."}</span></div>
-        <button className={`btn btn-sm ${on ? "btn-ghost" : "btn-secondary"}`} onClick={toggle} disabled={busy} aria-pressed={on} data-testid="button-helper-toggle">{busy && <Spinner />} {on ? "Turn off" : "Count me in"}</button>
-      </div>
-      {forMe.length > 0 && <RoutedList list={forMe} onReply={answer} onReport={flag} />}
+      <span className="op-kick">Questions from younger students</span>
+      <RoutedList list={forMe} onReply={answer} onReport={flag} />
     </div>
   );
 }

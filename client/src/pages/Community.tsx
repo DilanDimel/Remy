@@ -89,7 +89,7 @@ export default function Community() {
         <RemyNext testid="community-nudge" title={n.title} why={`${n.why} Remy drafts it; you edit and send it from your own email.`} label={<><Sparkles size={16} /> Draft it for me</>} onDo={() => draftTo(n.c)} onNotNow={() => setNotNow(n.c.id)} ids={{ button: "button-nudge-draft", notNow: "button-nudge-not-now" }} alt={{ label: "Write it myself", run: () => writeTo(n.c), testid: "button-nudge-write" }} />
       ) : null; })()}
       {!owner && unknownOrgs.length > 0 && <div className="notice small" data-testid="people-to-meet"><Sparkles size={16} style={{ color: "var(--fox)", marginTop: 2 }} /><div><strong>Worth meeting next:</strong> you saved or started applying to openings at {unknownOrgs.join(", ")} but don't know anyone there yet. A recruiter you met at a fair, an alum or a TA who interned there is worth adding, and Remy can draft the first message.</div></div>}
-      {owner && (() => { const fallback = <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />; return access("alumni") === "open" ? <SchoolAlumni fallback={fallback} /> : fallback; })()}
+      {owner && (() => { const fallback = <Alumni onAdd={() => { setC({ ...blank, why: `${w.profile.school || "School"} alum` }); setAdding(true); }} />; return access("alumni") === "open" ? <SchoolAlumni fallback={fallback} /> : <div className="al-more" data-testid="community-more">{fallback}</div>; })()}
       <h2>{owner ? "People you met" : "Your contacts"}</h2>
       {w.contacts.length ? (
         <div className="grid-3">
@@ -196,26 +196,17 @@ function nudgeFor(w: Workspace, openAt: (org: string) => unknown[]): { c: Contac
   return null;
 }
 
-/** Owners: alumni from the student's school. Remy has no alumni directory yet (the old list had no permission to use),
- *  so this says so plainly and offers what works today: a LinkedIn search the student runs themselves, and Add an alum. */
+/** Until the school shares its alumni list: a LinkedIn search the student runs themselves, and Add an alum.
+ *  Small buttons that sit in the ask card's bottom row (one card for everything alumni, Dec 12). */
 function Alumni({ onAdd }: { onAdd: () => void }) {
   const { ws } = useStore();
   const p = ws!.profile;
-  const school = p.school || "your school";
   const role = (p.targetRoles || "").split(",")[0].trim().toLowerCase();
-  const alums = ws!.contacts.filter((c) => /\balum/i.test(c.why) || /\balum/i.test(c.title)).length;
   return (
-    <section className="op-card cm-alumni" data-testid="community-alumni">
-      <div className="stack-sm">
-        <span className="op-kick">Alumni from {school}</span>
-        <b className="iv-q-t">{alums ? `${alums} ${alums === 1 ? "alum" : "alumni"} in your people.` : "Alumni answer students from their own school."}</b>
-        <span className="small muted">Remy will connect you with {school} alumni in {role || "your field"} automatically once your school shares its alumni directory. Until then, find them on LinkedIn and add the ones you write to.</span>
-      </div>
-      <div className="row">
-        <a className="btn btn-secondary" href={`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${p.school || ""} ${role}`.trim())}`} target="_blank" rel="noreferrer" data-testid="link-alumni-linkedin">Find alumni on LinkedIn</a>
-        <button className="btn btn-ghost" onClick={onAdd} data-testid="button-add-alum">Add an alum</button>
-      </div>
-    </section>
+    <>
+      <a className="btn btn-ghost btn-sm" href={`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${p.school || ""} ${role}`.trim())}`} target="_blank" rel="noreferrer" data-testid="link-alumni-linkedin">Find {p.school ? `${p.school} ` : ""}alumni on LinkedIn</a>
+      <button className="btn btn-ghost btn-sm" onClick={onAdd} data-testid="button-add-alum">Add an alum you found</button>
+    </>
   );
 }
 
@@ -238,8 +229,10 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
     const body = `Hi,\n\nI'm using Remy, a career coach for students, and it lets alumni answer one short question a month from students at our school. You pick how many and can pause any time. Would you join? It takes about a minute:\n\n${inviteUrl(r.token)}\n\nThanks,\n${me}`;
     location.href = `mailto:?subject=${encodeURIComponent("Would you help students from our school?")}&body=${encodeURIComponent(body)}`;
   };
+  // Remy writes the note; it opens in the student's own mail app with their link.
+  const inviteBtn = <button className="btn btn-ghost btn-sm" onClick={invite} title="Remy writes the note; it opens in your own mail app with their link." data-testid="button-invite-alum">Invite an alum you know</button>;
   if (!list) return <div className="row"><Spinner /></div>;
-  if (!list.length) return <>{fallback}<AskQuestions alumni={0} /><div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div></>;
+  if (!list.length) return <AskQuestions alumni={0} more={<>{fallback}{inviteBtn}</>} />;
   const fields = [...new Set(list.map((a) => a.major).filter(Boolean))].slice(0, 6);
   const shown = list.filter((a) => (!field || a.major === field) && (!find.trim() || `${a.title} ${a.company} ${a.city} ${a.name}`.toLowerCase().includes(find.trim().toLowerCase())));
   const open = list.filter((a) => a.left > 0).length;
@@ -247,7 +240,7 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
     <section className="stack-sm" data-testid="community-school-alumni">
       <h2>Alumni from your school</h2>
       <p className="op-say"><b>{open} {open === 1 ? "alum" : "alumni"} can help this month.</b> Ask one small question. Most answer within a few days.</p>
-      <AskQuestions alumni={open} />
+      <AskQuestions alumni={open} more={inviteBtn} />
       {hubOpen && <StudentHub onAsk={(id) => { const a = list.find((x) => x.id === id); if (a) setAsking(a); }} />}
       {list.some((a) => a.left > 0) && <h3 className="al-sec">Or write to one alum yourself</h3>}
       {asks.length > 0 && <YourAsks asks={asks} setAsks={setAsks} hub={hubOpen} />}
@@ -257,7 +250,6 @@ function SchoolAlumni({ fallback }: { fallback: ReactNode }) {
       </div>
       <div className="al-grid">{shown.map((a) => <AlumCardView key={a.id} a={a} action={a.left ? <button className="btn btn-primary btn-sm" onClick={() => setAsking(a)} data-testid="button-ask-alum">Ask a question</button> : undefined} />)}</div>
       {!shown.length && <p className="small muted">No one matches that yet. Try another field.</p>}
-      <div className="op-card al-invite" data-testid="alumni-invite"><div><span className="op-kick">Know an alum?</span><p><b>Invite someone you already know.</b> <span className="small muted">Remy writes the note; it opens in your own mail app with their link.</span></p></div><button className="btn btn-secondary" onClick={invite} data-testid="button-invite-alum">Invite an alum</button></div>
       {asking && <AskAlum a={asking} onClose={() => setAsking(null)} onAsked={(left) => { setList(list.map((x) => (x.id === asking.id ? { ...x, left } : x))); loadAsks(); }} />}
     </section>
   );
