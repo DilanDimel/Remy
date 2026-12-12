@@ -788,10 +788,10 @@ export async function registerRoutes(_server: Server, app: Express) {
   let sweeping: Promise<void> | null = null;
   let lastSweep = "";
   // A background job that fails shows on Admin → Errors (once per job every 6 hours), not only in the server log.
-  // quiet: a GitHub timeout in the owners' hours sync is retried next sweep, so it isn't an error to fix.
+  // quiet: a GitHub timeout or rate limit in the owners' hours sync is retried next sweep, so it isn't an error to fix.
   const failed = (job: string, quiet = false) => (e: any) => {
     console.error(`${job} failed`, e?.message);
-    if (quiet && e?.name === "TimeoutError") return;
+    if (quiet && (e?.name === "TimeoutError" || e?.name === "RateLimit")) return;
     if (allowLocal("bg-fail:" + job, 1, 6 * 60 * 60_000)) recordError("server", "background: " + job, String(e?.message || e || "failed")).catch(() => {});
   };
   const sweep = () => {

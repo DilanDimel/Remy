@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, RotateCcw, Square, Volume2 } from "lucide-react";
 import type { Workspace } from "@shared/types";
 import { CRITERIA } from "@shared/interviewRubric";
-import { LEVEL_WORD, listenFor, pickProfile, scoreInterview, weeklyLeft, WEEKLY_AI_INTERVIEWS, type Interview, type IvAnswer, type IvMode } from "@shared/interview";
+import { fromLine, LEVEL_WORD, listenFor, pickProfile, scoreInterview, weeklyLeft, WEEKLY_AI_INTERVIEWS, type Interview, type IvAnswer, type IvMode } from "@shared/interview";
 import { jobQuestions } from "@shared/jobInterview";
 import { STORY_PARTS } from "@shared/stories";
 import { speechFeedback } from "@shared/speech";
@@ -20,6 +20,7 @@ import { QuickRate } from "./QuickRate";
 import { Remy, Spinner } from "./common";
 import { RemyAskInline } from "./RemyAskInline";
 import { useMedia } from "../hooks/use-mobile";
+import { useWatchOn, useWatchRun, WatchReport } from "./WatchCoach";
 
 const KIND: Record<string, string> = { warmup: "Warm-up", posting: "From the posting", resume: "Your resume", work_sample: "Work sample", pressure: "Pressure", yours: "Your turn" };
 const short = (t: string) => t.split(/ [-–(]|, /)[0];
@@ -198,14 +199,14 @@ function Room({ iv, view, setView }: { iv: Interview; view: NonNullable<View>; s
   const bar = <div className="ivc-bar" aria-label={`Question ${view.qi + 1} of ${n}`}>{iv.questions.map((_, i) => <i key={i} className={i < view.qi ? "d" : i === view.qi ? "on" : ""} />)}</div>;
   const ask = (<>
               <div className="row" style={{ justifyContent: "space-between", gap: 8, flexWrap: "nowrap" }}>
-                <span className="ivc-kick">{KIND[q.kind]}{q.from ? ` · ${q.kind === "resume" ? "your line" : "from the posting"}: “${q.from}”` : ""}</span>
+                <span className="ivc-kick">{fromLine(q) ? (q.kind === "posting" || q.kind === "resume" ? fromLine(q) : `${KIND[q.kind]} · ${fromLine(q)}`) : KIND[q.kind]}</span>
                 <ReadAloud text={q.q} auto={iv.mode === "real"} />
               </div>
               <p className="ivc-ask" data-testid="mock-question">“{q.q}”</p>
               {q.table && <div className="ivc-material"><b>Practice material</b> <span className="xs muted">· made up for this exercise</span>
                 <table><tbody>{q.table.map((r, i) => <tr key={i}>{r.map((c, k) => (i === 0 ? <th key={k}>{c}</th> : <td key={k}>{c}</td>))}</tr>)}</tbody></table></div>}
   </>);
-  const answer = <Answer key={`${iv.id}-${view.qi}-${a?.at || ""}`} initial={a?.text || ""} hint={iv.mode === "coach" ? q.hint : undefined} onSend={async (text, secs, fillers) => {
+  const answer = <Answer key={`${iv.id}-${view.qi}-${a?.at || ""}`} watchKey={`${iv.id}:${view.qi}`} initial={a?.text || ""} hint={iv.mode === "coach" ? q.hint : undefined} onSend={async (text, secs, fillers) => {
                 const next = await run(() => api<Workspace>("POST", `/api/interviews/${iv.id}/answer`, { qi: view.qi, text, secs, fillers }));
                 if (!next) return;
                 setWs(next);
@@ -240,7 +241,8 @@ function Room({ iv, view, setView }: { iv: Interview; view: NonNullable<View>; s
 const Speech = typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
 
 /** Say it or type it; what Remy heard stays editable, and nothing is sent until "Send my answer". */
-export function Answer({ initial, hint, onSend, skip, stop, last }: { initial: string; hint?: string; onSend: (text: string, secs: number, fillers: number) => Promise<void>; skip: () => void; stop: () => void; last: boolean }) {
+/** watchKey: with the `watch` switch, practice checks run on this answer and their numbers are kept under this key. */
+export function Answer({ initial, hint, onSend, skip, stop, last, watchKey }: { initial: string; hint?: string; onSend: (text: string, secs: number, fillers: number) => Promise<void>; skip: () => void; stop: () => void; last: boolean; watchKey?: string }) {
   const [text, setText] = useState(initial);
   const [on, setOn] = useState(false);
   const [secs, setSecs] = useState(0);
@@ -250,6 +252,8 @@ export function Answer({ initial, hint, onSend, skip, stop, last }: { initial: s
   const base = useRef("");
   useEffect(() => { if (!on) return; const t = setTimeout(() => setSecs((s) => s + 1), 1000); return () => clearTimeout(t); }, [on, secs]);
   useEffect(() => () => { rec.current?.abort(); }, []);
+  const watch = useWatchRun(useWatchOn() && !!watchKey);
+  useEffect(() => { watch.listening(on); }, [on]);
   const listen = () => {
     if (on) { rec.current?.stop(); rec.current = null; setOn(false); return; }
     setOn(true); setProblem(null);
@@ -265,9 +269,11 @@ export function Answer({ initial, hint, onSend, skip, stop, last }: { initial: s
     try { r.start(); } catch { setOn(false); rec.current = null; }
   };
   const fillers = speechFeedback(text, secs || 1).fillers.length;
-  const send = async () => { rec.current?.stop(); setOn(false); setSending(true); await onSend(text.trim(), secs, fillers); setSending(false); };
+  const send = async () => { rec.current?.stop(); setOn(false); if (watchKey) watch.finish(watchKey); setSending(true); await onSend(text.trim(), secs, fillers); setSending(false); };
+  if (watch.asking) return watch.consent;
   return (
     <div className="stack-sm" style={{ gap: 8 }}>
+      {watch.view}
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
         <span className={"ivc-label" + (text && !problem ? " ivc-hide-phone" : "")} style={{ margin: 0 }} role={problem ? "alert" : undefined} data-testid="answer-mic-status">{problem ? problem : text ? "Here's what I heard. Fix anything I got wrong, then send it." : Speech ? "Tap the mic and answer out loud, or type." : "Type your answer (this browser can't hear you)."}</span>
         {(on || secs > 0) && <span className="ivc-live" data-testid="answer-timer">{on && <span className="ivc-wave" aria-hidden="true"><i /><i /><i /></span>}{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}{text ? ` · ${fillers} filler word${fillers === 1 ? "" : "s"}` : ""}</span>}
@@ -303,6 +309,7 @@ function ReadAloud({ text, auto }: { text: string; auto?: boolean }) {
 function Take({ iv, a, retry, next }: { iv: Interview; a: IvAnswer; retry: () => void; next: () => void }) {
   const q = iv.questions[a.qi];
   const ids = [...new Set([...q.criteria, ...a.ratings.map((r) => r.criterion)])].slice(0, 5);
+  const watching = useWatchOn();
   return (
     <div className="ivc-grid" style={{ alignItems: "start" }}>
       <section className="ivc-card ivc-peach" data-testid="mock-tip">
@@ -334,6 +341,7 @@ function Take({ iv, a, retry, next }: { iv: Interview; a: IvAnswer; retry: () =>
         })}</div>
         <p className="xs muted" style={{ margin: "8px 0 0" }}>Every rating points to words you actually said.</p>
       </section>
+      {watching && <div style={{ gridColumn: "1 / -1", minWidth: 0 }}><WatchReport k={`${iv.id}:${a.qi}`} text={a.text} kind={q.kind} secs={a.secs} /></div>}
     </div>
   );
 }

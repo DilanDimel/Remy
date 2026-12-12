@@ -193,3 +193,11 @@ export function starParts(ratings: IvRating[]) {
 }
 /** A drill counts as practiced once Remy heard all four parts. */
 export const practiced = (d: Pick<Drill, "ratings">) => starParts(d.ratings).every((p) => p.state === "heard");
+
+/** The line under a question saying where it came from. A question from a published interview guide says so; only real
+ *  posting quotes and resume lines are shown in quotes (it used to read "From the posting · from the posting: “Common in…”"). */
+export function fromLine(q: Pick<IvQuestion, "kind" | "from">): string | null {
+  if (!q.from) return null;
+  if (/^Common in .* interviews/.test(q.from)) return q.from;
+  return `${q.kind === "resume" ? "Your line" : "From the posting"}: “${q.from}”`;
+}
