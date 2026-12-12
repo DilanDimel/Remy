@@ -4,10 +4,11 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, Vie
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Workspace } from "@shared/types";
 import { CRITERIA } from "@shared/interviewRubric";
-import { LEVEL_WORD, listenFor, pickProfile, scoreInterview, weeklyLeft, WEEKLY_AI_INTERVIEWS, type Interview, type IvAnswer, type IvMode } from "@shared/interview";
+import { fromLine, LEVEL_WORD, listenFor, pickProfile, scoreInterview, weeklyLeft, WEEKLY_AI_INTERVIEWS, type Interview, type IvAnswer, type IvMode } from "@shared/interview";
 import { hospitalFirst } from "@shared/employer";
 import { speechFeedback } from "@shared/speech";
 import { STORY_PARTS } from "@shared/stories";
+import { isStoryKind, starTags, STAR_LABEL, STAR_PARTS } from "@shared/star";
 import { Button, Group, Icon, Remy, Row, Segmented, T, success, tap } from "@/components/ui";
 import { Input } from "@/components/setup/common";
 import { AskRemyRow } from "@/components/AskRemyRow";
@@ -15,7 +16,7 @@ import { HearIt, canSpeak, hush, say } from "@/components/HearIt";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { go } from "@/lib/nav";
-import { useOwnerView, useOwnersOnly, useSession } from "@/lib/session";
+import { useAccess, useOwnerView, useOwnersOnly, useSession } from "@/lib/session";
 import { Coach, PlanCard, Stepper } from "@/components/InterviewCoach";
 import type { Step } from "@shared/interviewCoach";
 import { font, useTheme } from "@/lib/theme";
@@ -203,7 +204,7 @@ function Room({ iv, view, setView, setErr }: { iv: Interview; view: NonNullable<
         <Text style={[kick(c), { flex: 1 }]} numberOfLines={2}>{KIND[q.kind]} · {qi + 1} of {n}</Text>
         <HearIt text={q.q} testID="button-read-aloud" />
       </View>
-      {!!q.from && <T kind="small">{q.kind === "resume" ? "Your line" : "From the posting"}: “{q.from}”</T>}
+      {!!fromLine(q) && <T kind="small">{fromLine(q)}</T>}
       <Text testID="mock-question" style={{ fontFamily: font.display, fontSize: 22, lineHeight: 28, color: c.ink }}>“{q.q}”</Text>
       {q.table && <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 10, overflow: "hidden" }}>
         <T kind="small" style={{ padding: 8 }}>Practice material · made up for this exercise</T>
@@ -286,7 +287,29 @@ function Take({ iv, a, retry, next }: { iv: Interview; a: IvAnswer; retry: () =>
         </View>); })}
       <T kind="small">Every rating points to words you actually said.</T>
     </View>}
+    <Shape text={a.text} kind={q.kind} />
   </>;
+}
+
+/** Interview that watches (owners-only, `watch`): the answer's Situation, Task, Action and Result in the student's own
+ *  words (shared/star.ts, the website's WatchCoach.tsx). Voice and camera checks wait for a native build with the mic. */
+function Shape({ text, kind }: { text: string; kind: string }) {
+  const { c } = useTheme();
+  const card = useCard();
+  const on = useAccess()("watch") === "open";
+  const star = on && isStoryKind(kind) ? starTags(text) : null;
+  if (!star) return null;
+  return (
+    <View testID="watch-report" style={card}>
+      <T kind="label">Your answer's shape</T>
+      {STAR_PARTS.map((p) => (
+        <View key={p} testID={`watch-star-${p}`} style={{ gap: 2, padding: 10, borderRadius: 12, backgroundColor: star.parts[p] ? c.surface2 : undefined, borderWidth: star.parts[p] ? 0 : 1, borderStyle: "dashed", borderColor: c.line }}>
+          <Text style={{ fontFamily: font.bold, fontSize: 12.5, color: star.parts[p] ? c.sage : c.mutedText }}>{STAR_LABEL[p]}</Text>
+          <T kind="small" style={star.parts[p] ? { color: c.ink } : undefined}>{star.parts[p] ? `“${star.parts[p]}”` : "Not heard"}</T>
+        </View>))}
+      {!!star.nudge && <View testID="watch-star-nudge" style={{ padding: 10, borderRadius: 12, backgroundColor: c.foxSoft }}><T kind="small" style={{ color: c.ink }}>{star.nudge}</T></View>}
+    </View>
+  );
 }
 
 function Scorecard({ iv, again, practice }: { iv: Interview; again: () => void; practice: (qi: number, fb?: boolean) => void }) {
