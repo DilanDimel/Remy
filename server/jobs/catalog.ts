@@ -505,7 +505,9 @@ export type Meta = { parts: Record<string, PartStats> };
 
 /** Reads every board in one part. Workable and Paylocity turn fast bursts away (HTTP 429), so each of them (and the other SLOW systems) gets its own
  *  lane, one board at a time. */
-const SLOW: Ats[] = ["workable", "paylocity", "icims", "successfactors", "schoolspring", "edjoin", "nystate", "pageup", "jibe"];
+// Workday and Recruitee joined Dec 12: with 4 lanes, 185 Workday and 40 Recruitee boards a part came back HTTP 429
+// (the 42 Workday employers added Dec 11 then kept 0 openings live), since every tenant shares one host per system.
+const SLOW: Ats[] = ["workable", "paylocity", "icims", "successfactors", "schoolspring", "edjoin", "nystate", "pageup", "jibe", "workday", "recruitee"];
 export async function readPart(p: number, boards = CATALOG, read = readBoard, pause: (ms: number) => Promise<unknown> = (ms) => new Promise((r) => setTimeout(r, ms)), classify: Classify = aiClassify) {
   const mine = boards.filter((b) => partOf(b) === p);
   const kept: Raw[] = [];

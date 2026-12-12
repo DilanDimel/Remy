@@ -420,3 +420,17 @@ test("Ashby: a hybrid job isn't remote even though its isRemote flag is true (ba
   assert.equal(ashbyWorkplace({ isRemote: false, workplaceType: "OnSite" }), "");
   assert.equal(ashbyWorkplace({ isRemote: true }), "Remote");
 });
+
+test("workday: a board that answers HTTP 429 once is read after one retry", async () => {
+  const real = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    if (calls === 1) return new Response("", { status: 429 });
+    return new Response(JSON.stringify({ facets: [], jobPostings: calls === 3 ? [{ title: "Finance Intern", locationsText: "Dallas, TX", externalPath: "/job/x" }] : [] }), { status: 200 });
+  }) as any;
+  try {
+    const raws = await fetchBoard({ company: "Acme", ats: "workday", slug: "acme|wd5|Ext" } as any, "");
+    assert.equal(raws[0]?.title, "Finance Intern");
+  } finally { globalThis.fetch = real; }
+});
