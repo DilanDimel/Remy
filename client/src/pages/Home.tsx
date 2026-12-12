@@ -22,6 +22,7 @@ import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
 import { OrgLogo } from "../components/OrgLogo";
 import { LogCapture } from "../components/ExperienceLog";
 import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
+import { useUsualWait } from "../components/Outcomes";
 import { greetingFor } from "@shared/greeting";
 import { openingRanker } from "@shared/order";
 
@@ -89,7 +90,8 @@ export default function Home() {
   // The rules live in shared/nextAction.ts, so the phone app suggests the same one thing.
   const interviewOpen = canGo("/interview"), trackerOpen = canGo("/progress");
   const followUps = useAccess()("followups") === "open" && trackerOpen; // owners first (Dec 11)
-  const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen, trackerOpen, followUps }), [w, jobs, fits, ownerView, interviewOpen, trackerOpen, followUps]);
+  const usual = useUsualWait(); // outcome graph (owners first, Dec 12): the company's usual wait times the first follow-up
+  const next = useMemo(() => nextAction(w, jobs, fits, { ownerView, interviewOpen, trackerOpen, followUps, usual }), [w, jobs, fits, ownerView, interviewOpen, trackerOpen, followUps, usual]);
   // Not now on Remy's next step: hidden on this device until tomorrow, or until the step changes.
   const laterKey = `remy.later.${dayKey()}.${next.title}`;
   const [laterTick, setLaterTick] = useState(0);

@@ -12,6 +12,7 @@ import { go } from "@/lib/nav";
 import { jobPay } from "@/lib/pay";
 import { deadlineChip, kindLabel, shortPlace } from "@/lib/next";
 import { useSession } from "@/lib/session";
+import { JobOutcomes } from "@/components/Outcomes";
 import { font, useTheme } from "@/lib/theme";
 
 const rid = (p = "") => p + Math.random().toString(36).slice(2, 10);
@@ -117,6 +118,7 @@ export function JobView({ id, inPane }: { id?: string; inPane?: boolean }) {
         )}
         {/* Only gaps the "Looking for" chips above don't already show. */}
         {gaps.length > 0 && <Text style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: c.mutedText }}><Text style={{ fontFamily: font.bold }}>Gaps: </Text>{gaps.slice(0, 3).join("; ")}</Text>}
+        <JobOutcomes j={j} />
         {!!j.summary && <T>{j.summary}</T>}
         <View style={{ gap: 4 }}>
           {/* Hidden when the board gives no date ("Not stated…"; handoff 09: hide empty fields). A rolling deadline still shows. */}

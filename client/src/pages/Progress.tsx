@@ -15,6 +15,7 @@ import { AddPerson } from "../components/JobPeople";
 import { LogTab } from "../components/ExperienceLog";
 import { FollowCell, FollowModal, FollowStrip } from "../components/FollowUps";
 import { MileCell, MileModal } from "../components/LastMile";
+import { useUsualWait, WaitNote } from "../components/Outcomes";
 import { followUpFor, type FollowUp } from "@shared/followUp";
 import { trackerCsv, trackerRows } from "@shared/trackerTable";
 import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
@@ -159,6 +160,7 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
   const [personAt, setPersonAt] = useState("");
   // Follow-ups (owners first, Dec 11): a dated follow-up on every sent application ("followups" release).
   const followOpen = useAccess()("followups") === "open";
+  const usual = useUsualWait();
   const mileOpen = useAccess()("lastmile") === "open";
   const [mile, setMile] = useState<string | null>(null);
   const [follow, setFollow] = useState<FollowUp | null>(null);
@@ -198,13 +200,13 @@ function Tracker({ kept, start }: { kept: Job[]; start: Job[] }) {
               <tbody>
                 {shown.map((r) => {
                   const t = w.tracker.find((x) => x.id === r.id)!;
-                  const f = followOpen ? followUpFor(t, w) : null;
+                  const f = followOpen ? followUpFor(t, w, undefined, usual) : null;
                   return (
                     <tr key={r.id} data-testid="row-tracker">
                       <td data-label="Company"><input className="tt-in tt-strong" defaultValue={r.company} aria-label="Company" onBlur={(e) => e.target.value.trim() && e.target.value !== t.company && edit(t.id, { company: e.target.value.trim() })} data-testid="input-tt-company" /></td>
                       <td data-label="Role"><input className="tt-in" defaultValue={r.role} placeholder="Role" aria-label="Role" onBlur={(e) => e.target.value !== t.role && edit(t.id, { role: e.target.value.trim() })} data-testid="input-tt-role" /></td>
                       <td data-label="Stage"><select className="select tt-stage" value={r.stage} onChange={(e) => setStatus(t, e.target.value as TrackStatus)} aria-label="Stage" data-testid="select-track-status">{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></td>
-                      <td data-label="Applied" className="muted">{r.applied ? fmtDate(r.applied) : "–"}</td>
+                      <td data-label="Applied" className="muted"><span className="tt-applied">{r.applied ? fmtDate(r.applied) : "–"}<WaitNote t={t} /></span></td>
                       <td data-label="Next step" className={r.needsStep ? "tt-next" : "muted"}>{f ? <FollowCell f={f} onOpen={() => setFollow(f)} /> : mileOpen && t.status === "Offer" ? <MileCell t={t} onOpen={() => setMile(t.id)} /> : r.next || "–"}</td>
                       <td data-label="Contact">{r.contact ? (r.email ? <a href={`mailto:${r.email}`}>{r.contact}</a> : r.contact) : contactsOpen ? <button className="op-link link-btn tt-add" onClick={() => setPersonAt(r.company)} data-testid="button-tt-add-contact">+ Add</button> : <span className="muted">–</span>}</td>
                       <td className="tt-act">

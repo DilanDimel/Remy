@@ -90,4 +90,8 @@ test("openings not seen or checked for the set number of days are discarded; rec
   assert.equal((await listOpenings({ company: "Old Co" })).length, 0);
   assert.equal((await listOpenings({ company: "Beta Health" })).length, 1);
   assert.equal(await pruneOpenings(30), 0);
+  // Its lifetime is kept for the ghost-posting estimates (migration 038).
+  const kept = await q("SELECT company, times_seen FROM openings_archive WHERE url = $1", ["https://boards.example.com/old/1"]);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].company, "Old Co");
 });

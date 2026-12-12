@@ -63,17 +63,27 @@ const COPY: Record<FollowKind, [string, string]> = {
   afterInterview: ["Check in with {c} about your interview", "Five business days after the interview (or after the date they gave you) with no news, a polite check-in is expected."],
 };
 
-/** The one follow-up an application needs next, or null. `t.followOn` (a date the student picked) moves it. */
-export function followUpFor(t: TrackItem, ws: Pick<Workspace, "contacts" | "calendar" | "profile" | "resume" | "tasks">, now = new Date()): FollowUp | null {
+/** The usual wait before a reply at this application's company (shared/outcomes.ts usualWait), when Remy knows one. */
+export type UsualWait = (t: TrackItem) => { days: number; company: string | null } | null;
+
+/** The one follow-up an application needs next, or null. `t.followOn` (a date the student picked) moves it. With
+ *  `usual` (outcome graph, owners first), the first follow-up waits until the day after the usual reply time at that
+ *  company (kept between 5 and 21 days) instead of the standard 8. */
+export function followUpFor(t: TrackItem, ws: Pick<Workspace, "contacts" | "calendar" | "profile" | "resume" | "tasks">, now = new Date(), usual?: UsualWait): FollowUp | null {
   const today = now.toISOString().slice(0, 10);
   const sent = [...(t.followed || [])].sort();
   const lastSent = sent.at(-1) || "";
   const lastEvent = t.events[t.events.length - 1]?.at || "";
-  let kind: FollowKind | null = null, due = "", interviewOn: string | undefined;
+  let kind: FollowKind | null = null, due = "", interviewOn: string | undefined, why = "";
   if (t.status === "Applied" || t.status === "Received") {
     const applied = (t.events.find((e) => e.status === "Applied") || t.events[0])?.at || "";
     if (!applied) return null;
-    if (!sent.length) { kind = "applied1"; due = plus(applied, 8); }
+    const u = !sent.length ? usual?.(t) : null;
+    if (u) {
+      const n = Math.min(21, Math.max(5, u.days + 1));
+      kind = "applied1"; due = plus(applied, n);
+      why = `${u.company ? `At ${u.company}, 7 in 10 replies to students on Remy came within` : "Across employers on Remy, 7 in 10 replies came within"} ${u.days} day${u.days === 1 ? "" : "s"}. Past that, a short note to a real person keeps your application from going quiet.`;
+    } else if (!sent.length) { kind = "applied1"; due = plus(applied, 8); }
     else if (sent.length === 1) { kind = "applied2"; due = plus(lastSent, 10); }
     else { kind = "close"; due = plus(lastSent, 14); }
   } else if (t.status === "Heard back") {
@@ -90,14 +100,14 @@ export function followUpFor(t: TrackItem, ws: Pick<Workspace, "contacts" | "cale
   } else return null;
   if (t.followOn && /^\d{4}-\d{2}-\d{2}$/.test(t.followOn) && t.followOn > (lastSent || "")) due = t.followOn;
   const to = personAt(t, ws);
-  const [title, why] = COPY[kind];
+  const [title, standardWhy] = COPY[kind];
   const d = draft(kind, t, ws, to, interviewOn);
-  return { trackId: t.id, company: t.company, role: t.role, kind, due, in: Math.round((at(due) - at(today)) / DAY), title: title.replace("{c}", t.company), why, ...(to ? { to } : {}), ...d };
+  return { trackId: t.id, company: t.company, role: t.role, kind, due, in: Math.round((at(due) - at(today)) / DAY), title: title.replace("{c}", t.company), why: why || standardWhy, ...(to ? { to } : {}), ...d };
 }
 
 /** Every follow-up due within `ahead` days (0 = today or overdue), most overdue first. */
-export function followUpsDue(ws: Pick<Workspace, "tracker" | "contacts" | "calendar" | "profile" | "resume" | "tasks">, now = new Date(), ahead = 0): FollowUp[] {
-  return ws.tracker.map((t) => followUpFor(t, ws, now)).filter((f): f is FollowUp => !!f && f.in <= ahead).sort((a, b) => a.in - b.in);
+export function followUpsDue(ws: Pick<Workspace, "tracker" | "contacts" | "calendar" | "profile" | "resume" | "tasks">, now = new Date(), ahead = 0, usual?: UsualWait): FollowUp[] {
+  return ws.tracker.map((t) => followUpFor(t, ws, now, usual)).filter((f): f is FollowUp => !!f && f.in <= ahead).sort((a, b) => a.in - b.in);
 }
 
 /** The student sent it: remember the day (the next follow-up is worked out from it) and clear a picked date. */

@@ -8,6 +8,7 @@ import { Button, Card, Icon, T, success, tap } from "@/components/ui";
 import { go } from "@/lib/nav";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
+import { useUsualWait } from "@/components/Outcomes";
 
 // The website's Follow-ups (FollowUps.tsx) and After the offer (LastMile.tsx) on the app's Tracker, as native sheets.
 // Same rules from shared/: Remy never sends anything; the note opens in the student's own mail app.
@@ -44,7 +45,7 @@ export function Sheet({ title, sub, onClose, testID, children }: { title: string
 /** "2 follow-ups due" above the Tracker list; opens the most overdue one. */
 export function FollowStrip({ ws, onOpen }: { ws: Workspace; onOpen: (f: FollowUp) => void }) {
   const { c } = useTheme();
-  const due = followUpsDue(ws);
+  const due = followUpsDue(ws, undefined, 0, useUsualWait());
   if (!due.length) return null;
   const f = due[0];
   return (
