@@ -16,7 +16,7 @@ export function DatedPlan({ items, task, add }: { items: PlanItem[]; task: (titl
   const planned = items.filter((i) => task(i.title)?.due).length;
   return (
     <section className="card mp-card dp" aria-labelledby="dp-h" data-testid="dated-plan">
-      <div className="mp-ch"><h2 id="dp-h">Your dates</h2><span className="mp-meta">{planned ? `${planned} of ${items.length} on your calendar` : `${items.length} dates until graduation`}</span></div>
+      <div className="mp-ch"><h2 id="dp-h">Your dates</h2><span className="mp-meta">{planned ? `${planned} of ${items.length} on your calendar` : `${items.length} dates coming up`}</span></div>
       <p className="mp-lead">What to do by when, for your field and year. Dates are typical, so check each posting.</p>
       {months.map((mo) => (
         <div key={mo}>

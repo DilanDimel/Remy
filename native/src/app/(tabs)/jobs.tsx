@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Swipeable, { SwipeDirection } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { Job, JobFit } from "@shared/types";
 import { shortTitle } from "@shared/org";
+import { degreeNeed } from "@shared/degree";
 import { searchFor } from "@shared/searchFor";
 import { OP_TYPES, opLabel, opType, type OpType } from "@shared/opportunityType";
 import { Button, Chip, FitBadge, Icon, Loading, Logo, Pill, Screen, Sect, T, TWO_PANE_W, success, tap, PageHead } from "@/components/ui";
@@ -35,6 +36,8 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
   // Explore for now (owners first, like the website): without a resume, a match is rough, and says why.
   const { ws } = useSession();
   const rough = useAccess()("explore") === "open" && !ws?.resume;
+  // "Degree required?" read from the posting ("Where are you right now?", owners first, like the website's JobCard).
+  const need = useAccess()("everyone") === "open" && j.kind !== "event" ? degreeNeed(j) : "";
   return (
     <Pressable testID="card-job" onPress={onPress} accessibilityRole="button" accessibilityState={selected ? { selected: true } : undefined} accessibilityLabel={`${j.title}, ${j.company}`}
       style={({ pressed }) => ({ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.fox : c.line, padding: selected ? 13 : 14, gap: 10, opacity: pressed ? 0.92 : 1 })}>
@@ -51,6 +54,7 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
         <Chip text={j.label} tone={j.label === "Live" ? "live" : "plain"} testID={`label-${j.label.replace(/\s/g, "-").toLowerCase()}`} />
         {rough && fit && !fit.closed ? <Chip text="Rough match" tone="plain" testID="chip-rough" /> : <FitBadge fit={fit} />}
         {due && <Chip text={due.text} tone={due.tone} testID="chip-deadline" />}
+        {!!need && <Chip text={need === "not" ? "No degree needed" : "Degree required"} tone={need === "not" ? "live" : "plain"} testID="chip-degree" />}
       </View>
       {showPay && <Text testID="text-job-pay" style={{ fontFamily: pay ? font.bold : font.body, fontSize: 14.5, color: pay ? c.ink : c.mutedText }}>{pay ? `Pay: ${pay}` : "Pay not listed"}</Text>}
       {rough && fit ? <Text testID="job-rough" numberOfLines={3} style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: c.ink }}><Text style={{ fontFamily: font.bold }}>Rough match: </Text>Remy picked it from your major, year and the places you chose. Add your resume to see how your experience matches this role.</Text>
@@ -93,7 +97,9 @@ export default function Jobs() {
   useEffect(() => { if (show === "new" || show === "kept" || show === "applied" || show === "passed" || show === "events") setFilter(show); }, [show, at]);
   const [err, setErr] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const all = useMemo(() => (ws ? visibleJobs(ws, jobs, fits) : []), [ws, jobs, fits]);
+  const everyone = useAccess()("everyone") === "open";
+  // "Show me jobs that don't require a degree first" (setup, owners first): a stable sort keeps the ranking inside each half.
+  const all = useMemo(() => (ws ? visibleJobs(ws, jobs, fits).sort((a, b) => everyone && ws.profile.degreeFirst === "yes" ? Number(degreeNeed(a) === "required") - Number(degreeNeed(b) === "required") : 0) : []), [ws, jobs, fits, everyone]);
   const events = useMemo(() => (ws ? upcomingEvents(ws, jobs, fits) : []), [ws, jobs, fits]);
   if (!ws) return <Loading />;
   // Kept is every saved opening, like Progress counts them: one that closed or left the feed still shows (marked closed).

@@ -7,7 +7,7 @@ import { dailyStreak, dayKey, streakDays } from "@shared/daily";
 import { OFFICE, RANKS, counters, doneThisWeek, levelReward, nextOutfit, rankOf, unlockedOutfits, weekKey, weekMissions, xpOf } from "@shared/game";
 import { dailyQuests, seasonOf } from "@shared/path";
 import { prepChain } from "@shared/prep";
-import { YEARS, yearNumber } from "@shared/roads";
+import { YEARS, planYear } from "@shared/roads";
 import { Office } from "@/components/Office";
 import { GuideBanner, useOfficeGuide } from "@/components/OfficeGuide";
 import { PlanStepSheet, type PlanStop } from "@/components/PlanStepSheet";
@@ -52,7 +52,7 @@ export default function PathTab() {
   const onRefresh = async () => { setRefreshing(true); await refresh(); setRefreshing(false); };
 
   // The season (PathBoard.tsx Season)
-  const year = Math.min(5, Math.max(1, yearNumber(ws.profile.classYear) || 1));
+  const year = planYear(ws.profile);
   const se = seasonOf(new Date(), year);
   const streak = dailyStreak(streakDays(ws));
   const xp = xpOf(ws, g), lv = rankOf(xp, g.bestRank);

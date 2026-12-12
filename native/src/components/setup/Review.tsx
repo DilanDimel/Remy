@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { useAccess, useSession } from "@/lib/session";
 import { degreeLine } from "@shared/searchFor";
+import { NO_DEGREE_PATHS } from "@shared/degree";
 import { font, useTheme } from "@/lib/theme";
 import { Input, Nav, Preview, fitsSoFar, useSave } from "./common";
 import { AskCard } from "@/components/OfficeGuide";
@@ -74,7 +75,9 @@ export function Review({ onBack, onNext }: { onBack: () => void; onNext: () => v
   // Jobs and internships only (events aren't openings to apply to), in places that fit, like the preview.
   const first = jobs.filter((j) => j.kind !== "event" && fitsSoFar(w, j, fits[j.id])).slice(0, 3);
   // Simpler Remy (Dec 3, owners only): the degree is checked on its own and can't stay empty on a four-year path (website's DegreeCheck).
-  const simple = useAccess()("simple") === "open";
+  // "Where are you right now?" (owners first): no degree check for someone who isn't working toward one.
+  const noDegree = useAccess()("everyone") === "open" && NO_DEGREE_PATHS.includes(p.path || "");
+  const simple = useAccess()("simple") === "open" && !noDegree;
   const [noMajor, setNoMajor] = useState(false);
   const line = degreeLine(w.resume?.doc);
   const next = async () => {
