@@ -4,11 +4,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, AudioLines, CalendarDays, Check, FileText, Link2, Lock, Mail, Mic, NotebookPen, Pause, Play, Plus, ShieldCheck, Square, Trash2, Upload, Users } from "lucide-react";
 import type { Contact } from "@shared/types";
-import { applyRead, historyOf, matchContact, openPromises, personStats, type InboxMeeting, type MeetingRead, type Picks, type Touch } from "@shared/meetingNotes";
+import { applyRead, historyOf, matchContact, NOTE_TOOLS, openPromises, personStats, type InboxMeeting, type MeetingRead, type Picks, type Touch } from "@shared/meetingNotes";
 import { monthDay } from "@shared/experienceLog";
 import { api, rid, useStore } from "../lib/store";
 import { replaceRoute, useRoute } from "../lib/router";
 import { Modal, Spinner } from "./common";
+import { OrgLogo } from "./OrgLogo";
 import { useAccess } from "./ComingSoon";
 
 export const useMeetingsOpen = () => useAccess()("meetings") === "open";
@@ -81,6 +82,15 @@ export function MeetingNotes({ onLogged }: { onLogged: (id: string) => void }) {
       {s.sheet === "record" && <RecordSheet />}
     </>
   );
+}
+
+/** The Connect sheet on its own, for setup's "Connect your tools" row (Dec 12): opens at once, calls onClose when shut. */
+export function NotesConnect({ onClose }: { onClose: () => void }) {
+  const s = useNotes();
+  const opened = useRef(false);
+  useEffect(() => { load(); set({ sheet: "connect" }); }, []);
+  useEffect(() => { if (s.sheet === "connect") opened.current = true; else if (opened.current) onClose(); }, [s.sheet]);
+  return s.sheet === "connect" ? <ConnectSheet /> : null;
 }
 
 /** "I read your notes from …": the counts, then every line to approve. */
@@ -163,7 +173,7 @@ export function NotesRail() {
   return (
     <section className="op-card mn-rail" data-testid="notes-rail">
       <div className="mn-h"><h3>Meeting notes</h3><button className="btn btn-ghost btn-sm" onClick={() => set({ sheet: "connect" })} data-testid="button-notes-connect"><Plus size={14} /> Connect</button></div>
-      {on.length > 0 ? <ul className="mn-mini">{on.map((x) => <li key={x.key}><span className="mn-mono" aria-hidden="true">{x.label.slice(0, 2)}</span><span><b>{x.label}</b><small>{x.how === "hook" ? "Sends each call when it's ready" : x.checkedAt ? `Checked ${new Date(x.checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "Checks when you open Tracker"}</small></span><span className="chip chip-live">On</span></li>)}</ul>
+      {on.length > 0 ? <ul className="mn-mini">{on.map((x) => <li key={x.key}><ToolIcon k={x.key} label={x.label} /><span><b>{x.label}</b><small>{x.how === "hook" ? "Sends each call when it's ready" : x.checkedAt ? `Checked ${new Date(x.checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "Checks when you open Tracker"}</small></span><span className="chip chip-live">On</span></li>)}</ul>
         : <p className="small muted" style={{ margin: 0 }}>Recorded a fair, a coffee chat or a call? I'll read the notes and add the people and next steps here. You OK every line.</p>}
       <div className="mn-ways-mini">
         <button className="btn btn-secondary btn-sm" onClick={() => file.current?.click()} disabled={busy || !s.voice} title={s.voice ? "" : "Voice memos aren't switched on yet"} data-testid="button-notes-upload"><Upload size={14} /> Upload a voice memo</button>
@@ -174,6 +184,9 @@ export function NotesRail() {
     </section>
   );
 }
+
+/** The app's own icon (favicon service, like employer logos), its initials until it loads or when there's none. */
+const ToolIcon = ({ k, label }: { k: string; label: string }) => <OrgLogo company={label} url={NOTE_TOOLS.find((t) => t.key === k)?.site} className="mn-mono" text={label.slice(0, 2)} />;
 
 function ConnectSheet() {
   const s = useNotes();
@@ -191,7 +204,7 @@ function ConnectSheet() {
         <div className="mn-srcs">
           {s.sources.map((x) => (
             <div key={x.key} className={"mn-s" + (x.connected ? " on" : "")}>
-              <div className="mn-s-top"><span className="mn-mono" aria-hidden="true">{x.label.slice(0, 2)}</span><span><b>{x.label}{x.connected && <span className="chip chip-live" style={{ marginLeft: 8 }}>Connected</span>}</b><small>{x.what}</small></span></div>
+              <ToolIcon k={x.key} label={x.label} /><span className="mn-s-txt"><b>{x.label}{x.connected && <span className="chip chip-live" style={{ marginLeft: 8 }}>Connected</span>}</b><small>{x.what}</small></span>
               {x.connected ? <button className="btn btn-ghost btn-sm" onClick={() => off(x.key)} disabled={busy === x.key} data-testid={`button-notes-off-${x.key}`}><Trash2 size={14} /> Disconnect</button>
                 : x.how === "mcp" ? <a className={"btn btn-secondary btn-sm" + (s.links ? "" : " disabled")} href={s.links ? `/api/meetings/connect/${x.key}` : undefined} aria-disabled={!s.links} data-testid={`button-notes-on-${x.key}`}><Link2 size={14} /> Connect</a>
                 : fathom ? <div className="mn-fathom"><input className="input" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Fathom API key" aria-label="Fathom API key" data-testid="input-notes-fathom" /><button className="btn btn-primary btn-sm" onClick={addFathom} disabled={busy === "fathom" || key.trim().length < 10} data-testid="button-notes-fathom-save">Turn on</button><small className="xs muted">Fathom → Settings → API Access → Generate. Remy uses it once to set up the link and doesn't keep it.</small></div>
