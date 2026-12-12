@@ -34,6 +34,12 @@ test("data export: account, workspace, files, feedback, AI use, calendar link; n
   await q("UPDATE users SET school_email = 'ex.port@school.test', school_email_at = now() WHERE id = $1", [id]);
   await q("INSERT INTO beta_applications (email, name, goal) VALUES ('ex.port@school.test', 'Ex Port', 'An internship') ON CONFLICT (email) DO NOTHING");
 
+  // Alumni and meeting notes (Dec 12: the download left them out).
+  await q("INSERT INTO alumni (id, email, card) VALUES ('al-exp', 'alum@export.test', '{\"name\":\"Al Um\"}') ON CONFLICT DO NOTHING");
+  await q("INSERT INTO alumni_asks (alum_id, student_id, student, topic) VALUES ('al-exp', $1, 'Ex, sophomore, finance', 'Breaking into banking')", [id]);
+  const qid = (await q("INSERT INTO alumni_questions (student_id, student, topic, body) VALUES ($1, 'Ex', 'recruiting', 'How early should I network?') RETURNING id", [id]))[0].id;
+  await q("INSERT INTO alumni_routes (question_id, who, state, answer, answered_at) VALUES ($1, 'al-exp', 'answered', 'Start sophomore fall.', now())", [qid]);
+  await q("INSERT INTO meeting_links (user_id, tool, data, connected) VALUES ($1, 'granola', 'SECRET-MEETING-TOKEN', true)", [id]);
   const r = await fetch(base + "/api/export/data", { headers: { Cookie: cookie } });
   assert.equal(r.status, 200);
   assert.match(r.headers.get("content-disposition") || "", /remy-my-data\.json/);
@@ -47,6 +53,10 @@ test("data export: account, workspace, files, feedback, AI use, calendar link; n
   assert.equal(d.googleCalendar.connected, true);
   assert.equal(typeof d.aiUsage.calls, "number");
   assert.equal(d.betaApplications[0]?.goal, "An internship");
+  assert.equal(d.alumni.asks[0]?.alum, "Al Um");
+  assert.equal(d.alumni.questions[0]?.answers[0]?.answer, "Start sophomore fall.");
+  assert.equal(d.meetingNotes.connectedApps[0]?.tool, "granola");
+  assert.ok(!raw.includes("SECRET-MEETING-TOKEN"));
   // No sign-in secrets: not the calendar refresh token, not the session cookie or its hash.
   assert.ok(!raw.includes("SECRET-REFRESH-TOKEN"));
   assert.ok(!raw.includes(token));

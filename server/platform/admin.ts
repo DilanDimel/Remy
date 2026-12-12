@@ -40,17 +40,20 @@ const MESSAGE_MAX = 1000;
 export const fromExtension = (stack: string) => /((chrome|moz|safari-web)-extension|iabjs):\/\//.test(stack || ""); // also in-app browsers' own scripts
 /** Saves an error a student hit. Kept 60 days. */
 /** Saves a report; returns its id (a feedback screenshot is stored under it), or undefined if it couldn't be saved. */
+/** Old error logs go after 60 days. Students' feedback and Beta Insider answers stay until an owner marks them done
+ *  (before Dec 12 they vanished at 60 days, read or not); a done note goes 60 days on, Insider answers never. */
+export async function pruneReports() {
+  await q("DELETE FROM error_reports WHERE at < now() - interval '60 days' AND (kind <> 'feedback' OR (fixed_at IS NOT NULL AND place <> 'insider-survey'))");
+  // Screenshots go with their feedback note.
+  await q("DELETE FROM files WHERE kind LIKE 'feedback:%' AND NOT EXISTS (SELECT 1 FROM error_reports e WHERE 'feedback:' || e.id = files.kind)");
+}
 export async function recordError(kind: "browser" | "server" | "feedback", place: string, message: string, detail = "", userId = ""): Promise<number | undefined> {
   // Every report (server, browser, feedback) also goes to PostHog as "remy_report", so the lead AI can read and fix
   // them without an owner session. Kind, page and message only: no user id, no email, no screenshot.
   capture({ event: "remy_report", distinct_id: "remy-server", properties: { kind, place: cut(place, 200), message: cut(message, MESSAGE_MAX), $process_person_profile: false } });
   try {
     const r = await q1("INSERT INTO error_reports (kind, place, message, detail, user_id) VALUES ($1, $2, $3, $4, $5) RETURNING id", [kind, cut(place, 200), cut(message, MESSAGE_MAX), cut(detail, 2000), cut(userId, 80)]);
-    if (Math.random() < 0.02) {
-      await q("DELETE FROM error_reports WHERE at < now() - interval '60 days'");
-      // Screenshots go with their feedback note.
-      await q("DELETE FROM files WHERE kind LIKE 'feedback:%' AND NOT EXISTS (SELECT 1 FROM error_reports e WHERE 'feedback:' || e.id = files.kind)");
-    }
+    if (Math.random() < 0.02) await pruneReports();
     return r ? Number(r.id) : undefined;
   } catch (e: any) {
     console.error("could not record error", e?.message);
