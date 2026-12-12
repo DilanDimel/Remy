@@ -46,11 +46,11 @@ test("circle: certificates and skills the student has are left out or marked", (
   if (skill) assert.ok(mine.find((x) => x.title === skill.title)?.have);
 });
 
-test("circle: a job needing more than a bachelor's says so; one the student is earning is marked had", () => {
+test("circle: a job needing more than a bachelor's says so; one the student is earning says they're on their way", () => {
   const doc = circleTiles({ soc: "19-1042", title: "Medical scientists", education: "Doctoral or professional degree" }, { inCollege: true }).at(-1)!;
   assert.ok(!doc.have && /beyond a bachelor/.test(doc.how));
   const ba = circleTiles({ soc: "13-2051", title: "Financial analysts", education: "Bachelor's degree" }, { inCollege: true }).at(-1)!;
-  assert.ok(ba.have);
+  assert.ok(!ba.have && ba.sub === "On your way");
 });
 
 test("circle: lab jobs get lab skills; economists keep desk certificates and no lab skills", () => {
@@ -64,4 +64,5 @@ test("circle: lab jobs get lab skills; economists keep desk certificates and no 
 test("circle: duties shorten at a clause, then at a word", () => {
   assert.equal(shortDuty("Follow strict safety procedures and safety rules, including wearing gear."), "Follow strict safety procedures and safety…");
   assert.equal(shortDuty("Plan and direct studies."), "Plan and direct studies");
+  assert.equal(shortDuty("Prepare, examine, or analyze accounting records, financial statements, or other reports."), "Prepare, examine, or analyze accounting…");
 });

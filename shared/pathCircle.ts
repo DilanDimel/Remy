@@ -32,10 +32,12 @@ const KIND_ORDER: CircleKind[] = ["duty", "cert", "skill", "degree"];
 
 /** "Conduct research on X, including Y." → "Conduct research on X" (at most `max` characters, cut at a word). */
 export function shortDuty(s: string, max = 46) {
-  const first = s.replace(/\.$/, "").split(/[,;:]| such as | including | in order to /)[0].trim();
+  let first = s.replace(/\.$/, "").split(/[;:]| such as | including | in order to /)[0].trim();
+  // A comma ends the clause only after 3+ words: "Prepare, examine, or analyze records" is a list, not "Prepare".
+  const comma = first.indexOf(",");
+  if (comma > 0 && first.slice(0, comma).trim().split(/\s+/).length >= 3) first = first.slice(0, comma);
   if (first.length <= max) return first;
-  const cut = first.slice(0, max).replace(/\s+\S*$/, "");
-  return cut + "…";
+  return first.slice(0, max).replace(/\s+\S*$/, "") + "…";
 }
 
 /** The degree a job usually starts with, in a few words ("Bachelor's", "Doctoral or professional"). */
@@ -65,8 +67,8 @@ export function circleTiles(job: CircleJob, o: {
     }));
   const ed = job.education || "", more = /master|doctor|professional/i.test(ed);
   const degree: CircleTile = {
-    id: `e:${job.soc}`, kind: "degree", label: degreeShort(ed), sub: "Degree to start", title: ed || "No set degree",
-    have: !more && !!o.inCollege && !!ed,
+    // Still in school isn't done yet: "On your way" until they graduate.
+    id: `e:${job.soc}`, kind: "degree", label: degreeShort(ed), sub: !more && o.inCollege && ed ? "On your way" : "Degree to start", title: ed || "No set degree",
     how: more ? "Most people start with a degree beyond a bachelor's, so it's a step after college. Ask someone in the job how they paid for theirs and when they applied."
       : o.inCollege ? "You're on your way: the degree you're earning is what most people start this job with."
       : "This is the usual way in.",
