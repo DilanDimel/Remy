@@ -1,6 +1,7 @@
 import { useLocalSearchParams, router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { foundWhen, matchesSearch } from "@shared/jobSearch";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Swipeable, { SwipeDirection } from "react-native-gesture-handler/ReanimatedSwipeable";
 import type { Job, JobFit } from "@shared/types";
@@ -43,7 +44,7 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
           <Text numberOfLines={1} style={{ fontFamily: font.semi, fontSize: 13, color: c.mutedText }}>{j.company} · {byType ? opLabel(type.type) : kindLabel[j.kind]}</Text>
           {byType && !!type.why && <Text testID="job-type-why" numberOfLines={1} style={{ fontFamily: font.semi, fontSize: 12.5, color: c.foxDeep }}>{type.why}</Text>}
           <Text numberOfLines={2} style={{ fontFamily: font.bold, fontSize: 16.5, lineHeight: 21, color: c.ink }}>{shortTitle(j.title, j.company)}</Text>
-          <Text numberOfLines={1} style={{ fontFamily: font.body, fontSize: 13.5, color: c.mutedText }}>{shortPlace(j.location)}{j.dates ? ` · ${j.dates}` : ""}</Text>
+          <Text numberOfLines={1} style={{ fontFamily: font.body, fontSize: 13.5, color: c.mutedText }}>{shortPlace(j.location)}{j.dates ? ` · ${j.dates}` : ""}{foundWhen(j.foundAt) ? ` · ${foundWhen(j.foundAt)}` : ""}</Text>
         </View>
       </View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
@@ -80,6 +81,8 @@ export default function Jobs() {
   // A Keep counts in Kept straight away, before the server answers.
   const [keptNow, setKeptNow] = useState<Record<string, true>>({});
   const [filter, setFilter] = useState<Filter>("new");
+  // A visible search box (website #782): every job Remy found, by title, company, place, pay or posting text.
+  const [q, setQ] = useState("");
   const byType = useOwnersOnly(); // "For you" by kind of opening (Nov 27), owners first
   const [kind, setKind] = useState<OpType | "all">("all");
   const [leaving, setLeaving] = useState<Record<string, true>>({});
@@ -99,7 +102,8 @@ export default function Jobs() {
   const passed = [...passedJobs(ws, jobs).filter((j) => !leaving[j.id]), ...(last && !last.kept && !ws.hiddenJobIds.includes(last.job.id) ? [last.job] : [])];
   const fresh = all.filter((j) => !gone[j.id] && !ws.savedJobIds.includes(j.id) && !ws.jobFeedback?.[j.id]);
   const forYou = byType && kind !== "all" ? fresh.filter((j) => opType(j).type === kind) : fresh;
-  const shown = filter === "kept" ? kept : filter === "passed" ? passed : filter === "events" ? events : forYou;
+  const listed = filter === "kept" ? kept : filter === "passed" ? passed : filter === "events" ? events : forYou;
+  const shown = q.trim() ? listed.filter((j) => matchesSearch(j, q)) : listed;
   const onRefresh = async () => { setRefreshing(true); await Promise.all([reload(), refreshAll()]); setRefreshing(false); };
   const decide = async (j: Job, yes: boolean) => {
     if (yes) success(); else tap();
@@ -165,7 +169,7 @@ export default function Jobs() {
   );
   const empty = (
     <View style={{ paddingVertical: 24, alignItems: "center", gap: 8 }}>
-      <T kind="h2">{loading ? "Finding openings…" : filter === "kept" ? "Nothing saved yet" : filter === "passed" ? "Nothing passed" : filter === "events" ? "No events right now" : "You're all caught up"}</T>
+      <T kind="h2">{q.trim() && listed.length ? `Nothing matches "${q.trim()}"` : loading ? "Finding openings…" : filter === "kept" ? "Nothing saved yet" : filter === "passed" ? "Nothing passed" : filter === "events" ? "No events right now" : "You're all caught up"}</T>
       <T kind="muted" style={{ textAlign: "center" }}>{error || (filter === "kept" ? "Keep openings you like and they'll wait here as Saved." : filter === "passed" ? "Openings you pass on wait here in case you change your mind." : filter === "events" ? "Career fairs, info sessions and competitions show up here when Remy finds them." : "Remy checks employers' sites every few hours. Pull down to check now.")}</T>
       {!loading && !error && filter === "new" && kept.length > 0 && <Button testID="button-see-kept" label={`See your ${kept.length} saved`} icon="arrow" onPress={() => setFilter("kept")} style={{ marginTop: 12, alignSelf: "center" }} />}
     </View>
@@ -178,6 +182,12 @@ export default function Jobs() {
       <PageHead title={simple ? "Jobs" : "Opportunities"} />
       {!!line && <T kind="muted" style={{ marginTop: 4 }}>{line}</T>}
       <SearchFor />
+      <View style={{ marginTop: 12, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, borderRadius: BUTTON_RADIUS, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 12 }}>
+        <Icon name="search" size={18} color={c.faint} />
+        <TextInput testID="input-job-search" value={q} onChangeText={(t) => { setQ(t); setLimit(PAGE); }} placeholder="Search title, company or place" placeholderTextColor={c.faint} accessibilityLabel="Search openings"
+          returnKeyType="search" autoCorrect={false} clearButtonMode="while-editing" style={{ flex: 1, minHeight: 44, fontFamily: font.body, fontSize: 16, color: c.ink }} />
+        {!!q && <Pressable testID="button-clear-search" accessibilityLabel="Clear search" hitSlop={10} onPress={() => setQ("")}><Icon name="x" size={18} color={c.mutedText} /></Pressable>}
+      </View>
       {filters}
       {kindRow}
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 8 }}>{err}</T>}

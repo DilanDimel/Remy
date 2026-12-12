@@ -10,6 +10,7 @@ import { gettingStarted } from "@shared/progress";
 import { offerFor, remyOffers } from "@shared/remyOffers";
 import { ApplyNudge } from "@/components/ApplyNudge";
 import { InsiderCard } from "@/components/Insider";
+import { LogCapture } from "@/components/LogNative";
 import { Button, Group, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, success, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
@@ -31,7 +32,8 @@ export default function Home() {
   const ownerView = useOwnerView();
   // Simpler Remy (owners first, Dec 3), like the website: one Remy note on Home ("your one thing"), no Remy line or
   // offer above it, and the streak only when Extras is on.
-  const simple = useAccess()("simple") === "open";
+  const access = useAccess();
+  const simple = access("simple") === "open";
   const refreshAll = useRefreshAll();
   const { jobs, fits, reload } = useJobs();
   const { c } = useTheme();
@@ -178,6 +180,8 @@ export default function Home() {
       </View>
       {/* "Did you apply?" / "Follow up?", one question at a time (the website's ApplyNudge). */}
       <ApplyNudge />
+      {/* Remy's log (the website's Home box): say what you did; Remy's read opens in Tracker. */}
+      {access("log") === "open" && <View style={{ marginTop: 12 }}><LogCapture compact onLogged={(e) => router.push({ pathname: "/tracker", params: { log: e.id } } as any)} /></View>}
       {/* Getting started: a compact five-part bar and the current step (the website lists all five). */}
       {current && (
         <Pressable testID="button-getting-started" onPress={() => go(current.link, current.label)} style={{ marginTop: 12, marginHorizontal: 4, gap: 6 }}>

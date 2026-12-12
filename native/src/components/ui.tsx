@@ -280,7 +280,7 @@ export function Group({ children, style }: { children: ReactNode; style?: StyleP
   return <View style={[{ backgroundColor: c.surface, borderRadius: radius.card, overflow: "hidden", borderWidth: 1, borderColor: c.line }, style]}>{children}</View>;
 }
 
-export type IconName = "arrow" | "chev" | "check" | "flame" | "doc" | "jobs" | "chat" | "you" | "book" | "flag" | "trend" | "compass" | "x" | "heart" | "up" | "undo" | "plus" | "list" | "lock" | "sun" | "moon" | "gift" | "snow" | "award" | "eye" | "zap";
+export type IconName = "arrow" | "chev" | "check" | "flame" | "doc" | "jobs" | "chat" | "you" | "book" | "flag" | "trend" | "compass" | "x" | "heart" | "up" | "undo" | "plus" | "list" | "lock" | "sun" | "moon" | "gift" | "snow" | "award" | "eye" | "zap" | "search" | "mail";
 const paths: Record<IconName, string> = {
   arrow: "M5 12h14M13 6l6 6-6 6", chev: "M9 6l6 6-6 6", check: "M5 12l5 5 9-10",
   gift: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0", snow: "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9",
@@ -293,6 +293,7 @@ const paths: Record<IconName, string> = {
   undo: "M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3", plus: "M12 5v14M5 12h14", list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   lock: "M6 11h12v10H6zM8 11V8a4 4 0 0 1 8 0v3", sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
   moon: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4", mail: "M3 5h18v14H3zM3 6l9 7 9-7",
 };
 export function Icon({ name, size = 22, color, strokeWidth = 1.9 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const { c } = useTheme();
