@@ -5,6 +5,7 @@
 // everything). Pure: the website, the app, the server and tests all call the same rules.
 import type { Workspace } from "./types";
 import { followUpsDue } from "./followUp";
+import { quietOn } from "./remyOffers";
 
 export type BriefKind = "deadline" | "interview" | "follow" | "draft" | "match";
 export interface BriefCard {
@@ -29,14 +30,16 @@ const nice = (d: string) => new Date(noon(d)).toLocaleDateString("en-US", { week
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 /** Today and the hour in Remy's home time zone (the reminder sweep uses the same). */
 export function localNow(now: Date, timeZone = "America/Chicago") {
-  const p = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(now);
+  const fmt = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(now);
+  let p: Intl.DateTimeFormatPart[];
+  try { p = fmt(timeZone); } catch { p = fmt("America/Chicago"); } // an unknown zone from an old device: Central
   const g = (t: string) => p.find((x) => x.type === t)?.value || "";
   return { today: `${g("year")}-${g("month")}-${g("day")}`, hour: Number(g("hour")) % 24 };
 }
 
 /** Everything worth bringing up today, before the budget and Not now: best first. */
 export function candidates(ws: Workspace, now = new Date()): BriefCard[] {
-  const { today } = localNow(now);
+  const { today } = localNow(now, ws.settings?.timeZone);
   const out: BriefCard[] = [];
   for (const c of ws.calendar || []) {
     if (!c.date) continue;
@@ -79,14 +82,14 @@ export function candidates(ws: Workspace, now = new Date()): BriefCard[] {
 
 /** The morning brief: up to three cards the student hasn't put off. */
 export function briefCards(ws: Workspace, now = new Date()): BriefCard[] {
-  const { today } = localNow(now);
+  const { today } = localNow(now, ws.settings?.timeZone);
   const later = ws.settings.briefLater || {};
   return candidates(ws, now).filter((c) => !(later[c.key] && later[c.key] > today)).slice(0, BRIEF_MAX);
 }
 
 /** How much of Remy's speaking-first budget the automatic emails used. */
-export function budgetOf(ws: Pick<Workspace, "emails">, now = new Date()): Budget {
-  const { hour } = localNow(now);
+export function budgetOf(ws: Pick<Workspace, "emails"> & { settings?: { timeZone?: string } }, now = new Date()): Budget {
+  const { hour } = localNow(now, ws.settings?.timeZone); // the student's own night, not Fort Worth's
   const ago = (at: string) => (now.getTime() - Date.parse(at)) / 36e5;
   const sent = (ws.emails || []).filter((e) => ago(e.at) >= 0);
   return { week: BUDGET.week, usedWeek: sent.filter((e) => ago(e.at) < 24 * 7).length, day: BUDGET.day, usedToday: sent.filter((e) => ago(e.at) < 20).length,
@@ -97,7 +100,10 @@ export function budgetOf(ws: Pick<Workspace, "emails">, now = new Date()): Budge
 export function arbiterPick(ws: Workspace, now = new Date()): { card: BriefCard | null; send: boolean; reason: string } {
   const card = briefCards(ws, now)[0] || null;
   if (!card) return { card, send: false, reason: "Nothing worth a message today." };
-  const b = budgetOf(ws, now);
+  const b = budgetOf(ws, now), s = ws.settings;
+  // The student's own choices come first: a quiet week, or every Remy email turned off in Settings.
+  if (quietOn(s, localNow(now, s?.timeZone).today)) return { card, send: false, reason: "Quiet week: the student asked Remy to keep to himself." };
+  if (s && !s.notify?.deadlines && !s.notify?.weeklyPlan && s.nudges === "off") return { card, send: false, reason: "The student turned off Remy's emails in Settings." };
   if (b.quiet) return { card, send: false, reason: `Quiet hours (${b.quietFrom}:00 to ${b.quietTo}:00). It waits for the morning.` };
   if (card.urgent) return { card, send: true, reason: "Urgent: due today or tomorrow, so it goes even past the budget." };
   if (b.usedToday >= b.day) return { card, send: false, reason: "Remy already sent one message today." };

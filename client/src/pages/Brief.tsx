@@ -4,7 +4,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Briefcase, CalendarClock, ChevronRight, Clock, Sun, FileText, Mic } from "lucide-react";
 import type { BriefCard, BriefKind, Budget } from "@shared/arbiter";
-import { localNow } from "@shared/arbiter";
 import { firstName } from "@shared/names";
 import { api, useStore } from "../lib/store";
 import { go } from "../lib/router";
@@ -21,7 +20,9 @@ function useBrief() {
   const later = async (c: BriefCard) => {
     const until = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
     setD((x) => x && { ...x, cards: x.cards.filter((y) => y.key !== c.key) });
-    await save("settings", { briefLater: { ...(ws!.settings.briefLater || {}), [c.key]: until } });
+    const today = new Date().toISOString().slice(0, 10); // days already past are dropped, so the list stays short
+    const kept = Object.fromEntries(Object.entries(ws!.settings.briefLater || {}).filter(([, d]) => d >= today));
+    await save("settings", { briefLater: { ...kept, [c.key]: until } });
   };
   return { ws, d, later };
 }
@@ -50,7 +51,7 @@ export function BriefStrip({ empty }: { empty?: ReactNode }) {
     <section className="br-strip" aria-label="Today's brief" data-testid="home-brief">
       <div className="row-between"><b className="br-strip-h"><Sun size={16} aria-hidden /> Today's brief</b>
         <span className="row" style={{ gap: 8 }}>
-          <button className="btn btn-ghost btn-sm" onClick={() => go("/knows")} data-testid="button-home-knows">What Remy knows</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => go("/accounts?tab=memory")} data-testid="button-home-knows">What Remy knows</button>
           <button className="btn btn-ghost btn-sm" onClick={() => go("/brief")} data-testid="button-home-brief">Open <ChevronRight size={14} /></button>
         </span>
       </div>
@@ -67,7 +68,7 @@ export default function Brief() {
   const b = d.budget;
   return (
     <div className="page" data-testid="page-brief">
-      <PageHead hue="jobs" icon={<Sun size={18} />} title={`${hello(localNow(new Date()).hour)}, ${name}`}
+      <PageHead hue="jobs" icon={<Sun size={18} />} title={`${hello(new Date().getHours())}, ${name}`}
         line={n ? `${n === 1 ? "One thing" : n === 2 ? "Two things" : "Three things"} worth your time today. That's all.` : "Nothing needs you today."} />
       <div className="br">
         <div className="br-list">

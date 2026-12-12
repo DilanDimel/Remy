@@ -43,3 +43,21 @@ test("someone with no class year reads right, and calendar dates are spelled out
   assert.equal(c.text, "Deadline: Goldman application on Sun, Dec 13");
   assert.equal(c.source, "Calendar");
 });
+
+test("What Remy knows says how Remy may email, from Settings", () => {
+  const w = emptyWorkspace();
+  w.settings.notify = { deadlines: true, statusChanges: false, weeklyPlan: false };
+  w.settings.nudges = "daily"; w.settings.timeZone = "America/New_York";
+  assert.equal(knownFacts(w).find((f) => f.id === "reach")?.text, "Remy may email you deadline reminders and daily openings that fit, timed to your clock (New York)");
+  w.settings.notify.deadlines = false; w.settings.nudges = "off";
+  assert.equal(knownFacts(w).find((f) => f.id === "reach")?.text, "You turned off Remy's emails");
+});
+
+test("the timeline hears tailoring, interviews and people met", () => {
+  const w = emptyWorkspace();
+  w.jobs = [{ id: "j1", title: "Lab Intern", company: "UT Southwestern" } as any];
+  w.applications = [{ id: "a1", jobId: "j1", createdAt: "2026-12-10T10:00:00Z" } as any];
+  w.interviews = [{ id: "v1", title: "Lab Intern", company: "UT Southwestern", finishedAt: "2026-12-11T10:00:00Z" } as any];
+  w.contacts = [{ id: "c1", name: "Ana Ruiz", org: "TCU", metOn: "2026-12-09" } as any];
+  assert.deepEqual(timeline(w).map((t) => t.kind), ["interview", "tailor", "met"]);
+});

@@ -23,6 +23,10 @@ export function timeline(ws: Workspace, stored: TimelineItem[] = []): TimelineIt
   for (const l of ws.log || []) out.push({ at: l.at, kind: "log", text: l.text, source: "Your log" });
   for (const i of ws.imports || []) out.push({ at: i.at, kind: "import", text: `Added ${i.fileName || i.kind}`, source: "Upload" });
   for (const m of ws.memory || []) if (m.status === "approved") out.push({ at: m.createdAt, kind: "memory", text: `Remy learned: ${m.text}`, source: m.source });
+  // Every system's work lands here (Dec 12 "is everything connected?"): tailored resumes, practice interviews, people met.
+  for (const x of ws.applications || []) out.push({ at: x.createdAt, kind: "tailor", text: `Tailored your resume${jobName(x.jobId) ? ` for ${jobName(x.jobId)}` : ""}`, source: "Resume" });
+  for (const v of ws.interviews || []) if (v.finishedAt) out.push({ at: v.finishedAt, kind: "interview", text: `Practiced an interview for ${v.title} at ${v.company}`, source: "Interview" });
+  for (const c of ws.contacts || []) if (c.metOn) out.push({ at: c.metOn, kind: "met", text: `Met ${c.name}${c.org ? ` (${c.org})` : ""}`, source: "Community" });
   const seen = new Set<string>();
   return out.filter((x) => x.at && x.text).filter((x) => { const k = x.kind + "|" + x.at + "|" + x.text; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 300);
@@ -50,8 +54,8 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
   if (list(p.avoid).length) add("avoid", `What you don't want: ${list(p.avoid).slice(0, 5).join(", ")}`, setup, "", "/accounts?tab=profile");
   if (p.workAuth) add("auth", `Work authorization: ${p.workAuth}`, setup, "", "/accounts?tab=profile");
   if (ws.resume) add("resume", "Your confirmed base resume is what every tailored version starts from", "Your resume", ws.imports?.find((i) => i.kind === "resume")?.at || "", "/resume");
-  for (const m of (ws.memory || []).filter((m) => m.status === "approved").slice(-8)) add("m:" + m.id, m.text, m.source, m.updatedAt || m.createdAt, "/knows", m.id);
-  const active = (ws.tracker || []).filter((t) => !["rejected", "withdrawn", "offer-declined"].includes(String(t.status)));
+  for (const m of (ws.memory || []).filter((m) => m.status === "approved").slice(-8)) add("m:" + m.id, m.text, m.source, m.updatedAt || m.createdAt, "/accounts?tab=memory", m.id);
+  const active = (ws.tracker || []).filter((t) => !["Rejected", "Withdrawn", "No reply"].includes(t.status));
   for (const t of active.slice(0, 5)) add("t:" + t.id, `${t.role} at ${t.company}: ${String(t.status).replace(/-/g, " ")}`, "Tracker", t.events?.[t.events.length - 1] ? String((t.events[t.events.length - 1] as any).at || "") : "", "/progress");
   if (ws.savedJobIds?.length) add("saved", `You saved ${ws.savedJobIds.length} opening${ws.savedJobIds.length === 1 ? "" : "s"}`, "Opportunities", "", "/opportunities");
   const notFor = Object.values(ws.jobFeedback || {}).filter((x: any) => x === "less" || x?.interest === "less" || x === "no").length;
@@ -61,5 +65,13 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
     add("c:" + c.id, `${c.kind}: ${c.title} on ${new Date(c.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}${c.time ? ` at ${c.time}` : ""}`, c.source && c.source !== "manual" ? c.source : "Calendar", "", "/calendar");
   for (const c of (ws.contacts || []).filter((c) => c.metOn || c.met).slice(-3)) add("p:" + c.id, `You met ${c.name}${c.org ? ` (${c.org})` : ""}${c.met ? ` at ${c.met}` : ""}`, "Community", c.metOn || "", "/community");
   for (const l of (ws.log || []).slice(0, 3)) add("l:" + l.id, l.text, "Your log", l.at, "/progress?tab=log");
+  // How Remy may reach out (Settings), so the student sees the same rules Remy's emails follow.
+  const st = ws.settings, n = st?.notify;
+  if (st && n) {
+    const on = [n.deadlines && "deadline reminders", n.weeklyPlan && "a weekly plan", st.nudges !== "off" && `${st.nudges === "daily" ? "daily" : "weekly"} openings that fit`].filter(Boolean);
+    add("reach", on.length ? `Remy may email you ${on.join(", ").replace(/, ([^,]*)$/, " and $1")}${st.timeZone ? `, timed to your clock (${st.timeZone.split("/").pop()!.replace(/_/g, " ")})` : ""}` : "You turned off Remy's emails", "Settings", "", "/accounts?tab=settings");
+    if (st.quietUntil && st.quietUntil >= now.toISOString().slice(0, 10)) add("quiet", `Quiet week: Remy keeps to himself through ${new Date(st.quietUntil + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`, "Settings", "", "/accounts?tab=settings");
+  }
+
   return f.slice(0, 30);
 }
