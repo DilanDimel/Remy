@@ -3,6 +3,7 @@ import { displayCompany } from "@shared/org";
 import { postingSkills } from "@shared/requirements";
 import { payOf } from "@shared/pay";
 import type { Express, NextFunction, Request, Response } from "express";
+import express from "express";
 import type { Server } from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -112,7 +113,8 @@ import { currentResumePdf, currentResumeTwin, fieldsOf, readTwin, twinFromLayout
 import { factsForChat, pageFacts } from "./resume/pageCheck";
 import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
-import { keepDecided } from "./coach/keepDecided";
+import { keepDecided, reconcileWithBase } from "./coach/keepDecided";
+import { applyStop, readStopToken, stopHeaders, stopPage } from "./notify/stop";
 import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
@@ -436,7 +438,7 @@ function composeResume(ws: Workspace, app: Application): ResumeDoc {
   const doc: ResumeDoc = JSON.parse(JSON.stringify(ws.resume!.doc));
   for (const c of app.changes) {
     if (c.status !== "accepted" && c.status !== "edited") continue;
-    for (const s of doc.sections) for (const e of s.entries) for (const b of e.bullets) if (b.id === c.bulletId) b.text = c.status === "edited" ? c.edited || c.revised : c.revised;
+    for (const s of doc.sections) for (const e of s.entries) for (const b of e.bullets) if (b.id === c.bulletId && b.text === c.original) b.text = c.status === "edited" ? c.edited || c.revised : c.revised;
   }
   return doc;
 }
@@ -618,7 +620,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       // Redesigned emails: owners while they're tested, everyone once the redesign is released.
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       const { subject, text, html } = reminderEmail(firstName(ws) || (isOwner && String(u.name || "").trim().split(/\s+/)[0]) || "there", due, process.env.PUBLIC_HOST || "remyai.org", isOwner);
-      try { await sendEmail(ws.profile.applicationEmail || u.email, subject, text, html); } catch (e: any) { console.error("deadline reminder failed", e?.message); continue; }
+      try { await sendEmail(ws.profile.applicationEmail || u.email, subject, text, html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "reminders")); } catch (e: any) { console.error("deadline reminder failed", e?.message); continue; }
       await saveSections(u.id, { reminded: [...(ws.reminded || []), ...due.map((d) => d.key)].slice(-300), ...(isOwner ? { emails: logEmail(ws, "reminder", subject) } : {}) } as any);
     }
     // Weekly digest, after 7am Central on the student's day.
@@ -633,7 +635,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const followOpen = accessOf(await features.releases(), "followups", await admin.isOwner({ kind: "google", email: u.email })) === "open";
       const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
       if (!d) continue;
-      try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
+      try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "digest")); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
       await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), ...(isOwner ? { emails: logEmail(ws, "digest", d.subject) } : {}) } as any);
     }
   };
@@ -1582,7 +1584,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       ctx.ws.tasks.unshift({ id: uid("t"), title: "Which name should Remy use?", why: `Your sign-in account is under "${p.name}", but your resume says "${now.name}". Until you choose, Remy's coach won't call you by either name, and emails it drafts leave the name for you to fill in. If your resume's name is right, change it in Account → Profile (that ticks this off); if the account's name is right, tick this off.`, due: "", category: "Prepare", done: false, source: NAME_CHECK, link: "/accounts?tab=profile" });
     // A newer resume that matches the profile name answers the question.
     else if (now.name && p.name && sameName(p.name, now.name) === true) for (const t of ctx.ws.tasks) if (t.source === NAME_CHECK && !t.done) t.done = true;
-    for (const a of ctx.ws.applications) if (a.versions.length) a.staleReason = "You uploaded a new base resume. Approved versions were kept as they were — regenerate if you want them to use the new resume.";
+    reconcileWithBase(ctx.ws.applications, doc, "You uploaded a new base resume.", true);
     ctx.ws.fits = {};
     await ctx.save();
   }
@@ -1925,7 +1927,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (bb.graduation) p.graduation = bb.graduation;
     if (bb.classYear) p.classYear = bb.classYear;
     if (bb.gpa) p.gpa = bb.gpa;
-    for (const a of ctx.ws.applications) if (a.versions.length) a.staleReason = "You made a new base resume. Approved versions were kept as they were — regenerate if you want them to use the new resume.";
+    reconcileWithBase(ctx.ws.applications, doc, "You made a new base resume.", true);
     ctx.ws.fits = {};
     await ctx.save();
     res.json(ctx.ws);
@@ -1962,6 +1964,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       tickDone(ctx.ws, (t) => t.title === "Update your resume to match", "You edited your resume.");
     }
     ctx.ws.resume!.doc = d;
+    reconcileWithBase(ctx.ws.applications, d, "You edited your base resume.", false);
     const q = ctx.ws.resume!.quality;
     if (q) q.missingLines = stillMissing(q.missingLines, d);
     ctx.ws.resume!.confirmedAt = req.body?.confirm ? nowIso() : ctx.ws.resume!.confirmedAt;
@@ -2360,6 +2363,20 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     await ctx.save();
     res.json(ctx.ws);
   }));
+  // One-click "stop these emails" (server/notify/stop.ts): no sign-in, the signed link names one student and one kind.
+  // Opening the link only shows a button (mail scanners open links); the POST, from the button or the mail app's own
+  // Unsubscribe (RFC 8058 List-Unsubscribe-Post), turns that kind off.
+  app.get("/api/email/stop", (req, res) => {
+    const t = String(req.query.t || "");
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(stopPage(readStopToken(t)?.kind ?? null, false, t));
+  });
+  app.post("/api/email/stop", express.urlencoded({ extended: false }), async (req, res) => {
+    const s = readStopToken(String(req.query.t || ""));
+    if (s) await editWorkspace(s.userId, (ws) => applyStop(ws, s.kind)).catch((e) => console.error("email stop failed", e?.message));
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.status(s ? 200 : 400).send(stopPage(s?.kind ?? null, !!s));
+  });
   // Not now from a deadline reminder: no more reminder emails or texts for those deadlines (calendar id:date).
   app.post("/api/reminders/skip", route(async (req, res, ctx) => {
     const keys = (Array.isArray(req.body?.keys) ? req.body.keys : []).map(String).filter((k: string) => /^[\w-]{1,120}:\d{4}-\d{2}-\d{2}$/.test(k)).slice(0, 20);
@@ -3029,8 +3046,14 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
   }));
   app.delete("/api/jobs/:id", route(async (req, res, ctx) => {
     res.json(await editWorkspace(ctx.me.id, (fresh) => {
-      fresh.jobs = fresh.jobs.filter((j) => j.id !== req.params.id);
-      delete fresh.jobFeedback![String(req.params.id)];
+      const id = String(req.params.id);
+      // Tailored materials and Tracker rows read the opening: removing it would leave them pointing at nothing.
+      if (fresh.applications.some((x) => x.jobId === id && (x.generatedAt || x.versions.length)) || fresh.tracker.some((t) => t.jobId === id))
+        bad("Remy is keeping this opening because your tailored resume or a Tracker row uses it. To take it off your list, tap Pass.", 409);
+      fresh.applications = fresh.applications.filter((x) => x.jobId !== id);
+      fresh.jobs = fresh.jobs.filter((j) => j.id !== id);
+      fresh.savedJobIds = fresh.savedJobIds.filter((x) => x !== id);
+      delete fresh.jobFeedback![id];
     }));
   }));
 
