@@ -25,6 +25,7 @@ import { getJobView, type JobView } from "../lib/jobView";
 import { OrgLogo } from "../components/OrgLogo";
 import { JobPeople, peopleCount, useJobPeople } from "../components/JobPeople";
 import { useSponsors, useVisaMode, VisaHistory } from "../components/Intl";
+import { KeepRound, KeepRoundStart, roundOf, useKeepRound } from "../components/KeepRound";
 
 type Kind = "all" | "jobs" | OpType;
 // The opening that's open: a phone's bottom sheet, or the right-hand pane on an open foldable or small tablet. One shared
@@ -89,6 +90,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const w = ws!;
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const simple = useAccess()("simple") === "open";
+  const roundOn = useKeepRound(); // Keep or Pass round (Dec 12 proposal #15), owners-only behind `keeppass`
   const pageName = simple ? "Jobs" : "Opportunities"; // Simpler Remy: same name as the menu
   const byType = useOwnerView(); // tabs per kind of opening (Nov 27): brand-new, owners in owner view only
   const { jobs, fits, interest, interestEnabled, needsProfile, refreshing, fieldEmployers } = useJobs();
@@ -189,6 +191,14 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   // The tab counts follow "Show anyway" / "Show ones I'm not interested in", like the list under them (Nov 23).
   const counted = (jobs || []).filter((j) => (showHidden || !w.hiddenJobIds.includes(j.id)) && (showIneligible || !fits[j.id]?.excluded) && inArea(j));
   const rest = list; // Dilan Nov 22: no "Remy's pick" card on owner Opportunities, it was doing too much
+  // The round takes every ranked opening the student could apply to in their places, whatever tab or search is on.
+  const round = roundOn && jobs ? roundOf(w, (jobs || []).filter((j) => !fits[j.id]?.excluded && inArea(j)).sort(compare(pinned))) : null;
+  if (round && query.get("round") === "1") return (
+    <>
+      <div className="page-head"><div><span className="eyebrow">{pageName}</span><h1><AreaTile hue="jobs"><Briefcase /></AreaTile><span className="title-plain">{pageName}</span></h1></div></div>
+      <KeepRound jobs={round.jobs} fresh={round.fresh} fits={fits} />
+    </>
+  );
   const pageJob = pageId ? (jobs || []).find((j) => j.id === pageId) : undefined;
   if (pageJob) return <JobPage j={pageJob} fit={fits[pageJob.id]} moved={interest[pageJob.id]} canRate={interestEnabled} />;
   const panel: Panel | null = jobView ? { mode: jobView, id: panelId && rest.some((j) => j.id === panelId) ? panelId : null, set: (id) => swapPanel(id || panelId, () => setPanelId(id)), next: (id) => { const i = rest.findIndex((j) => j.id === id); return rest[i + 1]?.id ?? null; } } : null;
@@ -224,6 +234,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
         </div>
       </div>
       <SearchFor />
+      {round && !role && <KeepRoundStart count={round.jobs.length} fresh={round.fresh} />}
       {owner && simple && <JobsNext list={list} fits={fits} />}
       {finding && <div className="notice small fade-up"><Remy size={28} mood="think" /><div className="stack-sm"><span>Remy is reading live job boards from employers that fit {w.profile.targetRoles || "your interests"}{w.profile.regions ? ` in ${w.profile.regions}` : ""}.</span><WorkingSteps steps={["Picking employers that fit you", "Reading their career sites", "Keeping internships and entry-level roles", "Ranking by how well they fit"]} every={3500} /></div></div>}
       {showImport && <ImportPanel onDone={() => setShowImport(false)} />}
@@ -297,7 +308,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
             title={kind === "campus" ? "No campus jobs added yet" : onlyElsewhere ? `Nothing in ${regions} right now` : jobs.length ? "Nothing matches" : "No openings yet"}
             body={kind === "campus" ? "Campus jobs are posted on your school's career site (often Handshake), which requires your login. Copy a posting's text and import it here — Remy will pull out the requirements."
               : onlyElsewhere ? `Remy found ${elsewhere.length} opening${elsewhere.length > 1 ? "s" : ""} outside ${regions}. Have a look, or import a posting you found nearby.`
-              : fewInField ? `Remy checks over 90,000 employers' career sites and found few ${field} openings that fit you right now. That's a gap in Remy, not in you. Import postings you find on Handshake, your career center or an employer's own site, and Remy will check your eligibility and tailor your resume to each one.`
+              : fewInField ? `Remy checks over 85,000 employers' career sites and found few ${field} openings that fit you right now. That's a gap in Remy, not in you. Import postings you find on Handshake, your career center or an employer's own site, and Remy will check your eligibility and tailor your resume to each one.`
               : jobs.length && (q || savedOnly || kind !== "all") ? `Nothing here matches ${q ? `"${q}"` : savedOnly ? "your saved openings" : "this filter"}. Clear the search or pick All to see everything Remy found.`
               : jobs.length ? nothingFits(w.profile) : "Remy searches employers' own career sites for openings that fit you. Run a search, or import a posting you found."}
             action={onlyElsewhere ? <button className="btn btn-primary" onClick={() => setMyRegions(false)} data-testid="button-show-elsewhere">Show {elsewhere.length} in other places</button>

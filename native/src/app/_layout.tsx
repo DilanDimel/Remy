@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ConfigProvider } from "@/lib/config";
 import { usePresence } from "@/lib/presence";
+import { usePushTaps } from "@/lib/push";
 import { JobsProvider } from "@/lib/jobs";
 import { SessionProvider } from "@/lib/session";
 import { ThemeProvider, useTheme } from "@/lib/theme";
@@ -16,6 +17,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function Root() {
   const { c, dark } = useTheme();
   usePresence(); // owners only: Team & hours → Using Remy
+  usePushTaps(); // a tapped deadline push opens its page
   const sheet = { presentation: "modal", headerShown: true, headerTintColor: c.fox, headerStyle: { backgroundColor: c.surface }, headerTitleStyle: { color: c.ink } } as const;
   return (
     <>

@@ -83,7 +83,7 @@ const LEVELS = /\b(?:I|1)\s*(?:[-–\/,]|\bor\b|\band\b|\bto\b)\s*(?:I{2,3}|IV|[
 export const studentTitle = (title: string) => { title = title.replace(LEVELS, "I"); return EARLY.test(title) && !(SENIOR.test(title) && !/intern|co-?op|new grad|entry[- ]level|apprentice\b|student(?! (?:affairs|employment|aid|records|services|life|success|center|engagement|activities|union|housing|conduct|development|wellbeing|wellness))/i.test(title)); };
 /** Ad-style spam ("_ URGENT HIRING | ENTRY-LEVEL REMOTE ROLE") and German-language listings ("(m/w/d)", "Werkstudent"):
  *  46 of 2,530 top cards in the Dec 4 300-account test, never something a student here can use. */
-export const junkTitle = (title: string) => /^\s*_|urgent(?:ly)? hiring|get hired fast|start(?:s)? immediately|immediate start|now hiring|no experience (?:needed|required)|work from home|online work|\b[mwfd]\/[mwfd]\/[dxi]\b|werkstudent|praktikant|\boperador\b|aushilfe|sch[üu]ler|\[test\]|\btest job\b|\bintern test\b|launch test|^get discovered|reinstatements?|\bim bereich\b|\bstellenangebot/i.test(title);
+export const junkTitle = (title: string) => /^\s*_|urgent(?:ly)? hiring|get hired fast|start(?:s)? immediately|immediate start|now hiring|no experience (?:needed|required)|no experience\?* *no problem|beginner[- ]friendly|(?:remote|entry[- ]level)\b.*\|.*start asap|work from home|online work|\b[mwfd]\/[mwfd]\/[dxi]\b|werkstudent|praktikant|\boperador\b|aushilfe|sch[üu]ler|\[test\]|\btest job\b|\bintern test\b|launch test|^get discovered|reinstatements?|\bim bereich\b|\bstellenangebot/i.test(title);
 // What the job itself involves: `duties` (fit.ts, which also reads it for generic titles).
 export { duties };
 // Roles meant for graduate students, skipped for undergraduates.

@@ -653,6 +653,9 @@ export interface Workspace {
   profileChecks?: { field: string; resume: string; profile: string }[];
   /** Deadline reminders already emailed (calendar id:date:soon|day), so each goes out once. */
   reminded?: string[];
+  /** App push (the `push` switch): this student's Expo push tokens, one per phone, and the deadline pushes sent
+   *  (calendar id:date), so each goes out once. Server-written only (POST/DELETE /api/push/token, server/notify/push.ts). */
+  push?: { tokens: string[]; sent?: { key: string; day: string; at: string }[]; laterAt?: string };
   /** When the student last uploaded a profile photo (also busts the image cache); absent = no photo. */
   photoAt?: string;
   /** The beta terms version the student agreed to, and when (server time). */
@@ -804,3 +807,7 @@ export interface AlumReferral { id: string; jobId: string; role: string; student
 export interface AlumHub { open: boolean; impact: AlumImpactItem[]; jobs: AlumJob[]; referrals: AlumReferral[]; referredThisMonth: number }
 /** A hiring note as students see it; canRefer is true only once this alum has answered this student. */
 export interface StudentAlumJob extends AlumJob { alumId: string; name: string; line: string; canRefer: boolean; asked: boolean; left: number }
+/** Owners' "go back in history" view (Admin → History): pictures of the site per version, and the merged PRs. */
+export interface SiteVersion { id: string; date: string; sha: string; pr: number | null; label: string; pages: Record<string, { desk?: string; phone?: string }> }
+export interface SiteChange { pr: number; title: string; at: string; url: string; by: string }
+export interface SiteHistory { base: string; versions: SiteVersion[]; changes: SiteChange[] }
