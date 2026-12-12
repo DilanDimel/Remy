@@ -20,7 +20,9 @@ function useBrief() {
   const later = async (c: BriefCard) => {
     const until = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
     setD((x) => x && { ...x, cards: x.cards.filter((y) => y.key !== c.key) });
-    await save("settings", { briefLater: { ...(ws!.settings.briefLater || {}), [c.key]: until } });
+    const today = new Date().toISOString().slice(0, 10); // days already past are dropped, so the list stays short
+    const kept = Object.fromEntries(Object.entries(ws!.settings.briefLater || {}).filter(([, d]) => d >= today));
+    await save("settings", { briefLater: { ...kept, [c.key]: until } });
   };
   return { ws, d, later };
 }

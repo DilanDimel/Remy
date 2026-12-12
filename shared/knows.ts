@@ -55,7 +55,7 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
   if (p.workAuth) add("auth", `Work authorization: ${p.workAuth}`, setup, "", "/accounts?tab=profile");
   if (ws.resume) add("resume", "Your confirmed base resume is what every tailored version starts from", "Your resume", ws.imports?.find((i) => i.kind === "resume")?.at || "", "/resume");
   for (const m of (ws.memory || []).filter((m) => m.status === "approved").slice(-8)) add("m:" + m.id, m.text, m.source, m.updatedAt || m.createdAt, "/accounts?tab=memory", m.id);
-  const active = (ws.tracker || []).filter((t) => !["rejected", "withdrawn", "offer-declined"].includes(String(t.status)));
+  const active = (ws.tracker || []).filter((t) => !["Rejected", "Withdrawn", "No reply"].includes(t.status));
   for (const t of active.slice(0, 5)) add("t:" + t.id, `${t.role} at ${t.company}: ${String(t.status).replace(/-/g, " ")}`, "Tracker", t.events?.[t.events.length - 1] ? String((t.events[t.events.length - 1] as any).at || "") : "", "/progress");
   if (ws.savedJobIds?.length) add("saved", `You saved ${ws.savedJobIds.length} opening${ws.savedJobIds.length === 1 ? "" : "s"}`, "Opportunities", "", "/opportunities");
   const notFor = Object.values(ws.jobFeedback || {}).filter((x: any) => x === "less" || x?.interest === "less" || x === "no").length;
