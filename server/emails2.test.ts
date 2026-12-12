@@ -17,5 +17,5 @@ test("the student's own day and hour", () => {
   assert.deepEqual(localNow(t), { today: "2026-12-12", hour: 23 }); // Central
   assert.deepEqual(localNow(t, "America/Los_Angeles"), { today: "2026-12-12", hour: 21 });
   assert.deepEqual(localNow(t, "Asia/Kolkata"), { today: "2026-12-13", hour: 11 });
-  assert.throws(() => localNow(t, "Not/AZone"));
+  assert.deepEqual(localNow(t, "Not/AZone"), { today: "2026-12-12", hour: 23 }); // an unknown zone falls back to Central
 });
