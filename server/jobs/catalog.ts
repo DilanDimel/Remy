@@ -499,7 +499,7 @@ export async function keep(b: CatalogBoard, raws: Raw[]): Promise<Raw[]> {
   return out;
 }
 
-export type PartStats = { at: string; boards: number; reached: number; postings: number; kept: number; texas?: number; rssMb?: number };
+export type PartStats = { at: string; boards: number; reached: number; postings: number; kept: number; texas?: number; rssMb?: number; failed?: Record<string, { n: number; why: string }> };
 const TEXAS = /\b(TX|Texas)\b/;
 export type Meta = { parts: Record<string, PartStats> };
 
@@ -510,13 +510,15 @@ export async function readPart(p: number, boards = CATALOG, read = readBoard, pa
   const mine = boards.filter((b) => partOf(b) === p);
   const kept: Raw[] = [];
   let reached = 0, postings = 0;
+  // Boards that failed, by system, with one reason each: a reader blocked from the server shows up here (Dec 12).
+  const failed: Record<string, { n: number; why: string }> = {};
   const one = async (b: CatalogBoard) => {
     try {
       const raws = await read(b);
       reached++;
       postings += raws.length;
       kept.push(...(await keep(b, raws)));
-    } catch {}
+    } catch (e) { const f = (failed[b.ats] ||= { n: 0, why: "" }); f.n++; f.why ||= `${b.slug}: ${(e as Error)?.message || e}`.slice(0, 160); }
   };
   const queue = mine.filter((b) => !SLOW.includes(b.ats));
   let i = 0;
@@ -526,7 +528,7 @@ export async function readPart(p: number, boards = CATALOG, read = readBoard, pa
   await Promise.all([...Array.from({ length: 4 }, worker), ...slow]);
   // Every opening leaves here with a field (or is dropped as not a student job), so none is hidden from every student.
   kept.splice(0, kept.length, ...(await tagUntagged(kept, classify)));
-  return { kept, stats: { at: new Date().toISOString(), boards: mine.length, reached, postings, kept: kept.length, texas: kept.filter((r) => TEXAS.test(r.location)).length } as PartStats };
+  return { kept, stats: { at: new Date().toISOString(), boards: mine.length, reached, postings, kept: kept.length, texas: kept.filter((r) => TEXAS.test(r.location)).length, failed } as PartStats };
 }
 
 // In memory: each part as last loaded, with the time it was read. Refreshed when the catalog's meta says a part is newer.
@@ -607,6 +609,8 @@ export async function catalogStats(store = r2Store()) {
     texas: all.reduce((n, s) => n + (s.texas || 0), 0),
     oldest: all.map((s) => s.at).sort()[0] || null,
     peakMb: Math.max(0, ...all.map((s) => s.rssMb || 0)) || null,
+    // When each part was last read and which systems' boards failed there.
+    parts: Object.entries(m.parts).map(([p, s]) => ({ part: Number(p), at: s.at, reached: s.reached, boards: s.boards, kept: s.kept, failed: s.failed })),
   };
 }
 
