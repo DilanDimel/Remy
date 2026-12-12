@@ -2,7 +2,7 @@
 // steps, Jobs your major leads to with "Sounds like me / Not for me", Learn on the way, Later) in the polish-pass look:
 // rows instead of boxes inside boxes, one main action, the path hue (gold) for this page, no peach.
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Award, Bookmark, Briefcase, Check, ChevronDown, Compass, FilePlus, FileText, GraduationCap, MessageCircle, Search, ThumbsDown, ThumbsUp, Users, Wrench } from "lucide-react";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
@@ -24,6 +24,7 @@ import { money, useFieldData } from "./DailyPath";
 import { PathWheel, type TreeNode, type WheelCluster, type WheelNode } from "./PathWheel";
 import { PathVersionMap, usePathVersion, VersionSwitch } from "./PathVersions";
 import { PathCircle } from "./PathCircle";
+import { PathRoad } from "./PathRoad";
 
 const short = (s: string) => s.split(/[;(]| — /)[0].trim();
 const dayOf = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
@@ -221,6 +222,10 @@ export function PathPlan() {
     {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b><span>{short(s.what)}{s.optional ? <em> (optional)</em> : null}</span></span>) : <span><b>After college</b><span>Your first full-time role</span></span>}
   </>;
 
+  const [allDates, setAllDates] = useState(false);
+  // The road carries the dates (Dec 12); the full lists open from its last stop instead of sitting below the map.
+  const roadEl = planOpen && dates.length ? <PathRoad items={dates} task={task} add={add} onAll={() => { setAllDates(true); requestAnimationFrame(() => document.querySelector("[data-testid=dated-plan]")?.scrollIntoView({ behavior: "smooth", block: "start" })); }} /> : null;
+  const listsOn = !roadEl || allDates;
   return (
     <div className="stack mp" data-testid="path-plan">
       <PageHead hue="path" icon={<Compass />} title="My Path" line="Your next step, the jobs your major leads to, and the dates to know." testid="path-head" context={<>
@@ -241,13 +246,13 @@ export function PathPlan() {
       {unsure ? <NotSure year={year} now={nowName(p)} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
         {owner && <VersionSwitch v={ver} set={setVer} />}
         {circleOn && ver === "live"
-          ? <PathCircle jobs={roles} field={midSentence(field)} year={yearName} road={road} about={about} inCollege={year <= 4} school={p.school.split(/[(·,]/)[0].trim()}
+          ? <PathCircle strip={roadEl} jobs={roles} field={midSentence(field)} year={yearName} road={road} about={about} inCollege={year <= 4} school={p.school.split(/[(·,]/)[0].trim()}
               has={(n) => holdsCert(n, held) || !!skillProof(n, [resumeText])} liked={liked} passed={passed} rate={rate} task={task} add={(t, why, c) => add(t, why, c)} toggle={toggle} />
           : owner && ver !== "live"
           ? <PathVersionMap v={ver} core={coreNodes} clusters={clusters} dates={dates} field={midSentence(field)} year={yearName} task={task} add={add} />
-          : <PathWheel core={coreNodes} clusters={clusters} field={midSentence(field)} year={yearName} later={laterRow("Later years")} />}
-        {planOpen && <DatedPlan items={dates} task={task} add={add} />}
-        {programsOpen && <ProgramsCard list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
+          : <PathWheel road={roadEl} core={coreNodes} clusters={clusters} field={midSentence(field)} year={yearName} later={laterRow("Later years")} />}
+        {planOpen && listsOn && <DatedPlan items={dates} task={task} add={add} />}
+        {programsOpen && listsOn && <ProgramsCard list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
         <IntlGuide />
       </>)}
     </div>

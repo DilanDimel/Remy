@@ -55,7 +55,6 @@ export function scholarMarkup(outfit = "suit", pins: string[] = [], head = false
   <g class="s-head"><g class="s-bob">
     <g class="s-ear-l">${EAR}</g><g class="s-ear-r">${M(EAR)}</g>
     <path class="s-fur s-ol" d="${HEAD}"/><path class="s-cream" d="${MASK}"/><path class="s-none s-ol" d="${HEAD}"/>
-    <ellipse class="s-cheek" cx="58" cy="126" rx="8" ry="4.5"/><ellipse class="s-cheek" cx="142" cy="126" rx="8" ry="4.5"/>
     ${eye(75)}${eye(125)}
     <g class="s-glasses"><circle class="s-lens" cx="75" cy="102" r="17"/><circle class="s-lens" cx="125" cy="102" r="17"/><path class="s-stroke" d="M92 100 Q100 95 108 100 M58 99 L46 95 M142 99 L154 95"/></g>
     <path class="s-ink" d="M91 124 Q100 119 109 124 Q107 132 100 134 Q93 132 91 124 Z"/>

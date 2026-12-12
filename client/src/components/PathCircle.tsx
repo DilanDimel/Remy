@@ -20,7 +20,7 @@ const payOf = (w: number | null) => (w ? `$${Math.round(w / 1000)}K a year` : "P
 /** Spots around the middle, as % of the ring box: the first straight up, the rest evenly spaced clockwise. */
 const spot = (i: number, n: number) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return { x: 50 + 37 * Math.cos(a), y: 50 + 39 * Math.sin(a) }; };
 
-export function PathCircle({ jobs, field, year, road, about, has, inCollege, school, liked, passed, rate, task, add, toggle }: {
+export function PathCircle({ strip, jobs, field, year, road, about, has, inCollege, school, liked, passed, rate, task, add, toggle }: { strip?: React.ReactNode;
   jobs: Occ[]; field: string; year: string; road?: Road; about: string; has: (name: string) => boolean; inCollege: boolean; school: string;
   liked: string[]; passed: string[]; rate: (title: string, v: "yes" | "no") => void;
   task: (title: string) => Task | undefined; add: (title: string, why: string, category: Task["category"]) => void; toggle: (title: string, why: string) => void;
@@ -91,6 +91,7 @@ export function PathCircle({ jobs, field, year, road, about, has, inCollege, sch
         </div>
         {job && <button className="btn btn-secondary btn-sm" onClick={back} data-testid="button-circle-back"><ArrowLeft /> Back to you</button>}
       </div>
+      {!job && strip}
       <div className="mpc-stage">
         <div className="mpc-ring" key={soc || "you"} role="group" aria-label={job ? `${job.title} and what it takes` : "You and the jobs your major leads to"}>
           <svg className="mpc-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

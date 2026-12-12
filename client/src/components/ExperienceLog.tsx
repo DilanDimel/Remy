@@ -41,8 +41,19 @@ export function LogCapture({ onLogged, compact }: { onLogged?: (e: LogEntry) => 
     if (t) await save("tasks", [...w.tasks, t]);
     setText(""); onLogged?.(e);
   });
+  const mic = canListen && <button type="button" className={"btn btn-sm " + (voice.on ? "btn-primary remy-listening" : "btn-ghost")} onClick={() => { if (!voice.on) setBase(text); voice.toggle(); }} aria-pressed={voice.on} aria-label={voice.on ? "Stop listening" : "Say it"} data-testid="button-log-mic">{voice.on ? <Square size={14} /> : <Mic size={14} />} <span className="lg-say">{voice.on ? "Listening…" : "Say it"}</span></button>;
+  // Home (Dilan, Dec 12): one line in the greeting, like a quick-capture bar, not a big empty box.
+  if (compact) return (
+    <section className="lg-bar" data-testid="log-capture">
+      <span className="lg-bar-ic" aria-hidden><NotebookPen size={16} /></span>
+      <FitTextarea className="textarea" rows={1} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && text.trim().length >= 6) { e.preventDefault(); submit(); } }} maxLength={2000}
+        placeholder={asked ? `How did ${asked.title} go? Who you met, what you learned` : "What did you do today? A shift, an event, someone you met…"} aria-label={asked ? `How did ${asked.title} go?` : "What did you do today?"} data-testid="input-log" />
+      {mic}
+      <button className="btn btn-primary btn-sm" onClick={submit} disabled={text.trim().length < 6} data-testid="button-log-add">Log it <ArrowRight size={14} /></button>
+    </section>
+  );
   return (
-    <section className={"lg-capture" + (compact ? " compact" : "")} data-testid="log-capture">
+    <section className="lg-capture" data-testid="log-capture">
       <div className="lg-capture-head">
         <h2>{asked ? <>How did <b>{asked.title}</b> go?</> : "What did you do today?"}</h2>
         <span className="small muted">{asked ? `It was on your calendar ${asked.date === iso(new Date(Date.now() - 864e5)) ? "yesterday" : monthDay(asked.date)}.` : "One sentence is enough. Volunteering, an event, someone you met, a project, a shift."}</span>
@@ -50,11 +61,11 @@ export function LogCapture({ onLogged, compact }: { onLogged?: (e: LogEntry) => 
       <div className="lg-box">
         <FitTextarea className="textarea" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} placeholder={asked ? `Who you met, what you learned, anything` : "e.g. Volunteered at the food bank for 3 hours with my chapter"} aria-label="What you did" data-testid="input-log" />
         <div className="lg-box-row">
-          {canListen && <button type="button" className={"btn btn-sm " + (voice.on ? "btn-primary remy-listening" : "btn-ghost")} onClick={() => { if (!voice.on) setBase(text); voice.toggle(); }} aria-pressed={voice.on} data-testid="button-log-mic">{voice.on ? <Square size={14} /> : <Mic size={14} />} {voice.on ? "Listening…" : "Say it"}</button>}
+          {mic}
           <button className="btn btn-primary btn-sm" onClick={submit} disabled={text.trim().length < 6} data-testid="button-log-add">Log it <ArrowRight size={14} /></button>
         </div>
       </div>
-      {!compact && !text && <div className="lg-starters" data-testid="log-starters"><span className="xs muted">Not sure what counts? Start with</span>
+      {!text && <div className="lg-starters" data-testid="log-starters"><span className="xs muted">Not sure what counts? Start with</span>
         {STARTERS.map(([l, s]) => <button key={l} className="chip chip-plain" onClick={() => setText(s)} data-testid={`chip-log-start-${l.split(" ")[0].toLowerCase()}`}>{l}</button>)}</div>}
     </section>
   );
@@ -147,7 +158,8 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 =
 export function LogTab({ query }: { query?: URLSearchParams }) {
   const { ws, save, run } = useStore();
   const w = ws!;
-  const log = w.log || [];
+  // The server accepts any kind string; an unknown one (older data, the app) must not crash Tracker.
+  const log = (w.log || []).map((e) => (e.kind in ICON ? e : { ...e, kind: "other" as LogKind }));
   const notesOn = useMeetingsOpen(); // meeting notes, owners first (MeetingNotes.tsx)
   const [open, setOpen] = useState<string>(query?.get("open") || "");
   const today = iso(new Date());

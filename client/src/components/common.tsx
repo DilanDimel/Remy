@@ -118,7 +118,7 @@ export function AreaTile({ hue, children }: { hue: "jobs" | "resume" | "track" |
  *  context row ("Searching for", "Planning for") of chips. Pages used to copy this markup each in their own way. */
 export function PageHead({ hue, icon, title, line, actions, context, testid }: { hue: Parameters<typeof AreaTile>[0]["hue"]; icon: ReactNode; title: ReactNode; line?: ReactNode; actions?: ReactNode; context?: ReactNode; testid?: string }) {
   return (<>
-    <div className="page-head" data-testid={testid}>
+    <div className="page-head" data-hue={hue} style={{ "--h": `var(--hue-${hue})` } as React.CSSProperties} data-testid={testid}>
       <div><h1><AreaTile hue={hue}>{icon}</AreaTile>{title}</h1>{typeof line === "string" ? <p>{line}</p> : line}</div>
       {actions}
     </div>

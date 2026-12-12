@@ -33,8 +33,8 @@ function wrap(s: string, max: number, lines = 2) {
   return out.length > lines ? [...out.slice(0, lines - 1), out[lines - 1] + "…"] : out;
 }
 
-export function PathWheel({ core, clusters, field, year, later }: {
-  core: WheelNode[]; clusters: WheelCluster[]; field: string; year: string; later: ReactNode;
+export function PathWheel({ core, clusters, field, year, later, road }: {
+  road?: ReactNode; core: WheelNode[]; clusters: WheelCluster[]; field: string; year: string; later: ReactNode;
 }) {
   const phone = useMedia(PHONE_QUERY);
   const g = phone ? G.phone : G.desk;
@@ -87,6 +87,7 @@ export function PathWheel({ core, clusters, field, year, later }: {
         <div><h2 id="pw-title">Your path map</h2><p className="mp-lead">You're in the middle. Each ring is a job {field} leads to. Tap anything to see what it takes.</p></div>
         <div className="pw-points" data-testid="text-wheel-points" title="Steps done, skills you have and jobs you kept"><i aria-hidden="true" /><span>Done</span><b>{won}<small> of {all.length}</small></b></div>
       </div>
+      {road}
       <div className="pt-body">
         <div className="pt-panel pw-top" data-testid="wheel-guide-top">{guide}</div>
         <div className="pw-stage" data-no-glide>

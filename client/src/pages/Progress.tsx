@@ -20,6 +20,7 @@ import { followUpFor, type FollowUp } from "@shared/followUp";
 import { trackerCsv, trackerRows } from "@shared/trackerTable";
 import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
 import { getLook } from "../lib/look";
+import CalendarPage from "./Calendar";
 
 const STATUSES: TrackStatus[] = ["Saved", "Applied", "Received", "Heard back", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
 const STATUS_HELP: Record<string, string> = {
@@ -29,14 +30,16 @@ const STATUS_HELP: Record<string, string> = {
   "No reply": "You stopped waiting: no answer after you applied.",
   Offer: "A written offer of employment or internship.",
 };
-type Tab = "log" | "tracker" | "email" | "todos" | "hours";
+type Tab = "calendar" | "log" | "tracker" | "email" | "todos" | "hours";
 
-export default function Progress() {
+/** Calendar lives here as Tracker's first tab (Dilan, Dec 12: one place for dates, applications and what you did).
+ *  /calendar still opens it, so every old link, email and push keeps working. */
+export default function Progress({ calendar }: { calendar?: boolean }) {
   const { query } = useRoute();
   // Remy's log (owners first, Dec 10): Tracker's first tab, "track everything you do". Old hours stay under it until moved.
   const log = useAccess()("log") === "open";
   const asked = query.get("tab") as Tab | null;
-  const tab: Tab = (asked === "log" && !log) || !asked ? (log ? "log" : "tracker") : asked;
+  const tab: Tab = calendar ? "calendar" : asked === "log" && !log ? "tracker" : asked || "calendar";
   const { ws } = useStore();
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const open = ws!.suggestions.filter((s) => s.state === "open").length;
@@ -50,12 +53,13 @@ export default function Progress() {
   return (
     <>
       {owner && <JobsSeg at="applied" />}
-      <PageHead hue="track" icon={<BarChart3 />} title={name} line={name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">{log ? "Everything you do and every application, in one place." : "Every application in one table. Edit any cell."}</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>} />
+      <PageHead hue="track" icon={<BarChart3 />} title={name} line={name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">{log ? "Your dates, applications and everything you do, in one place." : "Your dates and every application, in one place."}</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>} />
       <div className="tabs" role="tablist">
-        {([...(log ? [["log", "Log"]] : []), ["tracker", "Applications"], ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ...(log ? [] : [["hours", "Hours"]])] as [Tab, string][]).map(([k, l]) => (
-          <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(`/progress?tab=${k}`)} data-testid={`tab-progress-${k}`}>{l}</button>
+        {([["calendar", "Calendar"], ["tracker", "Applications"], ...(log ? [["log", "Log"]] : []), ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ...(log ? [] : [["hours", "Hours"]])] as [Tab, string][]).map(([k, l]) => (
+          <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(k === "calendar" ? "/calendar" : `/progress?tab=${k}`)} data-testid={`tab-progress-${k}`}>{l}</button>
         ))}
       </div>
+      {tab === "calendar" && <CalendarPage embedded />}
       {tab === "tracker" && <Tracker kept={kept} start={start} />}
       {tab === "email" && <EmailUpdates />}
       {tab === "todos" && <Todos />}

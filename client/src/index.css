@@ -11,7 +11,7 @@
      new raw colour. script/contract.ts fails a PR that adds one. */
   --white: #ffffff; --black: #000000;
   --stage: #161616; --stage-2: #1c1c1c; --stage-3: #121212; --stage-deep: #111111; --paper: #f5f5f3;
-  --sch-fur: #e86a2a; --sch-cream: #fff7ed; --sch-ink: #1a120b; --sch-ear: #3a2317; --sch-line: #5a2a12; --sch-suit: #2b2f36; --sch-lapel: #1f2328; --sch-tie: #b4471c; --sch-cheek: #f59e8b; --sch-shirt: #ffffff; --sch-black: #1f1f1f;
+  --sch-fur: #e86a2a; --sch-cream: #fff7ed; --sch-ink: #1a120b; --sch-ear: #3a2317; --sch-line: #5a2a12; --sch-suit: #2b2f36; --sch-lapel: #1f2328; --sch-tie: #b4471c; --sch-shirt: #ffffff; --sch-black: #1f1f1f;
   --sch-tweed: #2f5d46; --sch-tweed-2: #24493a; --sch-brown: #7a4424; --sch-navy: #22324f; --sch-navy-2: #1a2740; --sch-wine: #8e2b2b; --sch-camel: #b88a5a; --sch-camel-2: #9c7248; --sch-knit: #6b5b4b; --sch-knit-2: #5a4b3d; --sch-ox: #6e2a2a; --sch-ox-2: #561f1f; --sch-vest: #c9b79c; --sch-bulb: #ffd66b;
   /* Remy's places (owners, Nov 24): each one is a time of day (café morning, library evening, home night), so one set for both themes. */
   --place-line: #2b2420; --place-paper: #fffdf8;
@@ -6326,3 +6326,185 @@ html[data-motion="still"] .mpc-core, html[data-motion="still"] .mpc-tile { anima
 .br-strip-h { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-base); }
 .br-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 @media (max-width: 690px) { .br-row { grid-template-columns: 1fr; } }
+
+/* ===== Rich pages (Dilan, Dec 12: "everything looks plain"). One shared layer for every page, students and owners,
+   light and dark. Research (rich-ui-dec12/research.md): neutral page, one orange action colour, one quiet hue per area;
+   tints 6-16% with text in the same hue family; three depth levels (flat, card, floating); coloured icon tiles in
+   lists and settings; no coloured edge bars. Hues are the gem tokens the menu icons already wear. */
+:root { --hue-jobs: var(--gem-blue); --hue-resume: var(--gem-ruby); --hue-track: var(--gem-green); --hue-cal: var(--gem-violet); --hue-path: var(--gem-gold); --hue-int: var(--gem-teal); --hue-people: var(--gem-pink); --hue-acct: var(--gem-sky); --tile: 12%;
+  --rich-1: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent), 0 2px 8px color-mix(in srgb, var(--ink) 4%, transparent);
+  --rich-2: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--ink) 18%, transparent); }
+html[data-theme="dark"] { --tile: 20%; }
+/* Which area a page belongs to, read from its header, so tabs and accents on the page share the title's hue. */
+.page:has([data-hue]) { --h: var(--hue-path); }
+.page:has([data-hue="jobs"]) { --h: var(--hue-jobs); } .page:has([data-hue="resume"]) { --h: var(--hue-resume); }
+.page:has([data-hue="track"]) { --h: var(--hue-track); } .page:has([data-hue="cal"]) { --h: var(--hue-cal); }
+.page:has([data-hue="int"]) { --h: var(--hue-int); } .page:has([data-hue="people"]) { --h: var(--hue-people); }
+.page:has([data-hue="acct"]) { --h: var(--hue-acct); }
+
+/* 1. Page header as a soft hued band: a solid icon tile, the title, a line, the actions. */
+.page-head[data-hue] { position: relative; overflow: hidden; padding: 22px 26px; border-radius: 20px; align-items: center;
+  background: radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--h) 16%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in oklab, var(--h) 9%, var(--surface)), var(--surface) 70%);
+  border: 1px solid color-mix(in oklab, var(--h) 16%, var(--line)); box-shadow: var(--rich-1); }
+.page-head[data-hue] h1 { display: flex; align-items: center; }
+.page-head[data-hue] .area-tile { display: inline-grid; place-items: center; flex: none; width: 46px; height: 46px; margin-right: 14px; border-radius: 14px; background: var(--h); color: var(--white); box-shadow: 0 8px 18px -8px var(--h); }
+.page-head[data-hue] .area-tile svg { width: 23px; height: 23px; }
+.page-head[data-hue] + .ctx-row { margin-top: -4px; }
+
+/* 2. Cards: a little more depth, the same radius everywhere. */
+.page .card { box-shadow: var(--rich-1); border-color: color-mix(in oklab, var(--ink) 7%, var(--line)); }
+
+/* 3. Remy's next step: warm, with its sparkle in a solid orange tile. */
+.remy-next { background: linear-gradient(120deg, color-mix(in oklab, var(--fox) 11%, var(--surface)), var(--surface) 65%); border-color: color-mix(in oklab, var(--fox) 28%, var(--line)); box-shadow: var(--rich-1); }
+.remy-next-k svg { box-sizing: content-box; width: 13px; height: 13px; padding: 4px; border-radius: 7px; background: var(--fox); color: var(--white); }
+
+/* 4. Section tabs as pills in the page's hue (underlines read as plain text). */
+.page .tabs { border-bottom: 0; gap: 6px; padding: 4px; background: color-mix(in oklab, var(--ink) 4%, var(--surface)); border-radius: 14px; width: fit-content; max-width: 100%; }
+.page .tab { border: 0; border-radius: 10px; padding: 8px 14px; }
+.page .tab[aria-selected="true"] { background: var(--surface); color: color-mix(in oklab, var(--h, var(--fox)) 78%, var(--ink)); box-shadow: var(--rich-1); }
+
+/* 5. Home: a section icon tile by each list title; Coming up's calendar rows get a coloured date tile per kind. */
+.hm-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.hm-acts .btn svg { color: var(--fox); }
+.home-list-head { border-bottom: 0; align-items: center; }
+.home-list-head h2 { display: inline-flex; align-items: center; gap: 10px; }
+.hm-ic { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: var(--h); }
+.home-lists > section { background: var(--surface); border: 1px solid color-mix(in oklab, var(--ink) 7%, var(--line)); border-radius: 20px; padding: 16px 16px 10px; box-shadow: var(--rich-1); }
+.hm-cal { --k: var(--hue-cal); width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; }
+.hm-cal[data-kind="Deadline"] { --k: var(--fox); } .hm-cal[data-kind="Interview"] { --k: var(--hue-int); } .hm-cal[data-kind="Advising"] { --k: var(--hue-acct); } .hm-cal[data-kind="Event"] { --k: var(--hue-people); }
+.hm-cal:hover { background: color-mix(in oklab, var(--k) 6%, var(--surface)); }
+.hm-date { flex: none; display: grid; place-items: center; width: 46px; height: 50px; border-radius: 12px; background: color-mix(in oklab, var(--k) var(--tile), var(--surface)); color: color-mix(in oklab, var(--k) 85%, var(--ink)); line-height: 1; }
+.hm-date small { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.hm-date b { font-size: 19px; font-weight: 800; }
+.hm-cal .item-title { font-weight: 700; }
+.home-lists .job-card.item.top { border-color: color-mix(in oklab, var(--hue-jobs) 30%, var(--line)); background: color-mix(in oklab, var(--hue-jobs) 7%, var(--surface)); }
+.lg-capture { box-shadow: var(--rich-1); }
+
+/* 6. My Path: the dates ride on the path (PathRoad.tsx), one road from Today, a coloured pin per date. */
+.prd { display: grid; gap: 12px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(180deg, color-mix(in oklab, var(--hue-path) 8%, var(--surface)), var(--surface)); border: 1px solid color-mix(in oklab, var(--hue-path) 18%, var(--line)); }
+.prd-top { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.prd-h { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-base); }
+.prd-h svg { width: 18px; height: 18px; color: var(--hue-path); }
+.prd-key { display: inline-flex; gap: 12px; flex-wrap: wrap; font-size: var(--text-xs); color: var(--muted-text); }
+.prd-key span { display: inline-flex; align-items: center; gap: 5px; }
+.prd-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--k); }
+.prd-meta { margin-left: auto; font-size: var(--text-xs); color: var(--muted-text); }
+.prd-road { position: relative; list-style: none; margin: 0; padding: 4px 0 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(118px, 1fr); gap: 8px; overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity; }
+.prd-road::before { content: ""; position: absolute; left: 30px; right: 30px; top: 25px; height: 6px; border-radius: 6px; background: linear-gradient(90deg, var(--fox), var(--gem-blue) 30%, var(--gem-violet) 60%, var(--gem-teal)); opacity: .35; }
+.prd-stop { position: relative; scroll-snap-align: start; }
+.prd-stop > button, .prd-now { width: 100%; display: grid; justify-items: center; gap: 4px; padding: 0 4px 8px; text-align: center; border-radius: 12px; }
+.prd-stop > button:hover { background: color-mix(in oklab, var(--k) 7%, transparent); }
+.prd-pin { position: relative; z-index: 1; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--k, var(--fox)); color: var(--white); border: 3px solid var(--surface); box-shadow: 0 6px 14px -6px var(--k, var(--fox)); font-size: var(--text-sm); font-weight: 800; }
+.prd-pin svg { width: 18px; height: 18px; }
+.prd-pin em { position: absolute; right: -6px; top: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--ink); color: var(--bg); font-style: normal; font-size: 11px; line-height: 20px; }
+.prd-now .prd-pin { background: var(--ink); color: var(--bg); box-shadow: 0 0 0 6px color-mix(in oklab, var(--fox) 25%, transparent); }
+.prd-stop small { font-size: var(--text-xs); font-weight: 700; color: color-mix(in oklab, var(--k, var(--fox)) 80%, var(--ink)); }
+.prd-stop b { font-size: var(--text-xs); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.prd-stop.sel > button { background: color-mix(in oklab, var(--k) 10%, var(--surface)); }
+.prd-stop.on .prd-pin { background: var(--sage); box-shadow: none; }
+.prd-more .prd-pin { --k: var(--ink); background: var(--surface); color: var(--ink); border: 2px dashed var(--line); box-shadow: none; }
+.prd-detail { display: grid; gap: 8px; }
+.prd-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: var(--surface); border: 1px solid color-mix(in oklab, var(--k) 30%, var(--line)); }
+.prd-item > div:first-child { display: grid; gap: 3px; min-width: 0; flex: 1 1 320px; }
+.prd-item span { font-size: var(--text-sm); color: var(--muted-text); }
+.prd-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+/* The map around the dates: "You" in ink with an orange halo, each job a gem-coloured tile. */
+.mpc-core { box-shadow: 0 0 0 10px color-mix(in oklab, var(--fox) 14%, transparent), 0 18px 40px -18px var(--ink); }
+.mpc-lines line { stroke: color-mix(in oklab, var(--hue-path) 45%, var(--line)); }
+.mpc-tile { box-shadow: var(--rich-1); }
+.mpc-ring > .mpc-tile:nth-of-type(6n+1) { --h: var(--gem-blue); } .mpc-ring > .mpc-tile:nth-of-type(6n+2) { --h: var(--gem-violet); }
+.mpc-ring > .mpc-tile:nth-of-type(6n+3) { --h: var(--gem-teal); } .mpc-ring > .mpc-tile:nth-of-type(6n+4) { --h: var(--gem-pink); }
+.mpc-ring > .mpc-tile:nth-of-type(6n+5) { --h: var(--gem-green); } .mpc-ring > .mpc-tile:nth-of-type(6n) { --h: var(--gem-ruby); }
+.mpc-ring > .mpc-tile { background: linear-gradient(180deg, color-mix(in oklab, var(--h) 12%, var(--surface)), var(--surface)); border-color: color-mix(in oklab, var(--h) 30%, var(--line)); }
+.mpc-ring > .mpc-tile b { color: color-mix(in oklab, var(--h) 55%, var(--ink)); }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
+  .page-head[data-hue] { padding: 16px 16px; border-radius: 16px; }
+  .page-head[data-hue] .area-tile { width: 38px; height: 38px; border-radius: 12px; margin-right: 10px; }
+  .prd { padding: 14px 12px; margin: 0 -4px; }
+  .prd-meta { display: none; }
+  .prd-road { grid-auto-columns: 104px; }
+  .page .tabs { width: 100%; }
+}
+/* Home header: today's date, the greeting, three counts as coloured chips, the page's tools on the right. */
+.hm-hero { position: relative; padding: 24px 26px; border-radius: 22px; align-items: center; overflow: hidden;
+  background: radial-gradient(90% 160% at 100% 0%, color-mix(in oklab, var(--fox) 16%, transparent), transparent 62%), radial-gradient(60% 120% at 0% 100%, color-mix(in oklab, var(--gem-violet) 9%, transparent), transparent 60%), var(--surface);
+  border: 1px solid color-mix(in oklab, var(--fox) 16%, var(--line)); box-shadow: var(--rich-1); }
+.hm-hero .eyebrow { color: color-mix(in oklab, var(--fox) 80%, var(--ink)); }
+.hm-glance { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.hm-glance button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; font-size: var(--text-sm); background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: color-mix(in oklab, var(--h) 70%, var(--ink)); }
+.hm-glance button b { font-weight: 800; }
+.hm-glance button:hover { background: color-mix(in oklab, var(--h) 20%, var(--surface)); }
+/* Today's brief cards: each kind its own soft hue (deadline orange, interview teal, follow-up green, match blue). */
+.br-row > .br-card { --k: var(--fox); background: linear-gradient(160deg, color-mix(in oklab, var(--k) 9%, var(--surface)), var(--surface) 55%); border-color: color-mix(in oklab, var(--k) 22%, var(--line)); box-shadow: var(--rich-1); border-radius: 18px; }
+.br-row > [data-testid$="-card-interview"] { --k: var(--hue-int); } .br-row > [data-testid$="-card-follow"] { --k: var(--hue-track); }
+.br-row > [data-testid$="-card-match"] { --k: var(--hue-jobs); } .br-row > [data-testid$="-card-draft"] { --k: var(--hue-people); }
+.br-row > .br-card .br-k { color: color-mix(in oklab, var(--k) 80%, var(--ink)); background: color-mix(in oklab, var(--k) var(--tile), var(--surface)); }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
+  .hm-hero { padding: 18px 16px; border-radius: 18px; }
+  .hm-acts { width: 100%; }
+  .hm-acts .btn { flex: 1; justify-content: center; }
+}
+/* Number tiles everywhere get one hue each, so a row of counts reads at a glance. */
+.lg-nums > div:nth-child(4n+1) { --k: var(--gem-teal); } .lg-nums > div:nth-child(4n+2) { --k: var(--gem-pink); }
+.lg-nums > div:nth-child(4n+3) { --k: var(--gem-violet); } .lg-nums > div:nth-child(4n) { --k: var(--gem-blue); }
+.lg-nums > div { background: color-mix(in oklab, var(--k) var(--tile), var(--surface)); }
+.lg-nums b { color: color-mix(in oklab, var(--k) 80%, var(--ink)); }
+.lg-mini button, .lg-mini > li > span { background: color-mix(in oklab, var(--h, var(--fox)) 6%, var(--surface-2)); }
+/* Account: each group of the profile in its own soft colour (about you sky, what you want gold, where and when violet),
+   the group name as a small coloured label, and "Add" as a filled chip so empty fields are easy to spot. */
+.ac-three > div:nth-child(3n+1) { --k: var(--hue-acct); } .ac-three > div:nth-child(3n+2) { --k: var(--hue-path); } .ac-three > div:nth-child(3n) { --k: var(--hue-cal); }
+.ac-three > div { padding: 12px 14px; border-radius: 16px; background: linear-gradient(180deg, color-mix(in oklab, var(--k) 7%, var(--surface)), var(--surface) 140px); }
+.ac-three .ac-sec { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: color-mix(in oklab, var(--k) var(--tile), var(--surface)); color: color-mix(in oklab, var(--k) 75%, var(--ink)); }
+.ac-three .ac-sec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--k); }
+.ac-tile { box-shadow: var(--rich-1); }
+.ac-av, .ac-photo .avatar { box-shadow: 0 0 0 4px color-mix(in oklab, var(--fox) 18%, transparent); }
+/* Community: tabs as pills like every page; each person's initials in a colour of their own (cycled by card), the ask
+   box in the people hue. */
+.page .alh-tabs { border-bottom: 0; gap: 6px; padding: 4px; background: color-mix(in oklab, var(--ink) 4%, var(--surface)); border-radius: 14px; width: fit-content; max-width: 100%; }
+.page .alh-tabs button { border: 0; border-radius: 10px; padding: 8px 14px; }
+.page .alh-tabs button.on { background: var(--surface); color: color-mix(in oklab, var(--h, var(--fox)) 78%, var(--ink)); box-shadow: var(--rich-1); }
+.grid-3 > [data-testid="card-contact"]:nth-child(5n+1) { --k: var(--gem-pink); } .grid-3 > [data-testid="card-contact"]:nth-child(5n+2) { --k: var(--gem-blue); }
+.grid-3 > [data-testid="card-contact"]:nth-child(5n+3) { --k: var(--gem-teal); } .grid-3 > [data-testid="card-contact"]:nth-child(5n+4) { --k: var(--gem-violet); }
+.grid-3 > [data-testid="card-contact"]:nth-child(5n) { --k: var(--gem-gold); }
+[data-testid="card-contact"] { background: linear-gradient(180deg, color-mix(in oklab, var(--k, var(--h)) 7%, var(--surface)), var(--surface) 120px); }
+[data-testid="card-contact"] .cm-av { background: var(--k, var(--h)); color: var(--white); box-shadow: 0 6px 14px -6px var(--k, var(--h)); }
+[data-testid="card-contact"] .cm-guide { background: color-mix(in oklab, var(--k, var(--h)) 6%, var(--surface-2)); }
+.page:has([data-hue="people"]) .card:has(> .al-qs, .al-asks) { background: linear-gradient(135deg, color-mix(in oklab, var(--hue-people) 7%, var(--surface)), var(--surface) 60%); }
+/* Phones: today's brief swipes sideways (one card and a peek of the next) instead of stacking screen-tall cards. */
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
+  .br-strip .br-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 86%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 4px; margin: 0 -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+  .br-strip .br-row > * { scroll-snap-align: start; }
+  .br-strip .br-h { font-size: var(--text-lg); }
+  .hm-hero h1 { font-size: clamp(1.6rem, 7vw, 2rem); }
+  .page-head[data-hue] > div > p { font-size: var(--text-sm); margin-top: 0; }
+}
+
+/* Home, Dec 12 (2): the log is a one-line quick-capture bar in the greeting; the season is one line in Openings. */
+.lg-bar { flex-basis: 100%; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid color-mix(in oklab, var(--fox) 22%, var(--line));
+  border-radius: 14px; padding: 6px 6px 6px 8px; box-shadow: var(--rich-1); position: relative; }
+.lg-bar:focus-within { border-color: color-mix(in oklab, var(--fox) 60%, var(--line)); }
+.lg-bar-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; color: #fff; background: var(--fox); }
+.lg-bar .textarea { flex: 1; min-width: 0; min-height: 36px; border: 0; background: transparent; box-shadow: none; resize: none; padding: 8px 4px; font-size: var(--text-base); }
+.lg-bar .textarea:focus { outline: none; }
+.home-lists .season-line { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; font-size: var(--text-sm); line-height: 1.4;
+  color: var(--ink); background: color-mix(in oklab, var(--hue-jobs) 9%, var(--surface)); }
+.home-lists .season-line > svg { color: var(--hue-jobs); flex-shrink: 0; }
+.home-lists .season-line.open > svg { color: var(--gem-green); }
+.home-lists .season-line a { font-size: var(--text-xs); }
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
+  .lg-bar { flex-wrap: wrap; }
+  .lg-bar .textarea { flex-basis: calc(100% - 44px); }
+  .lg-bar .lg-say { display: none; }
+  .lg-bar [data-testid="button-log-add"] { margin-left: auto; }
+}
+.hm-hero { flex-wrap: wrap; }
+.page-head.hm-hero > .lg-bar { order: 9; margin-top: 4px; flex: 1 1 100%; }
+
+/* Tracker's Calendar tab (Dec 12): Remy's line on the left, the calendar's buttons on the right, no second page header. */
+.cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.cal-bar .op-say { margin: 0; }
+.cal-bar > .row { gap: 8px; }
+/* Phones: the page title sits in the top bar, so the hued band only carries the one-line summary; keep it slim. */
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
+  .page-head[data-hue]:not(.hm-hero) { padding: 11px 14px; border-radius: 14px; }
+}
