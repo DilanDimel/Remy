@@ -23,6 +23,27 @@ test("delete account: feedback, error reports, beta application and beta-list en
   assert.equal((await q("SELECT 1 FROM beta_list WHERE email = 'other@tcu.edu'")).length, 1);
 });
 
+test("delete account: the student's alumni asks, questions, answers to them, referrals and helper card go too", async () => {
+  await ensureUser({ id: "sb:al-me", kind: "supabase", email: "al.me@tcu.edu", name: "", picture: "" });
+  await q("INSERT INTO alumni (id, email) VALUES ('al_x', 'alum@x.com')");
+  await q("INSERT INTO alumni_asks (alum_id, student_id, student) VALUES ('al_x', 'sb:al-me', 'Al, sophomore'), ('al_x', 'sb:keep', 'K')");
+  const [qq] = await q("INSERT INTO alumni_questions (student_id, student, body) VALUES ('sb:al-me', 'Al', 'How do I start?') RETURNING id");
+  await q("INSERT INTO alumni_routes (question_id, who, answer) VALUES ($1, 'al_x', 'Start here')", [qq.id]);
+  const [other] = await q("INSERT INTO alumni_questions (student_id, student, body) VALUES ('sb:keep', 'K', 'Q?') RETURNING id");
+  await q("INSERT INTO alumni_routes (question_id, who, kind, answer) VALUES ($1, 'sb:al-me', 'student', 'My answer')", [other.id]);
+  await q("INSERT INTO alumni_helpers (student_id, name) VALUES ('sb:al-me', 'Al')");
+  const [job] = await q("INSERT INTO alumni_jobs (alum_id, role) VALUES ('al_x', 'Analyst') RETURNING id");
+  await q("INSERT INTO alumni_referrals (job_id, alum_id, student_id, student) VALUES ($1, 'al_x', 'sb:al-me', 'Al')", [job.id]);
+  await q("INSERT INTO alumni_invites (token, label, made_by) VALUES ('tok-al', 'From Al (student)', 'sb:al-me')");
+  await deleteAccount("sb:al-me");
+  for (const sql of ["SELECT 1 FROM alumni_asks WHERE student_id = 'sb:al-me'", "SELECT 1 FROM alumni_questions WHERE student_id = 'sb:al-me'",
+    "SELECT 1 FROM alumni_routes WHERE who = 'sb:al-me' OR question_id = " + qq.id, "SELECT 1 FROM alumni_helpers WHERE student_id = 'sb:al-me'",
+    "SELECT 1 FROM alumni_referrals WHERE student_id = 'sb:al-me'", "SELECT 1 FROM alumni_invites WHERE made_by = 'sb:al-me' OR label LIKE '%Al%'"]) assert.equal((await q(sql)).length, 0, sql);
+  assert.equal((await q("SELECT 1 FROM alumni_invites WHERE token = 'tok-al'")).length, 1);
+  assert.equal((await q("SELECT 1 FROM alumni_asks WHERE student_id = 'sb:keep'")).length, 1);
+  assert.equal((await q("SELECT 1 FROM alumni_questions WHERE student_id = 'sb:keep'")).length, 1);
+});
+
 test("delete account: every sign-in account with the same email is found, so none survives to catch the next sign-in", async () => {
   await ensureUser({ id: "g:dee", kind: "google", email: "Dee@tcu.edu", name: "", picture: "" });
   await ensureUser({ id: "sb:em-dee", kind: "supabase", email: "dee@tcu.edu", name: "", picture: "" });
