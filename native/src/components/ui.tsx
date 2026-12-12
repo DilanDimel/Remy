@@ -360,7 +360,7 @@ export function mix(a: string, pct: number, b: string) {
 export type Area = "home" | "jobs" | "resume" | "track" | "cal" | "path" | "int" | "people";
 export function useHue(area: Area) {
   const { c } = useTheme();
-  return ({ home: c.fox, jobs: c.gemBlue, resume: c.fox, track: c.gemGreen, cal: c.gemViolet, path: c.gemGold, int: c.gemTeal, people: c.gemPink } as Record<Area, string>)[area];
+  return ({ home: c.fox, jobs: c.gemBlue, resume: c.gemRuby, track: c.gemGreen, cal: c.gemViolet, path: c.gemGold, int: c.gemTeal, people: c.gemPink } as Record<Area, string>)[area];
 }
 /** A rounded square in the place's hue at 12%, with its icon in the full hue (the website's .mp-tile / area tiles). */
 export function IconTile({ area, icon, size = 36 }: { area: Area; icon: IconName; size?: number }) {
@@ -383,16 +383,25 @@ export function YouButton() {
   );
 }
 
-/** A tab's head: the page's big title (and one quiet line under it) with You on the right. Same on every tab, so the
- *  five places read as one app (research: consistency was the most repeated advice). */
-export function PageHead({ title, sub, area, right }: { title: string; sub?: string; area?: Area; right?: ReactNode }) {
+/** A tab's head (web #877, Dec 12): a soft band tinted with the area's hue, a solid icon tile, the big title, one quiet
+ *  line, You on the right, and anything the page puts inside it (Home's glance chips, buttons and log bar). With no
+ *  area it is the plain title, as before. */
+const AREA_ICON: Record<Area, IconName> = { home: "sun", jobs: "jobs", resume: "doc", track: "trend", cal: "book", path: "compass", int: "chat", people: "you" };
+export function PageHead({ title, sub, area, right, eyebrow, icon, children }: { title: string; sub?: string; area?: Area; right?: ReactNode; eyebrow?: string; icon?: IconName; children?: ReactNode }) {
+  const { c } = useTheme();
+  const h = useHue(area || "home");
   return (
-    <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, marginTop: 8, marginBottom: 4 }}>
-      <View style={{ flex: 1 }}>
-        <T kind="display" numberOfLines={2}>{title}</T>
-        {!!sub && <T kind="muted" style={{ marginTop: 4 }} numberOfLines={2}>{sub}</T>}
+    <View testID="page-head" style={[{ marginTop: 8, marginBottom: 4, gap: 12 }, area && { backgroundColor: mix(h, 0.09, c.surface), borderWidth: 1, borderColor: mix(h, 0.2, c.line), borderRadius: 18, padding: 14 }]}>
+      <View style={{ flexDirection: "row", alignItems: area ? "center" : "flex-start", gap: 12 }}>
+        {area && <View testID="page-head-tile" style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: h, alignItems: "center", justifyContent: "center" }}><Icon name={icon || AREA_ICON[area]} size={22} color={c.onFox} strokeWidth={2.2} /></View>}
+        <View style={{ flex: 1 }}>
+          {!!eyebrow && <T kind="label" style={{ color: area ? h : c.mutedText }}>{eyebrow}</T>}
+          <T kind="display" numberOfLines={3} style={area ? { fontSize: 26, lineHeight: 31 } : undefined}>{title}</T>
+          {!!sub && <T kind="muted" style={{ marginTop: 4 }} numberOfLines={area ? undefined : 2}>{sub}</T>}
+        </View>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10, alignSelf: "flex-start" }}>{right}<YouButton /></View>
       </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 2 }}>{right}<YouButton /></View>
+      {children}
     </View>
   );
 }

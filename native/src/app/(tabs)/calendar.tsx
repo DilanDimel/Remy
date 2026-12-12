@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { CalItem, Workspace } from "@shared/types";
@@ -10,6 +11,12 @@ import { useSession } from "@/lib/session";
 import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 import { CareerTime } from "@/components/CareerTime";
 import { GoogleCalendarCard } from "@/components/GoogleCalendar";
+import { LogSection } from "@/components/LogNative";
+import { useAccess, useRefreshAll } from "@/lib/session";
+import { TrackerBody } from "../tracker";
+import { Todos } from "../progress";
+import { EmailBody } from "../email";
+import { HoursBody } from "../hours";
 
 // Calendar, the website's page (client/src/pages/Calendar.tsx) for a phone: Remy's line, what's coming up, the month
 // with a dot on busy days (tap a day for its items), and each item's details. Items you add or edit save to the same
@@ -56,7 +63,41 @@ function gcalLink(c: CalItem) {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(c.title)}&dates=${dates}&details=${encodeURIComponent(c.notes || "Added from Remy")}${c.id.startsWith("career-") ? "&recur=" + encodeURIComponent("RRULE:FREQ=WEEKLY") : ""}`;
 }
 
-export default function Calendar() {
+type Tab = "calendar" | "tracker" | "log" | "email" | "todos" | "hours";
+
+/** Tracker, a tab in Calendar's old spot (web #877, Dilan Dec 12: one place for dates, applications and what you did).
+ *  Calendar is its first tab; the route stays /calendar so every old link, push and Home row still lands here. */
+export default function TrackerTab() {
+  const { ws } = useSession();
+  const access = useAccess();
+  const refresh = useRefreshAll();
+  const params = useLocalSearchParams<{ tab?: string; log?: string }>();
+  const [tab, setTab] = useState<Tab>("calendar");
+  const [refreshing, setRefreshing] = useState(false);
+  const log = access("log") === "open";
+  const apps = !["hidden", "locked"].includes(access("tracker"));
+  useEffect(() => { if (params.tab) setTab(params.tab as Tab); }, [params.tab, params.log]);
+  if (!ws) return null;
+  const mail = ws.suggestions.filter((s) => s.state === "open").length;
+  const tabs = ([["calendar", "Calendar"], ...(apps ? [["tracker", "Applications"]] : []), ...(log ? [["log", "Log"]] : []), ["email", `Email updates${mail ? ` (${mail})` : ""}`], ["todos", "To-dos"], ...(log ? [] : [["hours", "Hours"]])] as [Tab, string][]);
+  const shown = tabs.some(([k]) => k === tab) ? tab : "calendar";
+  return (
+    <Screen testID="tracker-screen" refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }}>
+      <PageHead title="Tracker" area="track" sub={log ? "Your dates, applications and everything you do, in one place." : "Your dates and every application, in one place."} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+        {tabs.map(([k, l]) => <Pill key={k} testID={`tab-tracker-${k}`} label={l} on={shown === k} onPress={() => setTab(k)} />)}
+      </ScrollView>
+      {shown === "calendar" && <CalendarBody />}
+      {shown === "tracker" && <TrackerBody />}
+      {shown === "log" && <LogSection openId={typeof params.log === "string" ? params.log : ""} />}
+      {shown === "email" && <View style={{ marginTop: 14 }}><EmailBody /></View>}
+      {shown === "todos" && <Todos ws={ws} />}
+      {shown === "hours" && <View style={{ marginTop: 14 }}><HoursBody /></View>}
+    </Screen>
+  );
+}
+
+export function CalendarBody() {
   const { ws, setWs } = useSession();
   const { c } = useTheme();
   const [month, setMonth] = useState(() => { const d = new Date(); d.setDate(1); return d; });
@@ -100,9 +141,8 @@ export default function Calendar() {
     );
   };
   return (
-    <Screen testID="calendar-screen">
-      <PageHead title="Calendar" area="cal" />
-      <Text testID="calendar-line" style={{ fontFamily: font.body, fontSize: 15, lineHeight: 21, color: c.ink, marginTop: 8 }}>
+    <View testID="calendar-screen">
+      <Text testID="calendar-line" style={{ fontFamily: font.body, fontSize: 15, lineHeight: 21, color: c.ink, marginTop: 14 }}>
         <Text style={{ fontFamily: font.bold }}>{big ? `${big.title} is ${when(daysTo(big.date, today))}.` : upcoming[0] ? `Next: ${upcoming[0].title.replace(/\.$/, "")}, ${when(daysTo(upcoming[0].date, today))}.` : "Nothing coming up yet."}</Text>
         {week ? ` ${week} thing${week === 1 ? "" : "s"} on your calendar this week.` : " A quiet week: a good time to add a coffee chat."}
       </Text>
@@ -160,7 +200,7 @@ export default function Calendar() {
         if (await save(exists ? ws.calendar.map((x) => (x.id === it.id ? it : x)) : [...ws.calendar, it])) { success(); setEdit(null); setDay(it.date); setMonth(new Date(Number(it.date.slice(0, 4)), Number(it.date.slice(5, 7)) - 1, 1)); return ""; }
         return "That didn't save. Please try again.";
       }} />}
-    </Screen>
+    </View>
   );
 }
 

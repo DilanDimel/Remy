@@ -18,7 +18,6 @@ const MINE: Link[] = [
   { title: "Account", sub: "Your profile, what Remy remembers, your data", path: "/accounts", icon: "you", area: "home", testID: "row-account" },
 ];
 const SOON: Link[] = [
-  { title: "Tracker", sub: "Every application, its next step and follow-ups", path: "/tracker", icon: "trend", area: "track", feature: "tracker", testID: "row-tracker" },
   { title: "Interview", path: "/interview", icon: "chat", area: "int", feature: "interview", testID: "row-interview" },
   { title: "Community", sub: "Ask alumni and students from your school", path: "/community", icon: "you", area: "people", feature: "community", testID: "row-people" },
 ];
@@ -42,7 +41,6 @@ export default function You() {
   const theme = (ws?.settings.themeChosen || (ws?.settings.theme && ws.settings.theme !== "system") ? ws?.settings.theme : "system") as ThemeChoice;
   const open = (l: Link) => {
     if (l.feature && access(l.feature) === "locked") return router.push({ pathname: "/soon", params: { key: l.feature } });
-    if (l.path === "/tracker") return router.push("/tracker" as any);
     go(l.path, l.title);
   };
   const row = (l: Link, i: number) => {

@@ -14,9 +14,19 @@ import { radius } from "@/lib/tokens";
  *  shortcut: confirming applies Remy's suggested status as is; changing the status, company or tracker row first still
  *  opens the website's box ("Change it first"), which has those menus. */
 export default function EmailUpdates() {
-  const { ws, setWs } = useSession();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  return (
+    <ScrollView testID="email-screen" style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
+      <EmailBody />
+    </ScrollView>
+  );
+}
+
+/** The page's content, also Tracker's EmailUpdates tab (web #877). */
+export function EmailBody() {
+  const { ws, setWs } = useSession();
+  const { c } = useTheme();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -34,7 +44,7 @@ export default function EmailUpdates() {
   });
   const card = { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 14, gap: 10, marginTop: 14 } as const;
   return (
-    <ScrollView testID="email-screen" style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
+    <View>
       <View style={[card, { marginTop: 0 }]} testID="email-hero">
         <T kind="h2">Got an interview invite, an offer or a rejection?</T>
         <T kind="small">Paste it and Remy updates your applications, and puts an interview on your calendar. Nothing changes until you confirm. Remy doesn't read your inbox.</T>
@@ -68,6 +78,6 @@ export default function EmailUpdates() {
           </View>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }

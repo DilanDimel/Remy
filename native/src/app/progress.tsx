@@ -181,7 +181,7 @@ export function TrackDetail({ t, ws, save, onClose, onFollow, onMile }: { t: Tra
   );
 }
 
-function Todos({ ws }: { ws: Workspace }) {
+export function Todos({ ws }: { ws: Workspace }) {
   const { setWs } = useSession();
   const { c } = useTheme();
   const [title, setTitle] = useState("");
