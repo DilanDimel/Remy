@@ -441,7 +441,7 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
         {/* Recorded a fair or a coffee chat? Remy reads the notes app's recap later and adds the people and next steps (Tracker). */}
         {meetings && <div className="conn-row">
           <span className="conn-ico" aria-hidden><Mic size={18} /></span>
-          <div className="grow"><b>Meeting notes app</b><span>Granola, Otter, Read AI or Fireflies. After a career fair or a coffee chat, Remy reads the notes and suggests people and next steps for you to OK.</span></div>
+          <div className="grow"><b>Meeting notes app</b><span>Granola, Otter, Read AI, Fireflies or Fathom. After a career fair or a coffee chat, Remy reads the notes and suggests people and next steps for you to OK.</span></div>
           <button className="btn btn-secondary btn-sm" onClick={() => setNotesSheet(true)} disabled={busy} data-testid="button-source-notes">Connect</button>
         </div>}
         {notesSheet && <NotesConnect onClose={() => setNotesSheet(false)} />}

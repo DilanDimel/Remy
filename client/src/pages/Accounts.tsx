@@ -1,7 +1,7 @@
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useEffect, useState } from "react";
-import { Check, Download, Info, Lock, LogOut, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import { Check, Download, Info, Lock, LogOut, Mic, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import { PATHS, type MemoryFact, type Profile, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
@@ -22,6 +22,7 @@ import { Avatar } from "../components/ProfilePhoto";
 import { ConflictChoice } from "../components/ConflictChoice";
 import { ThemeChoice } from "../components/ThemeToggle";
 import { splitQA } from "@shared/remyAsks";
+import { NotesConnect, useMeetingsOpen, useNotesOn } from "../components/MeetingNotes";
 import { CareerTime } from "../components/CareerTime";
 import { ProfilePhoto } from "../components/ProfilePhoto";
 import { knownName } from "@shared/names";
@@ -399,11 +400,26 @@ function OwnerProfile() {
   );
 }
 
+/** Granola, Otter, Read AI, Fireflies or Fathom: the same sheet as Tracker's Connect. */
+function NotesSource() {
+  const { loaded, on } = useNotesOn();
+  const [sheet, setSheet] = useState(false);
+  return (
+    <div className={"ac-src" + (on.length ? "" : " off")} data-testid="row-source-notes">
+      <div className="top"><span className="ac-mono c"><Mic size={18} /></span><div><b>Meeting notes</b><small>{!loaded ? "Checking…" : on.length ? on.join(", ") : "No app connected"}</small></div><span className={"ac-st " + (on.length ? "on" : "no")}>{on.length ? "Connected" : "Off"}</span></div>
+      <p>After a fair or a coffee chat, Remy reads the notes and suggests people and next steps for you to OK.</p>
+      <div className="foot"><span className="xs muted">Granola, Otter, Read AI, Fireflies, Fathom</span><button className="btn btn-secondary btn-sm" onClick={() => setSheet(true)} data-testid="button-source-notes">{on.length ? "Manage" : "Connect"}</button></div>
+      {sheet && <NotesConnect onClose={() => setSheet(false)} />}
+    </div>
+  );
+}
+
 function OwnerSources() {
   const { ws, me } = useStore();
   const w = ws!;
   const [open, setOpen] = useState(false);
   const gcal = useGoogleCalendar();
+  const meetings = useMeetingsOpen();
   const linkedin = w.imports.find((i) => /linkedin/i.test(i.kind));
   return (
     <div className="ac-grid ac-grid-src">
@@ -431,6 +447,7 @@ function OwnerSources() {
               </div>
             </div>
           )}
+          {meetings && <NotesSource />}
           {offerSchoolEmail(w, me) && <div className="ac-src ac-school"><SchoolVerify /></div>}
         </div>
         {open && <ProfileImport kind="LinkedIn profile (PDF)" hint="Facts found here are added as suggestions for you to approve in AI memory." onDone={() => { setOpen(false); go("/accounts?tab=memory"); }} />}
