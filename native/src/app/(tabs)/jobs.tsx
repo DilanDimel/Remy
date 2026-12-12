@@ -4,8 +4,10 @@ import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } fro
 import { foundWhen, matchesSearch } from "@shared/jobSearch";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Swipeable, { SwipeDirection } from "react-native-gesture-handler/ReanimatedSwipeable";
-import type { Job, JobFit } from "@shared/types";
+import { JOB_INTEREST_REASONS, type Job, type JobFit, type JobInterestReason, type Workspace } from "@shared/types";
+import { api } from "@/lib/api";
 import { shortTitle } from "@shared/org";
+import { degreeNeed } from "@shared/degree";
 import { searchFor } from "@shared/searchFor";
 import { OP_TYPES, opLabel, opType, type OpType } from "@shared/opportunityType";
 import { Button, Chip, FitBadge, Icon, Loading, Logo, Pill, Screen, Sect, T, TWO_PANE_W, success, tap, PageHead } from "@/components/ui";
@@ -19,6 +21,8 @@ import { useAccess, useOwnersOnly, useRefreshAll, useSession } from "@/lib/sessi
 import { BUTTON_RADIUS, aboveTabs, font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
+// Pass reasons in the website's words (client/src/components/KeepRound.tsx).
+const WHY: Record<JobInterestReason, string> = { role: "Not my field", location: "Wrong place", format: "Remote or in person", pay: "Pay", requirements: "I don't qualify", company: "Not this employer" };
 // "kept" shows as Saved and "applied" is the applications board, like the website's For you / Saved / Applied (#427).
 type Filter = "new" | "kept" | "applied" | "passed" | "events";
 // Cards drawn at a time; "Show more" adds this many again (the list used to stop at 40 with no way to see the rest).
@@ -35,6 +39,8 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
   // Explore for now (owners first, like the website): without a resume, a match is rough, and says why.
   const { ws } = useSession();
   const rough = useAccess()("explore") === "open" && !ws?.resume;
+  // "Degree required?" read from the posting ("Where are you right now?", owners first, like the website's JobCard).
+  const need = useAccess()("everyone") === "open" && j.kind !== "event" ? degreeNeed(j) : "";
   return (
     <Pressable testID="card-job" onPress={onPress} accessibilityRole="button" accessibilityState={selected ? { selected: true } : undefined} accessibilityLabel={`${j.title}, ${j.company}`}
       style={({ pressed }) => ({ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: selected ? 2 : 1, borderColor: selected ? c.fox : c.line, padding: selected ? 13 : 14, gap: 10, opacity: pressed ? 0.92 : 1 })}>
@@ -51,6 +57,7 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
         <Chip text={j.label} tone={j.label === "Live" ? "live" : "plain"} testID={`label-${j.label.replace(/\s/g, "-").toLowerCase()}`} />
         {rough && fit && !fit.closed ? <Chip text="Rough match" tone="plain" testID="chip-rough" /> : <FitBadge fit={fit} />}
         {due && <Chip text={due.text} tone={due.tone} testID="chip-deadline" />}
+        {!!need && <Chip text={need === "not" ? "No degree needed" : "Degree required"} tone={need === "not" ? "live" : "plain"} testID="chip-degree" />}
       </View>
       {showPay && <Text testID="text-job-pay" style={{ fontFamily: pay ? font.bold : font.body, fontSize: 14.5, color: pay ? c.ink : c.mutedText }}>{pay ? `Pay: ${pay}` : "Pay not listed"}</Text>}
       {rough && fit ? <Text testID="job-rough" numberOfLines={3} style={{ fontFamily: font.body, fontSize: 14, lineHeight: 20, color: c.ink }}><Text style={{ fontFamily: font.bold }}>Rough match: </Text>Remy picked it from your major, year and the places you chose. Add your resume to see how your experience matches this role.</Text>
@@ -61,7 +68,7 @@ export function JobCard({ j, fit, children, onPress, selected }: { j: Job; fit?:
 }
 
 export default function Jobs() {
-  const { ws } = useSession();
+  const { ws, setWs } = useSession();
   const simple = useAccess()("simple") === "open";
   const refreshAll = useRefreshAll();
   const { jobs, fits, loading, error, reload, keep, pass, undo } = useJobs();
@@ -76,6 +83,8 @@ export default function Jobs() {
   // Keep / Pass feel instant: the card goes at once, the server catches up, and Undo stays up for a few seconds.
   const [gone, setGone] = useState<Record<string, true>>({});
   const [last, setLast] = useState<{ job: Job; kept: boolean } | null>(null);
+  const keepPass = useAccess()("keeppass") === "open";
+  const [asked, setAsked] = useState<Record<string, boolean>>({});
   // 8 seconds: the iPhone retest missed a 5-second Undo.
   useEffect(() => { if (!last) return; const t = setTimeout(() => setLast(null), 8000); return () => clearTimeout(t); }, [last]);
   // A Keep counts in Kept straight away, before the server answers.
@@ -93,7 +102,9 @@ export default function Jobs() {
   useEffect(() => { if (show === "new" || show === "kept" || show === "applied" || show === "passed" || show === "events") setFilter(show); }, [show, at]);
   const [err, setErr] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const all = useMemo(() => (ws ? visibleJobs(ws, jobs, fits) : []), [ws, jobs, fits]);
+  const everyone = useAccess()("everyone") === "open";
+  // "Show me jobs that don't require a degree first" (setup, owners first): a stable sort keeps the ranking inside each half.
+  const all = useMemo(() => (ws ? visibleJobs(ws, jobs, fits).sort((a, b) => everyone && ws.profile.degreeFirst === "yes" ? Number(degreeNeed(a) === "required") - Number(degreeNeed(b) === "required") : 0) : []), [ws, jobs, fits, everyone]);
   const events = useMemo(() => (ws ? upcomingEvents(ws, jobs, fits) : []), [ws, jobs, fits]);
   if (!ws) return <Loading />;
   // Kept is every saved opening, like Progress counts them: one that closed or left the feed still shows (marked closed).
@@ -127,12 +138,29 @@ export default function Jobs() {
   // The pane keeps the opening you picked while it's in this list, else the first one.
   const paneId = two && filter !== "applied" ? (shown.some((j) => j.id === pickId) ? pickId : shown[0]?.id) : undefined;
 
+  // Keep or Pass (owners-only `keeppass`, the website's KeepRound): after a Pass, one quick "why" so the next ones fit better.
+  const passWhy = keepPass && last && !last.kept && !asked[last.job.id];
+  const why = (j: Job, reason: JobInterestReason) => {
+    tap(); setAsked((a) => ({ ...a, [j.id]: true }));
+    api<Workspace>("PUT", `/api/jobs/${j.id}/interest`, { rating: 1, hide: true, reason }).then(setWs, (e) => setErr(e.message));
+  };
   const toast = last && (
-    <View style={{ position: "absolute", left: insets.left + 16, right: insets.right + 84, bottom: aboveTabs(insets.bottom), flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: c.ink, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16 }} testID="toast-undo">
+    <View style={{ position: "absolute", left: insets.left + 16, right: insets.right + 84, bottom: aboveTabs(insets.bottom), flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10, backgroundColor: c.ink, borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16 }} testID="toast-undo">
       {/* Handoff 09's words: "Kept. See kept" and "Passed. Undo" (Undo works after Keep too). */}
       <Text style={{ flex: 1, fontFamily: font.semi, fontSize: 14.5, color: c.onInk }} numberOfLines={1}>{last.kept ? "Saved." : "Passed."}</Text>
       {last.kept && <Pressable testID="button-see-kept" hitSlop={10} onPress={() => { tap(); setFilter("kept"); }}><Text style={{ fontFamily: font.bold, fontSize: 14.5, color: c.onInk }}>See saved</Text></Pressable>}
       <Pressable testID="button-undo-decision" hitSlop={10} onPress={takeBack}><Text style={{ fontFamily: font.bold, fontSize: 14.5, color: c.fox }}>Undo</Text></Pressable>
+      {passWhy && (
+        <View testID="round-why" accessibilityLabel={`Why pass on ${last.job.company}?`} style={{ flexBasis: "100%", flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <Text style={{ flexBasis: "100%", fontFamily: font.body, fontSize: 13.5, color: c.onInk }}>Why pass on {last.job.company}?</Text>
+          {JOB_INTEREST_REASONS.map((r) => (
+            <Pressable key={r} testID={`round-why-${r}`} accessibilityRole="button" onPress={() => why(last.job, r)} hitSlop={4}
+              style={({ pressed }) => ({ minHeight: 34, justifyContent: "center", paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.onInk, opacity: pressed ? 0.7 : 1 })}>
+              <Text style={{ fontFamily: font.semi, fontSize: 13.5, color: c.onInk }}>{WHY[r]}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
     </View>
   );
   const small = (label: string, onPress: () => void, testID: string, ink?: boolean) => (

@@ -19,6 +19,8 @@ export function go(path: string, title = "Remy", opts: { page?: boolean } = {}) 
   if (!opts.page && base === "/progress" && (!q.tab || q.tab === "tracker" || q.tab === "todos")) return router.push({ pathname: "/progress", params: q.tab ? { tab: q.tab } : {} } as any);
   // Account is native for the profile summary, Remy's memory, sources and data; its other tabs stay the website's.
   if (!opts.page && base === "/accounts" && (!q.tab || q.tab === "memory")) return router.push("/account" as any);
+  // Today's brief and What Remy knows are native (owners-only `brief` / `knows`; the server checks access).
+  if (!opts.page && (base === "/brief" || base === "/knows")) return router.push(base as any);
   // Calendar is a tab (Dec 4).
   if (!opts.page && base === "/calendar" && !query) return router.navigate("/calendar" as any);
   // The mock interview is native (More → Interview, job cards, Remy's "start" link).

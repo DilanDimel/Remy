@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { PATHS, type Profile, type Workspace } from "@shared/types";
+import { ALL_PATHS, PATHS, type Profile, type Workspace } from "@shared/types";
 import { nameConcern } from "@shared/junk";
 import { yearOptions } from "@shared/setupDefaults";
 import { AUTH_OPTS } from "@shared/workAuth";
@@ -30,7 +30,7 @@ export const GROUPS: [string, K[]][] = [
 ];
 const OTHER_PATH: Partial<Record<K, string>> = { major: "Program, trade or field", classYear: "Year (if in school)", graduation: "Expected finish date" };
 const RELOC = ["Yes", "For the right role", "No"];
-const pathName = (v: string) => PATHS.find(([x]) => x === v)?.[1] || v;
+const pathName = (v: string) => ALL_PATHS.find(([x]) => x === v)?.[1] || v;
 
 /** Profile lines that edit in place, like the website's Account rows (PR #835): tap a line, change it, Save (or the
  *  keyboard's Done) saves just that line, Cancel puts it back. Choices save on tap. Empty lines show "Add". */
@@ -52,12 +52,13 @@ export function ProfileFields({ keys, testID }: { keys: K[]; testID?: string }) 
   const view = open ? p : saved;
   const hidden = (k: K) => (k === "classYear" && !view.classYear && !yearOptions(view.path).length) || (k === "minors" && !view.minors && view.path === "high-school");
   const choices = (k: K): string[] | null =>
-    k === "path" ? PATHS.map(([, l]) => l)
+    // The two "Where are you right now?" paths only show once someone has one, like the website (PR #862).
+    k === "path" ? (PATHS.some(([v]) => v === view.path) || !view.path ? PATHS : ALL_PATHS).map(([, l]) => l)
     : k === "classYear" ? [...yearOptions(view.path), ...(view.classYear && !yearOptions(view.path).includes(view.classYear) ? [view.classYear] : [])]
     : k === "workAuth" ? [...AUTH_OPTS, ...(view.workAuth && !AUTH_OPTS.includes(view.workAuth) ? [view.workAuth] : [])]
     : k === "relocation" ? RELOC : null;
   const shown = (q: Profile, k: K) => (k === "path" ? pathName(q.path || "") : String(q[k] ?? "")).trim();
-  const withVal = (k: K, v: string): Profile => ({ ...p, [k]: k === "path" ? PATHS.find(([, l]) => l === v)?.[0] || v : v });
+  const withVal = (k: K, v: string): Profile => ({ ...p, [k]: k === "path" ? ALL_PATHS.find(([, l]) => l === v)?.[0] || v : v });
 
   return (
     <View testID={testID} style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, overflow: "hidden" }}>

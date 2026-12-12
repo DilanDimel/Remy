@@ -7,7 +7,9 @@ import { defaultTypes, fieldFromMajor, guessYearFor, yearOptions } from "@shared
 import { Button, Icon, Pill, T } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
-import { useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
+import { NO_DEGREE_PATHS } from "@shared/degree";
+import { KINDS_OF_WORK } from "./Goal";
 import { font, useTheme } from "@/lib/theme";
 import { Chips, Input, Nav, Q, Say, useSave } from "./common";
 import { LIMIT_OPTS } from "@shared/limits";
@@ -44,6 +46,7 @@ export function Preferences({ onBack, scrollTop }: { onBack: () => void; scrollT
   const regionOpts = regionOptions(p.location || "");
   const [regions, setRegions] = useState(p.regions ? splitList(p.regions) : regionOpts.filter((r) => r === (p.location || "").split(",")[0]!.trim()));
   const [otherRegion, setOtherRegion] = useState("");
+  const everyone = useAccess()("everyone") === "open"; // "Where are you right now?" (owners first), like the website
   const [types, setTypes] = useState(p.opportunityTypes ? splitList(p.opportunityTypes) : defaultTypes(p.goal, p.path));
   const [fields, setFields] = useState(p.targetRoles ? splitFieldList(p.targetRoles) : fieldFromMajor(p.major));
   // Grades for high school, two years for community college, no year question for work, trade or service paths.
@@ -73,7 +76,7 @@ export function Preferences({ onBack, scrollTop }: { onBack: () => void; scrollT
   const allRegions = [...regions, ...splitList(otherRegion)];
   const allWorries = [...worries, worryText.trim()].filter(Boolean);
   const missing = (page === 0
-    ? [noResume && !major.trim() && "your major", yearOpts.length && !year.length && "your year", !allFields.length && !unsure && "at least one field (or \"I'm not sure yet\")", !types.length && "what kinds of opportunities"]
+    ? [noResume && !major.trim() && !(everyone && NO_DEGREE_PATHS.includes(p.path || "")) && "your major", yearOpts.length && !year.length && "your year", !allFields.length && !unsure && "at least one field (or \"I'm not sure yet\")", !types.length && "what kinds of opportunities"]
     : [noResume && !allRegions.length && "at least one place"]).filter(Boolean);
   const pageOne = () => ({ ...p, ...(noResume ? { major: major.trim() } : {}), classYear: year[0] || "", graduation: grad.trim(), timeline: timeline.join(", "), opportunityTypes: types.join(", "), targetRoles: allFields.join(", ") });
   const run = async (f: () => Promise<void>) => { setBusy(true); setError(""); try { await f(); } catch (e: any) { setError(e.message); } setBusy(false); };
@@ -133,7 +136,7 @@ export function Preferences({ onBack, scrollTop }: { onBack: () => void; scrollT
           <View style={{ flexDirection: "row" }}>{unsureChip}</View>
           {unsure && <T kind="small">{UNSURE_NOTE}</T>}
         </Q>
-        <Q n={3} title="What kinds of opportunities do you want?"><Chips options={TYPE_OPTS} value={types} onChange={setTypes} testID="pref-type" /></Q>
+        <Q n={3} title="What kinds of opportunities do you want?"><Chips options={everyone ? [...KINDS_OF_WORK, "Events & networking"] : TYPE_OPTS} value={types} onChange={setTypes} testID="pref-type" /></Q>
         <Q n={4} title="When do you want to start?">
           <Chips options={timelineOptions()} value={timeline} onChange={setTimeline} testID="pref-when" />
           <T kind="small">Pick all that work. Leave empty if you're open to anything.</T>
