@@ -98,3 +98,13 @@ test("overnight drafts: top fresh fits without an application; the email then of
   w.nudges = [{ id: "n9", jobId: "a", at: hoursAgo(24 * 8), answer: "later" }];
   assert.deepEqual(overnightPicks({ ...w, applications: [] }, now).map((j) => j.id), ["b"], "Not now means no draft either");
 });
+
+test("a match email waits while another Remy email went out today, or four this week", () => {
+  const w = ws();
+  w.emails = [{ at: hoursAgo(5), kind: "reminder", subject: "Due tomorrow" }];
+  assert.equal(nudgeFor(w, now), null, "a reminder went out 5 hours ago");
+  w.emails = [{ at: hoursAgo(26), kind: "digest", subject: "Your week" }];
+  assert.equal(nudgeFor(w, now)?.id, "b");
+  w.emails = [30, 50, 80, 120].map((h) => ({ at: hoursAgo(h), kind: "reminder" as const, subject: "x" }));
+  assert.equal(nudgeFor(w, now), null, "four this week already");
+});

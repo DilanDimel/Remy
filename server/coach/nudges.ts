@@ -2,7 +2,7 @@ import type { Job, Workspace } from "@shared/types";
 import { firstName } from "@shared/names";
 import { quietOn } from "@shared/remyOffers";
 import { loadWorkspace, recentStudents, saveSections, uid } from "../platform/db";
-import { emailReady, logEmail, sendEmail } from "../notify/email";
+import { emailReady, inboxFull, logEmail, sendEmail } from "../notify/email";
 import { stopHeaders } from "../notify/stop";
 import { brandEmail, opening, para } from "../notify/layout";
 
@@ -36,6 +36,7 @@ export function nudgeFor(ws: Workspace, now: Date): Job | null {
   const sent = ws.nudges || [];
   const last = sent[sent.length - 1];
   if (last && daysAgo(last.at, now) < (every === "daily" ? 0.9 : 6.9)) return null;
+  if (inboxFull(ws.emails, now)) return null; // a reminder or digest already went out: this one waits
   const started = ws.applications.filter((a) => !waitingDraft(ws, a.jobId)).map((a) => a.jobId);
   const skip = new Set([...sent.map((n) => n.jobId), ...ws.savedJobIds, ...ws.hiddenJobIds, ...started]);
   return fitting(ws, now, skip)[0] || null;
