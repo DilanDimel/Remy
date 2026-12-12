@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { baseDomain, boardPage, domainFits, govGuesses, logoOnBoard, logoPage, nameWords, pageNames, siteFromBoard } from "./logo";
+import { baseDomain, boardPage, keptLogoImage, domainFits, govGuesses, logoOnBoard, logoPage, nameWords, pageNames, siteFromBoard } from "./logo";
 import { logoSrc } from "@shared/logos";
 
 test("nameWords drops legal and filler words, keeps accents readable", () => {
@@ -32,7 +32,8 @@ test("the employer's site from its board page, and the name check on a guessed s
 });
 
 test("logoSrc asks the server only when no domain is known", () => {
-  assert.match(logoSrc("Deloitte LLP").src, /favicons\?domain=deloitte\.com&sz=256$/); // biggest icon the site has
+  // Through Remy's own copy, never straight from Google (biggest icon the site has).
+  assert.match(logoSrc("Deloitte LLP").src, /^\/api\/logo\/img\?src=https%3A%2F%2Fwww\.google\.com%2Fs2%2Ffavicons%3Fdomain%3Ddeloitte\.com%26sz%3D256$/);
   assert.match(logoSrc("Cisco").src, /^\/api\/logo\/img\?src=https%3A%2F%2Fthumb\.wikimedia\.org%2Fwikipedia%2Fcommons%2Fthumb%2F.+Cisco/); // site icon is 16 px
   assert.equal(logoSrc("OpenSesame", "https://boards.greenhouse.io/opensesame/jobs/1", "https://remyai.org").src, "https://remyai.org/api/logo?company=OpenSesame&url=https%3A%2F%2Fboards.greenhouse.io%2Fopensesame%2Fjobs%2F1");
   assert.equal(logoSrc("").src, "");
@@ -106,4 +107,15 @@ test("company-site reads can't reach internal addresses (fetchPublic checks ever
   const { fetchPublic } = await import("../resume/parse");
   for (const u of ["http://169.254.169.254/latest/meta-data/", "http://127.0.0.1:8080/", "http://localhost/", "http://[::1]/", "http://10.0.0.5/"])
     await assert.rejects(fetchPublic(u), /can't be reached/, u);
+});
+
+test("logo bytes are fetched once and kept; links outside the logo hosts are never fetched", async () => {
+  let calls = 0;
+  const fake = async () => { calls++; return { type: "image/png", body: Buffer.alloc(500, 1) }; };
+  const src = "https://www.google.com/s2/favicons?domain=kept-test.com&sz=256";
+  assert.equal((await keptLogoImage(src, fake))?.body.length, 500);
+  assert.equal((await keptLogoImage(src, fake))?.body.length, 500);
+  assert.equal(calls, 1);
+  assert.equal(await keptLogoImage("https://evil.example.com/x.png", fake), null);
+  assert.equal(calls, 1);
 });

@@ -88,7 +88,7 @@ import { addLoop, MORE_TOOLS, moreContext, reachOut } from "./ai/remyTools";
 import { sendTexts, textMode, usPhone } from "./notify/texts";
 import { step } from "@shared/progress";
 import { conferencesFor } from "./jobs/conferences";
-import { fetchLogoImage, iconUrl, logoDomainFor } from "./jobs/logo";
+import { iconUrl, keptLogoImage, logoDomainFor, logoHostAllowed } from "./jobs/logo";
 import { opLabel, opType } from "@shared/opportunityType";
 import { competitionsFor, competitionsOpen } from "./jobs/competitions";
 import { trimOpenings } from "./resume/trim";
@@ -882,7 +882,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     res.end();
   });
 
-  // Company logo for an opening card (server/jobs/logo.ts): a redirect to the employer's icon, or 404 for initials.
+  // Company logo for an opening card (server/jobs/logo.ts): the employer's icon bytes, or 404 for initials.
   // Public like the icons themselves (the phone app's <Image> sends no cookie); the server fetches only the employer's
   // board page and "<name>.com", never a URL the caller gives.
   app.get("/api/logo", async (req, res) => {
@@ -891,16 +891,16 @@ export async function registerRoutes(_server: Server, app: Express) {
     const d = await logoDomainFor(company, url);
     res.set("Cache-Control", `public, max-age=${d ? 7 * 86400 : 86400}`);
     if (!d) return res.status(404).end();
-    const target = d.startsWith("https://") ? d : iconUrl(d);
-    if (req.query.raw !== "1") return res.redirect(302, target);
-    const img = await fetchLogoImage(target);
+    // Bytes, never a redirect: the student's browser doesn't ask Google which employer it's looking at (Dec 12).
+    const img = await keptLogoImage(d.startsWith("https://") ? d : iconUrl(d));
     return img ? res.type(img.type).set("X-Content-Type-Options", "nosniff").send(img.body) : res.status(404).end();
   });
   // The same logo bytes for a logo link the card already has (shared/logos.ts), from Remy's own address (see fetchLogoImage).
   app.get("/api/logo/img", async (req, res) => {
     const src = String(req.query.src || "").slice(0, 800);
-    if (!allowLocal("logoimg:" + clientIp(req), 300, 10 * 60_000)) return res.status(429).end();
-    const img = await fetchLogoImage(src);
+    // Every logo on a page comes through here now, so the limit is generous (a campus shares one address); bad links cost nothing.
+    if (!logoHostAllowed(src) || !allowLocal("logoimg:" + clientIp(req), 3000, 10 * 60_000)) return res.status(404).end();
+    const img = await keptLogoImage(src);
     if (!img) return res.status(404).end();
     res.set({ "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" });
     return res.type(img.type).send(img.body);
@@ -982,8 +982,8 @@ export async function registerRoutes(_server: Server, app: Express) {
   }));
   app.get("/api/admin/services", route(async (_req, res, ctx) => {
     owner(ctx);
-    const [errors, deploys, ai, voice] = await Promise.all([services.recentErrors(), services.renderDeploys(), services.openRouter(), voiceAccount()]);
-    res.json({ server: services.serverNow(), errors, deploys, ai, aiChain: aiStatus(), voice });
+    const [errors, ai, voice] = await Promise.all([services.recentErrors(), services.openRouter(), voiceAccount()]);
+    res.json({ server: services.serverNow(), errors, ai, aiChain: aiStatus(), voice });
   }));
   // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
   app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
