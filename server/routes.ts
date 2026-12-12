@@ -25,6 +25,8 @@ import { startStream, streamLine } from "./platform/stream";
 import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
 import { siteHistory } from "./platform/siteHistory";
+import { eventsFor, logEvent } from "./platform/events";
+import { knownFacts, timeline } from "@shared/knows";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
 import { employerPreferences, interestContext, interestEnabled, ownInterest } from "./jobs/ranking";
@@ -999,6 +1001,12 @@ export async function registerRoutes(_server: Server, app: Express) {
   // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
   app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
   app.get("/api/admin/funnel", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.funnel()); }));
+  // What Remy knows (Dec 12 proposal, owners-only `knows`): every fact Remy uses, with its source, plus the timeline.
+  app.get("/api/knows", route(async (_req, res, ctx) => {
+    const r = await features.releases(), owner = !!ctx.me.owner && ctx.ws.settings.ownerView !== false;
+    if (accessOf(r, "knows", owner) !== "open") bad("Not open yet.", 404);
+    res.json({ facts: knownFacts(ctx.ws), timeline: accessOf(r, "events", owner) === "open" ? timeline(ctx.ws, await eventsFor(ctx.me.id)).slice(0, 60) : [] });
+  }));
   // Go back in history (Admin → History): pictures of every saved version of the site and the merged PRs between them.
   app.get("/api/admin/history", route(async (_req, res, ctx) => { owner(ctx); res.json(await siteHistory()); }));
   app.get("/api/admin/outcomes", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.outcomes()); }));
@@ -1219,6 +1227,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!ws.profile.applicationEmail) ws.profile.applicationEmail = me.email;
     await saveWorkspace(me.id, ws);
     await startSession(res, me.id);
+    logEvent(me.id, "signin", "Sign-in", `Signed in with ${method === "email" ? "an email code" : method}`);
     return ws;
   }
   async function signIn(req: Request, res: Response, me: Me, method: string) {
@@ -4093,10 +4102,11 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       connectedApps: await q("SELECT tool, connected, pulled_at FROM meeting_links WHERE user_id = $1", [id]),
       waitingToRead: await q("SELECT source, title, on_date, minutes FROM meeting_inbox WHERE user_id = $1 ORDER BY on_date", [id]),
     };
+    const events = await q("SELECT at, kind, source, text, data FROM student_events WHERE user_id = $1 ORDER BY at", [id]).catch(() => []);
     res.setHeader("Content-Disposition", 'attachment; filename="remy-my-data.json"');
     res.json({
       exportedAt: nowIso(), account: user || ctx.me, workspace: ctx.ws, files, feedbackAndErrorReports: notes,
-      aiUsage: ai, betaApplications: application, betaList, googleCalendar: calendar ? { connected: true, ...calendar } : { connected: false }, alumni, meetingNotes,
+      aiUsage: ai, betaApplications: application, betaList, googleCalendar: calendar ? { connected: true, ...calendar } : { connected: false }, alumni, meetingNotes, events,
     });
   }));
   // Deletes everything Remy stores about the student — workspace, files, AI usage,
