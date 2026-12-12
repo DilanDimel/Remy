@@ -8,7 +8,7 @@ import {
   Check, Gauge, Info, Mic, Minus, ShieldCheck, UserCog, Users,
   ImagePlus, MessageCircle, MessageSquare, Search, ArrowRight, ChevronDown, Square,
   Lock, History, Trash2, Volume2,
-  Eye, Sun,
+  Sun,
 } from "lucide-react";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { canListen, hush, say, speak, spoken, useVoice } from "./lib/voice";
@@ -56,7 +56,6 @@ const CalendarPage = lazy(() => import("./pages/Calendar"));
 const Progress = lazy(() => import("./pages/Progress"));
 const Interview = lazy(() => import("./pages/Interview"));
 const Accounts = lazy(() => import("./pages/Accounts"));
-const Knows = lazy(() => import("./pages/Knows"));
 const Brief = lazy(() => import("./pages/Brief"));
 const AlumniPage = lazy(() => import("./pages/Alumni"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -100,7 +99,6 @@ const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path)
 const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunities: "Jobs", Progress: "Jobs" };
 const ACCOUNTS: (typeof NAV)[number] = { path: "/accounts", label: "Account", icon: UserCog };
 // What Remy knows (Dec 12 proposal, owners-only `knows`): opened from the profile menu and the phone's More sheet.
-const KNOWS: (typeof NAV)[number] = { path: "/accounts?tab=memory", label: "What Remy knows", icon: Eye, feature: "knows" };
 const BRIEF: (typeof NAV)[number] = { path: "/brief", label: "Today's brief", icon: Sun, feature: "brief" };
 const THEME_NAME: Record<Theme, string> = { dark: "Dark mode", light: "Light mode", system: "Matching your device" };
 const NOTIFY_NAME: Record<string, string> = { "notify.deadlines": "Deadline reminders", "notify.statusChanges": "Status-change alerts", "notify.weeklyPlan": "Weekly plan emails" };
@@ -382,7 +380,9 @@ function Shell() {
   const t = useT();
   useDeviceLanguage();
   useEffect(() => { if (simple && path.startsWith("/rewards")) replaceRoute("/accounts?tab=achievements"); }, [simple, path]);
-  const current = path.startsWith("/accounts") ? ACCOUNTS : path.startsWith("/knows") && access("knows") === "open" ? KNOWS : path.startsWith("/brief") && access("brief") === "open" ? BRIEF : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
+  // What Remy knows lives in Account's memory tab now (Dec 12), so old /knows links land there.
+  useEffect(() => { if (path.startsWith("/knows")) replaceRoute("/accounts?tab=memory"); }, [path]);
+  const current = path.startsWith("/accounts") || path.startsWith("/knows") ? ACCOUNTS : path.startsWith("/brief") && access("brief") === "open" ? BRIEF : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
   useTitle(current.label);
   const pendingReview = w.applications.reduce((s, a) => s + a.changes.filter((c) => c.status === "pending").length, 0);
   const openSuggestions = w.suggestions.filter((s) => s.state === "open").length;
@@ -398,7 +398,6 @@ function Shell() {
       case "/rewards": return simple ? <Accounts query={new URLSearchParams("tab=achievements")} /> : <Rewards query={query} />;
       case "/interview": return <Interview />;
       case "/accounts": return <Accounts query={query} />;
-      case "/knows": return <Knows />;
       case "/brief": return <Brief />;
       default: return path === "/" || NAV.some((n) => n.path !== "/" && path.startsWith(n.path)) ? <Home />
         // An old or mistyped link used to show Home quietly, with the wrong address still in the bar.
