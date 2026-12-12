@@ -73,7 +73,8 @@ export function privacyRouting(model: string): Record<string, unknown> {
   const order = model.startsWith("anthropic/") ? ["amazon-bedrock"] : model.startsWith("google/") ? ["google-ai-studio", "google-vertex"] : undefined;
   return { zdr: true, data_collection: "deny", ...(order ? { order, allow_fallbacks: false } : {}) };
 }
-const privacyOn = () => ownerTrial() || process.env.OR_AI_PRIVACY === "on";
+// On unless OR_AI_PRIVACY=off: the Privacy page promises zero data retention, so a missing setting can't quietly drop it.
+const privacyOn = () => ownerTrial() || process.env.OR_AI_PRIVACY !== "off";
 
 function chain(spec = defaultChain()): { p: string; m: string; c: OpenAI }[] {
   return (spec || "")

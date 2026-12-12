@@ -39,7 +39,7 @@ import { betterLetter, keptFixes, letterFixPrompt, rewriteFixPrompt } from "./ai
 import { BUZZ, assemblePitch, type PitchParts } from "./coach/pitch";
 import { checkFeedback, checkPlan, drillQuestion, feedbackPrompt, planPrompt, rulesPlan, thinAnswerTip } from "./coach/interview";
 import { AI_CALLS_PER_INTERVIEW, drillsLeft, pickProfile, weeklyLeft, type Drill, type Interview, type IvMode } from "@shared/interview";
-import { editWorkspace, recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, accountsWithEmail, cleanupOld, copyJobsBatch, deleteFile, newSchoolCode, removeSchoolEmail, schoolEmailOwner, deleteAccount, ensureUser, getFile, hasWorkspace, loadWorkspace, nowIso, saveFile, saveSections, saveWorkspace, uid } from "./platform/db";
+import { editWorkspace, recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, accountFor, accountsWithEmail, cleanupOld, copyJobsBatch, deleteFile, newSchoolCode, removeSchoolEmail, schoolEmailOwner, deleteAccount, ensureUser, getFile, hasWorkspace, loadWorkspace, nowIso, saveFile, saveSections, saveWorkspace, uid } from "./platform/db";
 import { hospitalFirst } from "@shared/employer";
 import { cleanTerm, readTermAnswer, TERM_SYSTEM, termPrompt, type TermAnswer } from "./ai/term";
 import { inOwnerTrial, inOwnerView, runAiAs, aiJson, aiText, aiStatus, AiUnavailable, lastUsedModel, lastCost, lastUsage, markAiAuthFailure, model } from "./ai/ai";
@@ -753,37 +753,42 @@ export async function registerRoutes(_server: Server, app: Express) {
   };
   let sweeping: Promise<void> | null = null;
   let lastSweep = "";
+  // A background job that fails shows on Admin → Errors (once per job every 6 hours), not only in the server log.
+  const failed = (job: string) => (e: any) => {
+    console.error(`${job} failed`, e?.message);
+    if (allowLocal("bg-fail:" + job, 1, 6 * 60 * 60_000)) recordError("server", "background: " + job, String(e?.message || e || "failed")).catch(() => {});
+  };
   const sweep = () => {
     sweeping ||= Promise.all([
       pruneBoardCache().catch(() => {}),
       // A 24th of the employer catalog's boards each run, into R2 (never Supabase); each board about once a day.
-      catalogTick().then((p) => { if (p) console.log(`catalog: read ${p.reached}/${p.boards} boards, ${p.postings} postings, kept ${p.kept}`); }).catch((e) => console.error("catalog read failed", e?.message)),
-      warnIfNearLimit().catch((e) => console.error("storage check failed", e?.message)),
-      backupIfDue().then((b) => { if (b) console.log(`backup: ${b.kind} copy, ${b.rows} rows`); }).catch((e) => console.error("backup failed", e?.message))
-        .then(() => warnIfBackupStale()).catch((e) => console.error("backup check failed", e?.message)),
+      catalogTick().then((p) => { if (p) console.log(`catalog: read ${p.reached}/${p.boards} boards, ${p.postings} postings, kept ${p.kept}`); }).catch(failed("catalog read")),
+      warnIfNearLimit().catch(failed("storage check")),
+      backupIfDue().then((b) => { if (b) console.log(`backup: ${b.kind} copy, ${b.rows} rows`); }).catch(failed("backup"))
+        .then(() => warnIfBackupStale()).catch(failed("backup check")),
       // Remy's daily team Slack posts (backup check, "Shipped" digests); nothing without the Slack keys.
-      slack.dailyPosts(backupStatus).then((s) => { if (s.length) console.log(`slack posts: ${s.join(", ")}`); }).catch((e) => console.error("slack posts failed", e?.message)),
-      pruneLogs().catch((e) => console.error("log cleanup failed", e?.message)),
+      slack.dailyPosts(backupStatus).then((s) => { if (s.length) console.log(`slack posts: ${s.join(", ")}`); }).catch(failed("slack posts")),
+      pruneLogs().catch(failed("log cleanup")),
       // student_jobs switch on: check the copied accounts (redo any that differ), then copy the next few.
-      jobsReport(true).then(() => copyJobsBatch()).then((n) => { if (n) console.log(`student_jobs: copied ${n} accounts`); }).catch((e) => console.error("student_jobs copy failed", e?.message)),
-      pruneOpenings().then((n) => { if (n) console.log(`checked openings: discarded ${n} not seen for a while`); }).catch((e) => console.error("checked openings prune failed", e?.message)),
-      deadlineReminders().catch((e) => console.error("deadline reminders failed", e?.message)),
+      jobsReport(true).then(() => copyJobsBatch()).then((n) => { if (n) console.log(`student_jobs: copied ${n} accounts`); }).catch(failed("student_jobs copy")),
+      pruneOpenings().then((n) => { if (n) console.log(`checked openings: discarded ${n} not seen for a while`); }).catch(failed("checked openings prune")),
+      deadlineReminders().catch(failed("deadline reminders")),
       // Alumni routing: pass over anyone quiet 3 days even when nobody opens a page, and the monthly thank-you.
-      routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch((e) => console.error("alumni routing failed", e?.message)),
-      routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch((e) => console.error("alumni thanks failed", e?.message)),
-      sendTexts(daysBefore(centralToday(), 14), centralToday()).catch((e) => console.error("urgent texts failed", e?.message)),
-      cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch((e) => console.error("cleanup failed", e?.message)),
-      cleanupLimits().catch((e) => console.error("rate limit cleanup failed", e?.message)),
+      routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch(failed("alumni routing")),
+      routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch(failed("alumni thanks")),
+      sendTexts(daysBefore(centralToday(), 14), centralToday()).catch(failed("urgent texts")),
+      cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch(failed("cleanup")),
+      cleanupLimits().catch(failed("rate limit cleanup")),
       // Hours and AI cost from merged PRs (docs/ai/), onto the owners' Team & hours tab.
       // Then estimated hours from commits, PRs and Claude threads (docs/ai/hours/), shown as "auto, estimated".
-      admin.people().then((m) => contrib.importMergedPrs(m, admin.logAction).catch((e) => console.error("PR hours import failed", e?.message))
-        .then(() => contrib.syncAutoHours(m)).catch((e) => console.error("estimated hours failed", e?.message))),
+      admin.people().then((m) => contrib.importMergedPrs(m, admin.logAction).catch(failed("PR hours import"))
+        .then(() => contrib.syncAutoHours(m)).catch(failed("estimated hours"))),
       // One after the other: both write a student's openings, so they must not run at the same time.
-      backgroundOpenings().catch((e) => console.error("background openings failed", e?.message))
-        .then(() => backgroundRechecks()).catch((e) => console.error("background rechecks failed", e?.message))
+      backgroundOpenings().catch(failed("background openings"))
+        .then(() => backgroundRechecks()).catch(failed("background rechecks"))
         // After the openings search, so a draft and a nudge can name an opening found this run.
-        .then(() => overnightDrafts()).catch((e) => console.error("overnight drafts failed", e?.message))
-        .then(() => sendNudges(daysBefore(centralToday(), 14))).catch((e) => console.error("match emails failed", e?.message)),
+        .then(() => overnightDrafts()).catch(failed("overnight drafts"))
+        .then(() => sendNudges(daysBefore(centralToday(), 14))).catch(failed("match emails")),
     ]).then(() => { lastSweep = new Date().toISOString(); }).finally(() => { sweeping = null; });
     return sweeping;
   };
@@ -1172,24 +1177,9 @@ export async function registerRoutes(_server: Server, app: Express) {
 
   app.post("/api/auth/google", async (req, res) => {
     try {
-      const prev = await identify(req);
-      const me = await verifyGoogle(String(req.body?.credential || ""));
-      if (!(await beta.emailAllowed(me.email))) throw beta.betaError(me.email);
-      capture(signinEvent(me.id, !(await hasWorkspace(me.id)), "google", { dnt: req.header("dnt"), gpc: req.header("sec-gpc") }));
-      await ensureUser(me);
-      // carry an in-progress demo workspace into a brand-new Google account
-      if (!(await hasWorkspace(me.id)) && prev && prev.id !== me.id && (await hasWorkspace(prev.id))) {
-        await saveWorkspace(me.id, await loadWorkspace(prev.id));
-      }
-      const ws = await loadWorkspace(me.id);
-      ws.started = true;
-      ws.settings.newsSeen = newsMark(new Date()); // new accounts start caught up on "What's new"
-      if (!ws.profile.name) ws.profile.name = me.name;
-      if (!ws.profile.email) ws.profile.email = me.email;
-      if (!ws.profile.applicationEmail) ws.profile.applicationEmail = me.email;
-      await saveWorkspace(me.id, ws);
-      await startSession(res, me.id);
-      res.json({ me, workspace: ws });
+      // Google proved the email, so the account already using it (an email code or a LinkedIn sign-in) opens, as the
+      // redirect sign-in below does. Before Dec 12 this made a second, empty account for that email.
+      await signIn(req, res, await accountFor(await verifyGoogle(String(req.body?.credential || ""))), "google");
     } catch (e: any) {
       res.status(e?.status || 401).json({ message: e?.message || "Google sign-in failed.", code: e?.code });
     }
@@ -1265,7 +1255,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const u = await finishOAuth(p, String(req.query.code), `${signinBase(req)}/api/auth/oauth/${p}/callback`);
       // An alum joining with LinkedIn: LinkedIn proved the email, so they get their alum key (in the #hash, kept out of logs).
       if (st.alum) return res.redirect(302, `/alumni${st.alum.invite ? `?i=${encodeURIComponent(st.alum.invite)}` : ""}#k=${await alumni.confirmAlum(u.email, st.alum.invite, u.name)}`);
-      const me = (await userByEmail(u.email)) || oauthUser(p, u);
+      const me = await accountFor(oauthUser(p, u));
       if (st.app) {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'");
@@ -4007,10 +3997,25 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       FROM beta_applications WHERE lower(email) = ANY($1)`, [emails]) : [];
     const betaList = emails.length ? await q("SELECT email, added_at, invited_at FROM beta_list WHERE lower(email) = ANY($1)", [emails]) : [];
     const calendar = await q1("SELECT calendar_id, tz, connected_at FROM google_calendar WHERE user_id = $1", [id]);
+    // Alumni and meeting notes (added Dec 12: the download had left them out). Notes apps: which are connected, never the
+    // sign-in token; meetings waiting to be read: what and when, as the student sees them in Tracker.
+    const alumni = {
+      asks: await q("SELECT a.topic, a.student AS shown_as, a.at, a.state, a.outcome, a.next, (al.card::jsonb)->>'name' AS alum FROM alumni_asks a LEFT JOIN alumni al ON al.id = a.alum_id WHERE a.student_id = $1 ORDER BY a.at", [id]),
+      questions: await q(`SELECT x.topic, x.body, x.student AS shown_as, x.state, x.at,
+        COALESCE((SELECT json_agg(json_build_object('from', r.kind, 'answer', r.answer, 'at', r.answered_at) ORDER BY r.answered_at) FROM alumni_routes r WHERE r.question_id = x.id AND r.state = 'answered'), '[]') AS answers
+        FROM alumni_questions x WHERE x.student_id = $1 ORDER BY x.at`, [id]),
+      referralAsks: await q("SELECT r.student AS shown_as, r.at, r.state FROM alumni_referrals r WHERE r.student_id = $1 ORDER BY r.at", [id]),
+      helperCard: await q1("SELECT name, year, fields, line, active, updated_at FROM alumni_helpers WHERE student_id = $1", [id]),
+      answersYouGave: await q("SELECT x.topic, x.body, r.answer, r.state, r.answered_at FROM alumni_routes r JOIN alumni_questions x ON x.id = r.question_id WHERE r.who = $1 ORDER BY r.at", [id]),
+    };
+    const meetingNotes = {
+      connectedApps: await q("SELECT tool, connected, pulled_at FROM meeting_links WHERE user_id = $1", [id]),
+      waitingToRead: await q("SELECT source, title, on_date, minutes FROM meeting_inbox WHERE user_id = $1 ORDER BY on_date", [id]),
+    };
     res.setHeader("Content-Disposition", 'attachment; filename="remy-my-data.json"');
     res.json({
       exportedAt: nowIso(), account: user || ctx.me, workspace: ctx.ws, files, feedbackAndErrorReports: notes,
-      aiUsage: ai, betaApplications: application, betaList, googleCalendar: calendar ? { connected: true, ...calendar } : { connected: false },
+      aiUsage: ai, betaApplications: application, betaList, googleCalendar: calendar ? { connected: true, ...calendar } : { connected: false }, alumni, meetingNotes,
     });
   }));
   // Deletes everything Remy stores about the student — workspace, files, AI usage,
