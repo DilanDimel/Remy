@@ -13,6 +13,7 @@ import { radius } from "@/lib/tokens";
 import { CareerTime } from "@/components/CareerTime";
 import { ProfileFields } from "@/components/ProfileFields";
 import { ProfilePhoto } from "@/components/ProfilePhoto";
+import { PushSettings } from "@/components/PushAsk";
 import { splitQA } from "@shared/remyAsks";
 import { hasScreens, langOf, LANGUAGES } from "@shared/i18n";
 import { myDevice, useLang, useT } from "@/lib/lang";
@@ -122,6 +123,8 @@ export default function Account() {
 
       <Sect title="Career time" />
       <View style={card}><CareerTime intro /></View>
+
+      <PushSettings />
 
       <Sect title="Sources" />
       <Group>
