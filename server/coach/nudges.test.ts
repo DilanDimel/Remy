@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 process.env.OWNER_EMAILS = "owner@nudge.test";
 import type { Job, JobFit } from "@shared/types";
 import { emptyWorkspace, ensureUser, loadWorkspace, saveWorkspace } from "../platform/db";
-import { answerNudge, nudgeEmail, nudgeFor, sendNudges } from "./nudges";
+import { answerNudge, followEmail, followThrough, markSent, nudgeEmail, nudgeFor, sendNudges } from "./nudges";
 
 const now = new Date("2026-11-22T15:00:00Z");
 const hoursAgo = (h: number) => new Date(now.getTime() - h * 36e5).toISOString();
@@ -107,4 +107,44 @@ test("a match email waits while another Remy email went out today, or four this 
   assert.equal(nudgeFor(w, now)?.id, "b");
   w.emails = [30, 50, 80, 120].map((h) => ({ at: hoursAgo(h), kind: "reminder" as const, subject: "x" }));
   assert.equal(nudgeFor(w, now), null, "four this week already");
+});
+
+test("followThrough: a draft left a day, then an approved one not marked sent, each asked once, before new openings", () => {
+  const w = ws();
+  const app = (id: string, jobId: string, extra: any = {}) => ({ id, jobId, createdAt: hoursAgo(50), generatedAt: hoursAgo(30), gaps: [], letter: "", letterFlags: [], letterApproved: false, personalize: [], ats: [], versions: [],
+    changes: [{ id: "c1", status: "pending" }, { id: "c2", status: "pending" }], ...extra }) as any;
+  w.applications = [app("app1", "a")];
+  assert.deepEqual(followThrough(w, now), { kind: "draft", job: w.jobs[0], appId: "app1", n: 2 });
+  const e = followEmail(w, followThrough(w, now)!, "n_d", "remyai.org");
+  assert.match(e.subject, /Your Synthetic Bank a draft is waiting/);
+  assert.match(e.text, /2 suggested changes are waiting/);
+  assert.match(e.text, /resume\?tab=tailor&app=app1&nudge=n_d&a=yes/);
+  w.applications[0].generatedAt = hoursAgo(5);
+  assert.equal(followThrough(w, now), null, "not the same day it was drafted");
+  w.applications[0].generatedAt = hoursAgo(30);
+  w.applications[0].overnight = hoursAgo(30);
+  assert.equal(followThrough(w, now), null, "overnight drafts go in the match email");
+  delete w.applications[0].overnight;
+  w.nudges = [{ id: "n0", jobId: "a", at: hoursAgo(24 * 8), kind: "draft", appId: "app1" }];
+  assert.equal(followThrough(w, now), null, "each draft is asked about once");
+  w.applications[0].versions = [{ at: hoursAgo(72) }];
+  w.applications[0].changes = [{ id: "c1", status: "accepted" }];
+  w.tracker = [{ id: "t1", company: "Synthetic Bank a", role: "Finance Intern", jobId: "a", applicationId: "app1", status: "Saved", notes: "", events: [] }];
+  const f = followThrough(w, now)!;
+  assert.equal(f.kind, "sent");
+  assert.match(followEmail(w, f, "n_s", "remyai.org").subject, /Did you send your Synthetic Bank a application\?/);
+  w.fits.a = fit(70, { closed: true });
+  assert.equal(followThrough(w, now), null, "a closed opening isn't followed up");
+  w.fits.a = fit(70);
+  w.nudges.push({ id: "n_s", jobId: "a", at: hoursAgo(24 * 8), kind: "sent", appId: "app1" });
+  assert.equal(followThrough(w, now), null);
+  assert.equal(markSent(w, w.nudges[1], now.toISOString()), true);
+  assert.equal(w.tracker[0].status, "Applied");
+  assert.equal(w.tracker[0].events[0].source, "Told Remy (email)");
+  assert.equal(markSent(w, w.nudges[1], now.toISOString()), false, "only from Saved");
+  assert.equal(markSent(w, w.nudges[0], now.toISOString()), false, "a draft email never changes Tracker");
+  w.settings.nudges = "off";
+  w.tracker[0].status = "Saved";
+  w.nudges = [];
+  assert.equal(followThrough(w, now), null, "emails off means none of these either");
 });
