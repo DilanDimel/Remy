@@ -7,12 +7,12 @@ import { norm, readLog, type LogEntry } from "./experienceLog";
 
 /** Where notes come from. "connect" tools sign in with OAuth (MCP); Fathom sends each call to a private webhook link. */
 export type NotesTool = "granola" | "otter" | "readai" | "fireflies" | "fathom";
-export const NOTE_TOOLS: { key: NotesTool; label: string; what: string; how: "mcp" | "hook"; url?: string }[] = [
-  { key: "granola", label: "Granola", what: "Reads each meeting's summary. Free Granola works (last 30 days).", how: "mcp", url: "https://mcp.granola.ai/mcp" },
-  { key: "otter", label: "Otter", what: "Reads your Otter conversations, including the free plan.", how: "mcp", url: "https://mcp.otter.ai/mcp" },
-  { key: "readai", label: "Read AI", what: "Reads summaries and transcripts. Every plan works.", how: "mcp", url: "https://api.read.ai/mcp" },
-  { key: "fireflies", label: "Fireflies", what: "Reads transcripts and action items after each call.", how: "mcp", url: "https://api.fireflies.ai/mcp" },
-  { key: "fathom", label: "Fathom", what: "Sends Remy each call as soon as it's ready. The free plan works.", how: "hook" },
+export const NOTE_TOOLS: { key: NotesTool; label: string; what: string; how: "mcp" | "hook"; url?: string; site: string }[] = [
+  { key: "granola", label: "Granola", what: "Reads each meeting's summary. Free Granola works (last 30 days).", how: "mcp", url: "https://mcp.granola.ai/mcp", site: "https://www.granola.ai" },
+  { key: "otter", label: "Otter", what: "Reads your Otter conversations, including the free plan.", how: "mcp", url: "https://mcp.otter.ai/mcp", site: "https://otter.ai" },
+  { key: "readai", label: "Read AI", what: "Reads summaries and transcripts. Every plan works.", how: "mcp", url: "https://api.read.ai/mcp", site: "https://www.read.ai" },
+  { key: "fireflies", label: "Fireflies", what: "Reads transcripts and action items after each call.", how: "mcp", url: "https://api.fireflies.ai/mcp", site: "https://fireflies.ai" },
+  { key: "fathom", label: "Fathom", what: "Sends Remy each call as soon as it's ready. The free plan works.", how: "hook", site: "https://fathom.video" },
 ];
 export const isNotesTool = (s: string): s is NotesTool => NOTE_TOOLS.some((t) => t.key === s);
 
