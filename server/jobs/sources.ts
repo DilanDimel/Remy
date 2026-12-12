@@ -183,7 +183,10 @@ async function workday(b: Board, field: string): Promise<Raw[]> {
   const [tenant, wd, site] = b.slug.split("|");
   const origin = `https://${tenant}.${wd}.myworkdayjobs.com`, cxs = `${origin}/wday/cxs/${tenant}/${site}`;
   const list = async (appliedFacets: Record<string, string[]>, searchText: string, offset: number) => {
-    const r = await fetch(`${cxs}/jobs`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "user-agent": BROWSER_UA }, body: JSON.stringify({ appliedFacets, limit: 20, offset, searchText }), signal: AbortSignal.timeout(12_000) }); // big Workday sites often take 5–9s
+    const post = () => fetch(`${cxs}/jobs`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "user-agent": BROWSER_UA }, body: JSON.stringify({ appliedFacets, limit: 20, offset, searchText }), signal: AbortSignal.timeout(12_000) }); // big Workday sites often take 5–9s
+    let r = await post();
+    // Workday turns bursts away (HTTP 429); one wait and retry before giving up on the board.
+    if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 3000)); r = await post(); }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   };
