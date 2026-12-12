@@ -71,7 +71,7 @@ export function PathWheel({ core, clusters, field, year, later }: {
   const guide = <>
     <span className="pt-kick">How your map works</span>
     <ul className="pt-guide pw-guide">
-      <li><i className="g-hub" /><div><b>The middle is you:</b> this semester's {core.filter((n) => n.id.startsWith("s:")).length} steps and the skills jobs ask for.</div></li>
+      <li><i className="g-hub" /><div><b>The middle is you:</b> your {core.filter((n) => n.id.startsWith("s:")).length} steps for now and the skills jobs ask for.</div></li>
       <li><i className="g-job" /><div><b>Each ring is a job.</b> Tap its diamond and say "Sounds like me" to unlock its steps.</div></li>
       <li><i className="g-cost" /><div><b>The small print is the cost:</b> how long a step takes, or what the job needs.</div></li>
     </ul>
