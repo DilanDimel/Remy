@@ -329,7 +329,14 @@ label.row > input[type="checkbox"] { flex: none; margin-top: 3px; }
 .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--lav); color: var(--plum); display: grid; place-items: center; font-weight: 700; font-size: var(--text-xs); overflow: hidden; flex-shrink: 0; }
 .photo-lg .avatar { width: 64px; height: 64px; font-size: 1.2rem; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
+/* Profile photo crop (Dec 12): a square stage, the circle others see, the rest dimmed. */
+.pc-stage { position: relative; width: 280px; height: 280px; max-width: 100%; overflow: hidden; border-radius: 16px; background: var(--surface-2); cursor: grab; touch-action: none; user-select: none; }
+.pc-stage:active { cursor: grabbing; }
+.pc-stage:focus-visible { outline: 2px solid var(--fox); outline-offset: 3px; }
+.pc-stage img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.pc-stage::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgba(23, 18, 30, 0.45); border: 2px solid var(--surface); pointer-events: none; }
+.pc-zoom { display: flex; align-items: center; gap: 10px; width: 280px; max-width: 100%; color: var(--muted-text); }
+.pc-zoom input { flex: 1; accent-color: var(--fox); min-height: 44px; }
 .main { overflow-y: auto; display: flex; flex-direction: column; min-width: 0; }
 .topbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 12px 28px; min-height: 60px; }
 .crumb { font-size: var(--text-sm); color: var(--muted-text); }
@@ -867,6 +874,7 @@ mark { background: var(--fox-soft); color: inherit; border-radius: 3px; padding:
 .conn-badge.busy .spinner { width: 12px; height: 12px; }
 .conn-badge.done { background: var(--sage-bg); color: var(--sage); border-color: transparent; }
 .conn-panel { border: 1px dashed var(--line); border-radius: 12px; padding: 12px; background: var(--surface); }
+.conn-panel:has(.dropzone) { border: 0; padding: 0; background: none; } /* the dropzone is the box: no box in a box */
 .nav-collapsed .brand { flex-direction: column; padding: 4px 0 14px; }
 /* Remy's preference questions */
 .pref-q { display: flex; gap: 14px; align-items: flex-start; }
@@ -2777,7 +2785,8 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .ob-known p { margin: 0; font-size: 13px; color: var(--muted-text); }
 /* Pinned to the panel's bottom edge (sticky) so the reassurance stays visible when the facts list overflows a short
    screen — it was scrolling off and getting cut off once 5+ facts were listed. */
-.ob-note-foot { margin-top: auto; position: sticky; bottom: -28px; padding: 12px 0 28px; font-size: 12px; color: var(--muted-text); background: var(--surface-2); box-shadow: 0 -10px 10px -6px var(--surface-2); }
+.ob-pw { display: none; }
+.ob-note-foot { margin: auto 0 0; padding-top: 12px; font-size: 12px; color: var(--muted-text); }
 .ob-main { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px 28px 40px; min-width: 0; }
 /* Wider step card (Dilan, Nov 23: "I don't want to scroll so much"): fields and chips spread out instead of down. */
 .ob-main > .notice, .ob-main > div { max-width: 980px; width: 100%; }
@@ -2799,6 +2808,10 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
   .ob-chapters li.now .ob-ch-name { display: block; position: absolute; top: 30px; white-space: nowrap; font-size: 11.5px; }
   .ob-known { padding-top: 10px; }
   .ob-known ul, .ob-known p, .ob-note-foot { display: none; }
+  .ob-pw { display: inline; }
+  /* the sticky footer keeps Back and Continue on one line; the hint text above a disabled Continue would stack it 3 rows tall */
+  .ob-owner .ob-card > div > .row-between:last-child { flex-wrap: nowrap; }
+  .ob-owner .ob-card > div > .row-between:last-child > .xs.muted.grow { display: none; }
   .ob-main { padding: 16px 12px 40px; }
   .ob-owner .ob-card { padding: 18px 16px; }
   .ob-owner .btn-sm { min-height: 44px; }
@@ -2835,8 +2848,6 @@ html[data-theme="dark"] .lk { color-scheme: dark; }
 .ob-owner .ob-main { padding-top: 20px; padding-bottom: 20px; }
 @media (min-width: 1100px) {
   .ob-owner .ob-card .pref-group-head .grow { display: flex; align-items: baseline; gap: 8px; }
-  .ob-owner .ob-card .remy-prompt .stack-sm { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .ob-owner .ob-card .remy-prompt .stack-sm > p { flex: 1 1 400px; margin: 0; max-width: none; }
   .ob-owner .pref-inline .field { display: flex; flex-direction: row; align-items: center; gap: 8px; flex-basis: 280px; }
   .ob-owner .pref-inline .field > span { white-space: nowrap; }
   .ob-owner .pref-inline .field .input { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
@@ -3831,7 +3842,7 @@ button.adm2-bar:hover span { text-decoration: underline; }
 .ac-grid-src { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .ac-grid-mem { grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); }
 .ac-grid-even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.ac-foot { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.ac-foot { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); max-width: none; }
 /* Remy's one peach card per page */
 .ac-nudge { background: var(--fox-soft); border-radius: 20px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; }
 .ac-nudge b { display: block; font-size: var(--text-base); font-weight: 800; letter-spacing: -.01em; }
@@ -3857,7 +3868,15 @@ button.adm2-bar:hover span { text-decoration: underline; }
 .ac-sec + .ac-f { border-top: 0; }
 .ac-f small { display: block; font-size: var(--text-xs); color: var(--muted-text); font-weight: 600; }
 .ac-f b { display: block; font-size: var(--text-sm); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ac-f b.ac-empty { color: var(--fox-deep); }
+.ac-f b.ac-empty, .ac-f button.ac-empty { color: var(--fox-deep); }
+.ac-f button.ac-empty { display: block; padding: 0; border: 0; background: none; font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.ac-f button.ac-empty:hover { text-decoration: underline; }
+/* One answer edited in place (Dec 12): the box opens where the row was, with Save and Cancel under it. */
+.ac-f.ac-f-edit { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 0 12px; }
+.ac-f.ac-f-edit .field > span { font-size: var(--text-xs); color: var(--muted-text); font-weight: 600; }
+/* One line on computers, so the tabs under it don't jump when the sentence changes length. */
+.ac-say { max-width: none; }
+.ac-fact small.ac-fact-q { display: block; margin: 2px 0 4px; font-weight: 500; color: var(--muted-text); }
 /* Connected sources */
 .ac-srcs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ac-src { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -3899,15 +3918,15 @@ button.adm2-bar:hover span { text-decoration: underline; }
 .ac-cat.skill { background: var(--sage-bg); color: var(--sage); } .ac-cat.con { background: var(--amber-bg); color: var(--amber); } .ac-cat.bg { background: var(--surface-2); color: var(--muted-text); }
 /* Appearance & alerts */
 .ac-set { display: flex; flex-direction: column; }
-.ac-set > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+.ac-set > div, .ac-set-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
 /* a wide control (a long dropdown option in any language) moves under its label instead of squeezing it to one word per line */
 /* A choice row (a dropdown or a segmented choice) wraps under its label on phones instead of squeezing the label to
    one letter per line (Look and Job details did, Dec 4 sweep). */
 .ac-set > div:has(> :is(.ac-select, .seg)) { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .ac-set > div:has(> :is(.ac-select, .seg)) > :first-child { flex: 1 1 180px; min-width: 0; }
 .ac-set > div:first-child { border-top: 0; }
-.ac-set b { display: block; font-size: var(--text-sm); font-weight: 750; }
-.ac-set small { display: block; font-size: var(--text-xs); color: var(--muted-text); margin-top: 2px; }
+.ac-set b, .ac-set-row b { display: block; font-size: var(--text-sm); font-weight: 750; }
+.ac-set small, .ac-set-row small { display: block; font-size: var(--text-xs); color: var(--muted-text); margin-top: 2px; }
 .ac-select { width: auto; max-width: 100%; }
 /* Switch (Dilan, Dec 4: knob looked pushed to the top-right). The sitewide checkbox rule gave it a 1.5px border, which moved
    the absolutely placed knob off centre; no border here, and the knob is centred with equal 3px inset on and off. */
@@ -4074,6 +4093,7 @@ button.adm2-stu { gap: 12px; border-radius: 0; }
 .ask-list { display: grid; gap: 6px; }
 .ask-item { display: flex; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 7px 8px 7px 10px; }
 .ask-item > span:first-child { flex: 1; min-width: 0; }
+.ask-item small.ask-q { display: block; font-size: var(--text-xs); color: var(--muted-text); margin-top: 2px; }
 .ask-tg { display: flex; flex-shrink: 0; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .ask-tg button { border: 0; background: none; font: inherit; font-size: var(--text-xs); font-weight: 700; padding: 4px 10px; color: var(--muted-text); cursor: pointer; min-height: 28px; }
 .ask-tg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -4891,7 +4911,8 @@ html[data-look] .cal-grid:not(:has(.cal-ev)) .cal-cell { min-height: 54px; }
   html[data-look] .hero2-art { display: none; }
   html[data-look] .tab[aria-selected="true"], html.redesign-2[data-look] .res-tabs .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); box-shadow: none; }
   html.redesign-2[data-look] .res-tabs .tab .phone-only { justify-content: center; }
-  html[data-look] .ac-set .seg { flex-wrap: wrap; height: auto; }
+  html[data-look] .ac-set .seg, .ac-set .seg { flex-wrap: wrap; width: 100%; height: auto; }
+  .ac-set .seg button { flex: 1 1 auto; }
   html.redesign-2[data-look] .hero2-bubble h2 { padding-right: 0; }
   html.redesign-2[data-look] .hero2-bubble p { max-width: none; }
 }
@@ -5424,6 +5445,10 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 /* ONE REMY FACE PER SCREEN (Dilan, Dec 4: "there is too many remy face on that screen... we should only have 1"):
    owner setup already has his face in the notebook, so the step cards don't add another. */
 .ob-owner .ob-main svg.fox { display: none; }
+/* Remy lives in the side panel: a step's own header is plain text, like every other step (Dec 12). */
+.ob-owner .ob-main .remy-prompt { background: none; border: 0; padding: 0; }
+.ob-owner .ob-card h2, .ob-owner .ob-card h2.conn-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; margin: 0; }
+.ob-owner .ob-card .stack-sm > p { max-width: none; }
 
 /* ---------- Phone website, made for a phone (Dec 4 redesign; research: /mnt/project-files/phone-web-dec4/research) ----------
    Touch screens: taps answer at once (no grey flash, no double-tap zoom wait), controls don't select like text, and a
