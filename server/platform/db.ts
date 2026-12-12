@@ -98,6 +98,13 @@ export async function userByEmail(email: string): Promise<Me | null> {
   return r ? getUser(String(r.id)) : null;
 }
 
+/** Who a provider-verified sign-in (Google, LinkedIn) opens: the account already using that email, with the provider's
+ *  name and photo where it has none, else the provider's own new account. One email, one account. */
+export async function accountFor(me: Me): Promise<Me> {
+  const found = me.email ? await userByEmail(me.email) : null;
+  return found ? { ...found, name: found.name || me.name, picture: found.picture || me.picture } : me;
+}
+
 // ---------- school email verification ----------
 const CODE_MINUTES = 10;
 const MAX_TRIES = 5;

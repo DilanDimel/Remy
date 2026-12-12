@@ -3,6 +3,7 @@ import { displayCompany } from "@shared/org";
 import { postingSkills } from "@shared/requirements";
 import { payOf } from "@shared/pay";
 import type { Express, NextFunction, Request, Response } from "express";
+import express from "express";
 import type { Server } from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -39,7 +40,7 @@ import { betterLetter, keptFixes, letterFixPrompt, rewriteFixPrompt } from "./ai
 import { BUZZ, assemblePitch, type PitchParts } from "./coach/pitch";
 import { checkFeedback, checkPlan, drillQuestion, feedbackPrompt, planPrompt, rulesPlan, thinAnswerTip } from "./coach/interview";
 import { AI_CALLS_PER_INTERVIEW, drillsLeft, pickProfile, weeklyLeft, type Drill, type Interview, type IvMode } from "@shared/interview";
-import { editWorkspace, recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, accountsWithEmail, cleanupOld, copyJobsBatch, deleteFile, newSchoolCode, removeSchoolEmail, schoolEmailOwner, deleteAccount, ensureUser, getFile, hasWorkspace, loadWorkspace, nowIso, saveFile, saveSections, saveWorkspace, uid } from "./platform/db";
+import { editWorkspace, recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, accountFor, accountsWithEmail, cleanupOld, copyJobsBatch, deleteFile, newSchoolCode, removeSchoolEmail, schoolEmailOwner, deleteAccount, ensureUser, getFile, hasWorkspace, loadWorkspace, nowIso, saveFile, saveSections, saveWorkspace, uid } from "./platform/db";
 import { hospitalFirst } from "@shared/employer";
 import { cleanTerm, readTermAnswer, TERM_SYSTEM, termPrompt, type TermAnswer } from "./ai/term";
 import { inOwnerTrial, inOwnerView, runAiAs, aiJson, aiText, aiStatus, AiUnavailable, lastUsedModel, lastCost, lastUsage, markAiAuthFailure, model } from "./ai/ai";
@@ -112,7 +113,8 @@ import { currentResumePdf, currentResumeTwin, fieldsOf, readTwin, twinFromLayout
 import { factsForChat, pageFacts } from "./resume/pageCheck";
 import { lookAtPage, pageImageOk } from "./resume/pageLook";
 import { twinDocx } from "./resume/twinDocx";
-import { keepDecided } from "./coach/keepDecided";
+import { keepDecided, reconcileWithBase } from "./coach/keepDecided";
+import { applyStop, readStopToken, stopHeaders, stopPage } from "./notify/stop";
 import * as gcal from "./notify/gcal";
 import { q, q1, schema } from "./platform/sql";
 import { letterDocx, letterPdf, resumeDocx, resumePdf, resumeTxt } from "./resume/docs";
@@ -436,7 +438,7 @@ function composeResume(ws: Workspace, app: Application): ResumeDoc {
   const doc: ResumeDoc = JSON.parse(JSON.stringify(ws.resume!.doc));
   for (const c of app.changes) {
     if (c.status !== "accepted" && c.status !== "edited") continue;
-    for (const s of doc.sections) for (const e of s.entries) for (const b of e.bullets) if (b.id === c.bulletId) b.text = c.status === "edited" ? c.edited || c.revised : c.revised;
+    for (const s of doc.sections) for (const e of s.entries) for (const b of e.bullets) if (b.id === c.bulletId && b.text === c.original) b.text = c.status === "edited" ? c.edited || c.revised : c.revised;
   }
   return doc;
 }
@@ -618,7 +620,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       // Redesigned emails: owners while they're tested, everyone once the redesign is released.
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       const { subject, text, html } = reminderEmail(firstName(ws) || (isOwner && String(u.name || "").trim().split(/\s+/)[0]) || "there", due, process.env.PUBLIC_HOST || "remyai.org", isOwner);
-      try { await sendEmail(ws.profile.applicationEmail || u.email, subject, text, html); } catch (e: any) { console.error("deadline reminder failed", e?.message); continue; }
+      try { await sendEmail(ws.profile.applicationEmail || u.email, subject, text, html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "reminders")); } catch (e: any) { console.error("deadline reminder failed", e?.message); continue; }
       await saveSections(u.id, { reminded: [...(ws.reminded || []), ...due.map((d) => d.key)].slice(-300), ...(isOwner ? { emails: logEmail(ws, "reminder", subject) } : {}) } as any);
     }
     // Weekly digest, after 7am Central on the student's day.
@@ -633,7 +635,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const followOpen = accessOf(await features.releases(), "followups", await admin.isOwner({ kind: "google", email: u.email })) === "open";
       const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
       if (!d) continue;
-      try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
+      try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "digest")); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
       await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), ...(isOwner ? { emails: logEmail(ws, "digest", d.subject) } : {}) } as any);
     }
   };
@@ -753,37 +755,42 @@ export async function registerRoutes(_server: Server, app: Express) {
   };
   let sweeping: Promise<void> | null = null;
   let lastSweep = "";
+  // A background job that fails shows on Admin → Errors (once per job every 6 hours), not only in the server log.
+  const failed = (job: string) => (e: any) => {
+    console.error(`${job} failed`, e?.message);
+    if (allowLocal("bg-fail:" + job, 1, 6 * 60 * 60_000)) recordError("server", "background: " + job, String(e?.message || e || "failed")).catch(() => {});
+  };
   const sweep = () => {
     sweeping ||= Promise.all([
       pruneBoardCache().catch(() => {}),
       // A 24th of the employer catalog's boards each run, into R2 (never Supabase); each board about once a day.
-      catalogTick().then((p) => { if (p) console.log(`catalog: read ${p.reached}/${p.boards} boards, ${p.postings} postings, kept ${p.kept}`); }).catch((e) => console.error("catalog read failed", e?.message)),
-      warnIfNearLimit().catch((e) => console.error("storage check failed", e?.message)),
-      backupIfDue().then((b) => { if (b) console.log(`backup: ${b.kind} copy, ${b.rows} rows`); }).catch((e) => console.error("backup failed", e?.message))
-        .then(() => warnIfBackupStale()).catch((e) => console.error("backup check failed", e?.message)),
+      catalogTick().then((p) => { if (p) console.log(`catalog: read ${p.reached}/${p.boards} boards, ${p.postings} postings, kept ${p.kept}`); }).catch(failed("catalog read")),
+      warnIfNearLimit().catch(failed("storage check")),
+      backupIfDue().then((b) => { if (b) console.log(`backup: ${b.kind} copy, ${b.rows} rows`); }).catch(failed("backup"))
+        .then(() => warnIfBackupStale()).catch(failed("backup check")),
       // Remy's daily team Slack posts (backup check, "Shipped" digests); nothing without the Slack keys.
-      slack.dailyPosts(backupStatus).then((s) => { if (s.length) console.log(`slack posts: ${s.join(", ")}`); }).catch((e) => console.error("slack posts failed", e?.message)),
-      pruneLogs().catch((e) => console.error("log cleanup failed", e?.message)),
+      slack.dailyPosts(backupStatus).then((s) => { if (s.length) console.log(`slack posts: ${s.join(", ")}`); }).catch(failed("slack posts")),
+      pruneLogs().catch(failed("log cleanup")),
       // student_jobs switch on: check the copied accounts (redo any that differ), then copy the next few.
-      jobsReport(true).then(() => copyJobsBatch()).then((n) => { if (n) console.log(`student_jobs: copied ${n} accounts`); }).catch((e) => console.error("student_jobs copy failed", e?.message)),
-      pruneOpenings().then((n) => { if (n) console.log(`checked openings: discarded ${n} not seen for a while`); }).catch((e) => console.error("checked openings prune failed", e?.message)),
-      deadlineReminders().catch((e) => console.error("deadline reminders failed", e?.message)),
+      jobsReport(true).then(() => copyJobsBatch()).then((n) => { if (n) console.log(`student_jobs: copied ${n} accounts`); }).catch(failed("student_jobs copy")),
+      pruneOpenings().then((n) => { if (n) console.log(`checked openings: discarded ${n} not seen for a while`); }).catch(failed("checked openings prune")),
+      deadlineReminders().catch(failed("deadline reminders")),
       // Alumni routing: pass over anyone quiet 3 days even when nobody opens a page, and the monthly thank-you.
-      routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch((e) => console.error("alumni routing failed", e?.message)),
-      routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch((e) => console.error("alumni thanks failed", e?.message)),
-      sendTexts(daysBefore(centralToday(), 14), centralToday()).catch((e) => console.error("urgent texts failed", e?.message)),
-      cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch((e) => console.error("cleanup failed", e?.message)),
-      cleanupLimits().catch((e) => console.error("rate limit cleanup failed", e?.message)),
+      routing.advance().then((n) => { if (n) console.log(`alumni routing: passed ${n} questions on`); }).catch(failed("alumni routing")),
+      routing.monthlyThanks().then((n) => { if (n) console.log(`alumni thanks: sent ${n}`); }).catch(failed("alumni thanks")),
+      sendTexts(daysBefore(centralToday(), 14), centralToday()).catch(failed("urgent texts")),
+      cleanupOld(30).then((n) => { if (n) console.log(`cleanup: removed ${n} idle guest accounts`); }).catch(failed("cleanup")),
+      cleanupLimits().catch(failed("rate limit cleanup")),
       // Hours and AI cost from merged PRs (docs/ai/), onto the owners' Team & hours tab.
       // Then estimated hours from commits, PRs and Claude threads (docs/ai/hours/), shown as "auto, estimated".
-      admin.people().then((m) => contrib.importMergedPrs(m, admin.logAction).catch((e) => console.error("PR hours import failed", e?.message))
-        .then(() => contrib.syncAutoHours(m)).catch((e) => console.error("estimated hours failed", e?.message))),
+      admin.people().then((m) => contrib.importMergedPrs(m, admin.logAction).catch(failed("PR hours import"))
+        .then(() => contrib.syncAutoHours(m)).catch(failed("estimated hours"))),
       // One after the other: both write a student's openings, so they must not run at the same time.
-      backgroundOpenings().catch((e) => console.error("background openings failed", e?.message))
-        .then(() => backgroundRechecks()).catch((e) => console.error("background rechecks failed", e?.message))
+      backgroundOpenings().catch(failed("background openings"))
+        .then(() => backgroundRechecks()).catch(failed("background rechecks"))
         // After the openings search, so a draft and a nudge can name an opening found this run.
-        .then(() => overnightDrafts()).catch((e) => console.error("overnight drafts failed", e?.message))
-        .then(() => sendNudges(daysBefore(centralToday(), 14))).catch((e) => console.error("match emails failed", e?.message)),
+        .then(() => overnightDrafts()).catch(failed("overnight drafts"))
+        .then(() => sendNudges(daysBefore(centralToday(), 14))).catch(failed("match emails")),
     ]).then(() => { lastSweep = new Date().toISOString(); }).finally(() => { sweeping = null; });
     return sweeping;
   };
@@ -1172,24 +1179,9 @@ export async function registerRoutes(_server: Server, app: Express) {
 
   app.post("/api/auth/google", async (req, res) => {
     try {
-      const prev = await identify(req);
-      const me = await verifyGoogle(String(req.body?.credential || ""));
-      if (!(await beta.emailAllowed(me.email))) throw beta.betaError(me.email);
-      capture(signinEvent(me.id, !(await hasWorkspace(me.id)), "google", { dnt: req.header("dnt"), gpc: req.header("sec-gpc") }));
-      await ensureUser(me);
-      // carry an in-progress demo workspace into a brand-new Google account
-      if (!(await hasWorkspace(me.id)) && prev && prev.id !== me.id && (await hasWorkspace(prev.id))) {
-        await saveWorkspace(me.id, await loadWorkspace(prev.id));
-      }
-      const ws = await loadWorkspace(me.id);
-      ws.started = true;
-      ws.settings.newsSeen = newsMark(new Date()); // new accounts start caught up on "What's new"
-      if (!ws.profile.name) ws.profile.name = me.name;
-      if (!ws.profile.email) ws.profile.email = me.email;
-      if (!ws.profile.applicationEmail) ws.profile.applicationEmail = me.email;
-      await saveWorkspace(me.id, ws);
-      await startSession(res, me.id);
-      res.json({ me, workspace: ws });
+      // Google proved the email, so the account already using it (an email code or a LinkedIn sign-in) opens, as the
+      // redirect sign-in below does. Before Dec 12 this made a second, empty account for that email.
+      await signIn(req, res, await accountFor(await verifyGoogle(String(req.body?.credential || ""))), "google");
     } catch (e: any) {
       res.status(e?.status || 401).json({ message: e?.message || "Google sign-in failed.", code: e?.code });
     }
@@ -1265,7 +1257,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const u = await finishOAuth(p, String(req.query.code), `${signinBase(req)}/api/auth/oauth/${p}/callback`);
       // An alum joining with LinkedIn: LinkedIn proved the email, so they get their alum key (in the #hash, kept out of logs).
       if (st.alum) return res.redirect(302, `/alumni${st.alum.invite ? `?i=${encodeURIComponent(st.alum.invite)}` : ""}#k=${await alumni.confirmAlum(u.email, st.alum.invite, u.name)}`);
-      const me = (await userByEmail(u.email)) || oauthUser(p, u);
+      const me = await accountFor(oauthUser(p, u));
       if (st.app) {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'");
@@ -1592,7 +1584,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       ctx.ws.tasks.unshift({ id: uid("t"), title: "Which name should Remy use?", why: `Your sign-in account is under "${p.name}", but your resume says "${now.name}". Until you choose, Remy's coach won't call you by either name, and emails it drafts leave the name for you to fill in. If your resume's name is right, change it in Account → Profile (that ticks this off); if the account's name is right, tick this off.`, due: "", category: "Prepare", done: false, source: NAME_CHECK, link: "/accounts?tab=profile" });
     // A newer resume that matches the profile name answers the question.
     else if (now.name && p.name && sameName(p.name, now.name) === true) for (const t of ctx.ws.tasks) if (t.source === NAME_CHECK && !t.done) t.done = true;
-    for (const a of ctx.ws.applications) if (a.versions.length) a.staleReason = "You uploaded a new base resume. Approved versions were kept as they were — regenerate if you want them to use the new resume.";
+    reconcileWithBase(ctx.ws.applications, doc, "You uploaded a new base resume.", true);
     ctx.ws.fits = {};
     await ctx.save();
   }
@@ -1935,7 +1927,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (bb.graduation) p.graduation = bb.graduation;
     if (bb.classYear) p.classYear = bb.classYear;
     if (bb.gpa) p.gpa = bb.gpa;
-    for (const a of ctx.ws.applications) if (a.versions.length) a.staleReason = "You made a new base resume. Approved versions were kept as they were — regenerate if you want them to use the new resume.";
+    reconcileWithBase(ctx.ws.applications, doc, "You made a new base resume.", true);
     ctx.ws.fits = {};
     await ctx.save();
     res.json(ctx.ws);
@@ -1972,6 +1964,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       tickDone(ctx.ws, (t) => t.title === "Update your resume to match", "You edited your resume.");
     }
     ctx.ws.resume!.doc = d;
+    reconcileWithBase(ctx.ws.applications, d, "You edited your base resume.", false);
     const q = ctx.ws.resume!.quality;
     if (q) q.missingLines = stillMissing(q.missingLines, d);
     ctx.ws.resume!.confirmedAt = req.body?.confirm ? nowIso() : ctx.ws.resume!.confirmedAt;
@@ -2370,6 +2363,20 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     await ctx.save();
     res.json(ctx.ws);
   }));
+  // One-click "stop these emails" (server/notify/stop.ts): no sign-in, the signed link names one student and one kind.
+  // Opening the link only shows a button (mail scanners open links); the POST, from the button or the mail app's own
+  // Unsubscribe (RFC 8058 List-Unsubscribe-Post), turns that kind off.
+  app.get("/api/email/stop", (req, res) => {
+    const t = String(req.query.t || "");
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(stopPage(readStopToken(t)?.kind ?? null, false, t));
+  });
+  app.post("/api/email/stop", express.urlencoded({ extended: false }), async (req, res) => {
+    const s = readStopToken(String(req.query.t || ""));
+    if (s) await editWorkspace(s.userId, (ws) => applyStop(ws, s.kind)).catch((e) => console.error("email stop failed", e?.message));
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.status(s ? 200 : 400).send(stopPage(s?.kind ?? null, !!s));
+  });
   // Not now from a deadline reminder: no more reminder emails or texts for those deadlines (calendar id:date).
   app.post("/api/reminders/skip", route(async (req, res, ctx) => {
     const keys = (Array.isArray(req.body?.keys) ? req.body.keys : []).map(String).filter((k: string) => /^[\w-]{1,120}:\d{4}-\d{2}-\d{2}$/.test(k)).slice(0, 20);
@@ -3039,8 +3046,14 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
   }));
   app.delete("/api/jobs/:id", route(async (req, res, ctx) => {
     res.json(await editWorkspace(ctx.me.id, (fresh) => {
-      fresh.jobs = fresh.jobs.filter((j) => j.id !== req.params.id);
-      delete fresh.jobFeedback![String(req.params.id)];
+      const id = String(req.params.id);
+      // Tailored materials and Tracker rows read the opening: removing it would leave them pointing at nothing.
+      if (fresh.applications.some((x) => x.jobId === id && (x.generatedAt || x.versions.length)) || fresh.tracker.some((t) => t.jobId === id))
+        bad("Remy is keeping this opening because your tailored resume or a Tracker row uses it. To take it off your list, tap Pass.", 409);
+      fresh.applications = fresh.applications.filter((x) => x.jobId !== id);
+      fresh.jobs = fresh.jobs.filter((j) => j.id !== id);
+      fresh.savedJobIds = fresh.savedJobIds.filter((x) => x !== id);
+      delete fresh.jobFeedback![id];
     }));
   }));
 
@@ -4000,10 +4013,25 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       FROM beta_applications WHERE lower(email) = ANY($1)`, [emails]) : [];
     const betaList = emails.length ? await q("SELECT email, added_at, invited_at FROM beta_list WHERE lower(email) = ANY($1)", [emails]) : [];
     const calendar = await q1("SELECT calendar_id, tz, connected_at FROM google_calendar WHERE user_id = $1", [id]);
+    // Alumni and meeting notes (added Dec 12: the download had left them out). Notes apps: which are connected, never the
+    // sign-in token; meetings waiting to be read: what and when, as the student sees them in Tracker.
+    const alumni = {
+      asks: await q("SELECT a.topic, a.student AS shown_as, a.at, a.state, a.outcome, a.next, (al.card::jsonb)->>'name' AS alum FROM alumni_asks a LEFT JOIN alumni al ON al.id = a.alum_id WHERE a.student_id = $1 ORDER BY a.at", [id]),
+      questions: await q(`SELECT x.topic, x.body, x.student AS shown_as, x.state, x.at,
+        COALESCE((SELECT json_agg(json_build_object('from', r.kind, 'answer', r.answer, 'at', r.answered_at) ORDER BY r.answered_at) FROM alumni_routes r WHERE r.question_id = x.id AND r.state = 'answered'), '[]') AS answers
+        FROM alumni_questions x WHERE x.student_id = $1 ORDER BY x.at`, [id]),
+      referralAsks: await q("SELECT r.student AS shown_as, r.at, r.state FROM alumni_referrals r WHERE r.student_id = $1 ORDER BY r.at", [id]),
+      helperCard: await q1("SELECT name, year, fields, line, active, updated_at FROM alumni_helpers WHERE student_id = $1", [id]),
+      answersYouGave: await q("SELECT x.topic, x.body, r.answer, r.state, r.answered_at FROM alumni_routes r JOIN alumni_questions x ON x.id = r.question_id WHERE r.who = $1 ORDER BY r.at", [id]),
+    };
+    const meetingNotes = {
+      connectedApps: await q("SELECT tool, connected, pulled_at FROM meeting_links WHERE user_id = $1", [id]),
+      waitingToRead: await q("SELECT source, title, on_date, minutes FROM meeting_inbox WHERE user_id = $1 ORDER BY on_date", [id]),
+    };
     res.setHeader("Content-Disposition", 'attachment; filename="remy-my-data.json"');
     res.json({
       exportedAt: nowIso(), account: user || ctx.me, workspace: ctx.ws, files, feedbackAndErrorReports: notes,
-      aiUsage: ai, betaApplications: application, betaList, googleCalendar: calendar ? { connected: true, ...calendar } : { connected: false },
+      aiUsage: ai, betaApplications: application, betaList, googleCalendar: calendar ? { connected: true, ...calendar } : { connected: false }, alumni, meetingNotes,
     });
   }));
   // Deletes everything Remy stores about the student — workspace, files, AI usage,

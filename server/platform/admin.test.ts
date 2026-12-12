@@ -1,7 +1,8 @@
 // The owners' dashboard: who is an owner, the board, and errors marked fixed. Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addEvent, emails, overview, setEventPeople, addMember, errors, fixError, isOwner, recordError, removeMember, rsvp, saveTask, team, teamCalendarItems, logPast, removeEntry } from "./admin";
+import { addEvent, emails, overview, setEventPeople, addMember, errors, fixError, isOwner, recordError, pruneReports, removeMember, rsvp, saveTask, team, teamCalendarItems, logPast, removeEntry } from "./admin";
+import { q } from "./sql";
 
 process.env.OWNER_EMAILS = "founder@test.edu";
 const user = (email: string, kind: any = "supabase") => ({ kind, email });
@@ -108,4 +109,18 @@ test("email rules: an interview invite with words in between is an interview, no
   assert.equal(rulesClassify(invite).status, "Interview");
   assert.equal(rulesClassify("Thank you for applying. We have received your application and will be in touch.").status, "Received");
   assert.equal(rulesClassify("We'd like to schedule a final round interview with the team.").status, "Interview");
+});
+
+test("cleanup: old error logs go, but unread feedback and Beta Insider answers stay", async () => {
+  const old = async (kind: any, place: string, msg: string, fixed = false) => {
+    const id = await recordError(kind, place, msg);
+    await q(`UPDATE error_reports SET at = now() - interval '90 days'${fixed ? ", fixed_at = now() - interval '80 days'" : ""} WHERE id = $1`, [id]);
+  };
+  await old("server", "/api/x", "prune-old-crash");
+  await old("feedback", "/home", "prune-unread-note");
+  await old("feedback", "/home", "prune-done-note", true);
+  await old("feedback", "insider-survey", "prune-survey", true);
+  await pruneReports();
+  const left = (await q("SELECT message FROM error_reports WHERE message LIKE 'prune-%'")).map((r: any) => r.message).sort();
+  assert.deepEqual(left, ["prune-survey", "prune-unread-note"]);
 });

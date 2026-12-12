@@ -35,3 +35,11 @@ export function defaultTypes(goal = "", path = ""): string[] {
 
 /** The field the student's major names, when it names exactly one ("Nursing (ADN)" → Nursing). */
 export const fieldFromMajor = (major = "") => { const f = fieldFor(major); return f ? [f] : []; };
+
+/** What a visitor picked in the homepage's "Try it now" line, carried into setup so it isn't asked again (Dec 12).
+ *  Only real picks are stored (not the page's starting example). Year words there are lowercase ("freshman"). */
+export const LANDING_PICK_KEY = "remy:lp:pick";
+export function landingYear(year = "", path = ""): string {
+  const y = ({ freshman: "First-year", sophomore: "Sophomore", junior: "Junior", senior: "Senior" } as Record<string, string>)[year.toLowerCase()] || "";
+  return yearOptions(path).includes(y) ? y : "";
+}
