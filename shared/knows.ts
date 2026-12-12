@@ -61,5 +61,13 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
     add("c:" + c.id, `${c.kind}: ${c.title} on ${new Date(c.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}${c.time ? ` at ${c.time}` : ""}`, c.source && c.source !== "manual" ? c.source : "Calendar", "", "/calendar");
   for (const c of (ws.contacts || []).filter((c) => c.metOn || c.met).slice(-3)) add("p:" + c.id, `You met ${c.name}${c.org ? ` (${c.org})` : ""}${c.met ? ` at ${c.met}` : ""}`, "Community", c.metOn || "", "/community");
   for (const l of (ws.log || []).slice(0, 3)) add("l:" + l.id, l.text, "Your log", l.at, "/progress?tab=log");
+  // How Remy may reach out (Settings), so the student sees the same rules Remy's emails follow.
+  const st = ws.settings, n = st?.notify;
+  if (st && n) {
+    const on = [n.deadlines && "deadline reminders", n.weeklyPlan && "a weekly plan", st.nudges !== "off" && `${st.nudges === "daily" ? "daily" : "weekly"} openings that fit`].filter(Boolean);
+    add("reach", on.length ? `Remy may email you ${on.join(", ").replace(/, ([^,]*)$/, " and $1")}${st.timeZone ? `, timed to your clock (${st.timeZone.split("/").pop()!.replace(/_/g, " ")})` : ""}` : "You turned off Remy's emails", "Settings", "", "/accounts?tab=settings");
+    if (st.quietUntil && st.quietUntil >= now.toISOString().slice(0, 10)) add("quiet", `Quiet week: Remy keeps to himself through ${new Date(st.quietUntil + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`, "Settings", "", "/accounts?tab=settings");
+  }
+
   return f.slice(0, 30);
 }

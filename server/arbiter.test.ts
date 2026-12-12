@@ -32,3 +32,17 @@ test("arbiter: the budget holds optional messages, urgent ones still go, quiet h
   assert.equal(arbiterPick(ws, night).send, false);
   assert.match(arbiterPick(emptyWorkspace(), NOON).reason, /Nothing/);
 });
+
+test("arbiter: the student's own clock, quiet week and email settings come first", () => {
+  const ws = emptyWorkspace();
+  ws.calendar = [cal("d3", "Deadline", "2026-12-15")];
+  ws.settings.timeZone = "Asia/Tokyo"; // noon in Fort Worth is 3 AM in Tokyo
+  assert.match(arbiterPick(ws, NOON).reason, /Quiet hours/);
+  ws.settings.timeZone = "Not/AZone"; // an unknown zone falls back to Central instead of throwing
+  assert.equal(arbiterPick(ws, NOON).send, true);
+  ws.settings.quietUntil = "2026-12-14";
+  assert.match(arbiterPick(ws, NOON).reason, /Quiet week/);
+  delete ws.settings.quietUntil;
+  ws.settings.notify = { deadlines: false, statusChanges: false, weeklyPlan: false }; ws.settings.nudges = "off";
+  assert.match(arbiterPick(ws, NOON).reason, /turned off/);
+});

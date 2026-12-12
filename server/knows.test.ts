@@ -43,3 +43,12 @@ test("someone with no class year reads right, and calendar dates are spelled out
   assert.equal(c.text, "Deadline: Goldman application on Sun, Dec 13");
   assert.equal(c.source, "Calendar");
 });
+
+test("What Remy knows says how Remy may email, from Settings", () => {
+  const w = emptyWorkspace();
+  w.settings.notify = { deadlines: true, statusChanges: false, weeklyPlan: false };
+  w.settings.nudges = "daily"; w.settings.timeZone = "America/New_York";
+  assert.equal(knownFacts(w).find((f) => f.id === "reach")?.text, "Remy may email you deadline reminders and daily openings that fit, timed to your clock (New York)");
+  w.settings.notify.deadlines = false; w.settings.nudges = "off";
+  assert.equal(knownFacts(w).find((f) => f.id === "reach")?.text, "You turned off Remy's emails");
+});

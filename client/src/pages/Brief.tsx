@@ -4,7 +4,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Briefcase, CalendarClock, ChevronRight, Clock, Sun, FileText, Mic } from "lucide-react";
 import type { BriefCard, BriefKind, Budget } from "@shared/arbiter";
-import { localNow } from "@shared/arbiter";
 import { firstName } from "@shared/names";
 import { api, useStore } from "../lib/store";
 import { go } from "../lib/router";
@@ -67,7 +66,7 @@ export default function Brief() {
   const b = d.budget;
   return (
     <div className="page" data-testid="page-brief">
-      <PageHead hue="jobs" icon={<Sun size={18} />} title={`${hello(localNow(new Date()).hour)}, ${name}`}
+      <PageHead hue="jobs" icon={<Sun size={18} />} title={`${hello(new Date().getHours())}, ${name}`}
         line={n ? `${n === 1 ? "One thing" : n === 2 ? "Two things" : "Three things"} worth your time today. That's all.` : "Nothing needs you today."} />
       <div className="br">
         <div className="br-list">
