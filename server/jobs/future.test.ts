@@ -108,3 +108,21 @@ test("every official major gets six jobs on My Path, even the ones no field word
   });
   assert.deepEqual(short, []);
 });
+
+test("every official major gets a certificate that fits its kind of work, never a desk one for hands-on, clinical or teaching jobs", async () => {
+  const { roadFor, starterCertsFor, workFamily } = await import("../../shared/roads");
+  const { emptyWorkspace } = await import("../platform/db");
+  const fs = await import("node:fs");
+  const D = JSON.parse(fs.readFileSync("server/data/onet-titles.json", "utf8"));
+  const names: string[] = [...new Set<string>(D.cip.map(([n]: [string]) => n))];
+  const desk = /Microsoft Office|Google Data|Google Project/;
+  let wrong = 0;
+  for (const m of names) {
+    const w = emptyWorkspace(); w.profile.major = m;
+    const socs = (careersFor(w)[0]?.jobs || []).map((o) => o.soc);
+    const c = starterCertsFor(roadFor(m) || undefined, m, socs);
+    assert.ok(c.length, m);
+    if (["health", "teach", "food", "build", "care"].includes(workFamily(socs)) && desk.test(c[0].name)) wrong++;
+  }
+  assert.equal(wrong, 0);
+});
