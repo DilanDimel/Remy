@@ -1,0 +1,5 @@
+# Email bounces and spam complaints (Dec 12)
+
+Resend refuses an address for good after one spam complaint or hard bounce, and Remy had no webhook, so a student who tapped Spam on a digest could never get a sign-in code again. New: `server/notify/bounces.ts` + `POST /api/email/events` (Svix-signed, off until `RESEND_WEBHOOK_SECRET` is set), table `email_blocks` (migration 036). Blocked: automatic emails skip the address; sign-in/verify codes (`sendEmail(..., "code")`) go through the Gmail fallback first. A complaint also turns off that student's reminders, digest and match emails. Each event shows in Admin → Errors (`email-bounced` / `email-complained`). To switch on: create a Resend webhook to https://remyai.org/api/email/events (email.bounced, email.complained) and put its signing secret in DigitalOcean as RESEND_WEBHOOK_SECRET.
+
+Also: one email budget (`inboxFull` in server/notify/email.ts). Match emails wait while any automatic email went out in the last 20 h or 4 in 7 days; reminders and the digest still go and count.

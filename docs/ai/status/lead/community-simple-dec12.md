@@ -1,0 +1,3 @@
+# Community: one alumni card (Dec 12)
+
+Dilan: Community "looks confusing", too much on it. Four stacked cards (school alumni, Write one question, Help students a step behind you, Know an alum?) are now one ask card: a one-line question box that opens (topics, tips, send) on focus or text, plus one quiet row of actions (Find alumni on LinkedIn, Add an alum you found, Invite an alum you know, Help younger students). Helper questions still show as their own card when there are any. Files: client/src/pages/Community.tsx, client/src/components/AlumniQuestions.tsx, `.al-more` CSS. App (native/community.tsx) is the devices thread's; told them.
