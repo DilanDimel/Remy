@@ -8,7 +8,7 @@ import {
   Check, Gauge, Info, Mic, Minus, ShieldCheck, UserCog, Users,
   ImagePlus, MessageCircle, MessageSquare, Search, ArrowRight, ChevronDown, Square,
   Lock, History, Trash2, Volume2,
-  Eye,
+  Eye, Sun,
 } from "lucide-react";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { canListen, hush, say, speak, spoken, useVoice } from "./lib/voice";
@@ -57,6 +57,7 @@ const Progress = lazy(() => import("./pages/Progress"));
 const Interview = lazy(() => import("./pages/Interview"));
 const Accounts = lazy(() => import("./pages/Accounts"));
 const Knows = lazy(() => import("./pages/Knows"));
+const Brief = lazy(() => import("./pages/Brief"));
 const AlumniPage = lazy(() => import("./pages/Alumni"));
 const Admin = lazy(() => import("./pages/Admin"));
 
@@ -100,6 +101,7 @@ const PHONE_NAME: Record<string, string> = { "Resume/CV": "Resume", Opportunitie
 const ACCOUNTS: (typeof NAV)[number] = { path: "/accounts", label: "Account", icon: UserCog };
 // What Remy knows (Dec 12 proposal, owners-only `knows`): opened from the profile menu and the phone's More sheet.
 const KNOWS: (typeof NAV)[number] = { path: "/knows", label: "What Remy knows", icon: Eye, feature: "knows" };
+const BRIEF: (typeof NAV)[number] = { path: "/brief", label: "Today's brief", icon: Sun, feature: "brief" };
 const THEME_NAME: Record<Theme, string> = { dark: "Dark mode", light: "Light mode", system: "Matching your device" };
 const NOTIFY_NAME: Record<string, string> = { "notify.deadlines": "Deadline reminders", "notify.statusChanges": "Status-change alerts", "notify.weeklyPlan": "Weekly plan emails" };
 const settingLabel = (a: Extract<ChatAction, { kind: "setting" }>) =>
@@ -375,7 +377,7 @@ function Shell() {
   const t = useT();
   useDeviceLanguage();
   useEffect(() => { if (simple && path.startsWith("/rewards")) replaceRoute("/accounts?tab=achievements"); }, [simple, path]);
-  const current = path.startsWith("/accounts") ? ACCOUNTS : path.startsWith("/knows") && access("knows") === "open" ? KNOWS : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
+  const current = path.startsWith("/accounts") ? ACCOUNTS : path.startsWith("/knows") && access("knows") === "open" ? KNOWS : path.startsWith("/brief") && access("brief") === "open" ? BRIEF : routable.find((n) => (n.path === "/" ? path === "/" : path.startsWith(n.path))) || NAV[0];
   useTitle(current.label);
   const pendingReview = w.applications.reduce((s, a) => s + a.changes.filter((c) => c.status === "pending").length, 0);
   const openSuggestions = w.suggestions.filter((s) => s.state === "open").length;
@@ -392,6 +394,7 @@ function Shell() {
       case "/interview": return <Interview />;
       case "/accounts": return <Accounts query={query} />;
       case "/knows": return <Knows />;
+      case "/brief": return <Brief />;
       default: return path === "/" || NAV.some((n) => n.path !== "/" && path.startsWith(n.path)) ? <Home />
         // An old or mistyped link used to show Home quietly, with the wrong address still in the bar.
         : <Empty title={t("That page doesn't exist")} body={t("The link may be old or mistyped. Everything is still in the menu.")} action={<button className="btn btn-primary" onClick={() => go("/")} data-testid="button-notfound-home">{t("Go to Home")}</button>} />;
@@ -482,7 +485,7 @@ function Shell() {
           {/* Phones (Dilan, Nov 25): a bottom sheet with the other pages as tiles, in side bar order, then help and about. */}
           <div className="more-sheet">
             <div className="more-tiles">
-              {[...nav.filter((n) => !tabs.includes(tabFor(n.path))), ACCOUNTS, ...(access("knows") === "open" ? [KNOWS] : [])].map((n) => (
+              {[...nav.filter((n) => !tabs.includes(tabFor(n.path))), ACCOUNTS, ...(access("brief") === "open" ? [BRIEF] : []), ...(access("knows") === "open" ? [KNOWS] : [])].map((n) => (
                 <button key={n.path} className="more-tile" aria-current={current.path === n.path ? "page" : undefined} onClick={() => { setMore(false); go(n.path); }} data-testid={`more-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}><n.icon size={21} /><span>{t(n.label)}</span>{locked(n) && <Lock size={13} className="nav-lock" aria-label="Coming soon" />}</button>
               ))}
             </div>
@@ -864,7 +867,7 @@ const MENU: [string, string][] = [["profile", "Profile"], ["settings", "Settings
 function ProfileMenu({ initials, active }: { initials: string; active: boolean }) {
   const { ws, me, run, refresh, save } = useStore();
   const ownerView = useOwnerView();
-  const knowsOpen = useAccess()("knows") === "open";
+  const knowsOpen = useAccess()("knows") === "open", briefOpen = useAccess()("brief") === "open";
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -894,6 +897,7 @@ function ProfileMenu({ initials, active }: { initials: string; active: boolean }
                 dashboard and theme now sit in the side bar. */}
             <button role="menuitem" onClick={() => { setOpen(false); go("/accounts?tab=profile"); }} data-testid="menu-profile">Profile & account</button>
             <button role="menuitem" onClick={() => { setOpen(false); go("/accounts?tab=settings"); }} data-testid="menu-settings">Settings</button>
+            {briefOpen && <button role="menuitem" onClick={() => { setOpen(false); go("/brief"); }} data-testid="menu-brief">Today's brief</button>}
             {knowsOpen && <button role="menuitem" onClick={() => { setOpen(false); go("/knows"); }} data-testid="menu-knows">What Remy knows</button>}
             <button role="menuitem" onClick={() => { setOpen(false); setFeedback(true); }} data-testid="menu-feedback">Send feedback</button>
             <div className="divider" />

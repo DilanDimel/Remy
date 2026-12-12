@@ -12,7 +12,7 @@ export const FIELD_GROUPS: [string, string[]][] = [
 /** Majors and goals that point to each field choice, so setup can open the right groups first
  *  (whole words and stems, after server/jobs/fit.ts FIELDS; "science" alone points nowhere). */
 export const FIELD_MAJORS: Record<string, RegExp> = {
-  "Finance": /financ|bank|invest|fintech|econ|wealth/i,
+  "Finance": /financ|bank|invest|fintech|\becon|wealth/i,
   "Investment banking": /investment bank|\bm&a\b/i,
   "Accounting": /account|\bcpa\b|audit|\btax/i,
   "Consulting": /consult/i,
