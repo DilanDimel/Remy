@@ -357,6 +357,14 @@ function Shell() {
   // A tailoring conversation opens Remy so the student can answer him.
   useEffect(() => { return onOpenRequest(() => setAsstPage(true)); }, []);
   useEffect(() => { return onCloseRequest(() => setAsstPage(false)); }, []);
+  // On phones and small tablets the panel covers the page like a sheet, so Escape minimizes it like any sheet
+  // (found by the Dec 12 click-through: a keyboard user had no way back but the Minimize button).
+  useEffect(() => {
+    if (!asstOpen || !isMobile) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog][aria-modal=true]")) setAsst(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [asstOpen, isMobile]);
   // Open foldables and small tablets (768 to 1,099 wide): the sidebar starts as icons so the page gets the room; the
   // toggle still opens it for this visit without changing the saved desktop choice.
   const mid = useMedia(MID_QUERY);
