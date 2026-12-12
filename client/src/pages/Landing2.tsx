@@ -261,7 +261,7 @@ export default function Landing2() {
             <div className="lk-top">
             <div>
             <h1>Find the jobs you can actually get.</h1>
-            <p className="lp2-lede">Tell Remy your year and major. It checks 90,000+ employers&rsquo; own career sites and shows what fits you.</p>
+            <p className="lp2-lede">Tell Remy your year and major. It checks 85,000+ employers&rsquo; own career sites for internships, first full-time jobs, part-time and campus jobs, programs and apprenticeships, and shows what fits you.</p>
             </div>
             <figure className="lk-remy" aria-hidden>
               <span className="lk-bubble">Hi, I&rsquo;m Remy. Tell me your year and major and I&rsquo;ll show you what fits.</span>
@@ -300,10 +300,10 @@ export default function Landing2() {
       <section className="lp2-sec" id="what" aria-labelledby="what-h">
         <div className="lp2-w">
           <h2 id="what-h">What Remy does</h2>
-          <p className="lp2-sub">Four places, one coach. Each one does a single job well.</p>
+          <p className="lp2-sub">Eight places, one coach. Each one does a single job well.</p>
           <div className="lk-places rv">
             <div className="lk-place" style={{ "--hue": "var(--gem-blue)" } as React.CSSProperties}>
-              <span className="lk-tag">Jobs</span><h3>Openings you can actually get</h3><p>Remy checks 90,000+ employers&rsquo; own career sites against your year, field, place and start date. Keep the ones you like, pass on the rest, and Remy learns.</p>
+              <span className="lk-tag">Jobs</span><h3>Openings you can actually get</h3><p>Remy checks 85,000+ employers&rsquo; own career sites against your year, field, place and start date. Keep the ones you like, pass on the rest, and Remy learns.</p>
               <div className="lk-mini" aria-hidden>
                 <div className="lk-job"><div><b>{ex.title}</b><span>{ex.where}</span></div><span className="lk-ok">You qualify</span></div>
                 <div className="lk-kp"><span className="lk-kp-pass">Not for me</span><span className="lk-kp-keep"><Check size={14} /> Keep</span></div>
@@ -329,6 +329,33 @@ export default function Landing2() {
               <div className="lk-mini lk-chat" aria-hidden>
                 <p className="lk-me">Is this internship worth it for a {year}?</p>
                 <p className="lk-him"><span>Yes. It takes {ex.years}, and it&rsquo;s due {ex.due.replace("due ", "")}. Want me to tailor your resume?</span></p>
+              </div>
+            </div>
+            <div className="lk-place" style={{ "--hue": "var(--gem-gold)" } as React.CSSProperties}>
+              <span className="lk-tag">My Path</span><h3>Your road, year by year</h3><p>The roles, skills, exams and dates that matter for your major, from this year to your first job.</p>
+              <div className="lk-mini" aria-hidden>
+                <div className="lp-todo done"><span className="lp-box"><Check size={12} /></span><span>Pick the roles you want</span></div>
+                <div className="lp-todo"><span className="lp-box" /><span><b>This year</b><span className="xs muted"> &middot; one project for your resume</span></span></div>
+              </div>
+            </div>
+            <div className="lk-place" style={{ "--hue": "var(--gem-green)" } as React.CSSProperties}>
+              <span className="lk-tag">Tracker</span><h3>Every application, one next step</h3><p>Applications, interviews and follow-ups in one place. Tell Remy what you did and it turns it into resume lines.</p>
+              <div className="lk-mini" aria-hidden>
+                <div className="lk-job"><div><b>{ex.title}</b><span>Follow up in a week</span></div><span className="lk-ok">Applied</span></div>
+              </div>
+            </div>
+            <div className="lk-place" style={{ "--hue": "var(--gem-pink)" } as React.CSSProperties}>
+              <span className="lk-tag">Community</span><h3>Alumni who answer</h3><p>Ask alumni from your school a question and Remy finds who should answer. Alumni share roles their team is hiring for, always with the public posting.</p>
+              <div className="lk-mini lk-chat" aria-hidden>
+                <p className="lk-me">How did you land your first {ex.field} interview?</p>
+                <p className="lk-him"><span>I can find alumni in {ex.field} who can answer that. Want me to ask?</span></p>
+              </div>
+            </div>
+            <div className="lk-place" style={{ "--hue": "var(--gem-sky)" } as React.CSSProperties}>
+              <span className="lk-tag">Cover letter</span><h3>A cover letter in your words</h3><p>Remy asks the questions, gives you a template and gives feedback on each paragraph. You write it.</p>
+              <div className="lk-mini" aria-hidden>
+                <div className="lp-todo done"><span className="lp-box"><Check size={12} /></span><span>Why this employer</span></div>
+                <div className="lp-todo"><span className="lp-box" /><span>One story that shows it</span></div>
               </div>
             </div>
           </div>

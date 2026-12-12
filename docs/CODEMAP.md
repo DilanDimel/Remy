@@ -109,6 +109,7 @@ server/*.test.ts     tests of routes and shared/ logic; feature tests sit beside
 - `heapProfile.ts`: V8 sampling heap profiler from startup; `GET /api/admin/heap` (owners) names the code holding live memory.
 - `services.ts`: health, live version and AI balance for the dashboard. `posthog.ts`: analytics config, named events and person facts, PostHog person delete. `presence.ts`: owners' own usage.
 - `siteHistory.ts`: Admin → History, saved pictures of the site per version (site-history branch, `script/site-shots.mjs` + `.github/workflows/site-history.yml`) and the merged PRs between them; `GET /api/admin/history`.
+- `events.ts`: Student Event Graph rows (`student_events`, migration 039); `shared/knows.ts` builds the timeline and the facts for What Remy knows (`/knows`, `GET /api/knows`).
 - `contrib.ts`: team hours and AI cost from merged PRs. `aiKey.ts`: the lead AI's own key (`REMY_AI_KEY`). `slack.ts`, `library.ts`: Remy in the team Slack and its private team library.
 
 ### server/ai/

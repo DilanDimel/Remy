@@ -367,6 +367,7 @@ export async function deleteAccount(userId: string) {
     await run("DELETE FROM workspaces WHERE user_id=$1", [userId]);
     await run("DELETE FROM files WHERE user_id=$1", [userId]);
     await run("DELETE FROM ai_usage WHERE user_id=$1", [userId]);
+    await run("DELETE FROM student_events WHERE user_id=$1", [userId]);
     await run("DELETE FROM sessions WHERE user_id=$1", [userId]);
     await run("DELETE FROM users WHERE id=$1", [userId]);
     // So a restore from an older backup deletes this account again (backup.ts deleteAgain).
