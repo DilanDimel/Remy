@@ -1,7 +1,7 @@
 // Morning brief (Dec 12 proposal #2, owners-only `brief`; mockup brief-desk.png). The Outreach Arbiter's picks for today
 // (shared/arbiter.ts): at most three cards, each with one why-line, one action and Not now, plus how much of Remy's
 // speaking-first budget this week's emails used.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Briefcase, CalendarClock, ChevronRight, Clock, Sun, FileText, Mic } from "lucide-react";
 import type { BriefCard, BriefKind, Budget } from "@shared/arbiter";
 import { localNow } from "@shared/arbiter";
@@ -42,9 +42,10 @@ function Card({ c, later, at }: { c: BriefCard; later: (c: BriefCard) => void; a
 }
 
 /** Home, owners with `brief` open: Remy speaks first, at the top of the page (Dilan, Dec 12: the new parts weren't visible). */
-export function BriefStrip() {
+export function BriefStrip({ empty }: { empty?: ReactNode }) {
   const { d, later } = useBrief();
   if (!d) return null;
+  if (!d.cards.length && empty) return <>{empty}</>;
   return (
     <section className="br-strip" aria-label="Today's brief" data-testid="home-brief">
       <div className="row-between"><b className="br-strip-h"><Sun size={16} aria-hidden /> Today's brief</b>

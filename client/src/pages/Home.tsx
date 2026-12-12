@@ -189,13 +189,16 @@ export default function Home() {
         })()}
       </div>
 
-      {briefOpen && <BriefStrip />}
-      {!briefOpen && ownerView && simple && !later && (
-        // One design (Dec 5): Home's next step is the same "Remy's next step" card as every tab; the corner button is Remy's face.
-        <RemyNext title={next.title} why={next.why} label={<>{next.cta} <ArrowRight size={16} /></>} onDo={() => (interview ? addPrep() : go(next.link))} onNotNow={notNow}
-          count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
-          ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
-      )}
+      {(() => {
+        const nextCard = ownerView && simple && !later ? (
+          // One design (Dec 5): Home's next step is the same "Remy's next step" card as every tab; the corner button is Remy's face.
+          <RemyNext title={next.title} why={next.why} label={<>{next.cta} <ArrowRight size={16} /></>} onDo={() => (interview ? addPrep() : go(next.link))} onNotNow={notNow}
+            count={starting.some((x) => !x.done) ? { n: `${doneNow} of ${starting.length}`, of: t("getting started") } : undefined}
+            ids={{ title: "text-next-action", button: "button-next-action", count: "getting-started" }} />
+        ) : null;
+        // Today's brief replaces the next-step card; with nothing in the brief (a new account), the next step stays.
+        return briefOpen ? <BriefStrip empty={nextCard} /> : nextCard;
+      })()}
       {/* Remy's log (owners first, Dec 10): the same box as Tracker's Log tab, right on Home. */}
       {simple && logOpen && <LogCapture compact onLogged={(e) => go(`/progress?tab=log&open=${e.id}`)} />}
       {ownerView && !simple && (

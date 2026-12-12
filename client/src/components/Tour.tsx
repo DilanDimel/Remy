@@ -42,7 +42,7 @@ const STEPS: Step[] = [
 // and it promised Remy's office walk-through without starting it. Now it ends in the office and starts the walk-through.
 const PANEL = STEPS[9].spot;
 const OWNER_STEPS: Step[] = [
-  STEPS[0],
+  { ...STEPS[0], spot: "[data-testid=button-next-action], [data-testid=home-brief]" }, // Today's brief takes the next step's place when it has cards
   { ...STEPS[1], text: "Five real steps to get you ready. They tick themselves off as you do them." },
   { ...STEPS[2], doIt: "[data-testid=button-keep]", text: "These are ranked for you, best fit first. Tap Keep on one you like." },
   { ...STEPS[3], doIt: undefined, live: true, text: "Tap Details to see why you qualify, what the posting asks for and anything you're missing. Press Next when you've read it." },
