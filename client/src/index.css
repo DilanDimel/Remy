@@ -6102,3 +6102,61 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 @media (max-width: 690px) { .mpc-head .btn { width: 100%; justify-content: center; } .mpc-acts .btn { flex: 1 1 calc(50% - 8px); justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .mpc-core, .mpc-tile { animation: none; } }
 html[data-motion="still"] .mpc-core, html[data-motion="still"] .mpc-tile { animation: none; }
+/* Keep or Pass round (Dec 12 proposal #15, owners-only behind `keeppass`, components/KeepRound.tsx). */
+.kr { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.kr-line { color: var(--muted-text); margin: 0; }
+.kr p, .kr-start p { max-width: none; }
+.kr-card { touch-action: pan-y; user-select: none; display: flex; flex-direction: column; gap: 4px; }
+.kr-k { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--fox-deep); }
+.kr-head { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.kr-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.kr-title h2 { margin: 0; font-size: var(--text-lg, 1.25rem); line-height: 1.2; overflow-wrap: anywhere; }
+.kr-fit { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.kr-fit b { font-size: 28px; font-weight: 800; color: var(--sage); line-height: 1.1; }
+.kr-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); margin: 0; }
+.kr-row:first-child { border-top: 0; }
+.kr-row svg { flex-shrink: 0; }
+.kr-yes { color: var(--sage); }
+.kr-why { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0 2px; }
+.kr-why svg { flex-shrink: 0; margin-top: 2px; }
+.kr-acts { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.kr-acts .btn:not(.btn-ghost) { min-width: 140px; }
+.kr-hint { text-align: center; }
+.kr-ask { flex-direction: column; align-items: stretch; gap: 8px; }
+.kr-chips { flex-wrap: wrap; gap: 6px; }
+.kr-done { text-align: center; align-items: center; }
+.kr-start { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.kr-start p { flex: 1; min-width: 200px; margin: 0; }
+@media (max-width: 690px) {
+  .kr-head { align-items: flex-start; }
+  .kr-acts .btn:not(.btn-ghost) { flex: 1; min-width: 0; min-height: 48px; }
+}
+/* Admin → History: go back in history like a document's version history (components/SiteHistory.tsx, Dec 12). */
+.sh { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
+.sh-list { position: sticky; top: 12px; max-height: calc(100vh - 140px); overflow: auto; padding: 12px; }
+.sh-pick { display: none; }
+.sh-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sh-day { display: block; padding: 10px 8px 4px; font-weight: 700; }
+.sh-items button { width: 100%; text-align: left; border: 0; background: transparent; border-radius: 10px; padding: 8px 10px; font: inherit; color: var(--ink); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.sh-items button:hover { background: var(--lav); }
+.sh-items button[aria-pressed="true"] { background: var(--fox-soft); box-shadow: inset 0 0 0 1px var(--fox); }
+.sh-items button span { color: var(--muted-text); }
+.sh-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sh-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sh-pages { flex-wrap: wrap; }
+.sh-compare { display: inline-flex; gap: 6px; align-items: center; }
+.sh-pics { display: grid; gap: 12px; }
+.sh-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sh-pic { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.sh-pic img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.sh-phone img { max-width: 390px; }
+.sh-none { width: 100%; padding: 48px 16px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+.sh-notes, .sh-prs { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 900px) {
+  .sh { grid-template-columns: minmax(0, 1fr); }
+  .sh-list { position: static; max-height: none; padding: 10px 12px; }
+  .sh-items { display: none; }
+  .sh-pick { display: flex; flex-direction: column; gap: 4px; }
+  .sh-two { grid-template-columns: minmax(0, 1fr); }
+}
+.sh-more { align-self: flex-start; }

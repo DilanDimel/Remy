@@ -1,0 +1,44 @@
+[
+ {
+  "id": "2026-10-18-offer-ready-first",
+  "date": "2026-10-18T18:00:00Z",
+  "pr": 1,
+  "label": "First site: \"Offer Ready\", purple, the assistant is Pip"
+ },
+ {
+  "id": "2026-10-19-renamed-remy-fox",
+  "date": "2026-10-19T18:00:00Z",
+  "pr": 8,
+  "label": "Renamed to Remy, the fox coach and the orange look"
+ },
+ {
+  "id": "2026-11-05-new-app-look",
+  "date": "2026-11-05T18:00:00Z",
+  "pr": 41,
+  "label": "Dark homepage and the app redesign"
+ },
+ {
+  "id": "2026-11-21-less-ai-look",
+  "date": "2026-11-21T18:00:00Z",
+  "pr": 131,
+  "label": "\"Less AI look\" pass"
+ },
+ {
+  "id": "2026-11-24-big-upgrade",
+  "date": "2026-11-24T18:00:00Z",
+  "pr": 422,
+  "label": "The Big Upgrade released to students"
+ },
+ {
+  "id": "2026-12-04-simpler-remy",
+  "date": "2026-12-04T18:00:00Z",
+  "pr": 704,
+  "label": "Simpler Remy released to students, homepage refresh"
+ },
+ {
+  "id": "2026-12-08-today",
+  "date": "2026-12-08T18:00:00Z",
+  "pr": null,
+  "label": "Remy on Dec 8"
+ }
+]
