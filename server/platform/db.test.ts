@@ -1,7 +1,7 @@
 // The storage layer against real Postgres (PGlite in memory). Run with `npm test`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, cleanupOld, newSchoolCode, removeSchoolEmail, schoolEmailOwner, createSession, deleteAccount, ensureUser, getFile, getUser, loadWorkspace, saveFile, saveSections, saveWorkspace, sessionUser } from "./db";
+import { recentStudents, aiAllowed, checkSchoolCode, checkSigninCode, newSigninCode, userByEmail, accountFor, cleanupOld, newSchoolCode, removeSchoolEmail, schoolEmailOwner, createSession, deleteAccount, ensureUser, getFile, getUser, loadWorkspace, saveFile, saveSections, saveWorkspace, sessionUser } from "./db";
 import { q } from "./sql";
 
 const me = (id: string, kind = "guest") => ({ id, kind, email: `${id}@example.com`, name: id, picture: "" }) as any;
@@ -186,4 +186,15 @@ test("the cached workspace copy: callers can't change it, and writes made elsewh
   assert.equal((after as any).goal, "again");
   assert.equal(after.tasks.length, 1);
   assert.equal((await loadWorkspace("u-cache")).calendar.length, 1);
+});
+
+test("accountFor: Google with an email that already has an email-code account opens that account, not a new empty one", async () => {
+  await ensureUser({ id: "sb:em-af1", kind: "supabase", email: "Same@school.edu", name: "", picture: "" } as any);
+  await saveWorkspace("sb:em-af1", await loadWorkspace("sb:em-af1"));
+  const g = { id: "g:af1", kind: "google", email: "same@school.edu", name: "Dee Lan", picture: "p.png" } as any;
+  const got = await accountFor(g);
+  assert.equal(got.id, "sb:em-af1");
+  assert.equal(got.name, "Dee Lan"); // filled from Google where the account had none
+  // A brand-new email keeps the provider's own account.
+  assert.equal((await accountFor({ ...g, id: "g:af2", email: "new@school.edu" })).id, "g:af2");
 });
