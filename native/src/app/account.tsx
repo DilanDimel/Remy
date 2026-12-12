@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MemoryFact, Workspace } from "@shared/types";
-import { Button, Group, Icon, Row, Sect, T, success, tap } from "@/components/ui";
+import { Button, Group, HueTile, Icon, Row, Sect, T, success, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { shareFromServer } from "@/lib/files";
 import { go } from "@/lib/nav";
@@ -34,7 +34,7 @@ function Language() {
   const pick = (k: string) => { setOpen(false); saveSettings({ language: k }).catch(() => {}); };
   return (
     <>
-      <Sect title={t("Language")} />
+      <Sect title={t("Language")} hue={c.gemSky} icon="chat" />
       <Group>
         <Row first title={t("Remy talks to you in")} sub={name(chosen)} right={<Icon name="chev" color={c.mutedText} />} onPress={() => setOpen(!open)} testID="row-language" />
         {open && ["auto", ...LANGUAGES.map((l) => l.code)].map((k) => (
@@ -134,7 +134,7 @@ export default function Account() {
       </View>
       {access("knows") === "open" && <KnowsMore />}
 
-      <Sect title="Career time" />
+      <Sect title="Career time" hue={c.gemViolet} icon="book" />
       <View style={card}><CareerTime intro /></View>
 
       <PushSettings />
@@ -147,8 +147,8 @@ export default function Account() {
 
       <Sect title="Your data" />
       <Group>
-        <Row first title="Download my data" sub="Everything Remy keeps, as a file" left={<Icon name="up" color={c.mutedText} />} onPress={download} right={busy === "data" ? <T kind="small">Preparing…</T> : undefined} testID="row-download-data" />
-        <Row title="Delete everything" sub="Your account and all its data, for good" left={<Icon name="x" color={c.error} />} onPress={() => { tap(); setConfirm(!confirm); }} testID="row-delete-account" />
+        <Row first title="Download my data" sub="Everything Remy keeps, as a file" left={<HueTile color={c.gemGreen} icon="up" />} onPress={download} right={busy === "data" ? <T kind="small">Preparing…</T> : undefined} testID="row-download-data" />
+        <Row title="Delete everything" sub="Your account and all its data, for good" left={<HueTile color={c.gemRuby} icon="x" soft />} onPress={() => { tap(); setConfirm(!confirm); }} testID="row-delete-account" />
       </Group>
       {/* The website's DeleteModal, as a card under the row: what goes, then one red button. */}
       {confirm && (
