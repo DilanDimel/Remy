@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
+import { heldText, holdsCert } from "@shared/certs";
+import { skillProof } from "@shared/words";
 import { recruitingFor } from "@shared/seasons";
-import type { Task, Workspace } from "@shared/types";
+import type { PathPicks, Task, Workspace } from "@shared/types";
+import { datedPlan } from "@shared/datedPlan";
+import { intlPlan, needsVisaHelp } from "@shared/intl";
+import { programPlan, programsFor } from "@shared/programs";
 import { Button, Group, Icon, IconTile, PageHead, Pill, Row, Sect, T, success, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { askRemy, go, openJobs } from "@/lib/nav";
-import { useSession } from "@/lib/session";
+import { useAccess, useCanGo, useSession } from "@/lib/session";
+import { DatedPlanCard, IntlGuideCard, ProgramsCardNative } from "@/components/PathDates";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
@@ -24,15 +30,29 @@ export function PathPlan() {
   const { c } = useTheme();
   const w = ws!, p = w.profile;
   const mine = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
-  const [key, setKey] = useState(mine?.key || "");
+  const picks: PathPicks = w.pathPicks || {};
+  // The field, "Sounds like me / Not for me" and a step's "Not for me" are saved on the account (pathPicks), as on the
+  // website, so the two stay in step and Jobs searches for what the student keeps.
+  const savePicks = async (next: PathPicks) => { setErr(""); try { setWs(await api<Workspace>("PUT", "/api/ws/pathPicks", { value: { ...picks, ...next } })); } catch (e: any) { setErr(e.message); } };
+  const key = picks.field === "none" ? "" : picks.field || mine?.key || "";
+  const setKey = (k: string) => savePicks({ field: k || "none" });
   const [picking, setPicking] = useState(false);
   const road = ROADS.find((r) => r.key === key);
   const [careers, setCareers] = useState<{ jobs: Occ[] }[] | null>(null);
   const [err, setErr] = useState("");
-  // shortcut: "Sounds like me / Not for me" and a step's "Not for me" live in this screen's state, as on the website's
-  // preview; they need a saved field (and Jobs reading it) before they shape anything.
-  const [like, setLike] = useState<Record<string, "yes" | "no">>({});
-  const [skip, setSkip] = useState<string[]>([]);
+  const liked = picks.liked || [], passed = picks.passed || [], skip = picks.skipped || [];
+  const access = useAccess();
+  const canGo = useCanGo();
+  const rate = async (title: string, v: "yes" | "no") => {
+    tap();
+    const on = (v === "yes" ? liked : passed).includes(title);
+    const roles = p.targetRoles.split(/,\s*/).filter(Boolean), has = roles.some((r) => r.toLowerCase() === title.toLowerCase());
+    try {
+      if (v === "yes" && !on && !has) setWs(await api<Workspace>("PUT", "/api/ws/profile", { value: { ...p, targetRoles: [...roles, title].join(", ") } }));
+      if (((v === "no" && !on) || (v === "yes" && on)) && has) setWs(await api<Workspace>("PUT", "/api/ws/profile", { value: { ...p, targetRoles: roles.filter((r) => r.toLowerCase() !== title.toLowerCase()).join(", ") } }));
+    } catch (e: any) { setErr(e.message); }
+    await savePicks({ liked: v === "yes" ? (on ? liked.filter((t) => t !== title) : [...liked, title]) : liked.filter((t) => t !== title), passed: v === "no" ? (on ? passed.filter((t) => t !== title) : [...passed, title]) : passed.filter((t) => t !== title) });
+  };
   const field = road && road.key !== mine?.key ? road.label : "";
   useEffect(() => {
     let live = true;
@@ -46,7 +66,7 @@ export function PathPlan() {
   const resumeText = JSON.stringify(w.resume || "").toLowerCase();
   const task = (title: string) => w.tasks.find((t) => t.title.toLowerCase() === title.toLowerCase());
   const saveTasks = async (value: Task[]) => { setErr(""); try { setWs(await api<Workspace>("PUT", "/api/ws/tasks", { value })); success(); } catch (e: any) { setErr(e.message); } };
-  const add = (title: string, why: string, due = "") => saveTasks([{ id: rid("t"), title, why, due, category: "Prepare", done: false, source: "Added from My Path" }, ...w.tasks.filter((t) => t.title !== title)]);
+  const add = (title: string, why: string, due = "", category: Task["category"] = "Prepare") => saveTasks([{ id: rid("t"), title, why, due, category, done: false, source: "Added from My Path" }, ...w.tasks.filter((t) => t.title !== title)]);
   const toggle = (title: string, why: string) => { tap(); const t = task(title); return saveTasks(t ? w.tasks.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)) : [{ id: rid("t"), title, why, due: "", category: "Prepare", done: true, source: "Added from My Path" }, ...w.tasks]); };
 
   const fieldName = road?.label || "your field";
@@ -55,15 +75,23 @@ export function PathPlan() {
     const list = road?.skills?.length ? road.skills : road && /financ|account|business|econ|market|manag/i.test(road.key + road.label) ? ["Microsoft Excel", "PowerPoint"] : [];
     return list.slice(0, 4).map((k) => ({ name: k, has: resumeText.includes(k.toLowerCase()) }));
   }, [road, resumeText]);
-  const cert = useMemo(() => starterCertsFor(road, about)[0], [road, about]);
+  // The website's pick (#733, #839): certificates for this field's jobs, never one the student already holds or shows.
+  const held = useMemo(() => heldText(w), [w.linkedin, w.memory, w.resume]);
+  const cert = useMemo(() => starterCertsFor(road, about, roles.map((o) => o.soc)).find((c) => !holdsCert(c.name, held) && !skillProof(c.name, [resumeText])), [road, about, roles, held, resumeText]);
   const rec = recruitingFor(road?.label || about, year);
   const later = (road?.steps || []).filter((s) => s.year > year).slice(0, 4);
   const mile = road?.steps.find((s) => s.year === year);
+  // Your dates, early programs and the visa guide (website #794, #795): the same shared plans, native cards.
+  const open = (k: string) => access(k) === "open";
+  const visa = open("intl") && needsVisaHelp(p.workAuth);
+  const programs = useMemo(() => (open("programs") ? programsFor({ about: [road?.label, about, p.interests].filter(Boolean).join(" "), year, workAuth: p.workAuth }) : []), [road, about, p.interests, year, p.workAuth, access("programs")]);
+  const dates = useMemo(() => (open("plan") ? datedPlan({ field: [road?.label, about].filter(Boolean).join(" "), year, graduation: p.graduation, road, extra: [...(visa ? intlPlan({ workAuth: p.workAuth, year, graduation: p.graduation }) : []), ...programPlan(programs.slice(0, 6))] }) : []), [road, about, year, p.graduation, visa, p.workAuth, programs, access("plan")]);
+  const people = canGo("/community") ? { label: "Find someone", run: () => go("/community", "Community") } : { label: "Find on LinkedIn", run: () => Linking.openURL(`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent([p.school.split(/[(·,]/)[0].trim(), road?.label || p.major].filter(Boolean).join(" "))}`) };
 
   const steps: { title: string; why: string; act?: { label: string; run: () => void } }[] = [];
   if (rec && year <= 4) steps.push({ title: rec.open ? `Save 3 ${rec.label.toLowerCase()} internships and apply to 1` : `Get ready for ${rec.label.toLowerCase()} internships in ${rec.opens}`, why: rec.forYear ? `${rec.forYear.split(". ")[0].replace(/\.$/, "")}.` : `They usually open ${rec.window}, ${rec.ahead}.`, act: { label: rec.open ? "See open internships" : "Polish your resume", run: () => (rec.open ? openJobs("new") : go("/resume")) } });
-  // Community is still Coming soon for students, so "Find someone" asks Remy who to talk to instead.
-  steps.push({ title: `Talk to one person who works in ${road ? road.label.toLowerCase() : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: an upperclassman in your major.", act: { label: "Find someone", run: () => askRemy(`Who could I talk to about working in ${fieldName.toLowerCase()}, and what should I say?`) } });
+  // Community when it's open to them, else a LinkedIn people search for their school and field (the website's rule).
+  steps.push({ title: `Talk to one person who works in ${road ? road.label.toLowerCase() : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: an upperclassman in your major.", act: people });
   const shown = steps.filter((s) => !skip.includes(s.title)).slice(0, 3);
   const doneCount = shown.filter((s) => task(s.title)?.done).length;
   const next = shown.find((s) => !task(s.title)?.done);
@@ -116,7 +144,7 @@ export function PathPlan() {
                       {small("This week", () => add(s.title, s.why, dayOf(2)), "button-path-when")}
                       {small("Next week", () => add(s.title, s.why, dayOf(9)), "button-path-when-next")}
                     </>}
-                    {small("Not for me", () => setSkip((x) => [...x, s.title]), "button-path-skip", true)}
+                    {small("Not for me", () => savePicks({ skipped: [...skip.filter((t) => t !== s.title), s.title] }), "button-path-skip", true)}
                   </View>}
                   {!done && s.act && <Button testID="button-path-move" kind={s === next ? "fox" : "ghost"} label={s.act.label} icon={s === next ? "arrow" : undefined} onPress={s.act.run} style={{ marginTop: 10, height: 44 }} />}
                 </View>
@@ -124,6 +152,10 @@ export function PathPlan() {
             );
           })}
         </View>
+
+        {dates.length > 0 && <DatedPlanCard items={dates} task={task} add={add} />}
+        {programs.length > 0 && <ProgramsCardNative list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
+        {visa && <IntlGuideCard />}
 
         <Sect title="Jobs your major leads to" />
         <View style={box}>
@@ -133,8 +165,8 @@ export function PathPlan() {
               <Text style={{ fontFamily: font.bold, fontSize: 16, color: c.ink }}>{o.title}</Text>
               <T kind="small">{o.wage ? `${money(o.wage)} median` : "Pay not listed"}{o.change ? ` · ${o.change > 0 ? "+" : ""}${o.change}% by 2035` : ""}{o.openings ? ` · ${Math.round(o.openings * 1000).toLocaleString("en-US")} openings a year` : ""}</T>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                <Pill testID="button-path-like" label="Sounds like me" on={like[o.soc] === "yes"} onPress={() => { tap(); setLike((x) => ({ ...x, [o.soc]: "yes" })); }} />
-                <Pill testID="button-path-unlike" label="Not for me" on={like[o.soc] === "no"} onPress={() => { tap(); setLike((x) => ({ ...x, [o.soc]: "no" })); }} />
+                <Pill testID="button-path-like" label="Sounds like me" on={liked.includes(o.title)} onPress={() => rate(o.title, "yes")} />
+                <Pill testID="button-path-unlike" label="Not for me" on={passed.includes(o.title)} onPress={() => rate(o.title, "no")} />
                 {small("Openings", () => openJobs("new"), "button-path-openings", true)}
               </View>
             </View>

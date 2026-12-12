@@ -49,5 +49,9 @@
     "check": "tsc --noEmit",
     "test": "node --test --experimental-strip-types src/lib/*.test.ts"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "minimatch@>=7 <11.0.8": "^11.0.12",
+    "css-what@<8.1.0": "^8.1.0"
+  }
 }
