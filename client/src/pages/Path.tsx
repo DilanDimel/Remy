@@ -7,7 +7,7 @@ import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { useJobs } from "../lib/jobs";
 import { shownForRole } from "@shared/roleMatch";
-import { AiUnavailableNote, Empty, Example, Remy, Spinner } from "../components/common";
+import { AiUnavailableNote, AreaTile, Empty, Example, Remy, Spinner } from "../components/common";
 import { DailyHeader, RoadMap, Round } from "../components/DailyPath";
 import { PathBoard } from "../components/PathBoard";
 import { MissionBoard, useGameRecord } from "../components/Game";
@@ -64,10 +64,10 @@ function GamePath({ query }: { query: URLSearchParams }) {
   );
   return (
     <>
-      {!play && <div className="page-head">
+      {!play && <div className="page-head" data-hue="path" style={{ "--h": "var(--hue-path)" } as React.CSSProperties}>
         <div>
           <span className="eyebrow">My Path</span>
-          <h1><span className="title-slogan">Explore. Prepare. Pursue.</span><span className="title-plain">My Path</span></h1>
+          <h1><span className="title-slogan">Explore. Prepare. Pursue.</span><AreaTile hue="path"><Compass /></AreaTile><span className="title-plain">My Path</span></h1>
           <p>Where your major can lead, and the steps to get there.</p>
         </div>
         {knows && <button className="btn btn-secondary" onClick={generate} disabled={busy || !config?.ai.available} data-testid="button-refresh-path">{busy ? <Spinner /> : w.plan ? <RotateCcw size={16} /> : <Sparkles size={16} />} {w.plan ? "Refresh suggestions" : "Build my path"}</button>}

@@ -6457,7 +6457,7 @@ html[data-theme="dark"] { --tile: 20%; }
 .ac-three .ac-sec { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: color-mix(in oklab, var(--k) var(--tile), var(--surface)); color: color-mix(in oklab, var(--k) 75%, var(--ink)); }
 .ac-three .ac-sec::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--k); }
 .ac-tile { box-shadow: var(--rich-1); }
-.ac-av, .ac-photo .avatar { box-shadow: 0 0 0 4px color-mix(in oklab, var(--fox) 18%, transparent); }
+.ac-av .avatar, .ac-photo .avatar { box-shadow: 0 0 0 4px color-mix(in oklab, var(--fox) 18%, transparent); border-radius: 50%; }
 /* Community: tabs as pills like every page; each person's initials in a colour of their own (cycled by card), the ask
    box in the people hue. */
 .page .alh-tabs { border-bottom: 0; gap: 6px; padding: 4px; background: color-mix(in oklab, var(--ink) 4%, var(--surface)); border-radius: 14px; width: fit-content; max-width: 100%; }
@@ -6508,3 +6508,22 @@ html[data-theme="dark"] { --tile: 20%; }
 @media (max-width: 690px), (horizontal-viewport-segments: 2) {
   .page-head[data-hue]:not(.hm-hero) { padding: 11px 14px; border-radius: 14px; }
 }
+
+/* Dec 12 (3): the rest of the pages. Account cards get a colored icon tile by their heading; data links get hued tiles. */
+.ac-h { display: flex; align-items: center; gap: 10px; }
+.ac-ic { width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center; flex: none; color: var(--white); background: var(--h); box-shadow: 0 6px 14px -8px var(--h); }
+.ac-act > svg { width: 36px; height: 36px; padding: 9px; border-radius: 11px; color: var(--white); background: var(--h, var(--fox)); box-shadow: 0 6px 14px -8px var(--h, var(--fox)); }
+.ac-acts > .ac-act:nth-child(1) { --h: var(--gem-green); }
+.ac-acts > .ac-act:nth-child(2) { --h: var(--gem-violet); }
+.ac-acts > .ac-act:nth-child(3) { --h: var(--gem-sky); }
+.ac-danger { background: color-mix(in oklab, var(--gem-ruby) 5%, var(--surface)); border-color: color-mix(in oklab, var(--gem-ruby) 22%, var(--line)); }
+/* Jobs: "Why it fits" reads as Remy's note on the card; the search numbers are colored tiles like Tracker's. */
+.job-why { background: color-mix(in oklab, var(--fox) 7%, var(--surface)); border-radius: 10px; padding: 8px 12px; }
+.op-stats > span { border-radius: 10px; padding: 8px 10px; background: color-mix(in oklab, var(--h, var(--hue-jobs)) 10%, var(--surface)); }
+.op-stats > span > b { color: var(--h, var(--hue-jobs)); }
+.op-stats > span:nth-child(1) { --h: var(--hue-jobs); }
+.op-stats > span:nth-child(2) { --h: var(--hue-resume); }
+.op-stats > span:nth-child(3) { --h: var(--hue-track); }
+.op-stats > span:nth-child(4) { --h: var(--hue-int); }
+[data-testid="urgent-texts"] > .ac-set-row:first-child { border-top: 0; padding-top: 0; } /* one divider above texts, not two */
+.op-rail .op-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }

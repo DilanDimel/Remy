@@ -2,7 +2,7 @@ import { EmailBlocked } from "../components/EmailBlocked";
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
 import { useEffect, useState } from "react";
-import { Check, Download, Info, Lock, LogOut, Mic, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
+import { Bell, Check, Clock, Download, Info, Lock, LogOut, Mic, Palette, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import { ALL_PATHS, type MemoryFact, type Profile, type Workspace } from "@shared/types";
 import { api, download, fmtDate, rid, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useAccess } from "../components/ComingSoon";
@@ -581,7 +581,7 @@ function OwnerSettings() {
     <div className="ac-grid ac-grid-even">
       <div className="stack">
         <div className="card card-pad stack-sm">
-          <h3>{t("Look and feel")}</h3>
+          <h3 className="ac-h"><span className="ac-ic" style={{ "--h": "var(--gem-pink)" } as React.CSSProperties}><Palette size={15} /></span>{t("Look and feel")}</h3>
           <div className="ac-set">
             <div><div><b>{t("Colors")}</b><small>{t("Light, dark, or whatever your device uses.")}</small></div><ThemeChoice /></div>
             {/* Simpler Remy: Remy opens when asked; Achievements moved to its own tab, so Extras is gone (Dec 4). */}
@@ -591,7 +591,7 @@ function OwnerSettings() {
           </div>
         </div>
         <div className="card card-pad stack-sm">
-          <div className="row-between"><h3>{t("Weekly career time")}</h3><span className="xs muted">{t("Remy plans around it")}</span></div>
+          <div className="row-between"><h3 className="ac-h"><span className="ac-ic" style={{ "--h": "var(--hue-cal)" } as React.CSSProperties}><Clock size={15} /></span>{t("Weekly career time")}</h3><span className="xs muted">{t("Remy plans around it")}</span></div>
           <p className="small muted" style={{ margin: 0 }}>{t("45 minutes a week is plenty. Your weekly digest arrives then too.")}</p>
           <CareerTime compact />
         </div>
@@ -599,7 +599,7 @@ function OwnerSettings() {
       <div className="stack">
       <LanguageCard />
       <div className="card card-pad stack-sm">
-        <div className="row-between"><h3>{t("How Remy reaches you")}</h3></div>
+        <div className="row-between"><h3 className="ac-h"><span className="ac-ic" style={{ "--h": "var(--fox)" } as React.CSSProperties}><Bell size={15} /></span>{t("How Remy reaches you")}</h3></div>
         <EmailBlocked />
         <div className="ac-set">
           <div><div><b>{t("Deadline reminders")}</b><small>{t("Email 3 days before and on the day")}</small></div><Switch on={s.notify.deadlines} onChange={() => toggle("deadlines")} label={t("Deadline reminder emails")} testid="toggle-deadlines" /></div>
