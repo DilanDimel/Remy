@@ -59,3 +59,18 @@ test("voiceAccount reads the key's plan (never returns the key) and counts what 
   assert.equal(made.credits - before, 7);
   delete process.env.ELEVENLABS_API_KEY;
 });
+
+test("each new line is deleted from ElevenLabs' history right after it's made (our copy stays in R2)", async () => {
+  process.env.ELEVENLABS_API_KEY = "test-key";
+  const calls: { url: string; method: string }[] = [];
+  const fake = (async (url: string, init: any) => {
+    calls.push({ url, method: init.method });
+    if (init.method === "DELETE") return new Response("{}", { status: 200 });
+    return new Response(new Uint8Array([4]), { status: 200, headers: { "history-item-id": "abc123" } });
+  }) as unknown as typeof fetch;
+  await speech("A line about your resume.", fake);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(calls.map((c) => c.method), ["POST", "DELETE"]);
+  assert.equal(calls[1].url, "https://api.elevenlabs.io/v1/history/abc123");
+  delete process.env.ELEVENLABS_API_KEY;
+});

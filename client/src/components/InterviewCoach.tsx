@@ -18,6 +18,7 @@ import { RemyAskInline } from "./RemyAskInline";
 import { firstName } from "@shared/names";
 import { StoryDeck } from "./StoryDeck";
 import { Answer, MockInterview } from "./MockInterview";
+import { useWatchOn, WatchReport } from "./WatchCoach";
 import { useInterviewJobs } from "./JobInterview";
 
 export function InterviewCoach() {
@@ -243,6 +244,7 @@ function Practice() {
   const stories = (w.stories || []).filter(isReady);
   const theme = COMMON.find((c) => c.q === q)?.theme;
   const fit = stories.find((s) => s.theme === theme);
+  const watching = useWatchOn();
   const nextQ = () => { const i = all.indexOf(q); setQ(all[(i + 1) % all.length]); setTake(false); };
   return (
     <div className="ivco-practice">
@@ -260,13 +262,14 @@ function Practice() {
         <section className="ivc-card stack-sm" style={{ gap: 8 }}>
           <div className="row-between" style={{ gap: 8 }}><span className="ivc-kick">Practice · {left} of {WEEKLY_DRILLS} rated answers left this week</span>{fit && <span className="xs muted">Best story: {fit.title}</span>}</div>
           <p className="ivc-ask" data-testid="practice-q">“{q}”</p>
-          {!take && <Answer key={q + (drill?.at || "")} initial="" onSend={async (text, secs, fillers) => {
+          {!take && <Answer key={q + (drill?.at || "")} watchKey={"drill:" + q} initial="" onSend={async (text, secs, fillers) => {
             const next = await run(() => api<Workspace>("POST", "/api/interviews/drill", { q, text, secs, fillers, jobId: job?.id }));
             if (next) { setWs(next); setTake(true); }
           }} skip={nextQ} stop={() => go("/interview")} last={false} />}
           {take && drill && <p className="small muted" style={{ margin: 0 }}>You said{drill.secs ? ` (${drill.secs} seconds)` : ""}: “{drill.text.length > 220 ? drill.text.slice(0, 220) + "…" : drill.text}”</p>}
         </section>
         {take && drill && <DrillTake d={drill} again={() => setTake(false)} next={nextQ} />}
+        {take && drill && watching && <WatchReport k={"drill:" + q} text={drill.text} kind={/^(tell me about a time|describe a time|give me an example|walk me through)/i.test(q) ? "posting" : "warmup"} secs={drill.secs} />}
         {!take && <section className="ivc-card stack-sm" style={{ gap: 8 }} data-testid="practice-listen"><p className="ivc-label" style={{ margin: 0 }}>I listen for all four parts</p>
           <div className="ivco-meter">{STAR_PARTS.map(([id, label]) => <span key={id} className="missing">{label}</span>)}</div>
           <p className="xs muted" style={{ margin: 0 }}>Hear all four and this question gets a check. About a minute out loud is plenty.</p></section>}
