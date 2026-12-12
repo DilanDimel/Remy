@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LANDING_PICK_KEY } from "@shared/setupDefaults";
 import { Award, Check, ChevronDown, ShieldCheck } from "lucide-react";
 import { FIELD_GROUPS, fieldFor } from "@shared/fields";
 import { go } from "../lib/router";
@@ -228,8 +229,12 @@ export default function Landing2() {
   const ext: Record<string, string> = beta ? { target: "_blank", rel: "noreferrer" } : {};
   const out = { target: "_blank", rel: "noreferrer" };
   const page = useRef<HTMLDivElement>(null);
-  const [major, setMajor] = useState("Marketing");
-  const [year, setYear] = useState(YEARS[1]);
+  const [major, setMajor0] = useState("Marketing");
+  const [year, setYear0] = useState(YEARS[1]);
+  // A real pick is kept for setup, so the student isn't asked their year and field again after signing up.
+  const keep = (k: "major" | "year", v: string) => { try { localStorage.setItem(LANDING_PICK_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(LANDING_PICK_KEY) || "{}"), [k]: v })); } catch {} };
+  const setMajor = (v: string) => { setMajor0(v); keep("major", v); };
+  const setYear = (v: string) => { setYear0(v); keep("year", v); };
   const [jobs, setJobs] = useState<Occ[] | null>(null);
   const ex = example(major, year);
   useEffect(() => {
