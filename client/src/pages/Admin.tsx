@@ -641,7 +641,6 @@ function OpeningsTab() {
 type Services = {
   server: { commit: string; branch: string; instance: string; startedAt: string; uptimeMin: number; memoryMb: number; memoryLimitMb: number; node: string };
   errors: { server: number; browser: number };
-  deploys: { available: false } | { available: true; error?: string; deploys?: { status: string; createdAt: string | null; finishedAt: string | null; message: string; commit: string }[] };
   ai: { available: false } | { available: true; error?: string; label?: string; freeTier?: boolean; account?: { left: number; bought: number; spent: number } | null; usage?: number | null; limit?: number | null; remaining?: number | null; usageDaily?: number | null; usageWeekly?: number | null; usageMonthly?: number | null };
   aiChain: { available: boolean; model: string; via: string; ownerTrial?: string };
   voice?: { available: false } | { available: true; error?: string; tier?: string; used?: number | null; limit?: number | null; resetsAt?: string | null; made?: { lines: number; chars: number; credits: number } };
@@ -656,7 +655,6 @@ function SystemTab() {
   if (!d || !s) return <div className="row"><Spinner /> Loading…</div>;
   const up = d.server.uptimeMin < 90 ? `${d.server.uptimeMin} min` : d.server.uptimeMin < 2880 ? `${Math.round(d.server.uptimeMin / 60)} h` : `${Math.round(d.server.uptimeMin / 1440)} days`;
   const ai = d.ai.available && !d.ai.error ? d.ai : null;
-  const dep = d.deploys.available ? d.deploys : null;
   const tp = Math.round((100 * s.transfer.monthMb) / 1024 / s.transfer.limitGb);
   const memP = d.server.memoryLimitMb ? d.server.memoryMb / d.server.memoryLimitMb : 0;
   // The account balance is what runs out (every key draws from it); the live key's own cap is a second limit.
@@ -734,7 +732,7 @@ function SystemTab() {
         <Modal title="Tables, server and messages" onClose={() => setTables(false)}>
           <div className="adm2-list">{s.tables.map((t) => <div key={t.name}><code>{t.name}</code><b>{t.mb} MB</b><span>{t.rows.toLocaleString()} rows</span></div>)}</div>
           <p className="xs muted">{s.workspaces.n} accounts stored · 90% under {s.workspaces.p90_kb} KB · largest {s.workspaces.max_kb} KB. Live version {d.server.commit || "local build"}{d.server.branch ? ` from ${d.server.branch}` : ""}, started {new Date(d.server.startedAt).toLocaleString()}.</p>
-          {dep?.deploys ? dep.deploys.map((x, i) => <div key={i} className="row-between small"><span><b>{x.status}</b> · {x.message || x.commit}</span><span className="xs muted">{x.createdAt ? ago(x.createdAt) : ""}</span></div>) : <p className="xs muted">{dep?.error || "Deploys now run on DigitalOcean: check cloud.digitalocean.com/apps for the deploy history."}</p>}
+          <p className="xs muted">Deploy history is in DigitalOcean: cloud.digitalocean.com/apps.</p>
           {o?.texts?.recent.length ? <ul className="stack-sm small">{o.texts.recent.map((x) => <li key={x.at + x.to}><span className="muted">{fmtDate(x.at.slice(0, 10))} to {x.to}{x.mode === "test" ? " (test)" : ""}:</span> {x.body}</li>)}</ul> : null}
         </Modal>
       )}
