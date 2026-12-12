@@ -873,6 +873,12 @@ function ProfileMenu({ initials, active }: { initials: string; active: boolean }
   const { ws, me, run, refresh, save } = useStore();
   const ownerView = useOwnerView();
   const knowsOpen = useAccess()("knows") === "open", briefOpen = useAccess()("brief") === "open";
+  const emails2 = useAccess()("emails2") === "open";
+  // Emails at the student's own morning (key `emails2`): keep the device's time zone in settings.
+  useEffect(() => {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (emails2 && ws && tz && ws.settings.timeZone !== tz) void save("settings", { timeZone: tz });
+  }, [emails2, ws?.settings.timeZone]);
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

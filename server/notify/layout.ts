@@ -92,3 +92,14 @@ export function codeEmail(o: { host: string; code: string; name?: string; headin
     why: o.why,
   });
 }
+
+/** One sign-in code email for every flow (proposal 4.5 #3, key `emails2`): the same subject, so a student can search for it
+ *  and a school filter sees one pattern, and the same plain text; only the line saying what the code is for changes. */
+export function codeMail(o: { host: string; code: string; name?: string; what: string }) {
+  const why = "Didn't ask for this? You can ignore this email. Nothing happens without the code.";
+  return {
+    subject: `${o.code} is your Remy code`,
+    text: `Your Remy code is ${o.code}. Use it to ${o.what}.\n\nType it on the page you came from. It works on any device and expires in 10 minutes.\n\n${why}\n\nRemy`,
+    html: codeEmail({ host: o.host, code: o.code, name: o.name, heading: "Your Remy code", intro: `Here's your code to ${o.what}.`, why }),
+  };
+}
