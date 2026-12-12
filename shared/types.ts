@@ -708,6 +708,8 @@ export interface Workspace {
     quietUntil?: string;
     /** Owners: Remy's questions the student put off ("Not now"), each with the day it may be asked again (shared/remyAsks.ts). Server-written. */
     asksLater?: Record<string, string>;
+    /** Morning brief cards put off with Not now: card key to the day it may show again (shared/arbiter.ts). */
+    briefLater?: Record<string, string>;
   };
   updatedAt: string;
 }

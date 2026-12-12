@@ -229,7 +229,7 @@ export function newClaimWords(added: string, evidence: string): string[] {
 /** Short map labels for BLS titles: "Financial and investment analysts" → "Financial analysts", "Educational, guidance,
  *  and career counselors and advisors" → "Career counselors", "Computer occupations, all other" → "Other computer jobs". */
 export const shortJob = (title: string) => {
-  const other = /, all other$/i.test(title), base = title.replace(/, all other$/i, "");
+  const other = /, all other$/i.test(title), base = title.replace(/, all other$/i, "").replace(/,\s*(except|including)\b.*$/i, "");
   const t = base.split(/,\s*/).pop()!.replace(/^and\s+/i, ""), [l, r] = t.split(" and ");
   const noun = `${l} ${r?.split(" ").pop()}`, out = !r ? t : l.includes(" ") ? (/s$/i.test(l) ? l : noun) : r.includes(" ") ? noun : l;
   if (other) return /occupations$/i.test(out) ? `Other ${out.replace(/ occupations$/i, "").toLowerCase()} jobs` : `Other ${out.toLowerCase()}`;

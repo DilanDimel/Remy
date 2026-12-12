@@ -22,6 +22,7 @@ import { ProgramsCard } from "./Programs";
 import { money, useFieldData } from "./DailyPath";
 import { PathWheel, type TreeNode, type WheelCluster, type WheelNode } from "./PathWheel";
 import { PathVersionMap, usePathVersion, VersionSwitch } from "./PathVersions";
+import { PathCircle } from "./PathCircle";
 
 const short = (s: string) => s.split(/[;(]| — /)[0].trim();
 const dayOf = (add: number) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toISOString().slice(0, 10); };
@@ -98,6 +99,8 @@ export function PathPlan() {
   const planOpen = useAccess()("plan") === "open";
   const visa = useVisaMode();
   const programsOpen = useAccess()("programs") === "open";
+  // Julio's circle (Dec 12): owners-only until released in Admin → Feature releases; everyone else keeps the map.
+  const circleOn = useAccess()("circle") === "open";
   const programs = useMemo(() => (programsOpen ? programsFor({ about: [road?.label, about, p.interests].filter(Boolean).join(" "), year, workAuth: p.workAuth }) : []), [programsOpen, road, about, p.interests, year, p.workAuth]);
   const dates = useMemo(() => (planOpen ? datedPlan({ field: [road?.label, about].filter(Boolean).join(" "), year, graduation: p.graduation, road, extra: [...(visa ? intlPlan({ workAuth: p.workAuth, year, graduation: p.graduation }) : []), ...programPlan(programs.slice(0, 6))] }) : []), [planOpen, road, about, year, p.graduation, visa, p.workAuth, programs]);
 
@@ -233,7 +236,10 @@ export function PathPlan() {
 
       {unsure ? <NotSure year={year} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
         {owner && <VersionSwitch v={ver} set={setVer} />}
-        {owner && ver !== "live"
+        {circleOn && ver === "live"
+          ? <PathCircle jobs={roles} field={midSentence(field)} year={yearName} road={road} about={about} inCollege={year <= 4} school={p.school.split(/[(·,]/)[0].trim()}
+              has={(n) => holdsCert(n, held) || !!skillProof(n, [resumeText])} liked={liked} passed={passed} rate={rate} task={task} add={(t, why, c) => add(t, why, c)} toggle={toggle} />
+          : owner && ver !== "live"
           ? <PathVersionMap v={ver} core={coreNodes} clusters={clusters} dates={dates} field={midSentence(field)} year={yearName} task={task} add={add} />
           : <PathWheel core={coreNodes} clusters={clusters} field={midSentence(field)} year={yearName} later={laterRow("Later years")} />}
         {planOpen && <DatedPlan items={dates} task={task} add={add} />}

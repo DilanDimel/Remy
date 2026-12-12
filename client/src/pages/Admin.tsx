@@ -8,6 +8,7 @@ import { acceptDraft, acceptHtml } from "@shared/acceptEmail";
 import type { OwnerActivity, OwnerUse } from "@shared/types";
 import { WhatsNew } from "../components/WhatsNew";
 import { HistoryTab } from "../components/SiteHistory";
+import { ArbiterCard } from "../components/ArbiterCard";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { greetingFor } from "@shared/greeting";
 
@@ -101,7 +102,7 @@ export default function Admin() {
         <a className="btn btn-ghost btn-sm adm-back" href="/"><ArrowLeft size={14} /> Back to Remy</a>
       </aside>
       <main className="adm-main">
-        {tab === "overview" && <OverviewTab />}
+        {tab === "overview" && <><ArbiterCard /><OverviewTab /></>}
         {tab === "errors" && <ErrorsTab />}
         {tab === "beta" && <BetaTab />}
         {tab === "system" && <SystemTab />}

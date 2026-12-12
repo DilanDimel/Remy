@@ -6054,6 +6054,54 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 /* Large text or the smallest phones (300-359px): the week strip's days touch so each stays a full finger wide */
 @media (max-width: 359px) { .cal-days { gap: 0; } }
 
+/* ---------- My Path circle (Dec 12, Julio; owners-only behind `circle`, PathCircle.tsx) ----------
+   A ring on wide screens: the middle (you, or the job you tapped) with up to six tiles around it and dashed spokes.
+   Under 560px of card width the middle sits on top and the tiles form a 2-column grid (labels stay readable). */
+.mpc { display: grid; gap: 14px; padding: 20px 22px; --h: var(--hue-path); }
+@media (max-width: 690px) { .mpc { padding: 16px 14px; } }
+.mpc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.mpc-head h2 { margin: 0; font-size: var(--text-lg); }
+.mpc-head .mp-lead { margin: 4px 0 0; }
+.mpc-stage { container-type: inline-size; }
+.mpc-ring { position: relative; width: min(100%, 780px); aspect-ratio: 1.3; margin: 0 auto; }
+.mpc-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mpc-lines line { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; }
+.mpc-core { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: clamp(150px, 26%, 200px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--ink); color: var(--surface); display: grid; place-content: center; text-align: center; gap: 6px; padding: 18px;
+  box-shadow: 0 0 0 10px color-mix(in oklab, var(--ink) 6%, transparent); animation: mpc-pop var(--dur-3) var(--ease-out) both; }
+.mpc-core h3 { margin: 0; font-size: var(--text-lg); line-height: 1.2; outline: none; }
+.mpc-core span { font-size: var(--text-xs); opacity: .8; line-height: 1.35; }
+.mpc-tile { position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; width: clamp(128px, 20%, 160px); min-height: 64px;
+  display: grid; justify-items: center; align-content: center; gap: 4px; padding: 12px 10px; text-align: center; cursor: pointer; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+  animation: mpc-out var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i) * 40ms); transition: border-color var(--dur-1), background var(--dur-1); }
+.mpc-tile b { font-size: var(--text-sm); font-weight: 600; line-height: 1.3; }
+.mpc-tile small { font-size: var(--text-xs); color: var(--muted-text); line-height: 1.3; }
+.mpc-tile svg { width: 16px; height: 16px; color: var(--h); }
+.mpc-tile:hover, .mpc-tile:focus-visible { border-color: var(--h); }
+.mpc-tile:focus-visible { outline: 2px solid var(--h); outline-offset: 2px; }
+.mpc-tile.sel { border-color: var(--h); background: color-mix(in oklab, var(--h) 8%, var(--surface)); }
+.mpc-tile.k-duty { background: var(--surface-2); }
+.mpc-tile.k-cert { border-color: color-mix(in oklab, var(--fox) 45%, var(--line)); }
+.mpc-tile.done, .mpc-tile.kept { border-color: var(--sage); }
+.mpc-tile.done svg, .mpc-tile.kept svg { color: var(--sage); }
+.mpc-tile.off { opacity: .62; }
+.mpc-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.mpc-panel { max-width: 640px; width: 100%; justify-self: center; }
+.mpc-none { margin: 0; text-align: center; color: var(--muted-text); font-size: var(--text-sm); }
+.mpc-src { text-align: center; }
+@keyframes mpc-pop { from { opacity: 0; scale: .82; } }
+@keyframes mpc-out { from { opacity: 0; left: 50%; top: 50%; scale: .7; } }
+@container (max-width: 560px) {
+  .mpc-ring { aspect-ratio: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mpc-lines { display: none; }
+  .mpc-core { position: static; translate: none; grid-column: 1 / -1; width: auto; aspect-ratio: auto; border-radius: 18px; padding: 18px 16px; box-shadow: none; }
+  .mpc-tile { position: static; translate: none; width: auto; min-height: 76px; animation-name: mpc-in; }
+}
+@keyframes mpc-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 690px) { .mpc-head .btn { width: 100%; justify-content: center; } .mpc-acts .btn { flex: 1 1 calc(50% - 8px); justify-content: center; } }
+@media (prefers-reduced-motion: reduce) { .mpc-core, .mpc-tile { animation: none; } }
+html[data-motion="still"] .mpc-core, html[data-motion="still"] .mpc-tile { animation: none; }
 /* Keep or Pass round (Dec 12 proposal #15, owners-only behind `keeppass`, components/KeepRound.tsx). */
 .kr { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 .kr-line { color: var(--muted-text); margin: 0; }
@@ -6149,3 +6197,15 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .kn-ok { color: var(--sage); flex: none; }
 .kn-n { font-size: var(--text-xs); font-weight: 700; color: var(--muted-text); flex: none; width: 48px; }
 @media (max-width: 900px) { .kn { grid-template-columns: minmax(0, 1fr); } }
+/* Morning brief (pages/Brief.tsx, owners-only `brief`) */
+.br { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
+.br-list, .br-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.br-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+.br-k { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font-size: var(--text-xs); font-weight: 700; color: var(--fox); background: var(--fox-soft); border-radius: 999px; padding: 3px 10px; }
+.br-h { margin: 0; font-size: var(--text-lg); line-height: 1.3; overflow-wrap: anywhere; }
+.br-why { margin: 0; font-size: var(--text-sm); color: var(--muted-text); }
+.br-why b { color: var(--fox); }
+.br-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.br-bar { height: 8px; border-radius: 999px; background: var(--lav); overflow: hidden; }
+.br-bar span { display: block; height: 100%; background: var(--fox); border-radius: inherit; }
+@media (max-width: 900px) { .br { grid-template-columns: 1fr; } }
