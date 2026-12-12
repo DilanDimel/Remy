@@ -6016,3 +6016,29 @@ html.redesign-2[data-motion="lite"] :is(.celebrate .burst, .rw-confetti) { displ
 .al-more .btn{padding-inline:8px}
 .al-more>.btn:first-child{margin-left:-8px}
 @media (max-width:690px){.al-more{flex-direction:column;align-items:flex-start;gap:0}.al-more>.btn{margin-left:-8px}}
+
+/* ---- Every device (Dec 12 audit, 23 screens: iPad, iPad mini, Galaxy Fold7 open, Surface Duo spanned, iPhone Duo open, ...).
+   Touch screens wider than a phone get the desktop layout but finger-sized controls (Apple HIG 44pt, Material 48dp,
+   WCAG 2.5.8). The laptop 85% "FOV" zoom is for mouse users; on a touch screen it shrank 32px buttons to 27px. */
+@media (pointer: coarse) and (min-width: 1100px) and (max-width: 1699px) { :root { --app-zoom: 1; } }
+@media (pointer: coarse) and (min-width: 641px) {
+  .btn, .btn-sm, .seg button, .owner-seg button, .tab, .input, .select, select, .pref-chip, .rm-pill, .al-qs button { min-height: 40px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .doc-toc a { padding-block: 10px; }
+  .lp2-nav a { padding-block: 11px; }
+  .lk-pick-btn { padding-block: 7px; }
+  label:has(> input[type="checkbox"]) { min-height: 40px; }
+  /* "Source" links inside small print: a taller tap area without moving the text */
+  :is(small, .small, .xs) > a, a.xs, a.dp-src, .dp-src a, .src-link { display: inline-block; padding-block: 12px; margin-block: -12px; }
+}
+/* Small things that are hard to hit on any touch screen: Remy's "Why?" flags inside resume text, the doc pages' back arrow, the landing pickers */
+@media (pointer: coarse) {
+  .rm-flag { position: relative; }
+  .rm-flag::after { content: ""; position: absolute; inset: -12px -4px; }
+  .doc-top nav .doc-back { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .lk-pick-btn { padding-block: 7px; }
+}
+/* "BETA" next to the logo read at 9.9px on the landing page */
+.beta-badge { font-size: max(0.62rem, 11px); }
+/* Large text or the smallest phones (300-359px): the week strip's days touch so each stays a full finger wide */
+@media (max-width: 359px) { .cal-days { gap: 0; } }
