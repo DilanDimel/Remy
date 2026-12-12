@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, Text, View } from "react-native";
+import { Redirect } from "expo-router";
 import type { KnownFact, TimelineItem } from "@shared/knows";
-import type { Workspace } from "@shared/types";
 import { Card, Icon, Loading, Sect, T, tap } from "@/components/ui";
 import { api } from "@/lib/api";
 import { go } from "@/lib/nav";
@@ -10,41 +9,39 @@ import { useSession } from "@/lib/session";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
 
-// What Remy knows (Dec 12 proposal, owners-only `knows`), the website's pages/Knows.tsx for a phone: every fact Remy uses
-// to reach out (GET /api/knows), where it came from and where to change it. AI memory facts can be forgotten here.
+// What Remy knows (Dec 12 proposal, owners-only `knows`): since #874 it is one place with AI memory, inside Account
+// (the website's Account → What Remy knows tab). Account lists the memory facts; this adds every other fact Remy uses
+// (GET /api/knows: profile, Tracker, calendar, settings) with where to change it, and the timeline.
 const when = (iso: string) => (iso ? new Date(iso.length === 10 ? iso + "T12:00" : iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 
-export default function Knows() {
-  const { ws, setWs } = useSession();
+/** The old /knows link opens Account, where What Remy knows lives now. */
+export default function Knows() { return <Redirect href={"/account" as any} />; }
+
+export function KnowsMore() {
+  const { ws } = useSession();
   const { c } = useTheme();
-  const insets = useSafeAreaInsets();
   const [d, setD] = useState<{ facts: KnownFact[]; timeline: TimelineItem[] } | null>(null);
   const [err, setErr] = useState("");
-  const load = () => api<{ facts: KnownFact[]; timeline: TimelineItem[] }>("GET", "/api/knows").then(setD, (e) => setErr(e.message));
-  useEffect(() => { load(); }, []);
-  const forget = async (f: KnownFact) => {
-    tap(); setErr("");
-    try { setWs(await api<Workspace>("PUT", "/api/ws/memory", { value: ws!.memory.filter((m) => m.id !== f.memoryId) })); await load(); } catch (e: any) { setErr(e.message); }
-  };
-  if (err && !d) return <View style={{ flex: 1, padding: 16, backgroundColor: c.bg }}><T kind="muted">{err}</T></View>;
+  // Reloads when the workspace changes, so a fact changed elsewhere shows here too.
+  useEffect(() => { api<{ facts: KnownFact[]; timeline: TimelineItem[] }>("GET", "/api/knows").then(setD, (e) => setErr(e.message)); }, [ws]);
+  if (err && !d) return <T kind="small" style={{ color: c.error }}>{err}</T>;
   if (!d) return <Loading />;
+  const facts = d.facts.filter((f) => !f.memoryId); // memory facts are Account's list above
   const box = { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, overflow: "hidden" as const };
   const row = (first: boolean) => ({ flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: first ? 0 : 1, borderTopColor: c.line });
   return (
-    <ScrollView testID="page-knows" style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, gap: 10 }}>
-      <T kind="muted">Everything Remy uses to reach out to you, and where each fact came from. Change or forget any of it.</T>
+    <View testID="page-knows" style={{ gap: 10, marginTop: 6 }}>
+      <T kind="small" style={{ marginHorizontal: 4 }}>From your setup, resume, Tracker and settings. Change any of it there.</T>
       <View style={box} testID="knows-list">
-        {!d.facts.length ? <View style={{ padding: 16 }}><T kind="small">Nothing yet. Finish setup or add your resume, and what Remy learns shows up here.</T></View>
-          : d.facts.map((f, i) => (
+        {!facts.length ? <View style={{ padding: 16 }}><T kind="small">Nothing yet. Finish setup or add your resume, and what Remy learns shows up here.</T></View>
+          : facts.map((f, i) => (
           <View key={f.id} style={row(i === 0)}>
             <Icon name="check" size={16} color={c.sage} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontFamily: font.body, fontSize: 15, lineHeight: 20, color: c.ink }}>{f.text}</Text>
               <Text style={{ fontFamily: font.body, fontSize: 12.5, color: c.mutedText }}>{f.source}{f.at ? ` · ${when(f.at)}` : ""}</Text>
             </View>
-            {f.memoryId
-              ? <Pressable testID={`button-knows-forget-${f.id}`} accessibilityRole="button" accessibilityLabel={`Forget: ${f.text}`} hitSlop={10} onPress={() => forget(f)} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icon name="x" size={18} color={c.mutedText} /></Pressable>
-              : <Pressable testID={`button-knows-change-${f.id}`} accessibilityRole="button" hitSlop={8} onPress={() => { tap(); go(f.where); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>Change</Text></Pressable>}
+            <Pressable testID={`button-knows-change-${f.id}`} accessibilityRole="button" hitSlop={8} onPress={() => { tap(); go(f.where); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>Change</Text></Pressable>
           </View>
         ))}
       </View>
@@ -66,7 +63,6 @@ export default function Knows() {
           ))}
         </View>
       </>}
-      {!!err && <T kind="small" style={{ color: c.error }}>{err}</T>}
-    </ScrollView>
+    </View>
   );
 }
