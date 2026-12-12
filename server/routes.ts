@@ -1227,7 +1227,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!ws.profile.applicationEmail) ws.profile.applicationEmail = me.email;
     await saveWorkspace(me.id, ws);
     await startSession(res, me.id);
-    logEvent(me.id, "signin", "Sign-in", `Signed in with ${method === "email" ? "an email code" : method}`);
+    logEvent(me.id, "signin", "Sign-in", `Signed in with ${method === "email" ? "an email code" : method === "guest" ? "a guest account" : method.charAt(0).toUpperCase() + method.slice(1)}`);
     return ws;
   }
   async function signIn(req: Request, res: Response, me: Me, method: string) {
