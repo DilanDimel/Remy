@@ -527,7 +527,9 @@ export async function readPart(p: number, boards = CATALOG, read = readBoard, pa
   let i = 0;
   const worker = async () => { while (i < queue.length) await one(queue[i++]); };
   // 4 boards at a time: gentle on each system, and the hour has room for it.
-  const slow = SLOW.map(async (ats) => { for (const b of mine.filter((x) => x.ats === ats)) { await one(b); await pause(1500); } });
+  // Workday still answered 429 to ~75% of boards one at a time 1.5s apart (Dec 12, parts 19-0), though the same pace from
+  // another network got none: App Platform's outbound address is shared, so Workday gets a slower pace of its own.
+  const slow = SLOW.map(async (ats) => { for (const b of mine.filter((x) => x.ats === ats)) { await one(b); await pause(ats === "workday" ? 4000 : 1500); } });
   await Promise.all([...Array.from({ length: 4 }, worker), ...slow]);
   // Every opening leaves here with a field (or is dropped as not a student job), so none is hidden from every student.
   kept.splice(0, kept.length, ...(await tagUntagged(kept, classify)));

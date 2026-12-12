@@ -192,8 +192,8 @@ async function workday(b: Board, field: string): Promise<Raw[]> {
     // A Cloudflare bot check (most Workday sites since Dec 2026) isn't a speed limit: waiting won't pass it, and Remy
     // doesn't try to get around it. The catalog reads those boards from Stapply's daily file instead (workdayFeed.ts).
     if (r.status === 429 && r.headers.get("cf-mitigated") === "challenge") throw new Error("HTTP 429 (Cloudflare bot check)");
-    // Workday turns bursts away (HTTP 429); one wait and retry before giving up on the board.
-    if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 3000)); r = await post(); }
+    // Workday turns bursts away (HTTP 429): wait (its Retry-After, else 5s then 20s) and try again before giving up on the board.
+    for (const wait of [5000, 20000]) { if (r.status !== 429) break; await new Promise((ok) => setTimeout(ok, Number(r.headers.get("retry-after")) * 1000 || wait)); r = await post(); }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return r.json();
   };
