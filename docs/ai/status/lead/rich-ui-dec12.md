@@ -9,3 +9,4 @@ PR 1 (both views, it's a redesign):
 - Remy's blush is gone (scholar.ts/css, `--sch-cheek`, native `schCheek`, email PNGs).
 - Fix: Tracker crashed on a log entry with an unknown kind. `ExperienceLog.tsx` now maps it to "other".
 - Calendar merged into Tracker: Tracker's first tab ("calendar"), `/calendar` still routes there (`Progress calendar`), Calendar left the menu and the phone tab bar (Tracker takes it). If Tracker were locked, Calendar keeps its own place (`calOwn` in App.tsx). Default Tracker tab is now Calendar.
+- Round 3: Jobs/Resume/My Path/Calendar fallback headers get data-hue; Account settings cards get .ac-h icon tiles; data links hued; Jobs why-fits callout + colored rail stats; fixed square avatar ring and double divider above texts.

@@ -200,7 +200,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const round = roundOn && jobs ? roundOf(w, (jobs || []).filter((j) => !fits[j.id]?.excluded && inArea(j)).sort(compare(pinned))) : null;
   if (round && query.get("round") === "1") return (
     <>
-      <div className="page-head"><div><span className="eyebrow">{pageName}</span><h1><AreaTile hue="jobs"><Briefcase /></AreaTile><span className="title-plain">{pageName}</span></h1></div></div>
+      <div className="page-head" data-hue="jobs" style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties}><div><span className="eyebrow">{pageName}</span><h1><AreaTile hue="jobs"><Briefcase /></AreaTile><span className="title-plain">{pageName}</span></h1></div></div>
       <KeepRound jobs={round.jobs} fresh={round.fresh} fits={fits} />
     </>
   );
@@ -216,7 +216,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
       {role && <div className="notice row-between" data-testid="role-filter"><span>Showing {list.length} <b>{role}</b> opening{list.length === 1 ? "" : "s"}, from My Path.</span><button className="btn btn-ghost btn-sm" onClick={() => go("/opportunities")}>Show all openings</button></div>}
       {refreshing && <div className="notice" data-testid="openings-refreshing"><Spinner /> Remy is checking employers' career sites for new openings that fit you. They'll appear here in a moment.</div>}
       {owner && <JobsSeg at={savedOnly ? "saved" : "for"} onSaved={setSavedOnly} />}
-      <div className="page-head">
+      <div className="page-head" data-hue="jobs" style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties}>
         <div>
           <span className="eyebrow">{pageName}</span>
           <h1><span className="title-slogan">Openings worth your time.</span><AreaTile hue="jobs"><Briefcase /></AreaTile><span className="title-plain">{pageName}</span></h1>
@@ -393,7 +393,7 @@ function OppRail({ jobs }: { jobs: Job[] }) {
   return (
     <aside className="op-rail" data-testid="opp-rail">
       <div className="op-card">
-        <div className="op-ch"><h3>Your search</h3>{canGo("/progress") && <button className="op-link" onClick={() => go("/progress")} data-testid="button-rail-progress">Progress →</button>}</div>
+        <div className="op-ch"><h3>Your search</h3>{canGo("/progress") && <button className="op-link" onClick={() => go("/progress")} data-testid="button-rail-progress">Tracker →</button>}</div>
         <div className="op-stats" data-testid="opp-search-line">{tiles.map(([l, n]) => <span key={l}><b>{n}</b>{l}</span>)}</div>
       </div>
       <div className="op-card">

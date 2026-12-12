@@ -185,7 +185,7 @@ export default function CalendarPage({ embedded }: { embedded?: boolean }) {
   );
   return (
     <>
-      <div className={embedded ? "cal-bar" : "page-head"}>
+      <div className={embedded ? "cal-bar" : "page-head"} data-hue={embedded ? undefined : "cal"} style={embedded ? undefined : { "--h": "var(--hue-cal)" } as React.CSSProperties}>
         {embedded ? (owner ? <CalLine upcoming={upcoming} today={today} /> : <span />) : <div>
           <span className="eyebrow">Calendar</span>
           <h1><span className="title-slogan">Deadlines, events and prep — in one place.</span><AreaTile hue="cal"><CalendarDays /></AreaTile><span className="title-plain">Calendar</span></h1>

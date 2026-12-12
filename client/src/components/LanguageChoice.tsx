@@ -1,3 +1,4 @@
+import { Languages } from "lucide-react";
 // Remy in the student's language (Nov 27, Dilan approved the plan and mockups). Owners first: the `languages` switch.
 // "Match my device" is the default: Remy talks in the device's language until the student picks one.
 import { useState } from "react";
@@ -18,7 +19,7 @@ export function LanguageCard() {
   const lang = langOf(code);
   return (
     <div className="card card-pad stack-sm" data-testid="card-language">
-      <h3>{t("Language")}</h3>
+      <h3 className="ac-h"><span className="ac-ic" style={{ "--h": "var(--gem-sky)" } as React.CSSProperties}><Languages size={15} /></span>{t("Language")}</h3>
       <div className="ac-set">
         <div><div><b>{t("Remy talks to you in")}</b><small>{t("Screens, chat and interview tips")}</small></div>
           <select className="select ac-select" value={s.language || "auto"} onChange={(e) => save("settings", { language: e.target.value })} aria-label={t("Remy talks to you in")} data-testid="select-language">
