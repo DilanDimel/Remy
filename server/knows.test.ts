@@ -32,3 +32,14 @@ test("timeline: workspace records plus stored events, newest first, no duplicate
   const t = timeline(ws, [...stored, ...stored]);
   assert.deepEqual(t.map((x) => x.kind), ["signin", "email:digest", "step:save"]);
 });
+
+test("someone with no class year reads right, and calendar dates are spelled out", () => {
+  const ws = emptyWorkspace();
+  ws.profile = { ...ws.profile, path: "some-college", major: "Finance", school: "Texas Christian University" };
+  ws.calendar = [{ id: "c1", title: "Goldman application", date: "2026-12-13", time: "", kind: "Deadline", source: "manual", notes: "" }];
+  const f = knownFacts(ws, new Date("2026-12-12T12:00:00Z"));
+  assert.equal(f.find((x) => x.id === "who")?.text, "Left college. Your field: Finance, Texas Christian University");
+  const c = f.find((x) => x.id === "c:c1")!;
+  assert.equal(c.text, "Deadline: Goldman application on Sun, Dec 13");
+  assert.equal(c.source, "Calendar");
+});

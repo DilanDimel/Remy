@@ -3,7 +3,7 @@
 // backfills every account) plus student_events rows for things kept nowhere else (sign-ins, nudge answers). From it,
 // about 30 plain facts, each with where it came from, so the student can see why Remy says what it says.
 import type { Workspace } from "./types";
-import { PATHS } from "./types";
+import { ALL_PATHS } from "./types";
 
 export type TimelineItem = { at: string; kind: string; text: string; source: string };
 /** One fact Remy uses. `where`: the page to change it on. `memoryId`: an AI memory fact the student can forget here. */
@@ -33,9 +33,12 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
   const p = ws.profile, f: KnownFact[] = [];
   const add = (id: string, text: string, source: string, at: string, where: string, memoryId?: string) => { if (text.trim()) f.push({ id, text, source, at: day(at), where, memoryId }); };
   const setup = ws.onboarding?.done ? "Your setup" : "Your profile";
-  const path = PATHS.find(([k]) => k === p.path)?.[1];
-  const who = [p.classYear && p.classYear.toLowerCase(), p.major && `in ${p.major}`, p.school && `at ${p.school}`].filter(Boolean).join(" ");
+  const path = ALL_PATHS.find(([k]) => k === p.path)?.[1];
+  // No class year (left college, working, a trade): "You study Finance at TCU", not "You're an in Finance" (Dec 12).
+  const where = [p.major && `in ${p.major}`, p.school && `at ${p.school}`].filter(Boolean).join(" ");
+  const who = p.classYear ? [p.classYear.toLowerCase(), where].filter(Boolean).join(" ") : "";
   if (who) add("who", `You're ${/^[aeiou]/i.test(who) ? "an" : "a"} ${who}`, setup, "", "/accounts?tab=profile");
+  else if (where) add("who", `${path ? `${path}. ` : ""}${p.major ? `Your field: ${p.major}` : "Your school"}${p.school ? `${p.major ? ", " : ": "}${p.school}` : ""}`, setup, "", "/accounts?tab=profile");
   else if (path) add("who", `Where you are now: ${path}`, setup, "", "/accounts?tab=profile");
   if (p.goal || p.goals) add("goal", `You're working toward: ${p.goal || p.goals}`, setup, "", "/accounts?tab=profile");
   if (p.targetRoles) add("roles", `Jobs you want: ${p.targetRoles}`, setup, "", "/accounts?tab=profile");
@@ -55,7 +58,7 @@ export function knownFacts(ws: Workspace, now = new Date()): KnownFact[] {
   if (notFor) add("notfor", `You said "Not for me" to ${notFor} opening${notFor === 1 ? "" : "s"}, so Remy shows fewer like them`, "Opportunities", "", "/opportunities");
   const today = now.toISOString().slice(0, 10);
   for (const c of (ws.calendar || []).filter((c) => c.date >= today && (c.kind === "Interview" || c.kind === "Deadline")).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 3))
-    add("c:" + c.id, `${c.kind}: ${c.title} on ${c.date}${c.time ? ` at ${c.time}` : ""}`, c.source || "Calendar", "", "/calendar");
+    add("c:" + c.id, `${c.kind}: ${c.title} on ${new Date(c.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}${c.time ? ` at ${c.time}` : ""}`, c.source && c.source !== "manual" ? c.source : "Calendar", "", "/calendar");
   for (const c of (ws.contacts || []).filter((c) => c.metOn || c.met).slice(-3)) add("p:" + c.id, `You met ${c.name}${c.org ? ` (${c.org})` : ""}${c.met ? ` at ${c.met}` : ""}`, "Community", c.metOn || "", "/community");
   for (const l of (ws.log || []).slice(0, 3)) add("l:" + l.id, l.text, "Your log", l.at, "/progress?tab=log");
   return f.slice(0, 30);

@@ -209,7 +209,7 @@ native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Job
                          you (opened from the initial top right: Achievements, Account, What's new, Coming soon),
                          plus sign-in, setup, job, tailor, interview, prep, round, progress, tracker, soon,
                          community, rewards (Achievements), account, profile, news, feedback, remy (chat), letter (cover letter
-                         coach), admin-*
+                         coach), brief (Today's brief, `brief`), knows (What Remy knows, `knows`), admin-*
 native/src/components/   native components (PathPlan, Achievements badges and outfit swatches, the "New achievement"
                          pop-up in Moments, Remy's office, setup steps, cards, steppers; LogNative = Remy's log, TrackerExtras =
                          follow-ups + After the offer sheets, PathDates = dated plan/programs/visa, AlumniAsk = Community's ask card, PushAsk = phone-notification ask + Account switch, PathCircle = My Path circle (`circle` switch),
