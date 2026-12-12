@@ -26,6 +26,7 @@ import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
 import { siteHistory } from "./platform/siteHistory";
 import { eventsFor, logEvent } from "./platform/events";
+import { arbiterPick, briefCards, budgetOf, BUDGET } from "@shared/arbiter";
 import { knownFacts, timeline } from "@shared/knows";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
@@ -630,7 +631,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const isOwner = (await admin.isOwner({ kind: "google", email: u.email })) || redesignOut(await features.releases());
       const { subject, text, html } = reminderEmail(firstName(ws) || (isOwner && String(u.name || "").trim().split(/\s+/)[0]) || "there", due, process.env.PUBLIC_HOST || "remyai.org", isOwner);
       try { await sendEmail(ws.profile.applicationEmail || u.email, subject, text, html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "reminders")); } catch (e: any) { console.error("deadline reminder failed", e?.message); continue; }
-      await saveSections(u.id, { reminded: [...(ws.reminded || []), ...due.map((d) => d.key)].slice(-300), ...(isOwner ? { emails: logEmail(ws, "reminder", subject) } : {}) } as any);
+      await saveSections(u.id, { reminded: [...(ws.reminded || []), ...due.map((d) => d.key)].slice(-300), emails: logEmail(ws, "reminder", subject) } as any);
     }
     // Weekly digest, after 7am Central on the student's day.
     const now = new Date(), hour = Number(now.toLocaleString("en-US", { timeZone: "America/Chicago", hour: "numeric", hour12: false }));
@@ -645,7 +646,7 @@ export async function registerRoutes(_server: Server, app: Express) {
       const d = weeklyDigest(ws, today, weekday, process.env.PUBLIC_HOST || "remyai.org", isOwner, String(u.name || ""), followOpen ? followUpsDue(ws, new Date(), 7) : []);
       if (!d) continue;
       try { await sendEmail(ws.profile.applicationEmail || u.email, d.subject, d.text, d.html, stopHeaders(process.env.PUBLIC_HOST || "remyai.org", u.id, "digest")); } catch (e: any) { console.error("weekly digest failed", e?.message); continue; }
-      await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), ...(isOwner ? { emails: logEmail(ws, "digest", d.subject) } : {}) } as any);
+      await saveSections(u.id, { lastDigest: today, lastDigestAt: now.toISOString(), emails: logEmail(ws, "digest", d.subject) } as any);
     }
   };
   // Background jobs: reminder emails, weekly digest, idle-guest cleanup, cache prune. They run at boot, every 6 hours
@@ -1010,6 +1011,26 @@ export async function registerRoutes(_server: Server, app: Express) {
     const r = await features.releases(), owner = !!ctx.me.owner && ctx.ws.settings.ownerView !== false;
     if (accessOf(r, "knows", owner) !== "open") bad("Not open yet.", 404);
     res.json({ facts: knownFacts(ctx.ws), timeline: accessOf(r, "events", owner) === "open" ? timeline(ctx.ws, await eventsFor(ctx.me.id)).slice(0, 60) : [] });
+  }));
+  // Morning brief (owners first, key "brief"): today's cards from the Outreach Arbiter (shared/arbiter.ts) and the budget.
+  app.get("/api/brief", route(async (_req, res, ctx) => {
+    const r = await features.releases(), owner = !!ctx.me.owner && ctx.ws.settings.ownerView !== false;
+    if (accessOf(r, "brief", owner) !== "open") bad("Not open yet.", 404);
+    res.json({ cards: briefCards(ctx.ws), budget: budgetOf(ctx.ws) });
+  }));
+  // Outreach Arbiter, owners (key "arbiter"): counts only, so no student's applications show on the dashboard (Privacy).
+  app.get("/api/admin/arbiter", route(async (_req, res, ctx) => {
+    owner(ctx);
+    const now = new Date(), byKind: Record<string, number> = {}, held: Record<string, number> = {};
+    let students = 0, send = 0, nothing = 0, usedWeek = 0;
+    for (const u of await recentStudents(new Date(now.getTime() - 21 * 864e5).toISOString(), true)) {
+      const ws = await loadWorkspace(u.id); students++;
+      const p = arbiterPick(ws, now); usedWeek += budgetOf(ws, now).usedWeek;
+      if (!p.card) { nothing++; continue; }
+      byKind[p.card.kind] = (byKind[p.card.kind] || 0) + 1;
+      if (p.send) send++; else held[p.reason] = (held[p.reason] || 0) + 1;
+    }
+    res.json({ students, send, nothing, byKind, held, avgWeek: students ? Math.round((usedWeek / students) * 10) / 10 : 0, budget: BUDGET });
   }));
   // Go back in history (Admin → History): pictures of every saved version of the site and the merged PRs between them.
   app.get("/api/admin/history", route(async (_req, res, ctx) => { owner(ctx); res.json(await siteHistory()); }));
