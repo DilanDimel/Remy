@@ -89,11 +89,12 @@ const NAV: { path: string; label: string; icon: typeof HomeIcon; feature?: strin
 const TABS = ["/", "/path", "/resume", "/opportunities"];
 /** Simpler Remy (owners first, Dec 3, from Julio's testers and the team): five places, the same on every screen.
  *  Achievements live in Account (Dilan, Dec 4), so there is no Extras group any more. */
-const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/calendar", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
+const SIMPLE_NAV = ["/", "/path", "/resume", "/opportunities", "/progress", "/interview", "/community"]; // My Path back, remade simple (Dilan, Dec 3)
 /** Dilan (Dec 4): in the main menu but marked locked until he has tested them. Owners can still open them to test.
  *  Each leaves the group by itself once its feature is released (Dec 10: Tracker and Community). */
 const UNTESTED = ["/progress", "/interview", "/community"];
-const SIMPLE_TABS = ["/", "/path", "/resume", "/opportunities", "/calendar"];
+// Calendar is Tracker's first tab now (Dilan, Dec 12), so Tracker takes its place in the phone tab bar.
+const SIMPLE_TABS = ["/", "/path", "/resume", "/opportunities", "/progress"];
 const SIMPLE_NAME: Record<string, string> = { "/resume": "Resume", "/opportunities": "Jobs", "/progress": "Tracker" };
 /** The tab a page lives under on phones: Progress is Jobs → Applied. */
 const tabOf = (path: string) => (path === "/progress" ? "/opportunities" : path);
@@ -373,12 +374,14 @@ function Shell() {
   const panels = usePanelWidths(sizing);
   const allNav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden").map((n) => (simple && SIMPLE_NAME[n.path] ? { ...n, label: SIMPLE_NAME[n.path] } : n));
   // Untested pages sit last, under their own heading; released ones join the main list.
-  const nav = simple ? [...SIMPLE_NAV.filter((p) => !untested.includes(p)), ...untested].flatMap((p) => allNav.filter((n) => n.path === p)) : allNav;
+  // If Tracker were ever locked for someone, Calendar keeps its own place so dates are never out of reach.
+  const calOwn = access("tracker") === "locked";
+  const nav = simple ? [...(calOwn ? [...SIMPLE_NAV, "/calendar"] : SIMPLE_NAV).filter((p) => !untested.includes(p)), ...untested].flatMap((p) => allNav.filter((n) => n.path === p)) : allNav;
   // Pages still open by link (a Tracker row's "Practice for this interview"), they're just not in the menu.
   const routable = simple ? allNav : nav;
   // Phones keep five tabs. My Path is one of them for everyone (Dec 4 audit: owners had to hunt for it); Calendar sits in More.
-  const tabs = simple ? SIMPLE_TABS : TABS;
-  const tabFor = simple ? (p: string) => p : tabOf;
+  const tabs = simple ? (calOwn ? SIMPLE_TABS.map((p) => (p === "/progress" ? "/calendar" : p)) : SIMPLE_TABS) : TABS;
+  const tabFor = simple ? (p: string) => (p === "/calendar" && !calOwn ? "/progress" : p) : tabOf;
   const t = useT();
   useDeviceLanguage();
   useEffect(() => { if (simple && path.startsWith("/rewards")) replaceRoute("/accounts?tab=achievements"); }, [simple, path]);
@@ -392,7 +395,7 @@ function Shell() {
       case "/resume": return <Resume query={query} />;
       case "/opportunities": return <Opportunities query={query} />;
       case "/community": return <Community />;
-      case "/calendar": return <CalendarPage />;
+      case "/calendar": return simple && !calOwn ? <Progress calendar /> : <CalendarPage />;
       case "/progress": return <Progress />;
       // Simpler Remy: Achievements is a tab in Account (Dilan, Dec 4); old /rewards links land there.
       case "/rewards": return simple ? <Accounts query={new URLSearchParams("tab=achievements")} /> : <Rewards query={query} />;
@@ -422,7 +425,7 @@ function Shell() {
         </div>
         {nav.map((n) => (<Fragment key={n.path}>
           {simple && n.path === untested.find((p) => nav.some((x) => x.path === p)) && <div className="nav-group" data-testid="nav-untested-label">{ownersNow ? t("Not tested yet") : t("Coming soon")}</div>}
-          <a href={n.path} className="nav-item" aria-current={current.path === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
+          <a href={n.path} className="nav-item" aria-current={tabFor(current.path) === n.path ? "page" : undefined} title={t(n.label)} data-testid={`nav-${n.label.toLowerCase().replace(/[^a-z]/g, "")}`}>
             <n.icon size={19} />
             <span className="nav-label">{t(n.label)}</span>
             {n.path === "/resume" && pendingReview > 0 && <span className="count">{pendingReview}</span>}

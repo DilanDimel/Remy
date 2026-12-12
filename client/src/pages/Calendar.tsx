@@ -119,7 +119,7 @@ function WeekStrip({ items, today, onOpen }: { items: CalItem[]; today: string; 
   );
 }
 
-export default function CalendarPage() {
+export default function CalendarPage({ embedded }: { embedded?: boolean }) {
   const { ws, save, run, toast } = useStore();
   const owner = useOwnerView();
   const phone = useIsMobile();
@@ -185,12 +185,12 @@ export default function CalendarPage() {
   );
   return (
     <>
-      <div className="page-head">
-        <div>
+      <div className={embedded ? "cal-bar" : "page-head"}>
+        {embedded ? (owner ? <CalLine upcoming={upcoming} today={today} /> : <span />) : <div>
           <span className="eyebrow">Calendar</span>
           <h1><span className="title-slogan">Deadlines, events and prep — in one place.</span><AreaTile hue="cal"><CalendarDays /></AreaTile><span className="title-plain">Calendar</span></h1>
           {owner ? <div className="hide-phone"><CalLine upcoming={upcoming} today={today} /></div> : <p>Items you approve live here. Export them to your own calendar whenever you like.</p>}
-        </div>
+        </div>}
         <div className="row">
           {/* The paste box lives on the Tracker; while it's locked the button would only lead to "Coming soon". */}
           {canGo("/progress") && <button className="btn btn-ghost" onClick={() => go("/progress?tab=email&paste=1")} data-testid="button-paste-invite"><Mail size={16} /> Paste an interview invite</button>}

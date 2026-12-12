@@ -6499,3 +6499,12 @@ html[data-theme="dark"] { --tile: 20%; }
 }
 .hm-hero { flex-wrap: wrap; }
 .page-head.hm-hero > .lg-bar { order: 9; margin-top: 4px; flex: 1 1 100%; }
+
+/* Tracker's Calendar tab (Dec 12): Remy's line on the left, the calendar's buttons on the right, no second page header. */
+.cal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.cal-bar .op-say { margin: 0; }
+.cal-bar > .row { gap: 8px; }
+/* Phones: the page title sits in the top bar, so the hued band only carries the one-line summary; keep it slim. */
+@media (max-width: 690px), (horizontal-viewport-segments: 2) {
+  .page-head[data-hue]:not(.hm-hero) { padding: 11px 14px; border-radius: 14px; }
+}

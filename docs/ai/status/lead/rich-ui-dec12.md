@@ -8,4 +8,4 @@ PR 1 (both views, it's a redesign):
 - My Path: `PathRoad.tsx` shows the dates as a colored road inside the map card (`PathCircle strip`, `PathWheel road`). The Dated plan and Programs lists open from the road's last stop.
 - Remy's blush is gone (scholar.ts/css, `--sch-cheek`, native `schCheek`, email PNGs).
 - Fix: Tracker crashed on a log entry with an unknown kind. `ExperienceLog.tsx` now maps it to "other".
-Next: PR 2 merges Calendar into Tracker.
+- Calendar merged into Tracker: Tracker's first tab ("calendar"), `/calendar` still routes there (`Progress calendar`), Calendar left the menu and the phone tab bar (Tracker takes it). If Tracker were locked, Calendar keeps its own place (`calOwn` in App.tsx). Default Tracker tab is now Calendar.
