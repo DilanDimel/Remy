@@ -96,7 +96,7 @@ test("Stapply lists: each system's rows become boards Remy's readers take; repo 
   const files = new Map<string, unknown>();
   const store = { put: async (k: string, v: unknown) => { files.set(k, structuredClone(v)); }, get: async (k: string) => structuredClone(files.get(k) ?? null), del: async () => {} };
   const dup = CATALOG[0];
-  await catalogTick(store, async () => [], async () => {}, async () => [...got, { ...dup, company: "Other name" }]);
+  await catalogTick(store, async () => [], async () => {}, async () => [...got, { ...dup, company: "Other name" }], null);
   assert.equal(allBoards().length, CATALOG.length + got.filter((b) => !CATALOG.some((c) => c.ats === b.ats && c.slug === b.slug)).length);
   assert.ok(files.has("catalog/boards"));
 });
@@ -106,10 +106,10 @@ test("catalogTick: one part per run into the store, skipped while fresh; searche
   const files = new Map<string, unknown>();
   const store = { put: async (k: string, v: unknown) => { files.set(k, structuredClone(v)); }, get: async (k: string) => structuredClone(files.get(k) ?? null), del: async () => {} };
   const read = async (x: CatalogBoard) => [raw("Accounting Intern", "Fort Worth, TX", { url: `https://x.test/${x.slug}` })];
-  const first = await catalogTick(store, read, async () => {}, async () => []);
+  const first = await catalogTick(store, read, async () => {}, async () => [], null);
   assert.ok(first && first.reached > 600 && first.kept === first.reached);
   assert.ok(files.has("catalog/part-0") && files.has("catalog/meta"));
-  const second = await catalogTick(store, read, async () => {}, async () => []);
+  const second = await catalogTick(store, read, async () => {}, async () => [], null);
   assert.ok(second && files.has("catalog/part-1")); // the next part, not part 0 again
   resetCatalog(); // a fresh server: parts come from the store
   const all = await catalogPostings(store, true);
@@ -125,7 +125,7 @@ test("catalogTick: a part where most boards failed keeps its old copy", async ()
   resetCatalog();
   const files = new Map<string, unknown>();
   const store = { put: async (k: string, v: unknown) => { files.set(k, v); }, get: async (k: string) => files.get(k) ?? null, del: async () => {} };
-  assert.equal(await catalogTick(store, async () => { throw new Error("offline"); }, async () => {}, async () => []), null);
+  assert.equal(await catalogTick(store, async () => { throw new Error("offline"); }, async () => {}, async () => [], null), null);
   assert.equal(files.size, 0);
 });
 

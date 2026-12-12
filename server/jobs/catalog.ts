@@ -12,6 +12,7 @@ import { payLine, withPay } from "@shared/pay";
 import { r2Store } from "../platform/r2";
 import { abroad, inUS } from "./fit";
 import { aiClassify, tagUntagged, type Classify } from "./tagFields";
+import { refreshWorkday, readWorkdayFile } from "./workdayFeed";
 import { fieldsOf } from "./coverage";
 import { collegeRole, eachQuery, fetchBoard, SCHOOL_QUERIES, junkTitle, studentTitle, usajobsState, withDetail, type Raw } from "./sources";
 
@@ -494,7 +495,7 @@ export async function keep(b: CatalogBoard, raws: Raw[]): Promise<Raw[]> {
       try { const d = await r.detail(); r.text = d.text; if (d.location) r.location = d.location; if (d.title) r.title = d.title; if (d.company) r.company = d.company; } catch { continue; }
       if (!inUS(r.location) || !(r.student || studentTitle(r.title))) continue;
     }
-    out.push({ title: r.title, location: r.location, url: r.url, text: (r.text || "").slice(0, TEXT_MAX), posted: r.posted, deadline: r.deadline, company: r.company || b.company, ats: b.ats });
+    out.push({ title: r.title, location: r.location, url: r.url, text: (r.text || "").slice(0, TEXT_MAX), posted: r.posted, deadline: r.deadline, company: r.company || b.company, ats: b.ats, ...(b.ats === "workday" ? { board: b.slug.toLowerCase() } : {}) });
   }
   return out;
 }
@@ -547,17 +548,25 @@ async function loadMeta(store: NonNullable<ReturnType<typeof r2Store>>, force = 
 /** Run by the sweep: reads the part read longest ago (a missed hour is caught up), unless it was read in the last
  *  20 hours. One part per run. Returns its stats, or null when nothing was due or R2 isn't set up. */
 let ticking = false;
-export async function catalogTick(store = r2Store(), read = readBoard, pause?: (ms: number) => Promise<unknown>, list?: () => Promise<CatalogBoard[]>): Promise<PartStats | null> {
+export async function catalogTick(store = r2Store(), read = readBoard, pause?: (ms: number) => Promise<unknown>, list?: () => Promise<CatalogBoard[]>, workdayFeed: typeof readWorkdayFile | null = readWorkdayFile): Promise<PartStats | null> {
   if (!store || ticking) return null; // a part can outlast the hour; the next sweep must not read it again
   ticking = true;
-  try { return await tick(store, read, pause, list); } finally { ticking = false; }
+  try { return await tick(store, read, pause, list, workdayFeed); } finally { ticking = false; }
 }
-async function tick(store: NonNullable<ReturnType<typeof r2Store>>, read: typeof readBoard, pause?: (ms: number) => Promise<unknown>, list?: () => Promise<CatalogBoard[]>) {
+async function tick(store: NonNullable<ReturnType<typeof r2Store>>, read: typeof readBoard, pause: ((ms: number) => Promise<unknown>) | undefined, list: (() => Promise<CatalogBoard[]>) | undefined, workdayFeed: typeof readWorkdayFile | null) {
   await loadExtra(store, list).catch((e) => console.warn(`catalog: board list: ${(e as Error).message}`));
   const m = await loadMeta(store, true);
   const p = Array.from({ length: PARTS }, (_, k) => k).sort((a, z) => (m.parts[a]?.at || "").localeCompare(m.parts[z]?.at || ""))[0];
   if (Date.now() - Date.parse(m.parts[p]?.at || "") < 20 * 60 * 60_000) return null;
-  const { kept, stats } = await readPart(p, allBoards(), read, pause);
+  // Workday boards come from Stapply's daily file (workdayFeed.ts): most Workday sites turn a server away with a bot check.
+  // A board the file doesn't have is still read from its own site.
+  if (workdayFeed) await refreshWorkday(store, (k) => partOf({ ats: "workday", slug: k, company: "" }), PARTS, workdayFeed)
+    .then((m) => m && console.log(`workday feed: ${m.kept} student postings from ${m.boards} boards`))
+    .catch((e) => console.warn(`workday feed: ${(e as Error).message}`));
+  const wd = workdayFeed ? ((await store.get(`catalog/workday-${p}`).catch(() => null)) as Record<string, Raw[]> | null) : null;
+  const fromFeed = (b: CatalogBoard) => (b.ats === "workday" && wd?.[b.slug.toLowerCase()]) || null;
+  const readOne = (b: CatalogBoard) => { const f = fromFeed(b); return f ? Promise.resolve(f.map((r) => ({ ...r }))) : read(b); };
+  const { kept, stats } = await readPart(p, allBoards(), readOne, pause);
   // A part where most boards failed (an outage on our side) keeps its last good copy and is tried again next hour.
   if (stats.reached < stats.boards / 3) { console.warn(`catalog: part ${p} reached only ${stats.reached}/${stats.boards}, kept the old copy`); return null; }
   // The guard behind tagFields.ts: an untagged opening here means the chain broke (the meter shows it under "Other").
@@ -618,3 +627,15 @@ export async function catalogStats(store = r2Store()) {
 
 /** Tests only. */
 export const resetCatalog = () => { parts.clear(); meta = null; metaAt = 0; loading = null; extra = null; ticking = false; };
+
+/** A student's own live read of a Workday employer (server/data/employers.json) falls back to the catalog's copy of
+ *  that board when the site turns the server away (a Cloudflare bot check on most Workday sites since Dec 2026). */
+export const orCatalogCopy = <B extends { ats: string; slug: string }, A extends unknown[]>(read: (b: B, ...a: A) => Promise<Raw[]>, all: () => Promise<Raw[]> = () => catalogPostings()) =>
+  async (b: B, ...a: A): Promise<Raw[]> => {
+    try { return await read(b, ...a); } catch (e) {
+      if (b.ats !== "workday") throw e;
+      const key = b.slug.toLowerCase(), copy = (await all()).filter((r) => r.board === key);
+      if (!copy.length) throw e;
+      return copy.map((r) => ({ ...r }));
+    }
+  };
