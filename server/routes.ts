@@ -24,6 +24,7 @@ import { partialReply } from "./ai/streamReply";
 import { startStream, streamLine } from "./platform/stream";
 import { allow, allowLocal, cleanupLimits, ipKey } from "./platform/limits";
 import { r2Ready } from "./platform/r2";
+import { siteHistory } from "./platform/siteHistory";
 import { JOB_INTEREST_REASONS, type JobInterestRating } from "@shared/types";
 import { dropDuplicatePostings } from "./jobs/dedupe";
 import { employerPreferences, interestContext, interestEnabled, ownInterest } from "./jobs/ranking";
@@ -990,6 +991,8 @@ export async function registerRoutes(_server: Server, app: Express) {
   // What code allocated the memory the server still holds (server/platform/heapProfile.ts).
   app.get("/api/admin/heap", route(async (_req, res, ctx) => { owner(ctx); res.json({ memory: services.memoryLine(), ...(await heapReport()) }); }));
   app.get("/api/admin/funnel", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.funnel()); }));
+  // Go back in history (Admin → History): pictures of every saved version of the site and the merged PRs between them.
+  app.get("/api/admin/history", route(async (_req, res, ctx) => { owner(ctx); res.json(await siteHistory()); }));
   app.get("/api/admin/outcomes", route(async (_req, res, ctx) => { owner(ctx); res.json(await insights.outcomes()); }));
   // Checked openings by company, industry, career path or status (owners only; public postings, no student data).
   app.get("/api/admin/openings", route(async (req, res, ctx) => {
