@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import type { Workspace } from "@shared/types";
-import { type Ask, remyAsks } from "@shared/remyAsks";
+import { type Ask, remyAsks, splitQA } from "@shared/remyAsks";
 import { dayKey } from "@shared/daily";
 import { api, useStore } from "../lib/store";
 import { RemyDid } from "./RemyDid";
@@ -59,7 +59,7 @@ export function AskCard({ ask, next = 0, kicker = true, onAnswered, onNext }: { 
           </button>))}</div>
         : <div className="ask-vs">{ask.vs.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>)}
       {ask.items && <div className="ask-list">{ask.items.map((it) => (
-        <div key={it.id} className="ask-item"><span>{it.text}</span>
+        <div key={it.id} className="ask-item">{(() => { const q = splitQA(it.text); return q ? <span><b>{q[1]}</b><small className="ask-q">You answered: {q[0]}</small></span> : <span>{it.text}</span>; })()}
           <span className="ask-tg" role="group" aria-label={`Is this true: ${it.text}`}>
             <button aria-pressed={!no.includes(it.id)} onClick={() => setNo(no.filter((x) => x !== it.id))} data-testid="button-ask-yes">Yes</button>
             <button aria-pressed={no.includes(it.id)} onClick={() => setNo([...no, it.id])} data-testid="button-ask-no">No</button>

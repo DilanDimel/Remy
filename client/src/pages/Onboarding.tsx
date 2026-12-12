@@ -1,6 +1,6 @@
 import { go, uiFlags } from "../lib/router";
 import { isRequestNotAnswer } from "@shared/words";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronDown, FileText, GraduationCap, Mail, Mic, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
 import { canListen, useNarration, useVoice } from "../lib/voice";
 import { PATHS, type Job, type Profile, type SetupFocus, type Workspace } from "@shared/types";
@@ -12,7 +12,7 @@ import { api, FAR_ENOUGH_STEP, fmtDate, rid, useOwnerView, useStore } from "../l
 import { reloadJobs, useJobs } from "../lib/jobs";
 import { AiUnavailableNote, BetaBadge, Logo, Remy, useTitle, Spinner, StatusChip, WorkingSteps } from "../components/common";
 import { ProfileImport, ResumeUpload } from "../components/Uploaders";
-import { atAlumniSchool, atTcu, pendingSchoolCode, SchoolVerify } from "../components/SchoolVerify";
+import { atAlumniSchool, atTcu, offerSchoolEmail, pendingSchoolCode, SchoolVerify } from "../components/SchoolVerify";
 import { AskCard, useAsks } from "../components/RemyAsk";
 import type { Ask } from "@shared/remyAsks";
 import { ResumeBuilder } from "../components/ResumeBuilder";
@@ -30,6 +30,7 @@ import { regionHint, regionOptions } from "@shared/regions";
 import { Compass } from "lucide-react";
 import { useAccess } from "../components/ComingSoon";
 import { degreeLine } from "@shared/searchFor";
+import { NotesConnect, useMeetingsOpen } from "../components/MeetingNotes";
 
 // Step numbers are stored in the workspace: 0 and 1 are the goal question (no focus yet) or the resume step; 2-5 follow.
 const STEPS = ["Your goal", "Your resume", "Review", "Preferences", "Questions", "Your plan"];
@@ -137,6 +138,7 @@ function SetupNotebook({ shown, back }: { shown: number; back: boolean }) {
   const w = ws!;
   const p = w.profile;
   const transcript = w.imports.find((i) => i.kind === TRANSCRIPT);
+  const said = w.onboarding.answers.filter((a) => a.a.trim()).length; // a skipped question is saved with an empty answer
   const facts = ([
     ["Right now", PATHS.find(([k]) => k === p.path)?.[1] || ""],
     ["Working toward", p.goal],
@@ -146,7 +148,7 @@ function SetupNotebook({ shown, back }: { shown: number; back: boolean }) {
     ["Looking in", p.regions],
     ["Looking for", p.opportunityTypes],
     ["Transcript", transcript?.fileName || ""],
-    ["Answers", w.onboarding.answers.length ? `${w.onboarding.answers.length} of ${w.onboarding.questions.length || 3}` : ""],
+    ["Answers", said ? `${said} of ${w.onboarding.questions.length || 3}` : w.onboarding.answers.length ? "Skipped for now" : ""],
   ] as [string, string][]).filter(([, v]) => v && v.trim());
   return (
     <aside className="ob-note" aria-label="Your setup with Remy">
@@ -184,6 +186,14 @@ function beforePrefs(w: Workspace, j: Job) {
   return !!w.profile.opportunityTypes || !/full.?time|switch/i.test(w.profile.goal || "") || j.kind !== "internship";
 }
 
+// Sections with something in them, plus Skills (kept apart from sections but shown as one), so every count agrees.
+const sectionCount = (doc: { sections: { entries: unknown[] }[]; skills: unknown[] }) => doc.sections.filter((s) => s.entries.length).length + (doc.skills.length ? 1 : 0);
+
+/** Shown while setup runs. Until the server has scored an opening, it only shows when no places are picked yet
+ *  (a Dallas posting flashed up for a student who had just picked Columbus). */
+const fitsSoFar = (w: Workspace, j: Job, f?: { excluded?: boolean; regionMatch?: boolean | null }) =>
+  (f ? !f.excluded && f.regionMatch !== false : !w.profile.regions) && beforePrefs(w, j);
+
 /** Owner setup's right side (Dilan, Nov 23): a live preview of what Remy is building from each step, so the screen
  *  isn't half empty. Resume steps show Remy reading the file; later steps show the first openings arriving. */
 function SetupPreview({ shown, reading }: { shown: number; reading: string }) {
@@ -194,7 +204,7 @@ function SetupPreview({ shown, reading }: { shown: number; reading: string }) {
   const first = firstName(w);
   if (shown <= 2) {
     const sections = doc?.sections.filter((s) => s.entries.length) || [];
-    const read = sections.length + (doc?.skills.length ? 1 : 0); // Skills are kept apart from sections but shown as one
+    const read = doc ? sectionCount(doc) : 0;
     return (
       <aside className="ob-pv" aria-label="What Remy is reading" data-testid="setup-preview">
         <span className="ob-pv-h">{reading ? `Reading your ${reading}` : doc ? `Remy read ${read} section${read === 1 ? "" : "s"}` : shown === 0 ? "Your workspace, so far" : "Your resume goes here"}</span>
@@ -218,7 +228,7 @@ function SetupPreview({ shown, reading }: { shown: number; reading: string }) {
       </aside>
     );
   }
-  const matches = (jobs || []).filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && beforePrefs(w, j));
+  const matches = (jobs || []).filter((j) => fitsSoFar(w, j, fits[j.id]));
   const looking = refreshing || !jobs;
   return (
     <aside className="ob-pv" aria-label="Your first openings" data-testid="setup-preview">
@@ -230,9 +240,9 @@ function SetupPreview({ shown, reading }: { shown: number; reading: string }) {
             <span><b>{j.title}</b><span>{j.company}{j.location ? ` · ${j.location}` : ""}</span></span>
           </li>
         ))}
-        {(looking || !matches.length) && [0, 1, 2].map((i) => <li key={"s" + i} className={"ob-pv-skel" + (looking ? " busy" : "")} aria-hidden><span className="ob-pv-logo" /><span><i /><i /></span></li>)}
+        {looking && !matches.length && [0, 1, 2].map((i) => <li key={"s" + i} className="ob-pv-skel busy" aria-hidden><span className="ob-pv-logo" /><span><i /><i /></span></li>)}
       </ul>
-      <p className="ob-pv-say" aria-live="polite">{looking ? "New ones drop in here as I find them." : matches.length ? shown >= 5 ? "They'll be waiting on Home and in Opportunities." : "Your answers here sharpen this list." : "Nothing fits every choice yet. More places or fields shows more."}</p>
+      <p className="ob-pv-say" aria-live="polite">{looking ? "New ones drop in here as I find them." : matches.length ? shown >= 5 ? "They'll be waiting on Home and in Opportunities." : "Your answers here sharpen this list." : !w.profile.regions ? "Nothing near you yet. Tell me where to look and I'll search there." : "Nothing fits every choice yet. More places or fields shows more."}</p>
     </aside>
   );
 }
@@ -267,8 +277,8 @@ function FocusPick({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) =>
       <div className="remy-prompt">
         <Remy size={44} mood="wave" />
         <div className="stack-sm">
-          <h2>Hi{first ? ` ${first}` : ""}! What are you working toward?</h2>
-          <p className="muted">Everything Remy suggests starts from this, so be as specific as you like. "Not sure yet" is a fine answer.</p>
+          <h2>Hi{first ? ` ${first}` : ""}! Let's start with you.</h2>
+          <p className="muted">Two quick answers. Everything Remy suggests starts from these, so be as specific as you like. "Not sure yet" is a fine answer.</p>
         </div>
       </div>
       <div className="stack-sm">
@@ -280,7 +290,7 @@ function FocusPick({ onPick }: { onPick: (f: SetupFocus, exploring?: boolean) =>
       <div className="stack-sm">
         <b>What are you working toward?</b>
         <div className="pref-chips" role="group" aria-label="What are you working toward">
-          {GOALS.map(([g]) => <button key={g} type="button" className={"pref-chip" + (g === "Not sure yet" ? " pref-unsure" : "")} aria-pressed={goal === g} onClick={() => setGoal(g)} data-testid={`goal-${g.toLowerCase().replace(/\W+/g, "-")}`}>{g}</button>)}
+          {GOALS.map(([g]) => <button key={g} type="button" className={"pref-chip" + (g === "Not sure yet" ? " pref-unsure" : "")} aria-pressed={goal === g} onClick={() => { setGoal(g); save("profile", { ...w.profile, goal: g }); }} data-testid={`goal-${g.toLowerCase().replace(/\W+/g, "-")}`}>{g}</button>)}
         </div>
         <input className="input" value={chip ? "" : goal} onChange={(e) => setGoal(e.target.value)} maxLength={300} placeholder="Or in your own words" aria-label="What you're working toward" data-testid="input-goal" />
       </div>
@@ -297,12 +307,13 @@ function WelcomeBack({ onContinue, onRestart }: { onContinue: () => void; onRest
   const w = ws!;
   const step = w.onboarding.step;
   const first = firstName(w);
+  const said = w.onboarding.answers.filter((a) => a.a.trim()).length; // skips are saved as empty answers
   const done: [string, boolean, string][] = [
     ["Your resume", !!w.resume, w.resume ? w.resume.fileName : "Not uploaded yet"],
     ["Profile reviewed", step > 2, step > 2 ? "School, major and graduation confirmed" : "Next up"],
     ["Your preferences", step > 3, step > 3 ? [w.profile.opportunityTypes, w.profile.regions].filter(Boolean).join(" · ") : "Still to do"],
     // Skipping them isn't "Done": the row says so, and Continue still reaches them.
-    ["A few questions", step > 4 && w.onboarding.answers.length > 0, step > 4 && !w.onboarding.answers.length ? "Skipped for now" : `${w.onboarding.answers.length} of ${w.onboarding.questions.length || 3} answered`],
+    ["A few questions", step > 4 && said > 0, step > 4 && !said ? "Skipped for now" : `${said} of ${w.onboarding.questions.length || 3} answered`],
   ];
   return (
     <div className="stack-lg" data-testid="welcome-back">
@@ -353,6 +364,8 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
   const [page, setPage] = useState<"" | "build" | "linkedin">("");
   const linkedin = w.imports.find((i) => /linkedin/i.test(i.kind));
   const gc = useGoogleCalendar();
+  const meetings = useMeetingsOpen();
+  const [notesSheet, setNotesSheet] = useState(false);
   const phone = useIsMobile();
   // Explore for now (owners first, Julio's user testing Nov 27): no resume handy, so setup continues with major, year and city.
   const explore = useAccess()("explore") === "open" && !w.resume;
@@ -376,7 +389,7 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
       <div className="stack-sm">
         <div className="conn-row">
           <span className="conn-ico resume" aria-hidden><FileText size={18} /></span>
-          <div className="grow"><b>Resume / CV</b><span>{w.resume ? `${w.resume.fileName} · ${w.resume.doc.sections.length} sections${w.resume.parsedBy === "ai" ? ", checked against your file" : w.resume.parsedBy === "builder" ? ", built with Remy" : ""}` : "Required. PDF, Word or text"}</span></div>
+          <div className="grow"><b>Resume / CV</b><span>{w.resume ? `${w.resume.fileName} · ${sectionCount(w.resume.doc)} sections${w.resume.parsedBy === "ai" ? ", checked against your file" : w.resume.parsedBy === "builder" ? ", built with Remy" : ""}` : "Required. PDF, Word or text"}</span></div>
           {w.resume ? <span className="conn-badge done"><Check size={13} /> Added</span> : <span className="conn-badge">Needed</span>}
           {w.resume && <button className="btn btn-secondary btn-sm" onClick={() => setOpen(open === "resume" ? "" : "resume")} disabled={busy} aria-expanded={open === "resume"} data-testid="button-source-resume">{open === "resume" ? "Cancel" : "Replace"}</button>}
         </div>
@@ -384,7 +397,7 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
         {!w.resume && (
           <div className="conn-row" style={{ background: "var(--fox-soft)", borderColor: "transparent" }}>
             <span className="conn-ico" aria-hidden><Sparkles size={18} /></span>
-            <div className="grow"><b>No resume yet? Build one with Remy</b><span>Most freshmen start here. A few taps and short answers, about 10 minutes. Only what you say goes on it.</span></div>
+            <div className="grow"><b>No resume yet? Build one with Remy</b><span>Start here if you've never made one. A few taps and short answers, about 10 minutes. Only what you say goes on it.</span></div>
             <button className="btn btn-primary btn-sm" onClick={() => setPage("build")} data-testid="button-build-resume">{w.builder ? "Continue building" : "Build my resume"}</button>
           </div>
         )}
@@ -399,16 +412,16 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
 
       {/* Phones (Dilan, Nov 25): the optional accounts fold into one row so the resume stays the one thing on screen. */}
       <details className="conn-more" open={!phone || open === "school"}>
-      <summary className="eyebrow" data-testid="toggle-other-accounts">Other accounts · optional<span className="conn-more-hint">LinkedIn, school email, transcript</span></summary>
+      <summary className="eyebrow" data-testid="toggle-other-accounts">Other accounts · optional<span className="conn-more-hint">{["LinkedIn", offerSchoolEmail(w, me) && "school email", meetings && "notes app", "transcript"].filter(Boolean).join(", ")}</span></summary>
       <div className="stack-sm">
         <div className="conn-row">
           <span className="conn-ico linkedin" aria-hidden><LinkedInMark /></span>
-          <div className="grow"><b>LinkedIn</b><span>{linkedin ? `${linkedin.fileName} · ${linkedin.factsAdded} fact${linkedin.factsAdded === 1 ? "" : "s"} to review on the next step` : "Download your profile as a PDF (your profile → More → Save to PDF), then upload it here"}</span></div>
+          <div className="grow"><b>LinkedIn</b><span>{linkedin ? `${linkedin.fileName} · ${linkedin.factsAdded} fact${linkedin.factsAdded === 1 ? "" : "s"} to review on the next step` : "Download your profile as a PDF (your profile → Resources → Save to PDF), then upload it here"}</span></div>
           {linkedin ? <span className="conn-badge done"><Check size={13} /> Added</span> : <span className="conn-badge">Not added</span>}
           <button className="btn btn-secondary btn-sm" onClick={() => setPage("linkedin")} disabled={busy} title={busy ? "Wait for your resume to finish reading" : undefined} data-testid="button-source-linkedin">{linkedin ? "Upload again" : "Upload PDF"}</button>
         </div>
         {/* Shown to everyone from the start; school-only tools appear below once the email is verified. */}
-        {atTcu(me) ? <SchoolVerify /> : (
+        {!offerSchoolEmail(w, me) ? null : atTcu(me) ? <SchoolVerify /> : (
           <>
             <div className="conn-row">
               <span className="conn-ico" aria-hidden><Mail size={18} /></span>
@@ -425,6 +438,13 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
             : gc.signedIn ? <button className="btn btn-secondary btn-sm" onClick={() => gc.connect("setup")} disabled={busy} title={busy ? "Wait for Remy to finish reading your file" : undefined} data-testid="button-source-gcal">Connect</button>
             : <span className="conn-badge">Sign in to connect</span>}
         </div>}
+        {/* Recorded a fair or a coffee chat? Remy reads the notes app's recap later and adds the people and next steps (Tracker). */}
+        {meetings && <div className="conn-row">
+          <span className="conn-ico" aria-hidden><Mic size={18} /></span>
+          <div className="grow"><b>Meeting notes app</b><span>Granola, Otter, Read AI or Fireflies. After a career fair or a coffee chat, Remy reads the notes and suggests people and next steps for you to OK.</span></div>
+          <button className="btn btn-secondary btn-sm" onClick={() => setNotesSheet(true)} disabled={busy} data-testid="button-source-notes">Connect</button>
+        </div>}
+        {notesSheet && <NotesConnect onClose={() => setNotesSheet(false)} />}
         {ownerView ? (
           <>
             {/* Owners: the transcript moved here from Settings (Dilan, Nov 22). Optional; facts wait for approval on the next step. */}
@@ -440,7 +460,7 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
         ) : <p className="xs muted conn-soon" data-testid="conn-soon">Coming soon: {[...(gc.available ? [] : ["Google Calendar"]), ...soon.map(([, title]) => title)].join(", ")}.</p>}
       </div>
       </details>
-      <p className="xs muted">Remy never asks for your passwords. <a className="auth-link" href="/policies">How Remy handles your information</a></p>
+      <p className="xs muted"><span className="ob-pw">Remy never asks for your passwords. </span><a className="auth-link" href="/policies">How Remy handles your information</a></p>
       <div className="row-between">
         <button className="btn btn-ghost" onClick={onBack} disabled={busy} data-testid="button-ob-back-resume"><ArrowLeft size={16} /> Back</button>
         <span className="xs muted grow" style={{ textAlign: "right" }}>{!w.resume && (explore ? "Add your resume, build one, or explore for now." : "Add your resume, or build one, to continue.")}</span>
@@ -451,11 +471,11 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
 }
 
 export const PROFILE_FIELDS: [keyof Profile, string, string?][] = [
-  ["path", "Where are you right now?"], ["goal", "What you're working toward", "e.g. a summer 2027 finance internship in Dallas"], ["name", "Full name"], ["preferredName", "What should Remy call you?"], ["applicationEmail", "Email for applications", "e.g. you@tcu.edu"], ["school", "School"], ["major", "Major(s)"], ["minors", "Minor(s)"], ["gpa", "GPA", "e.g. 3.6 (optional)"],
-  ["classYear", "Class year"], ["graduation", "Expected graduation", "e.g. May 2029"], ["location", "Location"], ["targetRoles", "Roles you're curious about", "e.g. investment banking, fintech"],
-  ["regions", "Where should Remy look?", "e.g. Fort Worth, Dallas, Remote"], ["opportunityTypes", "Kinds of opportunities", "e.g. Internships, Events"],
+  ["path", "Where are you right now?"], ["goal", "What you're working toward", "e.g. a summer internship close to home"], ["name", "Full name"], ["preferredName", "What should Remy call you?"], ["applicationEmail", "Email for applications", "e.g. your school email"], ["school", "School"], ["major", "Major(s)"], ["minors", "Minor(s)", "Leave blank if none"], ["gpa", "GPA", "e.g. 3.6 (optional)"],
+  ["classYear", "Class year"], ["graduation", "Expected graduation", "e.g. May 2029"], ["location", "Location"], ["targetRoles", "Roles you're curious about", "e.g. pediatric nursing, marketing, software"],
+  ["regions", "Where should Remy look?", "e.g. your city, another city, Remote"], ["opportunityTypes", "Kinds of opportunities", "e.g. Internships, Events"],
   ["timeline", "When do you want to start?", "e.g. Summer 2027 (empty = open to anything)"], ["relocation", "Open to relocating?"], ["workAuth", "Work authorization"],
-  ["dreamEmployers", "Dream employers", "e.g. PwC, EY (searched first)"], ["avoid", "Anything to leave out?", "e.g. audit, sales (hidden from your openings)"],
+  ["dreamEmployers", "Dream employers", "Any company, hospital, school or agency (searched first)"], ["avoid", "Anything to leave out?", "e.g. night shifts, sales (hidden from your openings)"],
   ["constraints", "Anything that limits what you can take?", "e.g. Needs to be paid, Up to 15 hours a week"], ["worries", "What worries you most?", "e.g. Interviews"],
 ];
 
@@ -495,24 +515,7 @@ export function ProfileForm({ onSaved, hidePrefs, draft, compact }: { onSaved?: 
           return (
           <label key={k} className="field">
             <span>{label}</span>
-            {k === "path" ? (
-              <select className="select" value={p.path || ""} onChange={(e) => setP({ ...p, path: e.target.value })} data-testid="select-path">
-                <option value="">Choose…</option>
-                {PATHS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            ) : k === "workAuth" || k === "relocation" ? (
-              <select className="select" value={p[k] || ""} onChange={(e) => setP({ ...p, [k]: e.target.value })} data-testid={`select-profile-${k}`}>
-                <option value="">Choose…</option>
-                {(k === "workAuth" ? [...AUTH_OPTS, ...(p.workAuth && !AUTH_OPTS.includes(p.workAuth) ? [p.workAuth] : [])] : RELOC_OPTS).map((o) => <option key={o}>{o}</option>)}
-              </select>
-            ) : k === "classYear" ? (
-              <select className="select" value={p.classYear} onChange={(e) => setP({ ...p, classYear: e.target.value })} data-testid="select-class-year">
-                <option value="">Choose…</option>
-                {[...yearOptions(p.path), ...(p.classYear && !yearOptions(p.path).includes(p.classYear) ? [p.classYear] : [])].map((o) => <option key={o}>{o}</option>)}
-              </select>
-            ) : (
-              <input className="input" maxLength={600} value={p[k] ?? ""} placeholder={ph} onChange={(e) => setP({ ...p, [k]: e.target.value })} onFocus={() => setTyping(k)} onBlur={() => setTyping("")} data-testid={`input-profile-${k}`} />
-            )}
+            <FieldControl k={k} p={p} setP={setP} placeholder={ph} onTyping={setTyping} />
             {compact && editing.includes(k) && (
               <span className="row" style={{ gap: 6 }}>
                 <button type="button" className="btn btn-primary btn-sm" onClick={async () => { const r = await run(() => save("profile", { ...ws!.profile, [k]: p[k] })); if (r) setEditing(editing.filter((x) => x !== k)); }} data-testid={`button-save-profile-${k}`}>Save</button>
@@ -533,6 +536,32 @@ export function ProfileForm({ onSaved, hidePrefs, draft, compact }: { onSaved?: 
       </div>)}
     </div>
   );
+}
+
+/** The box for one profile answer: a list for the fixed choices, a text box for the rest. Setup, the profile form and
+ *  the Account page's edit-in-place rows all use it, so a field looks and saves the same everywhere. */
+export function FieldControl({ k, p, setP, placeholder, onTyping, autoFocus, onEnter, onEscape }: { k: keyof Profile; p: Profile; setP: (p: Profile) => void; placeholder?: string; onTyping?: (k: string) => void; autoFocus?: boolean; onEnter?: () => void; onEscape?: () => void }) {
+  const keys = (e: KeyboardEvent) => { if (e.key === "Escape" && onEscape) { e.preventDefault(); onEscape(); } else if (e.key === "Enter" && onEnter) { e.preventDefault(); onEnter(); } };
+  if (k === "path") return (
+    <select className="select" value={p.path || ""} autoFocus={autoFocus} onKeyDown={onEscape ? (e) => e.key === "Escape" && onEscape() : undefined} onChange={(e) => setP({ ...p, path: e.target.value })} data-testid="select-path">
+      <option value="">Choose…</option>
+      {PATHS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+  );
+  if (k === "workAuth" || k === "relocation") return (
+    <select className="select" value={p[k] || ""} autoFocus={autoFocus} onKeyDown={onEscape ? (e) => e.key === "Escape" && onEscape() : undefined} onChange={(e) => setP({ ...p, [k]: e.target.value })} data-testid={`select-profile-${k}`}>
+      <option value="">Choose…</option>
+      {(k === "workAuth" ? [...AUTH_OPTS, ...(p.workAuth && !AUTH_OPTS.includes(p.workAuth) ? [p.workAuth] : [])] : RELOC_OPTS).map((o) => <option key={o}>{o}</option>)}
+    </select>
+  );
+  if (k === "classYear") return (
+    <select className="select" value={p.classYear} autoFocus={autoFocus} onKeyDown={onEscape ? (e) => e.key === "Escape" && onEscape() : undefined} onChange={(e) => setP({ ...p, classYear: e.target.value })} data-testid="select-class-year">
+      <option value="">Choose…</option>
+      {[...yearOptions(p.path), ...(p.classYear && !yearOptions(p.path).includes(p.classYear) ? [p.classYear] : [])].map((o) => <option key={o}>{o}</option>)}
+    </select>
+  );
+  if (k === "goals") return <textarea className="textarea" maxLength={600} value={p.goals ?? ""} autoFocus={autoFocus} placeholder={placeholder} onKeyDown={onEscape ? (e) => e.key === "Escape" && onEscape() : undefined} onChange={(e) => setP({ ...p, goals: e.target.value })} data-testid="input-profile-goals" />;
+  return <input className="input" maxLength={600} value={String(p[k] ?? "")} autoFocus={autoFocus} placeholder={placeholder} onKeyDown={onEnter || onEscape ? keys : undefined} onChange={(e) => setP({ ...p, [k]: e.target.value })} onFocus={() => onTyping?.(k)} onBlur={() => onTyping?.("")} data-testid={`input-profile-${k}`} />;
 }
 
 function ProfileRow({ k, label, value, onEdit }: { k: string; label: string; value: string; onEdit: () => void }) {
@@ -670,9 +699,10 @@ function Preferences({ onBack }: { onBack: () => void }) {
         <Remy size={44} mood="wave" />
         <div className="stack-sm">
           <span className="eyebrow">Page {page + 1} of 2</span>
-          <p>{page === 0
-            ? <><b>Remy:</b> What are you looking for? This decides which openings I show you, and anything that rules you out stays hidden.</>
-            : <><b>Remy:</b> Almost there. Where should I look, and is there anything that would rule an opening out?</>}</p>
+          <h2>{page === 0 ? "What are you looking for?" : "Almost there"}</h2>
+          <p className="small muted">{page === 0
+            ? "This decides which openings I show you, and anything that rules you out stays hidden."
+            : "Where to look, and anything that would rule an opening out."}</p>
         </div>
       </div>
       <div className="stack-lg fade-up" key={page}>
@@ -722,11 +752,9 @@ function Preferences({ onBack }: { onBack: () => void }) {
             <div className="pref-inline"><input className="input pref-grow" value={otherRegion} onChange={(e) => setOtherRegion(e.target.value)} placeholder="Somewhere else? e.g. Chicago" aria-label="Other regions" data-testid="input-pref-region" />
             <span className="xs muted">Open to relocating?</span><Chips options={RELOC_OPTS} value={reloc} onChange={setReloc} multi={false} testid="pref-reloc" /></div></Q>
           <div className="pref-pair">
-          <Q why="Only used to skip postings you couldn't take."><strong>Work authorization <span className="muted xs">(optional)</span></strong><Chips options={AUTH_OPTS} value={auth} onChange={setAuth} multi={false} testid="pref-auth" />
-            <span className="xs muted">Only to skip postings you can't take: "won't sponsor" ones if you'll need sponsorship, U.S. citizens only ones if you aren't one. You can still open them. Leave it blank and nothing is hidden.</span></Q>
+          <Q why={`Only to skip postings you can't take: "won't sponsor" ones if you'll need sponsorship, U.S. citizens only ones if you aren't one. You can still open them. Leave it blank and nothing is hidden.`}><strong>Work authorization <span className="muted xs">(optional)</span></strong><Chips options={AUTH_OPTS} value={auth} onChange={setAuth} multi={false} testid="pref-auth" /></Q>
           <Q why="I check their career sites before anyone else's."><strong>Dream employers <span className="muted xs">(optional)</span></strong>
-            <input className="input" value={dream} onChange={(e) => setDream(e.target.value)} placeholder="e.g. Goldman Sachs" aria-label="Dream employers" data-testid="input-pref-dream" />
-            <span className="xs muted">Remy checks their career sites first.</span></Q>
+            <input className="input" value={dream} onChange={(e) => setDream(e.target.value)} placeholder="Any company, hospital, school or agency" aria-label="Dream employers" data-testid="input-pref-dream" /></Q>
           </div>
           <div className="pref-pair">
           <Q why="Anything that matches stays hidden."><strong>Anything to leave out? <span className="muted xs">(optional)</span></strong>
@@ -772,7 +800,8 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
     setLooking(true);
     api<{ workspace: Workspace }>("POST", "/api/jobs/discover", {}).then((d) => { setWs(d.workspace); return reloadJobs(); }).catch(() => {}).finally(() => setLooking(false));
   }, []);
-  const first = (jobs || []).filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false).slice(0, 3);
+  // Jobs and internships only (events and conferences aren't openings to apply to), in places that fit, like the preview.
+  const first = (jobs || []).filter((j) => j.kind !== "event" && fitsSoFar(w, j, fits[j.id])).slice(0, 3);
   // Simpler Remy (Dec 3, owners only): the degree decides which openings show (Julio's test: an engineer lost his degree
   // here and got finance jobs), so it's checked on its own and can't be left empty on a four-year path.
   const simple = useAccess()("simple") === "open";
@@ -797,7 +826,8 @@ function Review({ onBack, onNext }: { onBack: () => void; onNext: () => void }) 
         <div className="stack-sm">
           <h3>From your resume</h3>
           <div className="row">
-            {w.resume.doc.sections.map((s) => <span key={s.id} className="chip chip-plain">{s.heading === s.heading.toUpperCase() ? s.heading.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : s.heading} · {s.entries.length}</span>)}
+            {w.resume.doc.sections.filter((s) => s.entries.length).map((s) => <span key={s.id} className="chip chip-plain">{s.heading === s.heading.toUpperCase() ? s.heading.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()) : s.heading} · {s.entries.length}</span>)}
+            {!!w.resume.doc.skills.length && <span className="chip chip-plain">Skills · {w.resume.doc.skills.reduce((n, k) => n + k.items.split(",").filter((x) => x.trim()).length, 0)}</span>}
           </div>
           {w.resume.parsedBy === "builder" ? (
             <span className="xs muted row"><Check size={14} style={{ color: "var(--sage)" }} /> Built with Remy from your own answers. Edit any line in Resume/CV.</span>
@@ -982,7 +1012,7 @@ function PlanStep({ onBack, onFinish }: { onBack: () => void; onFinish: (tour?: 
   const w = ws!;
   const owner = useOwnerView();
   const { jobs, fits, refreshing } = useJobs();
-  const matches = (jobs || []).filter((j) => !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && beforePrefs(w, j));
+  const matches = (jobs || []).filter((j) => fitsSoFar(w, j, fits[j.id]));
   const [busy, setBusy] = useState(false);
   // Owner view: an opening links into the workspace (finish setup, then open it) — they were dead text before.
   const openJob = async (id: string) => { await onFinish(false); go(`/opportunities?kind=all&id=${id}`); };
