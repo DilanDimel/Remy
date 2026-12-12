@@ -44,7 +44,8 @@ const PANEL = STEPS[9].spot;
 const OWNER_STEPS: Step[] = [
   { ...STEPS[0], spot: "[data-testid=button-next-action], [data-testid=home-brief]" }, // Today's brief takes the next step's place when it has cards
   { ...STEPS[1], text: "Five real steps to get you ready. They tick themselves off as you do them." },
-  { ...STEPS[2], doIt: "[data-testid=button-keep]", text: "These are ranked for you, best fit first. Tap Keep on one you like." },
+  // The compact list (phones, or the List look) shows rows without Keep, so a row counts too: tapping it opens the details.
+  { ...STEPS[2], spot: "[data-testid=card-job], [data-testid=job-row]", doIt: "[data-testid=button-keep], [data-testid=job-row]", text: "These are ranked for you, best fit first. Tap Keep on one you like, or tap one to see why it fits." },
   { ...STEPS[3], doIt: undefined, live: true, text: "Tap Details to see why you qualify, what the posting asks for and anything you're missing. Press Next when you've read it." },
   { path: "/resume", spot: "[data-testid=button-walk-start], main h1", title: "Your resume, fixed with you", text: "I go through your resume one line at a time, say what's weak and suggest a fix. Nothing changes until you accept it." },
   { path: "/interview", spot: "[data-testid=button-start-mock]", title: "Practice the real interview", text: "I play the interviewer for your top opening and ask the questions its posting points to. Answer out loud, then see how you did." },
