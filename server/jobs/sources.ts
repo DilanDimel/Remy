@@ -112,7 +112,7 @@ export function kindOf(title: string): Job["kind"] {
 // Boards that list titles only keep where the full posting is (`more`), as plain data: the shared board cache stores
 // raws as JSON, so a `detail` function never survived it and every student after the first got postings with no text.
 type More = { kind: "workday" | "smartrecruiters" | "oracle" | "eightfold" | "phenom" | "schoolspring" | "taleo"; url: string; seq?: string; teaser?: string };
-export type Raw = { title: string; location: string; url: string; text: string; posted?: string; company?: string; ats?: string; deadline?: string; student?: boolean; nearby?: boolean; more?: More; /** Fields set at ingest for an opening the title rules miss (tagFields.ts). */ fields?: string[]; detail?: () => Promise<{ text: string; location?: string; title?: string; company?: string }> };
+export type Raw = { title: string; location: string; url: string; text: string; posted?: string; company?: string; ats?: string; deadline?: string; student?: boolean; nearby?: boolean; more?: More; /** Fields set at ingest for an opening the title rules miss (tagFields.ts). */ fields?: string[]; /** A Workday catalog posting's board ("tenant|wdN|site", lowercased). */ board?: string; detail?: () => Promise<{ text: string; location?: string; title?: string; company?: string }> };
 /** One Workday site can post for several employers (the Federal Reserve System's site has all 12 banks); the posting
  *  then opens with "Company" and the real employer's name, which beats the board's name. */
 export const workdayCompany = (text: string) => /^\s*Company\s*\n\s*([^\n]{3,80}?)\s*(\n|$)/.exec(text)?.[1];
@@ -185,6 +185,9 @@ async function workday(b: Board, field: string): Promise<Raw[]> {
   const list = async (appliedFacets: Record<string, string[]>, searchText: string, offset: number) => {
     const post = () => fetch(`${cxs}/jobs`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json", "user-agent": BROWSER_UA }, body: JSON.stringify({ appliedFacets, limit: 20, offset, searchText }), signal: AbortSignal.timeout(12_000) }); // big Workday sites often take 5–9s
     let r = await post();
+    // A Cloudflare bot check (most Workday sites since Dec 2026) isn't a speed limit: waiting won't pass it, and Remy
+    // doesn't try to get around it. The catalog reads those boards from Stapply's daily file instead (workdayFeed.ts).
+    if (r.status === 429 && r.headers.get("cf-mitigated") === "challenge") throw new Error("HTTP 429 (Cloudflare bot check)");
     // Workday turns bursts away (HTTP 429); one wait and retry before giving up on the board.
     if (r.status === 429) { await new Promise((ok) => setTimeout(ok, 3000)); r = await post(); }
     if (!r.ok) throw new Error(`HTTP ${r.status}`);

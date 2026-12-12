@@ -8,6 +8,10 @@
   (from the MIT-licensed `ats-scrapers` project; the list data is CC0 per stapply.ai), fetched weekly into Remy's own storage:
   Greenhouse, Lever, Ashby, Workable, Recruitee, SmartRecruiters, Workday, Oracle, BambooHR, Breezy, JazzHR, Paylocity, UKG (UltiPro), ADP Workforce Now, iCIMS, Phenom and SuccessFactors career sites (from the sitemaps their robots.txt offers), AppliTrack (school districts) and
   Rippling boards. Remy reads each board itself, from the employer's own public career page.
+- Not in the repo: Workday postings come from [Stapply's daily job postings dataset](https://data.stapply.ai/)
+  (`storage.stapply.ai/jobs/v1/workday/jobs.parquet`, dedicated to the public domain under CC0 1.0 per stapply.ai/terms),
+  read once a day by `server/jobs/workdayFeed.ts` and kept in Remy's own storage. Since Dec 2026 most Workday career sites
+  answer a server with a Cloudflare bot check, and Remy doesn't try to get past it. Postings are written by the employers.
 - `employers.json`: Remy's hand-picked employers, with the fields they hire for.
 - `onet-tasks.json`: from O*NET (U.S. Department of Labor), CC BY 4.0.
 - `onet-titles.json`: occupation titles, Job Zones and about 50,000 sample and reported job titles from

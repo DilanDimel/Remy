@@ -15,6 +15,9 @@ const allowlist = [
   "express",
   "express-rate-limit",
   "express-session",
+  // ESM-only (workdayFeed.ts); bundled so the CommonJS server can load it.
+  "hyparquet",
+  "hyparquet-compressors",
   "jsonwebtoken",
   "memorystore",
   "multer",
