@@ -48,11 +48,12 @@ app.use((req, res, next) => {
 // page, so framing is limited to this site rather than blocked outright.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' https://accounts.google.com",
+  // 'wasm-unsafe-eval': the interview's on-device face model (MediaPipe, client/src/lib/watch.ts) is WebAssembly.
+  "script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  `connect-src 'self' https://accounts.google.com https://r.remyai.org https://us.i.posthog.com https://us-assets.i.posthog.com`,
+  `connect-src 'self' https://accounts.google.com https://r.remyai.org https://us.i.posthog.com https://us-assets.i.posthog.com https://storage.googleapis.com`, // storage: that model's file (a download)
   // PostHog's replay compresses in a blob worker (client/src/lib/analytics.ts).
   "worker-src 'self' blob:",
   "frame-src 'self' https://accounts.google.com",
@@ -66,7 +67,7 @@ app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "SAMEORIGIN");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  res.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
   if (process.env.NODE_ENV === "production") {
     res.setHeader("Content-Security-Policy", CSP);
     res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");

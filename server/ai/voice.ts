@@ -44,6 +44,11 @@ export async function speech(text: string, f: typeof fetch = fetch, cacheOnly = 
     made.lines++; made.chars += text.length; made.credits += Number(r.headers.get("character-cost")) || 0;
     remember(key, mp3);
     r2Put(key, { mp3: mp3.toString("base64") });
+    // ElevenLabs keeps every line in the account's history (zero retention is Enterprise only), and questions can quote a
+    // student's resume. We keep our own copy in R2, so theirs is deleted. Best effort: a key without that permission just leaves it.
+    const item = r.headers.get("history-item-id");
+    if (item) void f(`https://api.elevenlabs.io/v1/history/${encodeURIComponent(item)}`, { method: "DELETE", headers: { "xi-api-key": apiKey }, signal: AbortSignal.timeout(8000) })
+      .then((d) => { if (!d.ok) console.warn("voice: history delete", d.status); }, () => {});
     return { mp3, cached: false };
   } catch (e: any) {
     console.warn("voice: ElevenLabs failed:", e?.message);
