@@ -57,6 +57,7 @@ const now = () => new Date().toISOString();
 export default function Account() {
   const { me, ws, setWs, signOut } = useSession();
   const { c } = useTheme();
+  const access = useAccess(); // Today's brief and What Remy knows (owners-only `brief` / `knows`), like the website's profile menu
   const insets = useSafeAreaInsets();
   const [adding, setAdding] = useState("");
   const [busy, setBusy] = useState("");
@@ -88,6 +89,13 @@ export default function Account() {
 
       <Sect title="Profile" right={<Pressable testID="button-edit-profile" hitSlop={8} onPress={() => { tap(); router.push("/profile" as any); }} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>All details</Text></Pressable>} />
       <ProfileFields keys={["school", "major", "classYear", "targetRoles"]} testID="account-profile" />
+
+      {(access("brief") === "open" || access("knows") === "open") && (
+        <Group style={{ marginTop: 16 }}>
+          {access("brief") === "open" && <Row first title="Today's brief" sub="What Remy thinks is worth your time today" left={<Icon name="sun" color={c.mutedText} />} right={<Icon name="chev" color={c.mutedText} />} onPress={() => router.push("/brief" as any)} testID="row-brief" />}
+          {access("knows") === "open" && <Row first={access("brief") !== "open"} title="What Remy knows" sub="Every fact Remy uses, and where it came from" left={<Icon name="eye" color={c.mutedText} />} right={<Icon name="chev" color={c.mutedText} />} onPress={() => router.push("/knows" as any)} testID="row-knows" />}
+        </Group>
+      )}
 
       <Language />
 
