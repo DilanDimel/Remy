@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-12-2149-65fc1e3",
+  "date": "2026-12-12T21:49:28Z",
+  "sha": "65fc1e3d17beac39a98b66093a7fc55697370265",
+  "pr": 882,
+  "label": "Tour: the openings stop finds the compact job list on phones",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-12-2149-65fc1e3/calendar-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-12-2149-65fc1e3/community-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-12-2149-65fc1e3/home-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-12-2149-65fc1e3/jobs-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-12-2149-65fc1e3/landing-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-12-2149-65fc1e3/path-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-12-2149-65fc1e3/resume-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-12-2149-65fc1e3/tracker-desk.jpg",
+    "phone": "v/2026-12-12-2149-65fc1e3/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-12-1949-935254d",
   "date": "2026-12-12T19:49:15Z",
   "sha": "935254d0daa408ffa925c18a1fa7208e6dd1c284",
