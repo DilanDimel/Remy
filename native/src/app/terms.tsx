@@ -8,7 +8,7 @@ import { Button, Icon, Remy, T, tap } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useConfig } from "@/lib/config";
 import { useGateRedirect } from "@/lib/gate";
-import { useSession } from "@/lib/session";
+import { useAccess, useSession } from "@/lib/session";
 import { font, useTheme } from "@/lib/theme";
 
 /** Every person agrees to the current beta terms once (and again when they change) before anything else: the
@@ -22,6 +22,8 @@ export default function Terms() {
   const [open, setOpen] = useState(-1);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Option F (Dec 12 proposal, key `setup2`): the same centered type scale as the sign-in screen it follows.
+  const setup2 = useAccess()("setup2") === "open";
   const away = useGateRedirect("terms");
   if (away) return away;
   const { version, terms, heads } = termsFor(config?.beta?.open);
@@ -38,10 +40,18 @@ export default function Terms() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + 24, paddingHorizontal: 16, paddingBottom: 24 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Remy size={56} icon />
-          <View style={{ flex: 1 }}><T kind="title">Before you start</T><T kind="small">{BETA_TERMS_LEAD}</T></View>
-        </View>
+        {setup2 ? (
+          <View testID="terms-head2" style={{ alignItems: "center", gap: 12, width: "100%", maxWidth: 440, alignSelf: "center" }}>
+            <Remy size={80} alive />
+            <T kind="display" style={{ textAlign: "center" }}>Before you start</T>
+            <T kind="muted" style={{ textAlign: "center" }}>{BETA_TERMS_LEAD}</T>
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <Remy size={56} icon />
+            <View style={{ flex: 1 }}><T kind="title">Before you start</T><T kind="small">{BETA_TERMS_LEAD}</T></View>
+          </View>
+        )}
         {/* Each point's short head first; tap it for the full words (the same text as the website). */}
         <View style={{ marginTop: 18, backgroundColor: c.surface, borderRadius: 16, borderWidth: 1, borderColor: c.line, overflow: "hidden" }} testID="beta-agreement">
           {terms.map((t, i) => (

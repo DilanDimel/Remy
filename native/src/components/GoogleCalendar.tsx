@@ -24,11 +24,12 @@ export async function connectGoogleCalendar(team = false): Promise<boolean> {
 }
 
 /** The website's GoogleCalendarCard, native: connect, or disconnect (which deletes the "Remy" calendar) after a yes. */
-export function GoogleCalendarCard() {
+export function GoogleCalendarCard({ onChange }: { onChange?: (connected: boolean) => void } = {}) {
   const { me } = useSession();
   const { config } = useConfig();
   const { c } = useTheme();
-  const [connected, setConnected] = useState<boolean | null>(null);
+  const [connected, setConnectedState] = useState<boolean | null>(null);
+  const setConnected = (v: boolean) => { setConnectedState(v); onChange?.(v); };
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);

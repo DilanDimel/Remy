@@ -68,6 +68,7 @@ export default function Account() {
   const p = ws.profile;
   const suggested = ws.memory.filter((m) => m.status === "suggested");
   const approved = ws.memory.filter((m) => m.status === "approved");
+  const own = approved.filter((m) => /you|setup|answer|interview|tailor/i.test(m.source)).length; // the website's count
   const run = async (key: string, f: () => Promise<Workspace>) => {
     tap(); setBusy(key); setErr("");
     try { setWs(await f()); success(); } catch (e: any) { setErr(e.message); }
@@ -100,6 +101,8 @@ export default function Account() {
       <Language />
 
       <Sect title={`Remy's memory · ${approved.length}`} />
+      {/* Option D (Dec 12 proposal, key `setup2`): one line says how many and how many are in the student's own words. */}
+      {access("setup2") === "open" && approved.length > 0 && <T kind="small" style={{ marginHorizontal: 4, marginBottom: 4, color: c.ink }}><Text testID="memory-count" style={{ fontFamily: font.bold }}>{approved.length} {approved.length === 1 ? "fact" : "facts"}</Text>{own ? `, ${own} in your own words` : ""}.</T>}
       <T kind="small" style={{ marginHorizontal: 4, marginBottom: 10 }}>What Remy keeps in mind when he helps you. Remove anything that's wrong.</T>
       {suggested.map((m) => (
         <View key={m.id} style={[card, { borderColor: c.fox, marginBottom: 10 }]} testID="memory-suggested">
