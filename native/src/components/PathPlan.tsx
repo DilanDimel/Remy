@@ -12,7 +12,7 @@ import { Button, Group, Icon, IconTile, PageHead, Pill, Row, Sect, T, success, t
 import { api } from "@/lib/api";
 import { askRemy, go, openJobs } from "@/lib/nav";
 import { useAccess, useCanGo, useSession } from "@/lib/session";
-import { DatedPlanCard, IntlGuideCard, ProgramsCardNative } from "@/components/PathDates";
+import { DatedPlanCard, IntlGuideCard, PathRoadNative, ProgramsCardNative } from "@/components/PathDates";
 import { PathCircle } from "@/components/PathCircle";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
@@ -41,6 +41,7 @@ export function PathPlan() {
   const road = ROADS.find((r) => r.key === key);
   const [careers, setCareers] = useState<{ jobs: Occ[] }[] | null>(null);
   const [err, setErr] = useState("");
+  const [allDates, setAllDates] = useState(false); // the road's last stop opens the full date and program lists
   const liked = picks.liked || [], passed = picks.passed || [], skip = picks.skipped || [];
   const access = useAccess();
   const canGo = useCanGo();
@@ -113,9 +114,12 @@ export function PathPlan() {
   const box = { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, overflow: "hidden" as const };
   const line = { borderTopWidth: 1, borderTopColor: c.line };
 
+  // The road carries the dates (web #877, Dec 12); the full lists open from its last stop instead of sitting below.
+  const listsOn = !dates.length || allDates;
+
   return (
     <View testID="path-plan">
-      <PageHead title="My Path" sub="Your plan for this semester, the jobs your major leads to, and what comes later." />
+      <PageHead title="My Path" area="path" sub="Your plan for this semester, the jobs your major leads to, and what comes later." />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
         <Pill testID="button-path-year" label={yearName} onPress={() => go("/accounts?tab=profile", "Account")} />
         <Pill testID="select-path-field" label={`${road?.label || "Not sure yet"} ▾`} on={picking} onPress={() => setPicking((x) => !x)} />
@@ -134,6 +138,7 @@ export function PathPlan() {
             <T kind="muted">{year >= 5 ? `Steps most people starting out in ${fieldName.toLowerCase()} take now.` : `Steps most ${fieldName.toLowerCase()} ${YEARS[year].toLowerCase()}s take now.`} Pick when you'll do each one.</T>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface2, marginTop: 12, overflow: "hidden" }}><View style={{ width: `${(doneCount / Math.max(1, shown.length)) * 100}%`, height: 6, backgroundColor: c.gemGreen }} /></View>
           </View>
+          {dates.length > 0 && <View style={line}><PathRoadNative items={dates} task={task} add={add} onAll={() => setAllDates(true)} /></View>}
           {shown.map((s) => {
             const t = task(s.title), done = !!t?.done;
             return (
@@ -156,8 +161,8 @@ export function PathPlan() {
           })}
         </View>
 
-        {dates.length > 0 && <DatedPlanCard items={dates} task={task} add={add} />}
-        {programs.length > 0 && <ProgramsCardNative list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
+        {dates.length > 0 && listsOn && <DatedPlanCard items={dates} task={task} add={add} />}
+        {programs.length > 0 && listsOn && <ProgramsCardNative list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
         {visa && <IntlGuideCard />}
 
         {/* Julio's circle (Dec 12): owners first behind `circle`, like the website; everyone else keeps the list. */}

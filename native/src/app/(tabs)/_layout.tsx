@@ -53,7 +53,7 @@ export default function Tabs() {
   const { c } = useTheme();
   const t = useT();
   useDeviceLanguage();
-  // Dec 4: the website's five places are the five tabs (Home, My Path, Resume, Jobs, Calendar). Account, Achievements
+  // Dec 4: the website's five places are the five tabs (Home, My Path, Resume, Jobs, Tracker; Calendar is Tracker's first tab since Dec 12). Account, Achievements
   // and What's new sit behind the student's initial (top right of every tab); Tracker, Interview and Community are
   // locked "Coming soon" rows there. Achievements say "earned" once, in a short corner pop-up (Moments).
   // Android: the window shrinks for the keyboard, so the tab bar would sit on top of the keys; hide it meanwhile.
@@ -88,8 +88,9 @@ export default function Tabs() {
           <NativeTabs.Trigger.Label>{t("Jobs")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="calendar">
-          <NativeTabs.Trigger.Icon sf={{ default: "calendar", selected: "calendar" }} md="calendar_month" />
-          <NativeTabs.Trigger.Label>{t("Calendar")}</NativeTabs.Trigger.Label>
+          {/* Tracker took Calendar's spot (web #877); the route stays /calendar and Calendar is its first tab. */}
+          <NativeTabs.Trigger.Icon sf={{ default: "chart.bar", selected: "chart.bar.fill" }} md="bar_chart" />
+          <NativeTabs.Trigger.Label>{t("Tracker")}</NativeTabs.Trigger.Label>
         </NativeTabs.Trigger>
       </NativeTabs>
       <RemyButton hidden={kb} />

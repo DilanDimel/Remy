@@ -207,7 +207,7 @@ export default function Jobs() {
   return (
     <View style={{ flex: 1 }}>
     <Screen refreshing={refreshing} onRefresh={onRefresh} wide={two}>
-      <PageHead title={simple ? "Jobs" : "Opportunities"} />
+      <PageHead title={simple ? "Jobs" : "Opportunities"} area="jobs" />
       {!!line && <T kind="muted" style={{ marginTop: 4 }}>{line}</T>}
       <SearchFor />
       <View style={{ marginTop: 12, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, borderRadius: BUTTON_RADIUS, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 12 }}>

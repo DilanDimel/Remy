@@ -188,7 +188,7 @@ export default function Resume() {
 
   if (!ws.resume || !doc) return (
     <Screen style={{ flexGrow: 1, justifyContent: "center", gap: 12 }}>
-      <PageHead title="Resume" />
+      <PageHead title="Resume" area="resume" />
       <T kind="muted">Add your resume and Remy reads it, checks it, and helps you tailor it for each opening.</T>
       <Button testID="button-add-resume" label={files ? "Upload my resume (PDF or Word)" : "Add my resume"} icon="arrow" busy={busy === "upload"} onPress={() => (files ? void upload() : open())} flex />
       {!!err && <T kind="small" style={{ color: c.error }}>{err}</T>}
@@ -201,7 +201,7 @@ export default function Resume() {
   return (
     <>
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
-      <PageHead title="Resume" />
+      <PageHead title="Resume" area="resume" />
       <T kind="muted" style={{ marginTop: 4 }}><Text style={{ fontFamily: font.bold }}>Your resume, kept true.</Text> Every change Remy suggests uses only what you already wrote, and you approve each one.</T>
       {note && (
         <View style={[card, { flexDirection: "row", gap: 10, alignItems: "flex-start", backgroundColor: c.surface2, borderColor: c.surface2 }]} testID="resume-phone-note">

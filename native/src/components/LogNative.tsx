@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import type { Contact, Workspace } from "@shared/types";
 import { KIND_LABEL, addLogLine, answer, draftLine, fmtHours, linkLog, monthDay, nextQuestions, readLog, readiness, seasonNumbers, thankYouTask, type Chip, type LogEntry } from "@shared/experienceLog";
-import { Button, Card, Chip as Tag, Group, Pill, Row, Sect, T, success, tap } from "@/components/ui";
+import { Button, Card, Chip as Tag, Group, Icon, Pill, Row, Sect, T, success, tap } from "@/components/ui";
 import { Field, Sheet } from "@/components/TrackerExtras";
 import { api } from "@/lib/api";
 import { go } from "@/lib/nav";
 import { useSession } from "@/lib/session";
-import { font, useTheme } from "@/lib/theme";
+import { BUTTON_RADIUS, font, useTheme } from "@/lib/theme";
 
 // The website's "Remy's log" (ExperienceLog.tsx) on the app's Tracker: say what you did in one sentence, Remy reads it
 // (shared/experienceLog.ts), asks at most two questions, and says when it's ready for the resume. Nothing is added
@@ -16,7 +16,9 @@ import { font, useTheme } from "@/lib/theme";
 const rid = (p: string) => p + Math.random().toString(36).slice(2, 10);
 const iso = (d: Date) => d.toLocaleDateString("en-CA");
 const STARTERS: [string, string][] = [["Volunteered", "Volunteered at "], ["Went to an event", "Went to "], ["Met someone", "Met "], ["Worked on a project", "Worked on "], ["Got a role or award", "Got "]];
-const ctxOf = (w: Workspace) => { const saved = new Set(w.savedJobIds); return { log: w.log || [], resume: w.resume?.doc, contacts: w.contacts, calendar: w.calendar, savedCompanies: [...new Set(w.jobs.filter((j) => saved.has(j.id)).map((j) => j.company))], targetRoles: w.profile.targetRoles }; };
+// An entry with a kind this app doesn't know (newer server, old data) shows as "other" instead of breaking (web #877).
+const logOf = (w: Workspace): LogEntry[] => (w.log || []).map((e) => (e.kind in KIND_LABEL ? e : { ...e, kind: "other" }));
+const ctxOf = (w: Workspace) => { const saved = new Set(w.savedJobIds); return { log: logOf(w), resume: w.resume?.doc, contacts: w.contacts, calendar: w.calendar, savedCompanies: [...new Set(w.jobs.filter((j) => saved.has(j.id)).map((j) => j.company))], targetRoles: w.profile.targetRoles }; };
 /** Only the newest entry at a place speaks for it; older visits are counted in its total (same rule as the website). */
 const headOf = (e: LogEntry, log: LogEntry[]) => !e.org || !log.some((x) => x.id !== e.id && x.org?.toLowerCase() === e.org!.toLowerCase() && (x.at > e.at || (x.at === e.at && x.createdAt > e.createdAt)));
 
@@ -26,7 +28,7 @@ function useLogSave() {
 }
 
 /** The one box, shared by Tracker and Home. */
-export function LogCapture({ onLogged, compact }: { onLogged?: (e: LogEntry) => void; compact?: boolean }) {
+export function LogCapture({ onLogged, compact, bar }: { onLogged?: (e: LogEntry) => void; compact?: boolean; bar?: boolean }) {
   const { ws } = useSession();
   const { c } = useTheme();
   const put = useLogSave();
@@ -49,6 +51,18 @@ export function LogCapture({ onLogged, compact }: { onLogged?: (e: LogEntry) => 
     setBusy(false);
     if (ok) { success(); setText(""); onLogged?.(e); }
   };
+  // Home's greeting (web #877, Dilan Dec 12): one line that asks, not a big box mid-page. Remy's read opens in Tracker.
+  if (bar) return (
+    <View testID="log-capture" style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: c.surface, borderRadius: BUTTON_RADIUS + 4, borderWidth: 1, borderColor: c.line, paddingLeft: 14, paddingRight: 5, minHeight: 50 }}>
+      <TextInput testID="input-log" accessibilityLabel={asked ? `How did ${asked.title} go?` : "What did you do today?"} value={text} onChangeText={setText} maxLength={2000} returnKeyType="send"
+        onSubmitEditing={() => { if (text.trim().length >= 6 && !busy) submit(); }} placeholderTextColor={c.mutedText}
+        placeholder={asked ? `How did ${asked.title} go?` : "What did you do today?"} style={{ flex: 1, minHeight: 44, fontFamily: font.body, fontSize: 15.5, color: c.ink }} />
+      <Pressable testID="button-log-add" accessibilityRole="button" accessibilityLabel="Log it" disabled={text.trim().length < 6 || busy} onPress={submit} hitSlop={6}
+        style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: text.trim().length < 6 ? c.surface2 : c.ink }}>
+        {busy ? <ActivityIndicator color={c.onInk} /> : <Icon name="arrow" size={18} color={text.trim().length < 6 ? c.faint : c.onInk} />}
+      </Pressable>
+    </View>
+  );
   return (
     <Card testID="log-capture" style={{ gap: 10 }}>
       <T kind="h2">{asked ? `How did ${asked.title} go?` : "What did you do today?"}</T>
@@ -73,7 +87,7 @@ function ReadSheet({ e, head, onClose }: { e: LogEntry; head: boolean; onClose: 
   const [typed, setTyped] = useState("");
   const [line, setLine] = useState<string | null>(null);
   if (!ws) return null;
-  const log = ws.log || [];
+  const log = logOf(ws);
   const l = linkLog(e, ctxOf(ws));
   const r = head ? readiness(e, l) : { state: "log" as const, why: `Counted in your ${e.org} total. The newest visit carries the resume suggestion.`, left: undefined };
   const qs = nextQuestions(e);
@@ -150,7 +164,7 @@ export function LogSection({ openId = "" }: { openId?: string }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(openId);
   if (!ws) return null;
-  const log = ws.log || [];
+  const log = logOf(ws);
   const today = iso(new Date());
   const n = seasonNumbers(log, today.slice(5) >= "08-01" ? `${today.slice(0, 4)}-08-01` : `${today.slice(0, 4)}-01-01`);
   const ctx = ctxOf(ws);

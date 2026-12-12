@@ -14,9 +14,19 @@ const fmt = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(2).repla
 const day = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 export default function Hours() {
-  const { ws, setWs } = useSession();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
+  return (
+    <ScrollView testID="hours-screen" style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
+      <HoursBody />
+    </ScrollView>
+  );
+}
+
+/** The page's content, also Tracker's Hours tab (web #877). */
+export function HoursBody() {
+  const { ws, setWs } = useSession();
+  const { c } = useTheme();
   const [activity, setActivity] = useState("");
   const [hours, setHours] = useState("");
   const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
@@ -39,7 +49,7 @@ export default function Hours() {
   const input = { height: 46, borderRadius: BUTTON_RADIUS, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 12, fontFamily: font.body, fontSize: 15.5, color: c.ink } as const;
   const card = { backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 14, gap: 10, marginTop: 14 } as const;
   return (
-    <ScrollView testID="hours-screen" style={{ flex: 1, backgroundColor: c.bg }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32 }}>
+    <View>
       {list.length > 0 && (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} testID="hours-totals">
           <View style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.foxSoft, borderRadius: 14, padding: 12 }}><Text style={{ fontFamily: font.display, fontSize: 26, color: c.ink }}>{fmt(list.reduce((x, h) => x + h.hours, 0))}</Text><T kind="small">Hours in all</T></View>
@@ -72,6 +82,6 @@ export default function Hours() {
           ))}
         </View>
       ) : <T kind="muted" style={{ textAlign: "center", marginTop: 24 }}>No hours yet. Add your first entry above.</T>}
-    </ScrollView>
+    </View>
   );
 }

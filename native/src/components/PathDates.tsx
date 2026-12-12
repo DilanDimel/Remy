@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { planDay, planMonth, type PlanItem } from "@shared/datedPlan";
 import { INTL_GUIDE } from "@shared/intl";
 import { closedNow, closesBy, monthName } from "@shared/programs";
 import type { Program } from "@shared/programsData";
 import type { Task } from "@shared/types";
-import { Icon, Sect, T, tap } from "@/components/ui";
+import { Icon, Sect, T, mix, tap, type IconName } from "@/components/ui";
 import { go } from "@/lib/nav";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
@@ -140,4 +140,87 @@ export function IntlGuideCard() {
       ))}
     </View>
   </>;
+}
+
+// One gem hue per kind of date, so the road reads at a glance (web PathRoad, #877).
+const ROAD_KIND: Record<PlanItem["kind"], { hue: "gemBlue" | "gemViolet" | "gemTeal" | "gemGold" | "gemPink"; label: string; icon: IconName }> = {
+  season: { hue: "gemBlue", label: "Openings", icon: "jobs" },
+  program: { hue: "gemViolet", label: "Programs", icon: "award" },
+  summer: { hue: "gemTeal", label: "Summer", icon: "sun" },
+  step: { hue: "gemGold", label: "Your steps", icon: "flag" },
+  lastmile: { hue: "gemGold", label: "Your steps", icon: "flag" },
+  intl: { hue: "gemPink", label: "Visa", icon: "flag" },
+};
+const roadShort = (s: string) => s.replace(/^Apply to (your first )?/, "").replace(/^[^:]{0,60}: /, "");
+
+/** My Path's dates on the path itself (Dilan, Dec 12: "people won't scroll down for the dates"): one road from Today,
+ *  one stop per day in its kind's hue, a stop's detail with "Add to calendar" under it, and a last stop that opens the
+ *  full lists. Sits at the top of the path card. */
+export function PathRoadNative({ items, task, add, onAll }: { items: PlanItem[]; task: (title: string) => Task | undefined; add: Add; onAll: () => void }) {
+  const { c } = useTheme();
+  const [openDay, setOpenDay] = useState("");
+  if (!items.length) return null;
+  const days = [...new Set(items.map((i) => i.by))].sort().slice(0, 7);
+  const stops = days.map((by) => ({ by, list: items.filter((i) => i.by === by) }));
+  const shown = stops.find((s) => s.by === openDay);
+  const kinds = [...new Map(items.map((i) => [ROAD_KIND[i.kind].label, ROAD_KIND[i.kind]])).values()];
+  const planned = items.filter((i) => task(i.title)?.due).length;
+  const left = items.length - stops.reduce((n, s) => n + s.list.length, 0);
+  const pin = (bg: string, child: React.ReactNode, on?: boolean) => (
+    <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: on ? c.gemGreen : bg, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: c.surface }}>{child}</View>
+  );
+  const stop = (key: string, top: string, label: string, p: React.ReactNode, onPress: (() => void) | undefined, testID: string, sel?: boolean) => (
+    <Pressable key={key} testID={testID} disabled={!onPress} onPress={() => { tap(); onPress?.(); }} accessibilityRole={onPress ? "button" : undefined} accessibilityState={onPress ? { expanded: !!sel } : undefined}
+      style={({ pressed }) => ({ width: 92, alignItems: "center", gap: 4, paddingVertical: 6, borderRadius: 12, backgroundColor: sel ? c.surface2 : pressed ? c.surface2 : "transparent" })}>
+      {p}
+      <Text style={{ fontFamily: font.semi, fontSize: 11.5, color: c.mutedText }}>{top}</Text>
+      <Text numberOfLines={2} style={{ fontFamily: font.bold, fontSize: 12.5, lineHeight: 16, color: c.ink, textAlign: "center" }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View testID="path-road" style={{ paddingTop: 14, paddingBottom: 6, gap: 8 }}>
+      <View style={{ paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <Icon name="book" size={17} color={c.gemGold} />
+        <Text style={{ fontFamily: font.bold, fontSize: 15, color: c.ink, flex: 1 }}>Your dates on the way</Text>
+        <Text style={{ fontFamily: font.semi, fontSize: 12.5, color: c.mutedText }}>{planned ? `${planned} of ${items.length} on your calendar` : `${items.length} ${items.length === 1 ? "date" : "dates"} coming up`}</Text>
+      </View>
+      <View accessibilityLabel="Key" style={{ paddingHorizontal: 16, flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {kinds.map((k) => <View key={k.label} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c[k.hue] }} /><Text style={{ fontFamily: font.semi, fontSize: 12, color: c.mutedText }}>{k.label}</Text></View>)}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 10 }}>
+        <View>
+          {/* The road: one line behind the pins, from Today to the last stop. */}
+          <View style={{ position: "absolute", left: 46, right: 46, top: 24, height: 4, borderRadius: 2, backgroundColor: c.line }} />
+          <View style={{ flexDirection: "row" }}>
+            {stop("now", "Today", "You are here", pin(c.fox, <Icon name="zap" size={17} color={c.onFox} />), undefined, "road-now")}
+            {stops.map((s) => {
+              const first = s.list[0]!, k = ROAD_KIND[first.kind], on = s.list.every((i) => !!task(i.title)?.due);
+              return stop(s.by, `by ${planDay(s.by)}`, s.list.length > 1 ? `${s.list.length} ${k.label.toLowerCase()} close` : roadShort(first.title),
+                pin(c[k.hue], on ? <Icon name="check" size={17} color={c.onFox} strokeWidth={3} /> : s.list.length > 1 ? <Text style={{ fontFamily: font.bold, fontSize: 14, color: c.onFox }}>{s.list.length}</Text> : <Icon name={k.icon} size={16} color={c.onFox} />, on),
+                () => setOpenDay(openDay === s.by ? "" : s.by), "button-road-stop", openDay === s.by);
+            })}
+            {stop("more", left > 0 ? "Later" : "Every date", "All dates and programs", pin(c.ink, left > 0 ? <Text style={{ fontFamily: font.bold, fontSize: 13, color: c.onInk }}>+{left}</Text> : <Icon name="list" size={16} color={c.onInk} />), onAll, "button-road-more")}
+          </View>
+        </View>
+      </ScrollView>
+      {shown && (
+        <View testID="road-detail" style={{ marginHorizontal: 12, gap: 8 }}>
+          {shown.list.map((i) => {
+            const t = task(i.title), on = !!t?.due, k = ROAD_KIND[i.kind];
+            return (
+              <View key={i.id} style={{ borderRadius: 12, borderWidth: 1, borderColor: mix(c[k.hue], 0.25, c.line), backgroundColor: mix(c[k.hue], 0.07, c.surface), padding: 12, gap: 4 }}>
+                <Text style={{ fontFamily: font.bold, fontSize: 15, lineHeight: 20, color: c.ink }}>{i.title}</Text>
+                <T kind="small">{i.why}{i.sure === false ? " Last year's dates. Check the site." : ""}</T>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                  {on ? <Small testID="road-on-calendar" label="On your calendar" on /> : <Small testID="button-road-add" label="Add to calendar" onPress={() => add(i.title, i.why, i.by, CAT[i.kind])} />}
+                  {!!i.link && <Small testID="button-road-go" label={i.link.startsWith("/opportunities") ? "See openings" : "Open"} onPress={() => go(i.link!)} />}
+                  {!!i.source && <Small testID="link-road-source" label="Source" onPress={() => Linking.openURL(i.source!).catch(() => {})} />}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
 }
