@@ -18,9 +18,9 @@ const MINE: Link[] = [
   { title: "Account", sub: "Your profile, what Remy remembers, your data", path: "/accounts", icon: "you", area: "home", testID: "row-account" },
 ];
 const SOON: Link[] = [
-  { title: "Tracker", path: "/tracker", icon: "trend", area: "track", feature: "tracker", testID: "row-tracker" },
+  { title: "Tracker", sub: "Every application, its next step and follow-ups", path: "/tracker", icon: "trend", area: "track", feature: "tracker", testID: "row-tracker" },
   { title: "Interview", path: "/interview", icon: "chat", area: "int", feature: "interview", testID: "row-interview" },
-  { title: "Community", path: "/community", icon: "you", area: "people", feature: "community", testID: "row-people" },
+  { title: "Community", sub: "Ask alumni and students from your school", path: "/community", icon: "you", area: "people", feature: "community", testID: "row-people" },
 ];
 
 export default function You() {
@@ -50,8 +50,11 @@ export default function You() {
     return <Row key={l.path} first={i === 0} title={l.title} sub={l.sub} subLines={2} left={<IconTile area={l.area} icon={l.icon} size={32} />} testID={l.testID}
       right={locked ? <Icon name="lock" size={18} color={c.faint} /> : undefined} onPress={() => open(l)} />;
   };
-  const mine = MINE.filter((l) => !l.feature || access(l.feature) !== "hidden");
-  const soon = SOON.filter((l) => !l.feature || access(l.feature) !== "hidden");
+  // Places that are open (Tracker and Community since Dec 10) sit with the student's own rows; only the still-locked
+  // ones (Interview) are under "Coming soon", so an open place never looks unfinished.
+  const live = SOON.filter((l) => access(l.feature!) === "open");
+  const mine = [...live, ...MINE.filter((l) => !l.feature || access(l.feature) !== "hidden")];
+  const soon = SOON.filter((l) => access(l.feature!) !== "hidden" && access(l.feature!) !== "open");
   const anyLocked = soon.some((l) => access(l.feature!) === "locked");
   const name = (ws?.profile.preferredName || ws?.profile.name || me?.email || "?").trim();
 

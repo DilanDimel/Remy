@@ -18,7 +18,7 @@ const SIMPLE_NEW: [string, string][] = [
   ["Five places, calmer pages", "Home, My Path, Resume, Jobs and Calendar. Everything else is out of your way."],
   ["Fix your resume a line at a time", "Remy shows what's weak and suggests a fix. Nothing changes until you tap Use it."],
   ["Openings that fit", "Each opening is checked against your major, year and resume, with the reason why."],
-  ["More on the way", "Tracker, Interview and Community are coming soon, once we finish testing them. Your saved work is all still here."],
+  ["More in You", "Tracker and Community open from your initial at the top right. Interview comes once we finish testing it. Your saved work is all still here."],
 ];
 
 /** The website's one-time welcome (Beta2Welcome), for the app: the first time a student opens Remy after owners release

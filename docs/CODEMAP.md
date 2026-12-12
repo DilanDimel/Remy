@@ -201,9 +201,11 @@ Owned by Demetre (`docs/ai/owners.json`); read `docs/ai/status/demetre.md` befor
 native/src/app/          expo-router screens: (tabs)/ Home, My Path, Resume, Jobs, Calendar (the website's five places);
                          you (opened from the initial top right: Achievements, Account, What's new, Coming soon),
                          plus sign-in, setup, job, tailor, interview, prep, round, progress, tracker, soon,
-                         community, rewards (Achievements), account, profile, news, feedback, remy (chat), admin-*
+                         community, rewards (Achievements), account, profile, news, feedback, remy (chat), letter (cover letter
+                         coach), admin-*
 native/src/components/   native components (PathPlan, Achievements badges and outfit swatches, the "New achievement"
-                         pop-up in Moments, Remy's office, setup steps, cards, steppers)
+                         pop-up in Moments, Remy's office, setup steps, cards, steppers; LogNative = Remy's log, TrackerExtras =
+                         follow-ups + After the offer sheets, PathDates = dated plan/programs/visa, AlumniAsk = Community's ask card)
 native/src/lib/          API client, session, jobs provider, tokens (generated from client/src/index.css), rules
 app.json, eas.json       Expo app config and EAS build profiles (preview, production)
 ```
