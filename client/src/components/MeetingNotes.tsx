@@ -85,6 +85,13 @@ export function MeetingNotes({ onLogged }: { onLogged: (id: string) => void }) {
 }
 
 /** The Connect sheet on its own, for setup's "Connect your tools" row (Dec 12): opens at once, calls onClose when shut. */
+/** The notes apps the student has connected, for Account → Connected sources. */
+export function useNotesOn() {
+  const s = useNotes();
+  useEffect(() => { if (!s.loaded) load(); }, []);
+  return { loaded: s.loaded, on: s.sources.filter((x) => x.connected).map((x) => x.label) };
+}
+
 export function NotesConnect({ onClose }: { onClose: () => void }) {
   const s = useNotes();
   const opened = useRef(false);

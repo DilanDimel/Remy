@@ -77,7 +77,7 @@ const SAVED: Record<string, string> = {
 /** `saved` = the answer is in the target profile field (not just Remy's AI memory). */
 export function setupReply(a: string, target: string | undefined, saved: boolean, toConfirm = false): string {
   if (!a) return "No problem, we can come back to that.";
-  if (toConfirm) return "Got it. That was one of my suggestions, so I'll only use it once you confirm it's true (Home → Facts to approve).";
+  if (toConfirm) return "Got it. That was one of my suggestions, so I'll only use it once you confirm it's true. I'll ask on My Path, or you can confirm it now in Account → AI memory.";
   if (isUnsure(a)) return target === "timeline" ? "No problem. You can add a start date in your profile any time."
     : target === "avoid" ? "No problem. You can add things to leave out in your profile any time."
     : target === "dreamEmployers" ? "That's fine. Save openings you like as you go, and Remy will learn from them."
