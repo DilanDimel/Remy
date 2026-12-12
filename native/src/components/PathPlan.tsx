@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber } from "@shared/roads";
+import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { heldText, holdsCert } from "@shared/certs";
 import { skillProof } from "@shared/words";
 import { recruitingFor } from "@shared/seasons";
-import type { PathPicks, Task, Workspace } from "@shared/types";
+import { ALL_PATHS, type PathPicks, type Task, type Workspace } from "@shared/types";
 import { datedPlan } from "@shared/datedPlan";
 import { intlPlan, needsVisaHelp } from "@shared/intl";
 import { programPlan, programsFor } from "@shared/programs";
@@ -61,7 +61,9 @@ export function PathPlan() {
     return () => { live = false; };
   }, [field, p.major, p.targetRoles]);
 
-  const year = Math.min(5, Math.max(1, yearNumber(p.classYear) || 1));
+  const year = planYear(p);
+  // Not in school (working, a trade, left college): name where they are, not "After college" (website PathPlan, PR #862).
+  const yearName = year === 5 && /grad|master|doctor|ph\.?d/i.test(p.classYear) ? "Grad student" : !yearNumber(p.classYear) && NOT_IN_SCHOOL.includes(p.path || "") ? ALL_PATHS.find(([k]) => k === p.path)![1] : YEARS[year];
   const about = [p.major, p.minors, p.targetRoles].join(" ");
   const resumeText = JSON.stringify(w.resume || "").toLowerCase();
   const task = (title: string) => w.tasks.find((t) => t.title.toLowerCase() === title.toLowerCase());
@@ -91,7 +93,7 @@ export function PathPlan() {
   const steps: { title: string; why: string; act?: { label: string; run: () => void } }[] = [];
   if (rec && year <= 4) steps.push({ title: rec.open ? `Save 3 ${rec.label.toLowerCase()} internships and apply to 1` : `Get ready for ${rec.label.toLowerCase()} internships in ${rec.opens}`, why: rec.forYear ? `${rec.forYear.split(". ")[0].replace(/\.$/, "")}.` : `They usually open ${rec.window}, ${rec.ahead}.`, act: { label: rec.open ? "See open internships" : "Polish your resume", run: () => (rec.open ? openJobs("new") : go("/resume")) } });
   // Community when it's open to them, else a LinkedIn people search for their school and field (the website's rule).
-  steps.push({ title: `Talk to one person who works in ${road ? road.label.toLowerCase() : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: an upperclassman in your major.", act: people });
+  steps.push({ title: `Talk to one person who works in ${road ? road.label.toLowerCase() : "a field you like"}`, why: "A 20-minute chat is the fastest way to learn what the work is really like. Start warm: " + (year >= 5 ? "someone you already know who does it." : "an upperclassman in your major."), act: people });
   const shown = steps.filter((s) => !skip.includes(s.title)).slice(0, 3);
   const doneCount = shown.filter((s) => task(s.title)?.done).length;
   const next = shown.find((s) => !task(s.title)?.done);
@@ -114,7 +116,7 @@ export function PathPlan() {
     <View testID="path-plan">
       <PageHead title="My Path" sub="Your plan for this semester, the jobs your major leads to, and what comes later." />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-        <Pill testID="button-path-year" label={YEARS[year]} onPress={() => go("/accounts?tab=profile", "Account")} />
+        <Pill testID="button-path-year" label={yearName} onPress={() => go("/accounts?tab=profile", "Account")} />
         <Pill testID="select-path-field" label={`${road?.label || "Not sure yet"} ▾`} on={picking} onPress={() => setPicking((x) => !x)} />
       </View>
       {picking && (
@@ -125,10 +127,10 @@ export function PathPlan() {
       {!!err && <T kind="small" style={{ color: c.error, marginTop: 8 }}>{err}</T>}
 
       {!road ? <NotSure year={year} /> : <>
-        <Sect title="This semester" right={<Text style={{ fontFamily: font.semi, fontSize: 13, color: c.mutedText }}>{doneCount} of {shown.length} done</Text>} />
+        <Sect title={year >= 5 && !yearNumber(p.classYear) ? "Right now" : "This semester"} right={<Text style={{ fontFamily: font.semi, fontSize: 13, color: c.mutedText }}>{doneCount} of {shown.length} done</Text>} />
         <View style={box}>
           <View style={{ padding: 16, paddingBottom: 12 }}>
-            <T kind="muted">Steps most {fieldName.toLowerCase()} {YEARS[year].toLowerCase()}s take now. Pick when you'll do each one.</T>
+            <T kind="muted">{year >= 5 ? `Steps most people starting out in ${fieldName.toLowerCase()} take now.` : `Steps most ${fieldName.toLowerCase()} ${YEARS[year].toLowerCase()}s take now.`} Pick when you'll do each one.</T>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface2, marginTop: 12, overflow: "hidden" }}><View style={{ width: `${(doneCount / Math.max(1, shown.length)) * 100}%`, height: 6, backgroundColor: c.gemGreen }} /></View>
           </View>
           {shown.map((s) => {
@@ -206,15 +208,15 @@ function NotSure({ year }: { year: number }) {
   ];
   return <>
     <Sect title="Try 3 directions before you pick one" />
-    <T kind="muted" style={{ marginBottom: 10, marginHorizontal: 4 }}>Lots of {YEARS[year].toLowerCase()}s aren't sure yet. Trying the work tells you more than any quiz.</T>
+    <T kind="muted" style={{ marginBottom: 10, marginHorizontal: 4 }}>{year >= 5 ? "Lots of people aren't sure yet." : `Lots of ${YEARS[year].toLowerCase()}s aren't sure yet.`} Trying the work tells you more than any quiz.</T>
     <Group>
       {dirs.map((d, i) => <Row key={d.k} first={i === 0} title={d.t} sub={d.s} subLines={2} left={<IconTile area={d.area} icon="compass" size={32} />}
         right={tried === d.k ? <Icon name="check" size={18} /> : undefined} onPress={() => { tap(); setTried(d.k); askRemy(`I want to try "${d.t}" (${d.s.split(" · ")[0]}). What's a free way to try the work this week?`); }} testID="button-path-try" />)}
     </Group>
-    <Sect title="This semester" />
+    <Sect title={year >= 5 ? "Right now" : "This semester"} />
     <Group>
       <Row first title="Try one direction above" sub="Pick a day and Remy puts it on your Calendar." subLines={2} />
-      <Row title="Ask one upperclassman how they chose" sub="Remy writes a short note you send from your own account." subLines={2} />
+      <Row title={year >= 5 ? "Ask one person who does the work how they chose" : "Ask one upperclassman how they chose"} sub="Remy writes a short note you send from your own account." subLines={2} />
     </Group>
   </>;
 }

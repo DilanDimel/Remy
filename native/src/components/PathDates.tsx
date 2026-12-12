@@ -50,7 +50,7 @@ export function DatedPlanCard({ items, task, add }: { items: PlanItem[]; task: (
   const months = [...new Set(shown.map((i) => planMonth(i.by)))];
   const planned = items.filter((i) => task(i.title)?.due).length;
   return <>
-    <Sect title="Your dates" right={<Text style={{ fontFamily: font.semi, fontSize: 13, color: c.mutedText }}>{planned ? `${planned} of ${items.length} on your calendar` : `${items.length} until graduation`}</Text>} />
+    <Sect title="Your dates" right={<Text style={{ fontFamily: font.semi, fontSize: 13, color: c.mutedText }}>{planned ? `${planned} of ${items.length} on your calendar` : `${items.length} coming up`}</Text>} />
     <View style={box} testID="dated-plan">
       <View style={{ padding: 16, paddingBottom: 12 }}><T kind="muted">What to do by when, for your field and year. Dates are typical, so check each posting.</T></View>
       {months.map((mo) => (
