@@ -27,7 +27,7 @@ import { Avatar } from "./components/ProfilePhoto";
 import { useRemyDoes, useRemyReachOut } from "./lib/remyDoes";
 import { RemyDid } from "./components/RemyDid";
 import { OfferSlot, RemyOffer } from "./components/RemyOffer";
-import { MID_QUERY, useIsMobile, useMedia } from "./hooks/use-mobile";
+import { MID_QUERY, SPANNED_QUERY, useIsMobile, useMedia } from "./hooks/use-mobile";
 import { PanelResize, usePanelWidths } from "./components/PanelResize";
 import { Insider } from "./components/Insider";
 import { RemyAway } from "./components/RemyAway";
@@ -256,7 +256,7 @@ function isMobileNow() {
  *  like "Ask" on My Path) and comes back as soon as you scroll up or reach the end. Same pattern as browser toolbars. */
 function useDockAway() {
   useEffect(() => {
-    const phone = matchMedia("(max-width: 690px)"), root = document.documentElement;
+    const phone = matchMedia("(max-width: 690px), (horizontal-viewport-segments: 2)"), root = document.documentElement;
     let last = scrollY;
     const on = () => {
       const y = scrollY, end = y + innerHeight >= document.documentElement.scrollHeight - 4;
@@ -337,7 +337,9 @@ function Shell() {
   // Simpler Remy: My Path is the plan now (the office is gone, Dec 4), so the Ask Remy face stays there like on every tab.
   const inOffice = (ownerView && !quietRemy && path.startsWith("/path")) || path.startsWith("/interview");
   // Simpler Remy: his panel waits closed until the student opens it.
-  const asstOpen = inOffice ? asstPage === true : asstPage ?? (isMobile || quietRemy ? false : w.settings.assistantOpen);
+  // A dual-screen phone opened flat: Remy's panel fills the right screen (the page stays on the left), so nothing sits on the hinge.
+  const spanned = useMedia(SPANNED_QUERY);
+  const asstOpen = inOffice ? asstPage === true : asstPage ?? (spanned || (!isMobile && !quietRemy && w.settings.assistantOpen));
   const setAsst = (open: boolean) => {
     setAsstPage(open);
     if (!isMobile) save("settings", { assistantOpen: open });
@@ -350,13 +352,13 @@ function Shell() {
   const mid = useMedia(MID_QUERY);
   const [midOpen, setMidOpen] = useState(false);
   const access = useAccess();
-  const collapsed = mid ? !midOpen : w.settings.navCollapsed;
+  const collapsed = mid || spanned ? !midOpen : w.settings.navCollapsed;
   const simple = access("simple") === "open";
   const rel = releasesOf(config?.features);
   const ownersNow = useOwnersOnly(); // the real owner switch: students still see "Coming soon" after the redesign release
   const untested = UNTESTED.filter((p) => { const f = NAV.find((n) => n.path === p)?.feature; return !f || rel[f] !== "released"; });
   const locked = (n: { feature?: string; path?: string }) => (!!n.feature && access(n.feature) === "locked") || (simple && !!n.path && untested.includes(n.path));
-  const sizing = simple && ownerView && !mid && !isMobile; // owners on desktop can drag the menu and Remy's panel wider or narrower
+  const sizing = simple && ownerView && !mid && !spanned && !isMobile; // owners on desktop can drag the menu and Remy's panel wider or narrower
   const panels = usePanelWidths(sizing);
   const allNav = NAV.filter((n) => !n.feature || access(n.feature) !== "hidden").map((n) => (simple && SIMPLE_NAME[n.path] ? { ...n, label: SIMPLE_NAME[n.path] } : n));
   // Untested pages sit last, under their own heading; released ones join the main list.
