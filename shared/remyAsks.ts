@@ -109,3 +109,6 @@ export function remyAsks(ws: Pick<Workspace, "memory" | "tasks" | "profileChecks
   const later = ws.settings.asksLater || {};
   return out.filter((a) => !(later[a.id] && later[a.id] > today));
 }
+
+/** A setup answer is saved as "question — answer": split it so screens can show the answer first. */
+export const splitQA = (t: string): [string, string] | null => { const m = t.match(/^(.{8,}\?)\s+—\s+(.+)$/s); return m ? [m[1], m[2]] : null; };

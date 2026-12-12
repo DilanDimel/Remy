@@ -39,14 +39,14 @@ export function ResumeUpload({ compact = false, onDone, onBusy, source }: { comp
         onDrop={(e) => { e.preventDefault(); setDrag(false); sendFile(e.dataTransfer.files?.[0]); }}
         role="button"
         tabIndex={0}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
+        onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !busy) { e.preventDefault(); input.current?.click(); } }}
         data-testid="dropzone-resume"
         style={compact ? { padding: 18 } : undefined}
       >
         {busy === "file" ? <Spinner /> : <Upload size={22} style={{ color: "var(--plum)" }} />}
         <strong>{busy === "file" ? (config?.ai.available ? "Reading your resume with AI…" : "Reading your resume…") : "Upload your resume"}</strong>
         <span className="xs muted">PDF, Word (.docx) or .txt · up to 5 MB · text-based files work best</span>
-        <input ref={input} type="file" accept=".pdf,.docx,.txt,.md" hidden onChange={(e) => sendFile(e.target.files?.[0])} data-testid="input-resume-file" />
+        <input ref={input} type="file" accept=".pdf,.docx,.txt,.md" hidden onClick={(e) => e.stopPropagation()} onChange={(e) => { sendFile(e.target.files?.[0]); e.target.value = ""; }} data-testid="input-resume-file" />
       </div>
       <div className="row">
         <button className="btn btn-ghost btn-sm" onClick={() => setPaste((p) => !p)} disabled={!!busy} data-testid="button-paste-resume">Paste text instead</button>
