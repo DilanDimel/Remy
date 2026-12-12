@@ -757,8 +757,10 @@ export async function registerRoutes(_server: Server, app: Express) {
   let sweeping: Promise<void> | null = null;
   let lastSweep = "";
   // A background job that fails shows on Admin → Errors (once per job every 6 hours), not only in the server log.
-  const failed = (job: string) => (e: any) => {
+  // quiet: a GitHub timeout in the owners' hours sync is retried next sweep, so it isn't an error to fix.
+  const failed = (job: string, quiet = false) => (e: any) => {
     console.error(`${job} failed`, e?.message);
+    if (quiet && e?.name === "TimeoutError") return;
     if (allowLocal("bg-fail:" + job, 1, 6 * 60 * 60_000)) recordError("server", "background: " + job, String(e?.message || e || "failed")).catch(() => {});
   };
   const sweep = () => {
@@ -784,8 +786,8 @@ export async function registerRoutes(_server: Server, app: Express) {
       cleanupLimits().catch(failed("rate limit cleanup")),
       // Hours and AI cost from merged PRs (docs/ai/), onto the owners' Team & hours tab.
       // Then estimated hours from commits, PRs and Claude threads (docs/ai/hours/), shown as "auto, estimated".
-      admin.people().then((m) => contrib.importMergedPrs(m, admin.logAction).catch(failed("PR hours import"))
-        .then(() => contrib.syncAutoHours(m)).catch(failed("estimated hours"))),
+      admin.people().then((m) => contrib.importMergedPrs(m, admin.logAction).catch(failed("PR hours import", true))
+        .then(() => contrib.syncAutoHours(m)).catch(failed("estimated hours", true))),
       // One after the other: both write a student's openings, so they must not run at the same time.
       backgroundOpenings().catch(failed("background openings"))
         .then(() => backgroundRechecks()).catch(failed("background rechecks"))
