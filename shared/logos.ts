@@ -294,11 +294,11 @@ export const knownDomain = (company: string) => DOMAINS[orgKey(company || "")] |
  *  the server's origin for the phone app ("" on the website). */
 export function logoSrc(company: string, url = "", apiBase = ""): { src: string; sure: boolean } {
   const own = logoFor(company, url);
-  // Wikimedia logos come through Remy's own copy (GET /api/logo/img): Commons asks apps not to hotlink, and it's cached a week.
-  if (own.src.startsWith("https://thumb.wikimedia.org/")) return { src: `${apiBase}/api/logo/img?src=${encodeURIComponent(own.src)}`, sure: true };
+  // Every logo comes through Remy's own copy (GET /api/logo/img, cached in R2): a student's browser never asks Google or
+  // Wikimedia directly, so neither learns which employers that student looks at (Dec 12), and Commons asks apps not to hotlink.
   // Only a listed employer or a posting site named like the company loads straight away; anything else (a job board
   // Remy doesn't know, a staffing agency's site) goes through the server, so a card never wears another company's logo.
-  if (!(company || "").trim() || own.sure || (own.src && domainFits(logoDomain(company, url), company))) return own;
+  if (!(company || "").trim() || own.sure || (own.src && domainFits(logoDomain(company, url), company))) return { src: own.src && `${apiBase}/api/logo/img?src=${encodeURIComponent(own.src)}`, sure: own.sure };
   return { src: `${apiBase}/api/logo?company=${encodeURIComponent(company)}${url ? `&url=${encodeURIComponent(url)}` : ""}`, sure: true };
 }
 

@@ -67,8 +67,8 @@ Secrets live in the DigitalOcean app's settings (or a local `.env`), never in th
 | `COS_USER_ID`, `COS_TOKEN` | CareerOneStop job search |
 | `GCAL_CLIENT_ID`, `GCAL_CLIENT_SECRET` | Google Calendar connection |
 | `CRON_SECRET` | Shared secret for the hourly tick (same value as the `CRON_SECRET` secret on the `remy-tick` Cloudflare Worker) |
+| `MAIL_STOP_SECRET` | Signs the one-click "stop these emails" links (server/notify/stop.ts). Links signed earlier with `CRON_SECRET` still work |
 | `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `REMY_SLACK_OPENROUTER_KEY` (the bot's own AI key, separate from students'), `REMY_TEAM_NOTES` (team-only facts the bot reads; never in the repo) | The team Slack's Remy app (`docs/slack-app.md`). Without them `/api/slack/events` is off. Its private team library (`server/platform/library.ts`) is filled by the lead AI's nightly sync through `POST /api/team/library` with `REMY_AI_KEY`; files are sealed in R2 |
-| `RENDER_API_KEY` | Old: Render deploys on the owners' Services panel (unused since the move) |
 
 `grep -rhoE "process\.env\.[A-Z_0-9]+" server --include=*.ts | sort -u` lists every variable the server reads.
 
