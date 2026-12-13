@@ -207,9 +207,8 @@ export default function Jobs() {
   return (
     <View style={{ flex: 1 }}>
     <Screen refreshing={refreshing} onRefresh={onRefresh} wide={two}>
-      <PageHead title={simple ? "Jobs" : "Opportunities"} area="jobs" />
-      {!!line && <T kind="muted" style={{ marginTop: 4 }}>{line}</T>}
-      <SearchFor />
+      {/* Content first (web #883): Remy's line and "Searching for" live in the header band, so the first opening sits higher. */}
+      <PageHead title={simple ? "Jobs" : "Opportunities"} area="jobs" sub={line || undefined}><SearchFor /></PageHead>
       <View style={{ marginTop: 12, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 46, borderRadius: BUTTON_RADIUS, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, paddingHorizontal: 12 }}>
         <Icon name="search" size={18} color={c.faint} />
         <TextInput testID="input-job-search" value={q} onChangeText={(t) => { setQ(t); setLimit(PAGE); }} placeholder="Search title, company or place" placeholderTextColor={c.faint} accessibilityLabel="Search openings"
@@ -262,7 +261,7 @@ function SearchFor() {
   const { ws } = useSession();
   if (useAccess()("simple") !== "open" || !ws) return null;
   return (
-    <View testID="search-for" style={{ marginTop: 12, backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 12, gap: 8 }}>
+    <View testID="search-for" style={{ gap: 6 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <T kind="small">Searching for</T>
         <Pressable testID="button-search-change" hitSlop={8} onPress={() => { tap(); router.push("/profile" as any); }}><Text style={{ fontFamily: font.bold, fontSize: 14, color: c.fox }}>Change</Text></Pressable>

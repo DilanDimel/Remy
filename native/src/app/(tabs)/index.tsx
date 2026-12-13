@@ -14,7 +14,7 @@ import { ApplyNudge } from "@/components/ApplyNudge";
 import { InsiderCard } from "@/components/Insider";
 import { LogCapture } from "@/components/LogNative";
 import { PushAsk } from "@/components/PushAsk";
-import { Button, Group, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, mix, success, tap, useHue, type Area, type IconName } from "@/components/ui";
+import { Button, Group, HueTile, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, mix, success, tap, useHue, type Area, type IconName } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { askRemy, go, openJobs, openResumeFix } from "@/lib/nav";
@@ -193,14 +193,19 @@ export default function Home() {
         <Button testID="button-todays-round" kind={roundDone ? "ghost" : "ink"} label={roundDone ? "Done for today" : "Today's round"} onPress={() => go("/path?play=1", "Today's round")} style={[{ height: 38, paddingHorizontal: 12 }, narrow && { flexBasis: "100%" }]} />
       </Pressable>}
 
-      {/* Remy's one thing: the page's one peach card, with the button full width for the thumb. No face here: the Ask
-          Remy button is the screen's one Remy (Dec 4). */}
-      <View testID="card-one-thing" style={{ backgroundColor: c.foxSoft, borderRadius: radius.card, padding: 16, marginTop: 16 }}>
-        <T kind="label">Remy says: your one thing right now</T>
-        <T kind="title" style={{ marginTop: 8 }}>{next.title}</T>
-        {!!next.why && <T kind="muted" style={{ marginTop: 6, color: c.ink }}>{next.why}</T>}
-        <Button testID="button-next-action" label={next.cta} icon="arrow" onPress={openNext} style={{ marginTop: 14 }} flex />
-        {!!etaFor(next.link, !!next.interview) && <T kind="small" style={{ textAlign: "center", marginTop: 8 }}>{etaFor(next.link, !!next.interview)}</T>}
+      {/* Remy's one thing, content first (web #883): one slim row, a spark tile, the title in two lines at most, a
+          one-line why, then the button. No face here: the Ask Remy button is the screen's one Remy (Dec 4). */}
+      <View testID="card-one-thing" style={{ backgroundColor: mix(c.fox, 0.1, c.surface), borderRadius: radius.card, borderWidth: 1, borderColor: mix(c.fox, 0.25, c.line), padding: 14, marginTop: 14, gap: 12 }}>
+        <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+          <HueTile color={c.fox} icon="zap" size={34} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <T kind="label" style={{ color: c.foxDeep }}>Your one thing</T>
+            <Text numberOfLines={2} style={{ fontFamily: font.bold, fontSize: 17, lineHeight: 22, color: c.ink }}>{next.title}</Text>
+            {!!next.why && <T kind="small" numberOfLines={1} style={{ color: c.ink }}>{next.why}</T>}
+          </View>
+        </View>
+        <Button testID="button-next-action" label={next.cta} icon="arrow" onPress={openNext} style={{ height: 44 }} flex />
+        {!!etaFor(next.link, !!next.interview) && <T kind="small" style={{ textAlign: "center", marginTop: -6 }}>{etaFor(next.link, !!next.interview)}</T>}
       </View>
       {/* Remy's log (the website's Home box): say what you did; Remy's read opens in Tracker. */}
       {/* Getting started: a compact five-part bar and the current step (the website lists all five). */}
