@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-13-0033-bfe7896",
+  "date": "2026-12-13T00:33:30Z",
+  "sha": "bfe78967f882543f8334840fbd8b511ca1162aef",
+  "pr": 884,
+  "label": "App: content first, slim one-thing card on Home, Searching for in the Jobs header (web #883)",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-13-0033-bfe7896/calendar-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-13-0033-bfe7896/community-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-13-0033-bfe7896/home-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-13-0033-bfe7896/jobs-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-13-0033-bfe7896/landing-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-13-0033-bfe7896/path-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-13-0033-bfe7896/resume-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-13-0033-bfe7896/tracker-desk.jpg",
+    "phone": "v/2026-12-13-0033-bfe7896/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-12-2149-65fc1e3",
   "date": "2026-12-12T21:49:28Z",
   "sha": "65fc1e3d17beac39a98b66093a7fc55697370265",
