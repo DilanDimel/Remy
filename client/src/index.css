@@ -6527,3 +6527,95 @@ html[data-theme="dark"] { --tile: 20%; }
 .op-stats > span:nth-child(4) { --h: var(--hue-int); }
 [data-testid="urgent-texts"] > .ac-set-row:first-child { border-top: 0; padding-top: 0; } /* one divider above texts, not two */
 .op-rail .op-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ===== Content first (Dilan, Dec 12 evening: "I don't immediately see jobs, I see bloat before the stuff").
+   Root fix in the shared shell, once for every page: no empty top bar row, a slim page header, one slim
+   "Remy's next step" row and tighter gaps, so the page's real content starts in the top third of the screen. ===== */
+.redesign-2 .page { gap: 16px; }
+@media (min-width: 761px) {
+  /* The top bar only held Remy's face: it floats at the header's right end instead of taking a 60px row. */
+  :where(html:not(.spanned)) .main > .topbar { position: absolute; top: 0; right: 0; left: auto; z-index: 6; min-height: 0; padding: 30px 28px 0 0;
+    background: none; border: 0; backdrop-filter: none; pointer-events: none; }
+  :where(html:not(.spanned)) .main > .topbar > * { pointer-events: auto; }
+  :where(html:not(.spanned)) .main > .topbar .crumb { display: none; }
+  :where(html:not(.spanned)) .redesign-2 .page { padding-top: 22px; }
+  :where(html:not(.spanned)) .page .page-head { margin-right: 60px; } /* room for the floating face, wherever the header sits */
+  /* Slim header: tile, title and its one line side by side, actions on the right; about 64px instead of 100. */
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) { padding: 12px 18px; border-radius: 16px; min-height: 0; }
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) > div:first-child { display: flex; align-items: center; flex-wrap: wrap; column-gap: 14px; row-gap: 2px; }
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) h1 { font-size: 26px; line-height: 1.15; margin: 0; }
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) .area-tile { width: 36px; height: 36px; border-radius: 11px; margin-right: 12px; }
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) .area-tile svg { width: 19px; height: 19px; }
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) > div:first-child > :is(p, .op-say, .search-for) { margin: 0; flex: 1 1 260px; min-width: 0; }
+  :where(html:not(.spanned)) .page-head[data-hue]:not(.hm-hero) .eyebrow { display: none; }
+  .hm-hero { padding: 18px 22px; }
+  .hm-hero h1 { font-size: 32px; }
+}
+/* Remy's next step: one row (spark tile, the step, why on one line, buttons), not a tall card. */
+.remy-next { padding: 10px 14px; gap: 14px; border-radius: 14px; }
+.remy-next .remy-next-k { font-size: 0; gap: 0; } /* the label is the tile itself; screen readers get the section label */
+.remy-next-text { display: flex; align-items: center; gap: 12px; }
+.remy-next-text > div, .remy-next-text > :is(h2, p) { min-width: 0; }
+.remy-next h2, .main .remy-next h2, html[data-look] body .main .remy-next h2 { font-size: 15px; margin: 0; line-height: 1.3; }
+.remy-next .why-line { margin: 1px 0 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.remy-next-acts .btn { min-height: 34px; padding-block: 6px; }
+.remy-next-count b { font-size: 16px; }
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
+  .remy-next { padding: 12px 14px; gap: 10px; }
+  .remy-next .why-line { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+/* Jobs: what Remy searches for sits in the header next to the title, not as its own card. */
+.page-head .search-for { background: none; border: 0; box-shadow: none; padding: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.page-head[data-hue] > div:first-child > .search-for { order: 1; }
+.page-head[data-hue] > div:first-child > :is(p, [data-testid="openings-status"]) { order: 2; flex-basis: 100%; }
+.page-head .search-for .search-for-change { padding-inline: 8px; }
+/* Jobs list density: cards read faster and 3+ fit on a laptop screen. */
+.job-card.card-pad { padding: 14px 18px; }
+.job-card.stack-sm { gap: 6px; }
+.job-card .job-why { padding: 6px 10px; font-size: 13.5px; max-width: 720px; }
+.kr-start.card-pad { padding: 10px 16px; }
+.br-row > .br-card { padding: 14px 16px; }
+/* Content first on phones: the header is one tight band, chip rows scroll sideways instead of wrapping,
+   and the Keep or Pass and log prompts are single rows, so the first opening or list shows without scrolling. */
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
+  .redesign-2 .page { gap: 12px; }
+  [data-testid="openings-status"], .page-head .opp-status-extra { display: none; }
+  .page-head .search-for { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 6px; }
+  .page-head .search-for::-webkit-scrollbar, .hm-glance::-webkit-scrollbar, .opp-filters .seg::-webkit-scrollbar { display: none; }
+  .page-head .search-for > * { flex: none; }
+  .page-head .opp-actions { gap: 8px; margin-top: 8px; }
+  .page-head .opp-actions .btn { min-height: 38px; padding: 6px 12px; flex: 1; justify-content: center; }
+  .kr-start.card-pad { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+  .kr-start .kr-k { display: none; }
+  .kr-start p { flex: 1; margin: 0; min-width: 0; }
+  .kr-start .btn { flex: none; min-height: 38px; }
+  .opp-filters { gap: 8px; }
+  .opp-filters .seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .opp-filters .seg > button { flex: none; }
+  .hm-hero { padding: 14px 16px; gap: 10px; }
+  .hm-hero h1 { font-size: 26px; }
+  .hm-glance { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 10px; margin-inline: -16px; padding-inline: 16px; }
+  .hm-glance button { flex: none; padding: 7px 11px; min-height: 36px; }
+  .hm-acts .btn { min-height: 38px; padding-block: 6px; }
+  .page-head.hm-hero > .lg-bar { margin-top: 0; }
+  .cal-bar { gap: 8px; }
+}
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
+  /* Home's log prompt stays one row on phones until the student types; the hint trails off instead of wrapping. */
+  .lg-bar { flex-wrap: nowrap; padding-block: 4px; }
+  .lg-bar .textarea { flex-basis: auto; }
+  .lg-bar .textarea:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 40px; }
+  .lg-bar:focus-within { flex-wrap: wrap; }
+  .lg-bar:focus-within .textarea { flex-basis: calc(100% - 44px); white-space: normal; height: auto; }
+}
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
+  /* Tracker: the title is in the top bar and the line only restated it, so the band goes on phones. */
+  .page-head.ph-intro, .page-head:has([data-testid="text-tracker-sub"]) { display: none; }
+  .search-for.ctx-row { margin-top: 0; }
+  /* Remy's next step on phones: the step and a one-line why, then its buttons. */
+  .remy-next h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .remy-next .why-line { white-space: nowrap; display: block; }
+  /* Community: the ask card's extra links sit as a row of chips, not four stacked lines. */
+  .al-more { flex-direction: row; gap: 6px; }
+  .al-more > .btn, .al-more > .btn:first-child { margin-left: 0; border: 1px solid var(--line); border-radius: 999px; min-height: 36px; font-size: var(--text-xs); }
+}

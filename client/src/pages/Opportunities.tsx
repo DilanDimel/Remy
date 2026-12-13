@@ -232,15 +232,16 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
             const fresh = (jobs || []).filter((j) => (j.foundAt || "") > week && !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false && !w.hiddenJobIds.includes(j.id)).length;
             return <p className="xs muted" data-testid="openings-status">Updated {ago}{fresh && !owner ? ` · ${fresh} new this week` : ""}<span className="opp-status-extra"> · Remy checks again by itself</span></p>;
           })()}
+          <SearchFor />
         </div>
         <div className="row opp-actions">
           <button className="btn btn-secondary" onClick={discover} disabled={finding} data-testid="button-discover">{finding ? <Spinner /> : <Search size={16} />} {finding ? <><span className="hide-phone">Remy is checking job boards…</span><span className="opp-phone-only">Checking…</span></> : "Find more openings"}</button>
           <button className="btn btn-secondary" onClick={() => setShowImport((s) => !s)} data-testid="button-toggle-import"><Link2 size={16} /> <span className="hide-phone">Import a posting</span><span className="opp-phone-only">Import</span></button>
         </div>
       </div>
-      <SearchFor />
       {round && !role && <KeepRoundStart count={round.jobs.length} fresh={round.fresh} />}
-      {owner && simple && <JobsNext list={list} fits={fits} />}
+      {/* Content first (Dilan, Dec 12): the next step was "tailor for the top opening", the same button the first card has. Keep or Pass stays the one notice. */}
+      {owner && simple && !(round && !role) && <JobsNext list={list} fits={fits} />}
       {finding && <div className="notice small fade-up"><Remy size={28} mood="think" /><div className="stack-sm"><span>Remy is reading live job boards from employers that fit {w.profile.targetRoles || "your interests"}{w.profile.regions ? ` in ${w.profile.regions}` : ""}.</span><WorkingSteps steps={["Picking employers that fit you", "Reading their career sites", "Keeping internships and entry-level roles", "Ranking by how well they fit"]} every={3500} /></div></div>}
       {showImport && <ImportPanel onDone={() => setShowImport(false)} />}
       <div className="row-between opp-filters">
