@@ -2,12 +2,13 @@
 // (shared/arbiter.ts): at most three cards, each with one why-line, one action and Not now, plus how much of Remy's
 // speaking-first budget this week's emails used.
 import { useEffect, useState, type ReactNode } from "react";
-import { Briefcase, CalendarClock, ChevronRight, Clock, Sun, FileText, Mic } from "lucide-react";
+import { Briefcase, CalendarClock, ChevronRight, ArrowUpRight, Clock, Sun, FileText, Mic } from "lucide-react";
 import type { BriefCard, BriefKind, Budget } from "@shared/arbiter";
 import { firstName } from "@shared/names";
 import { api, useStore } from "../lib/store";
 import { go } from "../lib/router";
 import { Empty, PageHead, Spinner } from "../components/common";
+import { useAccess } from "../components/ComingSoon";
 
 const ICON: Record<BriefKind, JSX.Element> = { deadline: <CalendarClock size={13} />, interview: <Mic size={13} />, follow: <Clock size={13} />, draft: <FileText size={13} />, match: <Briefcase size={13} /> };
 const hello = (h: number) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
@@ -45,6 +46,7 @@ function Card({ c, later, at }: { c: BriefCard; later: (c: BriefCard) => void; a
 /** Home, owners with `brief` open: Remy speaks first, at the top of the page (Dilan, Dec 12: the new parts weren't visible). */
 export function BriefStrip({ empty, onShown }: { empty?: ReactNode; onShown?: (keys: string[]) => void }) {
   const { d, later } = useBrief();
+  const knows = useAccess()("knows") === "open";
   // Home leaves what the brief already shows out of its lists, so nothing appears twice (Dilan, Dec 12).
   useEffect(() => { onShown?.(d?.cards.map((c) => c.key) || []); }, [d]);
   if (!d) return null;
@@ -52,6 +54,8 @@ export function BriefStrip({ empty, onShown }: { empty?: ReactNode; onShown?: (k
   return (
     <section className="br-strip" aria-label="Today's brief" data-testid="home-brief">
       <div className="row-between"><b className="br-strip-h"><Sun size={16} aria-hidden /> Today's brief</b>
+        {/* Dec 14: Home's header buttons were cut; what Remy knows stays one quiet link away, beside what it explains. */}
+        {knows && <a href="/accounts?tab=memory" className="btn btn-ghost btn-sm" onClick={(e) => { e.preventDefault(); go("/accounts?tab=memory"); }} data-testid="button-home-knows">What Remy knows <ArrowUpRight size={14} /></a>}
       </div>
       {d.cards.length ? <div className="br-row">{d.cards.map((c) => <Card key={c.key} c={c} later={later} at="home-brief" />)}</div>
         : <p className="sm muted">You're caught up: no deadline, interview or follow-up is close. Remy brings the next one here.</p>}

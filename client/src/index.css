@@ -6619,3 +6619,33 @@ html[data-theme="dark"] { --tile: 20%; }
   .al-more { flex-direction: row; gap: 6px; }
   .al-more > .btn, .al-more > .btn:first-child { margin-left: 0; border: 1px solid var(--line); border-radius: 999px; min-height: 36px; font-size: var(--text-xs); }
 }
+
+/* ===== Calm (Dilan, Dec 14: "too much stuff at the top… it looks AI-ish"). Headers are the title on the page, not a
+   glowing gradient band; cards are flat surface with a plain border; colour stays where it carries meaning (the small
+   area tile, kind labels, date tiles, status), never as washes or glows. ===== */
+.page-head[data-hue], .page-head[data-hue]:not(.hm-hero), .hm-hero {
+  background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; overflow: visible; }
+.page-head[data-hue] .area-tile { width: 30px; height: 30px; border-radius: 9px; margin-right: 10px; box-shadow: none;
+  background: color-mix(in oklab, var(--h) var(--tile), var(--surface)); color: color-mix(in oklab, var(--h) 85%, var(--ink)); }
+.page-head[data-hue] .area-tile svg { width: 17px; height: 17px; }
+.page-head[data-hue] > div > p, .page-head[data-hue] > div:first-child > p { color: var(--muted-text); }
+.hm-hero h1 { font-size: 28px; }
+.hm-hero .eyebrow { color: var(--muted-text); }
+.remy-next, .br-row > .br-card, [data-testid="card-contact"], .ac-three > div, .prd, .mpc-ring > .mpc-tile,
+.page:has([data-hue="people"]) .card:has(> .al-qs, .al-asks) { background: var(--surface); }
+.remy-next, .br-row > .br-card { border-color: var(--line); }
+.br-row > .br-card { border-radius: 16px; }
+.prd, .mpc-ring > .mpc-tile { border-color: var(--line); }
+.prd-road::before { background: var(--line); opacity: 1; }
+.mpc-core { box-shadow: 0 0 0 8px color-mix(in oklab, var(--ink) 6%, transparent); }
+.page-head[data-hue] .area-tile, .ac-ic, .ac-act > svg, [data-testid="card-contact"] .cm-av, .prd-pin { box-shadow: none; }
+.lg-bar { border-color: var(--line); }
+.lg-bar-ic { background: none; color: var(--fox); width: 24px; }
+.page .card, .home-lists > section, .lg-capture, .mpc-tile, .ac-tile { box-shadow: none; }
+@media (max-width: 760px), (horizontal-viewport-segments: 2) {
+  .hm-hero h1 { font-size: 24px; }
+  .page-head.ph-intro { display: none; }
+}
+/* Number tiles: neutral tile, the number keeps its colour. */
+.op-stats > span, .lg-nums > div { background: var(--surface-2); }
+[data-testid="card-contact"] .cm-guide { background: var(--surface-2); }
