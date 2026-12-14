@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-14-2204-74a8f70",
+  "date": "2026-12-14T22:04:36Z",
+  "sha": "74a8f70d374720fe92a1cd1b75221008118278bd",
+  "pr": 888,
+  "label": "App: calm top, plain headers with a small tinted tile, flat cards, Home header is date + greeting + log box",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-14-2204-74a8f70/calendar-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-14-2204-74a8f70/community-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-14-2204-74a8f70/home-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-14-2204-74a8f70/jobs-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-14-2204-74a8f70/landing-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-14-2204-74a8f70/path-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-14-2204-74a8f70/resume-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-14-2204-74a8f70/tracker-desk.jpg",
+    "phone": "v/2026-12-14-2204-74a8f70/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-14-0516-d6c74c6",
   "date": "2026-12-14T05:16:49Z",
   "sha": "d6c74c6fefd1cfa9609c058147c55057bf546191",
