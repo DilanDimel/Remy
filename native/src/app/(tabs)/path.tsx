@@ -186,7 +186,7 @@ export default function PathTab() {
       </View>
 
       {prep ? (
-        <View style={[card, { backgroundColor: c.foxSoft, borderColor: c.foxSoft }]} testID="path-prep-chain">
+        <View style={card} testID="path-prep-chain">
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={[kicker, { color: c.foxDeep }]}>{prep.event.title} {prep.days === 0 ? "today" : prep.days === 1 ? "tomorrow" : `in ${prep.days} days`}</Text><Text style={kicker}>{prep.steps.filter((s) => s.done).length} of 4 ready</Text></View>
           {prep.steps.map((s) => (
             <Pressable key={s.key} disabled={s.done} onPress={() => go(s.link)} testID={`button-prep-${s.key}`} style={{ flexDirection: "row", gap: 10, alignItems: "center", marginTop: 10 }}>

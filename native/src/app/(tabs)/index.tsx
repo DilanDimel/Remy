@@ -5,7 +5,6 @@ import type { CalItem, Job, Task, Workspace } from "@shared/types";
 import { seasonFor } from "@shared/seasons";
 import { yearNumber } from "@shared/roads";
 import { dailyStreak, dayKey, streakDays, weekDots } from "@shared/daily";
-import { remyLine } from "@shared/homeLine";
 import { firstName } from "@shared/names";
 import { daysFrom, nextAction } from "@shared/nextAction";
 import { gettingStarted } from "@shared/progress";
@@ -14,7 +13,7 @@ import { ApplyNudge } from "@/components/ApplyNudge";
 import { InsiderCard } from "@/components/Insider";
 import { LogCapture } from "@/components/LogNative";
 import { PushAsk } from "@/components/PushAsk";
-import { Button, Group, HueTile, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, mix, success, tap, useHue, type Area, type IconName } from "@/components/ui";
+import { Button, Group, HueTile, Icon, IconTile, Loading, Logo, PageHead, Remy, Row, Screen, Sect, T, mix, success, tap, useHue } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useJobs } from "@/lib/jobs";
 import { askRemy, go, openJobs, openResumeFix } from "@/lib/nav";
@@ -70,11 +69,6 @@ export default function Home() {
   const steps = gettingStarted(ws).filter((s) => canGo(s.link));
   const doneSteps = steps.filter((s) => s.done).length;
   const current = steps.find((s) => !s.done);
-  const from = since || new Date(Date.now() - 7 * 864e5).toISOString();
-  const newJobs = jobs.filter((j) => (j.foundAt || "") > from && !ws.hiddenJobIds.includes(j.id) && !fits[j.id]?.excluded && fits[j.id]?.regionMatch !== false).length;
-  const deadlines = ws.calendar.filter((x) => x.kind === "Deadline" && (daysFrom(x.date) ?? -1) >= 0 && (daysFrom(x.date) ?? 99) <= 7).length;
-  const pending = ws.applications.filter((a) => a.changes.some((x) => x.status === "pending")).length;
-  const line = remyLine({ day: today, hour: new Date().getHours(), interviewSoon: !!next.interview, cheer: false, done: doneSteps, total: steps.length, newJobs, deadlines, pending });
 
   const days = streakDays(ws);
   const streak = dailyStreak(days);
@@ -88,7 +82,6 @@ export default function Home() {
   // "Nothing due yet" with a deadline 3 days out, because it only read to-dos.
   const upcoming = ws.calendar.filter((x) => (daysFrom(x.date) ?? -1) >= 0 && (daysFrom(x.date) ?? 99) <= 21 && !ws.tasks.some((t) => t.title === x.title)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const coming = [...upcoming.map((x) => ({ key: x.id, at: x.date, cal: x as CalItem | undefined, task: undefined as Task | undefined })), ...todos.map((t) => ({ key: t.id, at: t.due || "9999", cal: undefined, task: t }))].sort((a, b) => a.at.localeCompare(b.at)).slice(0, ownerView ? 6 : 3);
-  const inPlay = ws.tracker.filter((x) => !["Saved", "Rejected", "Withdrawn"].includes(x.status)).length;
   // New openings only: one already kept or passed is in Jobs, not "for you" again. Most matched skills first, like the website.
   const fresh = visibleJobs(ws, jobs, fits).filter((j) => !ws.savedJobIds.includes(j.id) && !ws.jobFeedback?.[j.id]);
   const top = [...fresh].sort((a, b) => (fits[b.id]?.matched?.length || 0) - (fits[a.id]?.matched?.length || 0)).slice(0, 3);
@@ -166,18 +159,8 @@ export default function Home() {
 
       {!offer && <PushAsk />}
 
-      {/* The greeting (web #877, Dec 12): today's date, three real counts as ways in, the page's tools as labelled
-          buttons, and "What did you do today?" as one line, instead of a big box mid-page. */}
-      <PageHead area="home" eyebrow={new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} title={`${greeting()}${name ? `, ${name}` : ""}.`} sub={simple ? undefined : line}>
-        <View testID="home-glance" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          <Glance testID="button-glance-dates" area="cal" icon="book" n={upcoming.filter((x) => (daysFrom(x.date) ?? 99) <= 7).length} label={upcoming.filter((x) => (daysFrom(x.date) ?? 99) <= 7).length === 1 ? "date this week" : "dates this week"} onPress={() => router.navigate("/calendar")} />
-          <Glance testID="button-glance-new" area="jobs" icon="jobs" n={newJobs} label={newJobs === 1 ? "new opening" : "new openings"} onPress={() => openJobs("new")} />
-          {!["hidden", "locked"].includes(access("tracker")) && <Glance testID="button-glance-apps" area="track" icon="trend" n={inPlay} label={inPlay === 1 ? "application in play" : "applications in play"} onPress={() => router.navigate({ pathname: "/calendar", params: { tab: "tracker" } } as any)} />}
-        </View>
-        {(access("knows") === "open" || access("brief") === "open") && <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {access("knows") === "open" && <Button testID="button-home-knows-head" kind="ghost" icon="eye" label="What Remy knows" onPress={() => router.push("/account")} style={{ height: 40, paddingHorizontal: 12, backgroundColor: c.surface, flexGrow: 1 }} />}
-          {access("brief") === "open" && <Button testID="button-home-brief-head" kind="ghost" icon="sun" label="Today's brief" onPress={() => router.push("/brief")} style={{ height: 40, paddingHorizontal: 12, backgroundColor: c.surface, flexGrow: 1 }} />}
-        </View>}
+      {/* The greeting, calm (Dec 14, Dilan: the top was "too much stuff"): the date, the greeting and the one-line log box. */}
+      <PageHead area="home" eyebrow={new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} title={`${greeting()}${name ? `, ${name}` : ""}.`}>
         {access("log") === "open" && <LogCapture bar onLogged={(e) => router.navigate({ pathname: "/calendar", params: { tab: "log", log: e.id } } as any)} />}
       </PageHead>
 
@@ -195,7 +178,7 @@ export default function Home() {
 
       {/* Remy's one thing, content first (web #883): one slim row, a spark tile, the title in two lines at most, a
           one-line why, then the button. No face here: the Ask Remy button is the screen's one Remy (Dec 4). */}
-      <View testID="card-one-thing" style={{ backgroundColor: mix(c.fox, 0.1, c.surface), borderRadius: radius.card, borderWidth: 1, borderColor: mix(c.fox, 0.25, c.line), padding: 14, marginTop: 14, gap: 12 }}>
+      <View testID="card-one-thing" style={{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.line, padding: 14, marginTop: 14, gap: 12 }}>
         <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
           <HueTile color={c.fox} icon="zap" size={34} />
           <View style={{ flex: 1, gap: 3 }}>
@@ -207,7 +190,11 @@ export default function Home() {
         <Button testID="button-next-action" label={next.cta} icon="arrow" onPress={openNext} style={{ height: 44 }} flex />
         {!!etaFor(next.link, !!next.interview) && <T kind="small" style={{ textAlign: "center", marginTop: -6 }}>{etaFor(next.link, !!next.interview)}</T>}
       </View>
-      {/* Remy's log (the website's Home box): say what you did; Remy's read opens in Tracker. */}
+      {/* Today's brief moved out of the header (Dec 14); What Remy knows is a quiet link beside its heading. */}
+      {access("brief") === "open" && <>
+        <Sect title="Today's brief" right={access("knows") === "open" ? <Pressable testID="button-home-knows" hitSlop={8} onPress={() => { tap(); router.push("/account"); }}><Text style={{ fontFamily: font.semi, fontSize: 13.5, color: c.mutedText }}>What Remy knows</Text></Pressable> : undefined} />
+        <Group><Row first title="Open today's brief" sub="At most three things worth your time" left={<IconTile area="home" icon="sun" size={32} />} onPress={() => router.push("/brief")} testID="button-home-brief" /></Group>
+      </>}
       {/* Getting started: a compact five-part bar and the current step (the website lists all five). */}
       {current && (
         <Pressable testID="button-getting-started" onPress={() => go(current.link, current.label)} style={{ marginTop: 12, marginHorizontal: 4, gap: 6 }}>
@@ -246,19 +233,6 @@ export default function Home() {
   );
 }
 
-/** One of the greeting's three counts: a tinted chip in its area's hue that opens the place it counts. */
-function Glance({ area, icon, n, label, onPress, testID }: { area: Area; icon: IconName; n: number; label: string; onPress: () => void; testID: string }) {
-  const { c } = useTheme();
-  const h = useHue(area);
-  return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${n} ${label}`} onPress={() => { tap(); onPress(); }}
-      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 11, borderRadius: 18, backgroundColor: mix(h, pressed ? 0.2 : 0.12, c.surface), borderWidth: 1, borderColor: mix(h, 0.25, c.line) })}>
-      <Icon name={icon} size={15} color={h} />
-      <Text style={{ fontFamily: font.semi, fontSize: 13.5, color: c.ink }}><Text style={{ fontFamily: font.bold }}>{n}</Text> {label}</Text>
-    </Pressable>
-  );
-}
-
 /** A calendar entry's day in Coming up: weekday over the date, in the kind's hue (deadlines orange, interviews teal). */
 function DateTile({ date, kind }: { date: string; kind: CalItem["kind"] }) {
   const { c } = useTheme();
@@ -283,7 +257,7 @@ function SeasonLine({ ws }: { ws: Workspace }) {
   const s = seasonFor(ws.profile.targetRoles, undefined, year) || seasonFor([ws.profile.major, ws.profile.interests].join(" "), undefined, year);
   if (!s) return null;
   return (
-    <View testID="season-card" style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: mix(h, 0.09, c.surface) }}>
+    <View testID="season-card" style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line }}>
       <Icon name="book" size={16} color={s.open ? c.gemGreen : h} />
       <Text style={{ flex: 1, fontFamily: font.body, fontSize: 13.5, lineHeight: 19, color: c.ink }}>
         <Text style={{ fontFamily: font.bold }}>{s.open ? `${s.label} internships are recruiting now.` : `${s.label} internships open in ${s.opens}.`}</Text> {s.forYear || `Usually ${s.window}.`}{" "}

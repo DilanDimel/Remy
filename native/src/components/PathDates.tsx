@@ -5,7 +5,7 @@ import { INTL_GUIDE } from "@shared/intl";
 import { closedNow, closesBy, monthName } from "@shared/programs";
 import type { Program } from "@shared/programsData";
 import type { Task } from "@shared/types";
-import { Icon, Sect, T, mix, tap, type IconName } from "@/components/ui";
+import { Icon, Sect, T, tap, type IconName } from "@/components/ui";
 import { go } from "@/lib/nav";
 import { font, useTheme } from "@/lib/theme";
 import { radius } from "@/lib/tokens";
@@ -208,7 +208,7 @@ export function PathRoadNative({ items, task, add, onAll }: { items: PlanItem[];
           {shown.list.map((i) => {
             const t = task(i.title), on = !!t?.due, k = ROAD_KIND[i.kind];
             return (
-              <View key={i.id} style={{ borderRadius: 12, borderWidth: 1, borderColor: mix(c[k.hue], 0.25, c.line), backgroundColor: mix(c[k.hue], 0.07, c.surface), padding: 12, gap: 4 }}>
+              <View key={i.id} style={{ borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, padding: 12, gap: 4 }}>
                 <Text style={{ fontFamily: font.bold, fontSize: 15, lineHeight: 20, color: c.ink }}>{i.title}</Text>
                 <T kind="small">{i.why}{i.sure === false ? " Last year's dates. Check the site." : ""}</T>
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
