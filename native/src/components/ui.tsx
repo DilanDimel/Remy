@@ -267,10 +267,10 @@ export function Sect({ title, right, hue, icon }: { title: string; right?: React
     </View>{right}</View>;
 }
 
-/** A small icon tile in one hue (web #878): solid with a white icon, or `soft` (a light tint with the icon in the hue). */
-export function HueTile({ color, icon, size = 30, soft }: { color: string; icon: IconName; size?: number; soft?: boolean }) {
+/** A small icon tile in one hue: a light tint with the icon in the hue, never a solid fill (calm top, Dec 14). */
+export function HueTile({ color, icon, size = 30 }: { color: string; icon: IconName; size?: number }) {
   const { c } = useTheme();
-  return <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: soft ? mix(color, 0.14, c.surface) : color, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={size * 0.58} color={soft ? color : c.onFox} strokeWidth={2.2} /></View>;
+  return <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: mix(color, 0.12, c.surface), alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={size * 0.58} color={color} strokeWidth={2.2} /></View>;
 }
 
 /** A grouped list row, iOS-settings style. */
@@ -393,21 +393,20 @@ export function YouButton() {
   );
 }
 
-/** A tab's head (web #877, Dec 12): a soft band tinted with the area's hue, a solid icon tile, the big title, one quiet
- *  line, You on the right, and anything the page puts inside it (Home's glance chips, buttons and log bar). With no
- *  area it is the plain title, as before. */
+/** A tab's head, calm (Dec 14, Dilan: headers looked "AI-ish"): the title on the page background with a small tinted
+ *  tile in the area's hue, one muted line, You on the right, and anything the page puts under it (Home's log box). */
 const AREA_ICON: Record<Area, IconName> = { home: "sun", jobs: "jobs", resume: "doc", track: "trend", cal: "book", path: "compass", int: "chat", people: "you" };
 export function PageHead({ title, sub, area, right, eyebrow, icon, children }: { title: string; sub?: string; area?: Area; right?: ReactNode; eyebrow?: string; icon?: IconName; children?: ReactNode }) {
   const { c } = useTheme();
   const h = useHue(area || "home");
   return (
-    <View testID="page-head" style={[{ marginTop: 8, marginBottom: 4, gap: 12 }, area && { backgroundColor: mix(h, 0.09, c.surface), borderWidth: 1, borderColor: mix(h, 0.2, c.line), borderRadius: 18, padding: 14 }]}>
+    <View testID="page-head" style={{ marginTop: 8, marginBottom: 4, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: area ? "center" : "flex-start", gap: 12 }}>
-        {area && <View testID="page-head-tile" style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: h, alignItems: "center", justifyContent: "center" }}><Icon name={icon || AREA_ICON[area]} size={22} color={c.onFox} strokeWidth={2.2} /></View>}
+        {area && <View testID="page-head-tile"><HueTile color={h} icon={icon || AREA_ICON[area]} size={30} /></View>}
         <View style={{ flex: 1 }}>
           {!!eyebrow && <T kind="label" style={{ color: area ? h : c.mutedText }}>{eyebrow}</T>}
           <T kind="display" numberOfLines={3} style={area ? { fontSize: 26, lineHeight: 31 } : undefined}>{title}</T>
-          {!!sub && <T kind="muted" style={{ marginTop: 4 }} numberOfLines={area ? undefined : 2}>{sub}</T>}
+          {!!sub && <T kind="muted" style={{ marginTop: 2 }} numberOfLines={area ? 1 : 2}>{sub}</T>}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10, alignSelf: "flex-start" }}>{right}<YouButton /></View>
       </View>

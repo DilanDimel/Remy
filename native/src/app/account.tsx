@@ -148,7 +148,7 @@ export default function Account() {
       <Sect title="Your data" />
       <Group>
         <Row first title="Download my data" sub="Everything Remy keeps, as a file" left={<HueTile color={c.gemGreen} icon="up" />} onPress={download} right={busy === "data" ? <T kind="small">Preparing…</T> : undefined} testID="row-download-data" />
-        <Row title="Delete everything" sub="Your account and all its data, for good" left={<HueTile color={c.gemRuby} icon="x" soft />} onPress={() => { tap(); setConfirm(!confirm); }} testID="row-delete-account" />
+        <Row title="Delete everything" sub="Your account and all its data, for good" left={<HueTile color={c.gemRuby} icon="x" />} onPress={() => { tap(); setConfirm(!confirm); }} testID="row-delete-account" />
       </Group>
       {/* The website's DeleteModal, as a card under the row: what goes, then one red button. */}
       {confirm && (

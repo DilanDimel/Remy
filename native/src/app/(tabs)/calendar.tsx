@@ -83,7 +83,7 @@ export default function TrackerTab() {
   const shown = tabs.some(([k]) => k === tab) ? tab : "calendar";
   return (
     <Screen testID="tracker-screen" refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await refresh(); setRefreshing(false); }}>
-      <PageHead title="Tracker" area="track" sub={log ? "Your dates, applications and everything you do, in one place." : "Your dates and every application, in one place."} />
+      <PageHead title="Tracker" area="track" sub={log ? "Dates, applications, your log." : "Your dates and applications."} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10, marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
         {tabs.map(([k, l]) => <Pill key={k} testID={`tab-tracker-${k}`} label={l} on={shown === k} onPress={() => setTab(k)} />)}
       </ScrollView>

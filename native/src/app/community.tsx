@@ -110,7 +110,7 @@ function People() {
       {!!err && <T kind="small" style={{ color: c.error }}>{err}</T>}
 
       {nudge && nudge.c.id !== notNow && (
-        <View testID="community-nudge" style={[card, { backgroundColor: c.foxSoft, borderColor: c.foxSoft }]}>
+        <View testID="community-nudge" style={card}>
           <Text style={kick(c)}>Remy's nudge</Text>
           <T kind="h2">{nudge.title}</T>
           <T kind="small">{nudge.why} Remy drafts it; you edit and send it from your own email.</T>

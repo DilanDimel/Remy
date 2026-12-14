@@ -52,7 +52,7 @@ export function HoursBody() {
     <View>
       {list.length > 0 && (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }} testID="hours-totals">
-          <View style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.foxSoft, borderRadius: 14, padding: 12 }}><Text style={{ fontFamily: font.display, fontSize: 26, color: c.ink }}>{fmt(list.reduce((x, h) => x + h.hours, 0))}</Text><T kind="small">Hours in all</T></View>
+          <View style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.surface2, borderRadius: 14, padding: 12 }}><Text style={{ fontFamily: font.display, fontSize: 26, color: c.foxDeep }}>{fmt(list.reduce((x, h) => x + h.hours, 0))}</Text><T kind="small">Hours in all</T></View>
           {totals.slice(0, 3).map(([a, t]) => <View key={a} style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, borderRadius: 14, padding: 12 }}><Text style={{ fontFamily: font.display, fontSize: 26, color: c.ink }}>{fmt(t)}</Text><T kind="small" numberOfLines={1}>{a}</T></View>)}
         </View>
       )}

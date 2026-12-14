@@ -119,7 +119,7 @@ export function PathPlan() {
 
   return (
     <View testID="path-plan">
-      <PageHead title="My Path" area="path" sub="Your plan for this semester, the jobs your major leads to, and what comes later." />
+      <PageHead title="My Path" area="path" sub="Your plan, one step at a time." />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
         <Pill testID="button-path-year" label={yearName} onPress={() => go("/accounts?tab=profile", "Account")} />
         <Pill testID="select-path-field" label={`${road?.label || "Not sure yet"} ▾`} on={picking} onPress={() => setPicking((x) => !x)} />
