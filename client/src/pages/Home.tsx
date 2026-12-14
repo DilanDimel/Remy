@@ -4,7 +4,7 @@ import { ApplyLink } from "../components/ApplyLink";
 import { SeasonCard } from "../components/SeasonCard";
 import { ApplyNudge } from "../components/ApplyNudge";
 import { MissionBoard } from "../components/Game";
-import { ArrowRight, ArrowUpRight, Brain, Briefcase, CalendarCheck, Sun, Check, ChevronDown, ChevronUp, Compass, FileText, Flame, ListChecks, MapPin, Mic } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Briefcase, CalendarCheck, Check, ChevronDown, ChevronUp, Compass, FileText, Flame, ListChecks, MapPin, Mic } from "lucide-react";
 import type { CalItem, Job, Task, Workspace } from "@shared/types";
 import { api, daysUntil, fmtDate, rid, useDraft, useOwnerView, useOwnersOnly, useStore } from "../lib/store";
 import { useMedia } from "../hooks/use-mobile";
@@ -66,7 +66,6 @@ export default function Home() {
   const canGo = useCanGo();
   const briefOpen = useAccess()("brief") === "open"; // Today's brief (owners first): replaces the single next-step card
   const logOpen = useAccess()("log") === "open"; // Remy's log (owners first, Dec 10): the box under the next step
-  const knowsOpen = useAccess()("knows") === "open";
   const sinceRows: [string, string, string][] = [
     // These open the Openings page with the cards they count first (it shows 10 at a time).
     ...(newJobs ? [[`New openings for you`, String(newJobs), `/opportunities?show=new&since=${encodeURIComponent(from)}`] as [string, string, string]] : []),
@@ -185,20 +184,9 @@ export default function Home() {
         <div>
           <span className="eyebrow">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</span>
           <h1 data-testid="text-greeting">{t(greeting())}{name ? `, ${name}` : ""}.</h1>
-          {/* At a glance (Dec 12): three real counts, each a way in. */}
-          <div className="hm-glance" data-testid="home-glance">
-            <button onClick={() => go("/calendar")} style={{ "--h": "var(--hue-cal)" } as React.CSSProperties} data-testid="button-glance-dates"><CalendarCheck size={15} /><b>{upcoming.filter((c) => (daysUntil(c.date) ?? 99) <= 7).length}</b> {t("dates this week")}</button>
-            <button onClick={() => go("/opportunities")} style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties} data-testid="button-glance-new"><Briefcase size={15} /><b>{newJobs}</b> {t("new openings")}</button>
-            {trackerOpen && <button onClick={() => go("/progress?tab=tracker")} style={{ "--h": "var(--hue-track)" } as React.CSSProperties} data-testid="button-glance-apps"><ListChecks size={15} /><b>{w.tracker.filter((x) => !["Saved", "Rejected", "Withdrawn"].includes(x.status)).length}</b> {t("applications in play")}</button>}
-          </div>
           {/* Simpler Remy: one Remy note per page, and on Home that's "your one thing right now" below. */}
           {ownerView && !simple && <p className="remy-line" data-testid="remy-line">{remyLine({ day: dayKey(), hour: new Date().getHours(), interviewSoon: !!interview, cheer, done: doneNow, total: starting.length, newJobs, deadlines: soon, pending: w.applications.filter((a) => a.changes.some((c) => c.status === "pending")).length })}</p>}
         </div>
-        {/* Research (Dec 12): page tools as real labelled buttons in the header, not ghost links tucked in a card corner. */}
-        {(knowsOpen || briefOpen) && <div className="hm-acts">
-          {knowsOpen && <button className="btn btn-secondary btn-sm" onClick={() => go("/accounts?tab=memory")} data-testid="button-home-knows-head"><Brain size={15} /> {t("What Remy knows")}</button>}
-          {briefOpen && <button className="btn btn-secondary btn-sm" onClick={() => go("/brief")} data-testid="button-home-brief-head"><Sun size={15} /> {t("Today's brief")}</button>}
-        </div>}
         {/* Dilan, Dec 12: a big empty box mid-page looked off. Remy asks in one line, in the greeting, where today starts. */}
         {simple && logOpen && <LogCapture compact onLogged={(e) => go(`/progress?tab=log&open=${e.id}`)} />}
         {ownerView && game && !simple && (() => {
