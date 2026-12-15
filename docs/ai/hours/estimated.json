@@ -1,6 +1,6 @@
 {
 "_readme": "See README.md here. Written by npm run hours:estimate; the server adds anything newer from GitHub.",
-"until": "2026-12-13T21:18:00.000Z",
+"until": "2026-12-15T04:50:00.000Z",
 "events": [
 ["Dilan","2026-10-18T04:54Z","Add files via upload"],
 ["Dilan","2026-10-18T05:01Z","Add app source folders: client, server, shared, script, docs"],
@@ -3436,6 +3436,20 @@
 ["Dilan","2026-12-13T05:14Z","Opened PR #885: Daily summary and team hours for Dec 12"],
 ["Dilan","2026-12-13T05:17Z","Daily summary and team hours for Dec 12 (#885)"],
 ["Dilan","2026-12-13T16:36Z","Planning and company work with Claude"],
-["Dilan","2026-12-13T21:18Z","Planning and company work with Claude"]
+["Dilan","2026-12-13T21:18Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T05:14Z","Opened PR #886: Daily summary and team hours for Dec 13"],
+["Dilan","2026-12-14T05:16Z","Daily summary and team hours for Dec 13 (#886)"],
+["Dilan","2026-12-14T18:52Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T21:46Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T21:51Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T21:54Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T21:55Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T21:57Z","Opened PR #887: Calmer top of every page: no gradient header bands, flat cards, leaner Home"],
+["Dilan","2026-12-14T21:58Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T21:59Z","Planning and company work with Claude"],
+["Dilan","2026-12-14T22:00Z","App: calm top, plain headers with a small tinted tile, flat cards, Home header is date + greeting + log box"],
+["Dilan","2026-12-14T22:01Z","Opened PR #888: App: calm top, plain headers, flat cards, quieter Home header (web #887)"],
+["Dilan","2026-12-14T22:04Z","App: calm top, plain headers with a small tinted tile, flat cards, Home header is date + greeting + log box (#888)"],
+["Dilan","2026-12-15T04:50Z","Planning and company work with Claude"]
 ]
 }
