@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-17-1711-2f32517",
+  "date": "2026-12-17T17:11:24Z",
+  "sha": "2f3251731277f29cc580f29e6b9e885257472acc",
+  "pr": 890,
+  "label": "Daily summary Dec 15-16, hours, and stop reporting signed-out answers as crashes",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-17-1711-2f32517/calendar-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-17-1711-2f32517/community-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-17-1711-2f32517/home-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-17-1711-2f32517/jobs-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-17-1711-2f32517/landing-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-17-1711-2f32517/path-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-17-1711-2f32517/resume-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-17-1711-2f32517/tracker-desk.jpg",
+    "phone": "v/2026-12-17-1711-2f32517/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-15-0517-2b79389",
   "date": "2026-12-15T05:17:21Z",
   "sha": "2b79389d1928b5ac2bff09fec8eb3ae8c9479743",
