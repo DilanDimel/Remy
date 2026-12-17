@@ -55,7 +55,7 @@ function swapPanel(anchorId: string | null, change: () => void) {
     const r = el.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) el.scrollIntoView({ block: "center" });
   };
-  const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+  const vt = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }).startViewTransition;
   if (!vt || document.documentElement.dataset.motion !== "full") { flushSync(change); hold(); return; }
   // Only what's on screen gets a name: each job's card and row share one. The job you clicked morphs from one into the
   // other; the rest fade out, then back in at their new places (never both at once, so no doubled text).
@@ -78,7 +78,8 @@ function swapPanel(anchorId: string | null, change: () => void) {
   name(true);
   document.documentElement.classList.add("job-vt");
   const t = vt.call(document, () => { name(false); flushSync(change); hold(); name(true); });
-  t.finished.finally(() => { name(false); document.documentElement.classList.remove("job-vt"); });
+  t.ready.catch(() => {}); // dropped when the window resizes mid-move (router.ts): not an error
+  t.finished.catch(() => {}).finally(() => { name(false); document.documentElement.classList.remove("job-vt"); });
 }
 // Campus jobs include student-worker jobs filed as internships ("Student Worker ... Internship"), for everyone.
 // Each opening's kind is read from its posting text once, not again on every card and every filter pass (jobs here are

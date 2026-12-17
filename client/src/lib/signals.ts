@@ -66,6 +66,7 @@ export function startSignals() {
     const ev = e as ErrorEvent;
     if (extension(ev.filename) || extension(ev.error?.stack)) return;
     if (/ResizeObserver loop/.test(String(ev.message))) return; // a harmless browser warning, not a crash
+    if (/__firefox__/.test(String(ev.message))) return; // Firefox for iOS's own injected reader script
     problem(location.pathname, `Page error: ${String(ev.message || "unknown")}`);
   });
   addEventListener("unhandledrejection", (e) => {

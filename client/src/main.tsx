@@ -8,7 +8,8 @@ import { startNative } from "./lib/native";
 import { hideSplash } from "./lib/splash";
 import { isNetworkDrop } from "./lib/signals";
 
-window.addEventListener("error", (e) => { if (!/ResizeObserver loop/.test(String(e.message))) reportClientError("window", e.error || e.message); });
+// Firefox for iOS injects its own reader script (__firefox__); its errors aren't Remy's.
+window.addEventListener("error", (e) => { if (!/ResizeObserver loop|__firefox__/.test(String(e.message))) reportClientError("window", e.error || e.message); });
 // A tab opened before a deploy asks for page files that are gone: load the new version once (same 30 s guard as theme.js).
 window.addEventListener("vite:preloadError", (e) => {
   try { if (Date.now() - (+(sessionStorage.getItem("remy.fresh") || 0)) < 30_000) return; sessionStorage.setItem("remy.fresh", String(Date.now())); } catch { return; }
