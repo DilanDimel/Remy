@@ -15,7 +15,8 @@ window.addEventListener("vite:preloadError", (e) => {
   e.preventDefault();
   location.reload();
 });
-window.addEventListener("unhandledrejection", (e) => { if (!isNetworkDrop(e.reason)) reportClientError("promise", e.reason); });
+// An answer from Remy's server (signed out = 401…) is shown to the student; real failures (5xx) are already reported by api().
+window.addEventListener("unhandledrejection", (e) => { if (!isNetworkDrop(e.reason) && e.reason?.status === undefined) reportClientError("promise", e.reason); });
 
 // Big monitors (1700px+ wide) zoom the app up so pages fill the screen, but only as far as the window's height allows:
 // the layout always keeps the ~940px a 1440x800 laptop gets at 85%, so every page still fits with no scrolling. Keying
