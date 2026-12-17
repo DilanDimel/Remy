@@ -1,15 +1,13 @@
-# Daily summary: Monday, Dec 14, 2026
+# Daily summary: Tuesday, Dec 15 and Wednesday, Dec 16, 2026
 
-Everything below shipped Monday, Dec 14 (Central time): 2 PRs. The theme: calmer page tops after Dilan said the headers looked "AI-ish".
+Both days (Central time) were quiet: 0 PRs merged. This one summary covers both because the Dec 15 night run didn't happen.
 
 ## Shipped
-Released to students
-- #887 calmer top of every page: no gradient header bands, flat cards, leaner Home (count chips and header buttons cut; What Remy knows is a quiet link).
-- #888 the same on the app: plain headers with a small tinted tile, flat cards, Home header is date, greeting and log box.
+- Nothing merged on main.
 
 ## Open
-- No open PRs. Error board: 0 open.
+- No open PRs. Error board: 2 open (a signed-out "Please sign in" answer reported as a crash, filtered in the PR carrying this summary; 3 slow requests over 8 seconds on different routes, watching).
 
 ## Touched native/ or the database
-- App (native/): #888.
+- App (native/): nothing.
 - Database: nothing.
