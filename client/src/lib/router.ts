@@ -66,12 +66,14 @@ export function go(to: string) {
   // Full-motion devices: the old page fades out over the new one as it rises in (index.css "route-vt"), so changing pages
   // or tabs reads as one continuous move, not a slide-deck cut (Dilan, Dec 10). Lite and still devices switch at once.
   const root = document.documentElement;
-  const vt = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
+  const vt = (document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }).startViewTransition;
   if (!vt || root.dataset.motion !== "full" || root.classList.contains("job-vt")) { show(); return; }
   root.classList.add("route-vt");
   const t = vt.call(document, () => flushSync(show));
   routeVt = t;
-  t.finished.finally(() => { if (routeVt === t) root.classList.remove("route-vt"); });
+  // The browser drops a transition when the window resizes mid-move; the page has still changed, so that isn't an error.
+  t.ready.catch(() => {});
+  t.finished.catch(() => {}).finally(() => { if (routeVt === t) root.classList.remove("route-vt"); });
 }
 
 /** Changes the address without adding a Back step (for redirects). */
