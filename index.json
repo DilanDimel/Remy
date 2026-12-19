@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-19-0719-63f9842",
+  "date": "2026-12-19T07:19:59Z",
+  "sha": "63f98423e59a4bdb3acdae5c9f4d534133e8284f",
+  "pr": 898,
+  "label": "Try a layout on every page; fix code-screen refresh and the resume builder for people not in college",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-19-0719-63f9842/calendar-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-19-0719-63f9842/community-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-19-0719-63f9842/home-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-19-0719-63f9842/jobs-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-19-0719-63f9842/landing-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-19-0719-63f9842/path-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-19-0719-63f9842/resume-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-19-0719-63f9842/tracker-desk.jpg",
+    "phone": "v/2026-12-19-0719-63f9842/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-19-0654-40b4a0e",
   "date": "2026-12-19T06:54:46Z",
   "sha": "40b4a0e75d406f865080ed8a8de458c8a25a1e93",
