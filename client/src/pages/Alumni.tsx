@@ -15,7 +15,7 @@ import { TryNewSwitch, useTryNew } from "../components/TryNew";
 import { alumChat, ChatInboxView, sampleChat, type ChatApi } from "../components/Chat";
 
 const KEY = "remy-alum-key";
-const blank: AlumCard = { name: "", school: "Texas Christian University", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
+const blank: AlumCard = { name: "", school: "", year: "", major: "", title: "", company: "", city: "", helps: ["Answer questions by email"], note: "", reach: "email", linkedin: "" };
 export const inviteUrl = (token: string) => `${location.origin}/alumni?i=${token}`;
 /** "Jan 1": when a full alum's monthly asks open again. */
 export const nextMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth() + 1, 1).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -184,7 +184,7 @@ function CardForm({ k, me, preview, onSaved, onBack }: { k: string; me: AlumMe; 
         <h2 className="al-h">How can you help students?</h2>
         <p className="al-sub">Students only see what you choose here. You can change or pause it any time.</p>
         <div className="al-form">
-          {field("name", "Name")}{field("school", "School")}
+          {field("name", "Name")}{field("school", "School", "Your college or university")}
           {field("year", "Class year", "2023")}{field("major", "Major")}
           {field("title", "Job title")}{field("company", "Company")}
           {field("city", "City", "Dallas, TX")}

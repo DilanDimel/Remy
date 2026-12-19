@@ -4,7 +4,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { datedPlan, planDay } from "@shared/datedPlan";
-import { roadFor, planYear } from "@shared/roads";
+import { roadForStudent, planYear } from "@shared/roads";
 import type { Workspace } from "@shared/types";
 
 const KEY = "remy-try-layout";
@@ -37,7 +37,7 @@ export function TryNewSwitch({ quiet }: { quiet?: boolean }) {
 /** Home's third column in the new layout: the next dates from My Path and where it leads, so Home and My Path are one story. */
 export function HomePath({ w }: { w: Workspace }) {
   const p = w.profile, year = planYear(p), about = [p.major, p.minors, p.targetRoles].join(" ");
-  const road = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  const road = roadForStudent(p);
   const today = new Date().toISOString().slice(0, 10);
   const dates = datedPlan({ field: [road?.label, about].filter(Boolean).join(" "), year, graduation: p.graduation, road }).filter((d) => d.by >= today).sort((a, b) => a.by.localeCompare(b.by)).slice(0, 4);
   const goal = (p.targetRoles || "").split(",")[0].trim();

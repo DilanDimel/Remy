@@ -182,7 +182,7 @@ export default function Community() {
             {(["name", "title", "org", "email"] as const).map((k) => <label key={k} className="field"><span style={{ textTransform: "capitalize" }}>{k === "org" ? "Organization" : k === "email" ? "Email (optional)" : k}</span><input className="input" value={c[k]} onChange={(e) => setC({ ...c, [k]: e.target.value })} data-testid={`input-contact-new-${k}`} /></label>)}
           </div>
           <div className="grid-2">
-            <label className="field"><span>Where did you meet? (optional)</span><input className="input" value={c.met} onChange={(e) => setC({ ...c, met: e.target.value })} placeholder="e.g. TCU fall career fair" maxLength={200} data-testid="input-contact-new-met" /></label>
+            <label className="field"><span>Where did you meet? (optional)</span><input className="input" value={c.met} onChange={(e) => setC({ ...c, met: e.target.value })} placeholder="e.g. fall career fair" maxLength={200} data-testid="input-contact-new-met" /></label>
             <label className="field"><span>When</span><input className="input" type="date" value={c.metOn} max={today} onChange={(e) => setC({ ...c, metOn: e.target.value })} data-testid="input-contact-new-meton" /></label>
           </div>
           {c.met.trim() && <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={thank} onChange={(e) => setThank(e.target.checked)} data-testid="check-thank-you" /> Remind me to send a thank-you</label>}

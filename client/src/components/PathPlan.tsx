@@ -4,7 +4,7 @@
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
 import { useMemo, useState, type ReactNode } from "react";
 import { Award, Bookmark, Briefcase, Check, ChevronDown, Compass, FilePlus, FileText, GraduationCap, MessageCircle, Search, ThumbsDown, ThumbsUp, Users, Wrench } from "lucide-react";
-import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
+import { ROADS, roadForStudent, roadByKey, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
 import { shortJob, skillProof } from "@shared/words";
 import { certsToAdd, heldText, holdsCert } from "@shared/certs";
@@ -48,10 +48,10 @@ export function PathPlan() {
   // "Not for me" and "Not now" only lived in the page and were gone after a reload).
   const picks: PathPicks = w.pathPicks || {};
   const savePicks = (next: PathPicks) => save("pathPicks", { ...picks, ...next });
-  const mine = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  const mine = roadForStudent(p);
   const key = picks.field === "none" ? "" : ROADS.some((r) => r.key === picks.field) ? picks.field! : mine?.key || "";
   const setKey = (k: string) => run(() => savePicks({ field: k }));
-  const road = ROADS.find((r) => r.key === key);
+  const road = roadByKey(key, p);
   // A major Remy has no road for (psychology, biology, art…) still gets its jobs, steps and season; "Not sure yet"
   // is for students with no major yet or who chose it (it used to catch every unmapped major).
   const unsure = !road && (picks.field === "none" || !p.major.trim());

@@ -237,7 +237,7 @@ function PasteSheet() {
   return (
     <Modal title="Paste your notes" onClose={() => set({ sheet: undefined })}>
       <div className="mn-sheet">
-        <label className="field"><span className="small">What was it?</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="TCU Spring Career Fair" data-testid="input-notes-title" /></label>
+        <label className="field"><span className="small">What was it?</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Spring Career Fair" data-testid="input-notes-title" /></label>
         <label className="field"><span className="small">When</span><input className="input" type="date" value={on} max={iso(new Date())} onChange={(e) => setOn(e.target.value)} data-testid="input-notes-date" /></label>
         <label className="field"><span className="small">Your notes, or a transcript from any app</span><textarea className="input" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="Met Marcus Lee, analyst at JPMorgan Dallas. Sophomore insight day apps close Jan 15, use his name…" data-testid="input-notes-text" /></label>
         <div className="mn-acts" style={{ justifyContent: "flex-end" }}><button className="btn btn-primary" onClick={() => readText({ text, title, on }, "your notes")} disabled={text.trim().length < 40} data-testid="button-notes-read">Read them</button></div>
@@ -278,7 +278,7 @@ function RecordSheet() {
     <Modal title="Before you record" onClose={close}>
       <div className="mn-sheet">
         <div className="mn-say"><span className="xs muted">Say this first. It takes two seconds.</span><q>Mind if I record so I don't miss anything? It's just for my notes.</q></div>
-        <div className="mn-skip"><ShieldCheck size={15} /><span>Texas lets you record a talk you're part of, but about 11 states (like California, Florida and Illinois) need everyone's OK, and most people just like being asked. If they say no, paste your notes after instead.</span></div>
+        <div className="mn-skip"><ShieldCheck size={15} /><span>Most states let you record a talk you're part of, but about 11 (like California, Florida and Illinois) need everyone's OK, and most people just like being asked. If they say no, paste your notes after instead.</span></div>
         <label className="row small" style={{ gap: 8 }}><input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} data-testid="input-notes-consent" /> They said yes, or I'm only recording myself</label>
         {err && <p className="small" style={{ margin: 0, color: "var(--error)" }}>{err}</p>}
         <div className="mn-acts" style={{ justifyContent: "flex-end" }}><button className="btn btn-ghost" onClick={() => set({ sheet: "paste" })} data-testid="button-notes-type-instead">Type notes instead</button><button className="btn btn-primary" onClick={start} disabled={!ok} data-testid="button-notes-start"><Mic size={16} /> Start recording</button></div>

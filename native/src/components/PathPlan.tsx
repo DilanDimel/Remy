@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
+import { ROADS, roadForStudent, roadByKey, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { heldText, holdsCert } from "@shared/certs";
 import { skillProof } from "@shared/words";
 import { recruitingFor } from "@shared/seasons";
@@ -30,7 +30,7 @@ export function PathPlan() {
   const { ws, setWs } = useSession();
   const { c } = useTheme();
   const w = ws!, p = w.profile;
-  const mine = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  const mine = roadForStudent(p);
   const picks: PathPicks = w.pathPicks || {};
   // The field, "Sounds like me / Not for me" and a step's "Not for me" are saved on the account (pathPicks), as on the
   // website, so the two stay in step and Jobs searches for what the student keeps.
@@ -38,7 +38,7 @@ export function PathPlan() {
   const key = picks.field === "none" ? "" : picks.field || mine?.key || "";
   const setKey = (k: string) => savePicks({ field: k || "none" });
   const [picking, setPicking] = useState(false);
-  const road = ROADS.find((r) => r.key === key);
+  const road = roadByKey(key, p);
   const [careers, setCareers] = useState<{ jobs: Occ[] }[] | null>(null);
   const [err, setErr] = useState("");
   const [allDates, setAllDates] = useState(false); // the road's last stop opens the full date and program lists

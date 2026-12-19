@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, HelpCircle, Plus, RotateCcw, Search, Sparkles, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { FIELD_GROUPS, FIELD_MAJORS, fieldExample } from "@shared/fields";
-import { NEED_LABEL, ROADS, roadFor, YEARS, yearNumber } from "@shared/roads";
+import { NEED_LABEL, ROADS, roadForStudent, roadByKey, texan, YEARS, yearNumber } from "@shared/roads";
 import type { PathPlan, Task, Workspace } from "@shared/types";
 import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
 import { go } from "../lib/router";
@@ -43,7 +43,7 @@ function GamePath({ query }: { query: URLSearchParams }) {
   // Same rule as the server: no path until Remy knows something about the student.
   const knows = !!(w.resume || w.profile.major.trim() || w.profile.targetRoles.trim());
   // Skills & certifications works before any AI answer (Dec 4 audit: it was only a "Build my path" wall).
-  const fieldRoad = roadFor(w.profile.major, w.profile.path) || roadFor([w.profile.targetRoles, w.profile.interests].join(" "), w.profile.path);
+  const fieldRoad = roadForStudent(w.profile);
   const ex = fieldExample(w.profile.major || w.profile.targetRoles);
   const generate = async () => {
     setBusy(true);
@@ -262,9 +262,9 @@ function FieldRoad() {
   const { ws } = useStore();
   const add = useAddTask();
   const p = ws!.profile;
-  const mine = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  const mine = roadForStudent(p);
   const [key, setKey] = useState(mine?.key || "");
-  const road = ROADS.find((r) => r.key === key);
+  const road = roadByKey(key, p);
   const year = yearNumber(p.classYear);
   return (
     <section className="card card-pad stack" data-testid="field-road">
@@ -325,7 +325,7 @@ function FieldRoad() {
           </ul>
         </div>
       )}
-      <p className="xs muted">These are usual timelines, mostly Texas rules. Rules change, so check the source and your advisor before you plan around a step.</p>
+      <p className="xs muted">{texan(p) ? "These are usual timelines, mostly Texas rules." : "These are usual timelines. State license steps were looked up for Texas and say so; check your own state's."} Rules change, so check the source and your advisor before you plan around a step.</p>
     </section>
   );
 }
@@ -535,7 +535,7 @@ function Explore() {
 }
 
 /** The field's skills and certifications from the road data, shown until Remy's own suggestions exist. */
-function FieldSkills({ road, onBuild }: { road: NonNullable<ReturnType<typeof roadFor>>; onBuild?: () => void }) {
+function FieldSkills({ road, onBuild }: { road: NonNullable<ReturnType<typeof roadForStudent>>; onBuild?: () => void }) {
   const certs = road.credentials.filter((c) => !/^No license needed/.test(c.name));
   // Same fallback as the owners' My Path: business roads without their own list share the office basics.
   const skills = road.skills?.length ? road.skills : /financ|account|business|econ|market|manag/i.test(road.key + road.label) ? ["Microsoft Excel", "PowerPoint"] : [];
