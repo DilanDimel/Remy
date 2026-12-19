@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { glideFollows } from "./motion";
 import type { AppConfig, Me, Workspace } from "@shared/types";
+import { yearsFor } from "@shared/roads";
 import { redesignOut, releasesOf } from "@shared/features";
 import { keepNewerJobFeedback } from "./jobFeedback";
 import { apiResult } from "./signals";
@@ -170,6 +171,8 @@ export function useOwnerView() {
   return ownersOnly(store) || (!!store?.me && redesignOut(releasesOf(store?.config?.features)));
 }
 /** Owners in owner view only, even after the redesign is released: unreleased features, owner tools. */
+/** Year names for the signed-in student (two-year colleges have no junior or senior year). */
+export function useYears() { return yearsFor(useContext(Ctx).ws?.profile.path); }
 export function useOwnersOnly() { return ownersOnly(useContext(Ctx)); }
 
 /** Setup steps 1–2 (resume, review) are "not far yet"; from step 3 on, they get the welcome-back screen instead. */

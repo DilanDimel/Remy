@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Compass, HelpCircle, Plus, RotateCcw, Search, Sparkles, Trash2, TrendingDown, TrendingUp } from "lucide-react";
 import { FIELD_GROUPS, FIELD_MAJORS, fieldExample } from "@shared/fields";
-import { NEED_LABEL, ROADS, roadForStudent, roadByKey, texan, YEARS, yearNumber } from "@shared/roads";
+import { NEED_LABEL, ROADS, roadForStudent, roadByKey, texan, yearNumber } from "@shared/roads";
 import type { PathPlan, Task, Workspace } from "@shared/types";
-import { api, fmtDate, rid, useOwnerView, useStore } from "../lib/store";
+import { api, fmtDate, rid, useOwnerView, useStore, useYears } from "../lib/store";
 import { go } from "../lib/router";
 import { useJobs } from "../lib/jobs";
 import { shownForRole } from "@shared/roleMatch";
@@ -259,6 +259,7 @@ function YourTerms({ plan }: { plan: PathPlan }) {
 
 /** The usual steps from college to license or first job in the student's field, each with its source. */
 function FieldRoad() {
+  const YEARS = useYears();
   const { ws } = useStore();
   const add = useAddTask();
   const p = ws!.profile;

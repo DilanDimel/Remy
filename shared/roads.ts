@@ -5,6 +5,7 @@ import { ENG_ROADS } from "./roads-engineering";
 import { bizRoad } from "./roads-business";
 import { HEALTH_ROADS, NURSING_SPECIALTIES } from "./roads-health";
 import { stateOf } from "./regions";
+import { BOARDS, NATIONWIDE } from "./roads-states";
 
 // source "" = general advice with no page behind it yet.
 export type RoadStep = { year: 1 | 2 | 3 | 4 | 5; what: string; source: string; /** Many people in the field skip it. */ optional?: boolean;
@@ -314,11 +315,16 @@ export function roadIn(road: Road, state = "", school = ""): Road {
   const tcu = TCU_SCHOOL.test(school), creds = tcu ? road.credentials : road.credentials.map((c) => /\bTCU\b/.test(c.when) ? { ...c, when: c.when.replace(TCU_ASIDE, "") } : c);
   if (state === "Texas") return tcu ? road : { ...road, steps, credentials: creds };
   const theirs = state ? `${state}'s` : "your state's", it = state || "your state";
+  const named = (t: string) => state ? t.replace(/\byour state's/g, theirs).replace(/\byour state\b/g, state) : t;
+  const boards = BOARDS[road.key] || BOARDS[road.parent || ""];
   return { ...road,
-    steps: steps.map((x) => x.elsewhere ? { ...x, what: x.elsewhere, source: x.elsewhereSource ?? x.source }
-      : x.tx || TEXAS_WORDS.test(x.what) ? { ...x, what: `${x.what} (Texas's rule; ${theirs} may differ)` } : x),
+    steps: steps.map((x) => {
+      const us = x.elsewhere ? [x.elsewhere, x.elsewhereSource ?? x.source] : NATIONWIDE.find(([from]) => x.what.startsWith(from))?.slice(1);
+      return us ? { ...x, what: named(us[0]), source: us[1] }
+        : x.tx || TEXAS_WORDS.test(x.what) ? { ...x, what: `${x.what} (Texas's rule; ${theirs} may differ)` } : x;
+    }),
     credentials: creds.map((c) => c.tx || TEXAS_WORDS.test([c.name, c.who, c.why, c.when].join(" "))
-      ? { ...c, who: `${c.who} That's how it works in Texas. Check what ${it} asks for.` } : c) };
+      ? { ...c, who: `${c.who} That's how it works in Texas. Check what ${it} asks for.`, source: boards || c.source } : c) };
 }
 /** A student's road: by major, else by the roles and interests they named, read for the state they're in. */
 export function roadForStudent(p: { major: string; path?: string; targetRoles: string; interests: string; location?: string; school?: string }): Road | null {
@@ -337,6 +343,10 @@ export function roadByKey(key: string, p: { location?: string; school?: string }
 /** Not in school now (working, a trade, the military, left college, just graduated): My Path plans for them as after
  *  college, not as a first-year (Dec 12: someone who left college saw "Planning for First-year"). */
 export const NOT_IN_SCHOOL = ["working", "trade", "apprenticeship", "military", "some-college", "graduated"];
+/** Year names as this student should read them. A two-year college has no junior or senior year (Dec 19): the
+ *  roads are written for four years, so their years 3 and 4 come after transferring. */
+const TWO_YEAR = ["", "First-year", "Sophomore", "Year 3 (after you transfer)", "Year 4 (after you transfer)", "After college"] as const;
+export const yearsFor = (path = ""): readonly string[] => path === "community-college" ? TWO_YEAR : YEARS;
 /** The year My Path plans for, 1–5 (5 = after college), from the class year or, without one, the path. */
 export const planYear = (p: { classYear: string; path?: string }) =>
   !yearNumber(p.classYear) && NOT_IN_SCHOOL.includes(p.path || "") ? 5 : Math.min(5, Math.max(1, yearNumber(p.classYear) || 1));
