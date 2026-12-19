@@ -6844,3 +6844,34 @@ html[data-theme="dark"] { --tile: 20%; }
   .try-new .page:has(.tn-filter[aria-expanded="false"]) > .notice.small:not(.fade-up) { display: none; }
   .try-new .tn-filter { order: 0; }
 }
+
+/* ── Try a layout, round 4 (Dec 19): Tracker, Resume, Account, alumni pages, setup and homepage under html.try-new ──── */
+/* Account: tap anywhere on a row to edit it. The pencil button covers the row and only shows on hover or keyboard focus. */
+.try-new .ac-f:not(.ac-f-edit) { position: relative; cursor: pointer; border-radius: 8px; }
+.try-new .ac-f:not(.ac-f-edit) > .icon-btn { position: static; opacity: 0; }
+.try-new .ac-f:not(.ac-f-edit) > .icon-btn::after { content: ""; position: absolute; inset: 0; }
+.try-new .ac-f:not(.ac-f-edit):hover { background: color-mix(in oklab, var(--ink) 4%, transparent); }
+.try-new .ac-f:not(.ac-f-edit):hover > .icon-btn, .try-new .ac-f > .icon-btn:focus-visible { opacity: 1; }
+.try-new .ac-f button.ac-empty { position: relative; z-index: 1; }
+/* Resume, last step: Approve sits on top; the long list of checks folds into one line. */
+.tn-fold > summary { cursor: pointer; padding: 10px 14px; min-height: 44px; display: flex; align-items: center; font-size: var(--text-sm); font-weight: 600; color: var(--muted-text); border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.tn-fold[open] > summary { margin-bottom: 10px; }
+/* Alumni page: the questions waiting for the alum come first; the message inbox moves under them. */
+.try-new [data-testid="alumni-home"] > [data-testid="alumni-messages"] { order: 5; }
+.tn-how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: left; }
+.tn-how > div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: var(--text-sm); line-height: 1.4; }
+.tn-how small { display: block; font-size: var(--text-xs); font-weight: 700; color: var(--muted-text); margin-bottom: 4px; }
+@media (max-width: 690px) { .tn-how { grid-template-columns: minmax(0, 1fr); } }
+/* Homepage: six places that match the app's menu (Calendar lives in Tracker, the cover letter in Resume), one button in the bottom bar. */
+.try-new .lk-places > .lk-place:is(:nth-child(3), :nth-child(8)) { display: none; }
+@media (min-width: 1081px) { .try-new .lk-places { grid-template-columns: repeat(3, 1fr); } }
+.try-new .signup-bar .btn-secondary { display: none; }
+.lp2 .tn-switch { justify-content: center; margin: 0 0 14px; }
+/* Setup: the optional accounts stay folded behind one line on laptops too. */
+.conn-more.tn-later .conn-more-hint { display: block; }
+.conn-more.tn-later > summary::after { content: "+"; grid-column: 2; grid-row: 1 / span 2; font-size: 20px; color: var(--fox); }
+.conn-more.tn-later[open] > summary::after { content: "\2013"; }
+/* One typeface: signed-out pages (homepage, sign-in, alumni) use the same font the app does. */
+html.try-new:not([data-look]) { --font-body: "Hanken Grotesk", system-ui, sans-serif; --font-display: "Hanken Grotesk", system-ui, sans-serif; }
+/* A notice that opens a page (Jobs' "Rough matches") clears the floating face too, like the header does (Dec 19: its button sat under the fox). */
+@media (min-width: 761px) { :where(html:not(.spanned)) .page > .notice:first-child { margin-right: 60px; } }

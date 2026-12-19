@@ -5,6 +5,7 @@ import type { BuilderItem, ResumeBuilder as Builder, Workspace } from "@shared/t
 import { api, rid, useStore } from "../lib/store";
 import { Remy, Spinner } from "./common";
 import { nameConcern } from "@shared/junk";
+import { yearOptions } from "@shared/setupDefaults";
 import { canListen, useVoice } from "../lib/voice";
 
 // The buttons a student taps. Labels are what freshmen recognize as "experience".
@@ -59,7 +60,11 @@ export function ResumeBuilder({ onDone, onCancel }: { onDone: () => void; onCanc
   const basics = (k: keyof Builder["basics"], v: string) => set({ basics: { ...b.basics, [k]: v } });
   const item = (id: string, patch: Partial<BuilderItem>) => set({ items: b.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
   const add = (kind: string) => set({ items: [...b.items, { id: rid(), kind, stage: b.basics.classYear === "First-year" ? "high school" : "college", org: "", role: "", start: "", end: "", city: "", about: "", followups: [] }] });
-  const lower = /first|soph/i.test(b.basics.classYear) || !b.basics.classYear;
+  // Not everyone building a resume is in college (Dec 19 test: someone who picked "Working" could never press Next,
+  // because College and Class year were required with no hint). Only people in school are asked for a school and year.
+  const path = ws!.profile.path || "", years = yearOptions(path), inSchool = years.length > 0, highSchooler = path === "high-school";
+  const lower = !highSchooler && (/first|soph/i.test(b.basics.classYear) || !b.basics.classYear);
+  const need0 = [!b.basics.name.trim() && "your name", inSchool && !b.basics.school.trim() && "your school", inSchool && !b.basics.classYear && "your year"].filter(Boolean) as string[];
 
   // Save, then optionally ask the server for the next part (questions or the draft).
   const go = async (step: number, call?: string) => {
@@ -78,7 +83,7 @@ export function ResumeBuilder({ onDone, onCancel }: { onDone: () => void; onCanc
   };
 
   const valid = [
-    !!(b.basics.name.trim() && b.basics.school.trim() && b.basics.classYear),
+    !need0.length,
     b.items.length > 0,
     b.items.every((i) => i.org.trim() && (NAME_ONLY.has(i.kind) || i.about.trim().length >= 10)),
     true,
@@ -103,14 +108,14 @@ export function ResumeBuilder({ onDone, onCancel }: { onDone: () => void; onCanc
 
       {b.step === 0 && (
         <div className="grid-2">
-          {([["name", "Full name"], ["email", "Email"], ["phone", "Phone (optional)"], ["city", "City, state"], ["school", "College"], ["major", "Major (or intended major)"], ["graduation", "Expected graduation", "e.g. May 2029"], ["gpa", "GPA (optional)", "Career centers suggest listing it if it's 3.0 or higher"]] as [keyof Builder["basics"], string, string?][]).map(([k, l, hint]) => (
+          {([["name", "Full name"], ["email", "Email"], ["phone", "Phone (optional)"], ["city", "City, state"], ["school", highSchooler ? "School" : inSchool ? "College" : "College or training (optional)"], ["major", inSchool ? "Major (or intended major)" : "What you studied (optional)"], ["graduation", inSchool ? "Expected graduation" : "Graduation (optional)", "e.g. May 2029"], ["gpa", "GPA (optional)", "Career centers suggest listing it if it's 3.0 or higher"]] as [keyof Builder["basics"], string, string?][]).map(([k, l, hint]) => (
             <label key={k} className="field"><span>{l}</span><input className="input" value={b.basics[k]} onChange={(e) => basics(k, e.target.value)} onFocus={() => k === "name" && setTypingName(true)} onBlur={() => setTypingName(false)} data-testid={`input-builder-${k}`} />{k === "name" && !typingName && nameConcern(b.basics.name) && <span className="xs field-warn" role="note">{nameConcern(b.basics.name)}</span>}{hint && <span className="xs muted">{hint}</span>}</label>
           ))}
-          <label className="field"><span>Class year</span>
+          {inSchool && <label className="field"><span>{highSchooler ? "Grade" : "Class year"}</span>
             <select className="select" value={b.basics.classYear} onChange={(e) => basics("classYear", e.target.value)} data-testid="select-builder-year">
-              <option value="">Choose…</option>{YEARS.map((y) => <option key={y}>{y}</option>)}
+              <option value="">Choose…</option>{(highSchooler || path === "community-college" ? years : YEARS).map((y) => <option key={y}>{y}</option>)}
             </select>
-          </label>
+          </label>}
           {lower && <>
             <label className="field"><span>High school</span><input className="input" value={b.basics.highSchool} onChange={(e) => basics("highSchool", e.target.value)} data-testid="input-builder-highSchool" /></label>
             <label className="field"><span>High school graduation year</span><input className="input" value={b.basics.highSchoolYear} onChange={(e) => basics("highSchoolYear", e.target.value)} placeholder="e.g. 2025" /></label>
@@ -217,6 +222,7 @@ export function ResumeBuilder({ onDone, onCancel }: { onDone: () => void; onCanc
         </div>
       )}
 
+      {b.step === 0 && need0.length > 0 && <p className="xs muted" data-testid="builder-missing">To continue, add {need0.join(", ")}.</p>}
       <div className="row-between">
         <button className="btn btn-ghost" disabled={busy} onClick={() => (b.step === 0 ? onCancel() : set({ step: b.step - 1 }))}><ArrowLeft size={16} /> {b.step === 0 ? "Upload a resume instead" : "Back"}</button>
         <button className="btn btn-primary" disabled={busy || !valid} data-testid="button-builder-next"

@@ -21,6 +21,7 @@ import { trackerCsv, trackerRows } from "@shared/trackerTable";
 import { nextOutfit, rankOf, streak, weekKey, xpOf } from "@shared/game";
 import { getLook } from "../lib/look";
 import CalendarPage from "./Calendar";
+import { TryNewSwitch, useTryNew } from "../components/TryNew";
 
 const STATUSES: TrackStatus[] = ["Saved", "Applied", "Received", "Heard back", "Interview", "Offer", "Rejected", "No reply", "Withdrawn"];
 const STATUS_HELP: Record<string, string> = {
@@ -38,10 +39,13 @@ export default function Progress({ calendar }: { calendar?: boolean }) {
   const { query } = useRoute();
   // Remy's log (owners first, Dec 10): Tracker's first tab, "track everything you do". Old hours stay under it until moved.
   const log = useAccess()("log") === "open";
-  const asked = query.get("tab") as Tab | null;
+  const asked0 = query.get("tab") as Tab | null;
+  // Try a layout (Dec 19): New puts To-dos first and folds Email updates into Applications, so four tabs, not five.
+  const tryNew = useTryNew();
+  const asked = tryNew && asked0 === "email" ? "tracker" : asked0;
   const known: Tab[] = ["calendar", "log", "tracker", "email", "todos", "hours"];
   // An old or mistyped ?tab= (e.g. "applications") showed an empty page; it now lands on Calendar.
-  const tab: Tab = calendar ? "calendar" : asked === "log" && !log ? "tracker" : asked && known.includes(asked) ? asked : "calendar";
+  const tab: Tab = calendar ? "calendar" : asked === "log" && !log ? "tracker" : asked && known.includes(asked) ? asked : tryNew ? "todos" : "calendar";
   const { ws } = useStore();
   const owner = useOwnerView(); // tabs redesign (Nov 22), owners first
   const open = ws!.suggestions.filter((s) => s.state === "open").length;
@@ -55,15 +59,17 @@ export default function Progress({ calendar }: { calendar?: boolean }) {
   return (
     <>
       {owner && <JobsSeg at="applied" />}
+      <TryNewSwitch />
       <PageHead hue="track" icon={<BarChart3 />} title={name} line={name === "Tracker" ? <p className="muted" data-testid="text-tracker-sub">{log ? "Your dates, applications and everything you do, in one place." : "Your dates and every application, in one place."}</p> : owner ? <ProgressLine w={ws!} kept={kept} /> : <p className="hide-phone">Track every application, turn recruiting emails into reviewed status updates, and keep your to-dos honest.</p>} />
       <div className="tabs" role="tablist">
-        {([["calendar", "Calendar"], ["tracker", "Applications"], ...(log ? [["log", "Log"]] : []), ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ...(log ? [] : [["hours", "Hours"]])] as [Tab, string][]).map(([k, l]) => (
+        {((tryNew ? [["todos", "To-dos"], ["calendar", "Calendar"], ["tracker", `Applications${open ? ` (${open})` : ""}`], log ? ["log", "Log"] : ["hours", "Hours"]]
+          : [["calendar", "Calendar"], ["tracker", "Applications"], ...(log ? [["log", "Log"]] : []), ["email", `Email updates${open ? ` (${open})` : ""}`], ["todos", "To-dos"], ...(log ? [] : [["hours", "Hours"]])]) as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" className="tab" aria-selected={tab === k} onClick={() => go(k === "calendar" ? "/calendar" : `/progress?tab=${k}`)} data-testid={`tab-progress-${k}`}>{l}</button>
         ))}
       </div>
       {tab === "calendar" && <CalendarPage embedded />}
       {tab === "tracker" && <Tracker kept={kept} start={start} />}
-      {tab === "email" && <EmailUpdates />}
+      {(tab === "email" || (tryNew && tab === "tracker")) && <EmailUpdates />}
       {tab === "todos" && <Todos />}
       {tab === "log" && log && <LogTab query={query} />}
       {(tab === "hours" || (tab === "log" && log && !!ws!.hours?.length)) && <Hours />}

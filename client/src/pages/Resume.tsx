@@ -5,6 +5,7 @@ import { openingRanker } from "@shared/order";
 import { filePages, reviewResume } from "@shared/review";
 import { dropDates, skillGroupName } from "@shared/words";
 import { Fragment, useRef, useEffect, useMemo, useState } from "react";
+import { TryNewSwitch, useTryNew } from "../components/TryNew";
 import {
   AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronUp, Download, FileText, Link2, Pencil, Plus, RotateCcw, ShieldAlert, ShieldCheck, Sparkles,
   Search, Star, Trash2, X,
@@ -52,6 +53,7 @@ export default function Resume({ query }: { query: URLSearchParams }) {
   const setTab = (t: Tab) => go(`/resume?tab=${t}`);
   return (
     <>
+      <TryNewSwitch />
       <div className="page-head ph-intro" data-hue="resume" style={{ "--h": "var(--hue-resume)" } as React.CSSProperties}>
         <div>
           <span className="eyebrow">Resume/CV</span>
@@ -534,6 +536,9 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
   // A new draft starts at step 1 with a letter they haven't read yet (skeptic review).
   const firstDraft = useState(a.generatedAt)[0];
   useEffect(() => { if (a.generatedAt !== firstDraft) { setSub("changes"); setReadLetter(false); } }, [a.generatedAt]);
+  // Try a layout (Dec 19): New skips the empty "review changes" step when Remy changed nothing, and puts Approve at the top of the last step.
+  const tryNew = useTryNew();
+  useEffect(() => { if (tryNew && a.generatedAt && !a.changes.length) setSub((x) => (x === "changes" ? "letter" : x)); }, [tryNew, a.generatedAt]);
   const call = async (key: string, fn: () => Promise<{ workspace: Workspace }>, ok?: string) => {
     setBusy(key);
     const r = await run(fn, ok);
@@ -565,6 +570,20 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
   const letterIssues = a.letterFlags.filter((f) => f.type !== "placeholder").length;
   const coachOpen = useLetterCoachOpen();
 
+  const approveBar = (
+          <div className={"card card-pad row-between approve-bar" + (approvedNow || tryNew ? "" : " floating")}>
+            <span className="small">
+              {pending ? `${pending} change${pending > 1 ? "s" : ""} still need${pending > 1 ? "" : "s"} your decision in step 1.` : blocking ? `${blocking} change${blocking > 1 ? "s" : ""} you kept say${blocking > 1 ? "" : "s"} something your resume doesn't show. Fix ${blocking > 1 ? "them" : "it"} in step 1, or confirm ${blocking > 1 ? "they're" : "it's"} true there.` : letterIssues ? `Your cover letter says ${letterIssues} thing(s) your resume doesn't show (listed above). Fix the letter, or confirm they're true.` : approvedNow ? `Approved as version ${a.versions.length}. Your downloads are below; change anything and approve again.` : "Ready to approve."}
+            </span>
+            <div className="row">
+              {pending || blocking ? <button className="btn btn-primary" onClick={() => { goStep("changes"); window.scrollTo({ top: 0, behavior: "smooth" }); }} data-testid="button-back-to-changes">Back to step 1</button>
+              : letterIssues > 0 ? <>
+                <button className="btn btn-primary" onClick={() => goStep("letter")} data-testid="button-fix-letter">Fix the letter</button>
+                <button className="btn btn-secondary" onClick={() => approve(true)} disabled={!!busy} data-testid="button-approve-confirm">{busy === "approve" ? <Spinner /> : <ShieldCheck size={16} />} It's true, approve</button>
+              </> : <button className="btn btn-primary" onClick={() => approve()} disabled={!!busy} data-testid="button-approve-app">{busy === "approve" ? <Spinner /> : <ShieldCheck size={16} />} {approvedNow ? "Approve again" : "Approve this version"}</button>}
+            </div>
+          </div>
+  );
   return (
     <div className="stack">
       <div className="card card-pad">
@@ -606,7 +625,7 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
           {(() => {
             const approved = approvedNow;
             const steps: [Sub, string, string, boolean][] = [
-              ["changes", "Review Remy's changes", !a.changes.length ? "None proposed" : pending ? `${pending} left to decide` : blocking ? `${blocking} need${blocking > 1 ? "" : "s"} a look` : `All ${a.changes.length} decided`, !pending && !blocking],
+              ["changes", "Review Remy's changes", !a.changes.length ? (tryNew ? "Already fits, nothing to change" : "None proposed") : pending ? `${pending} left to decide` : blocking ? `${blocking} need${blocking > 1 ? "" : "s"} a look` : `All ${a.changes.length} decided`, !pending && !blocking],
               ["letter", "Read your cover letter", readLetter || approved ? "Read" : "About a minute", readLetter || approved],
               ["export", "Approve & download", approved ? `Version ${a.versions.length} ready` : "Final check, then your files", approved],
             ];
@@ -614,7 +633,7 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
           })()}
           {sub === "changes" && <Changes a={a} />}
           {sub === "letter" && <Letter a={a} />}
-          {sub === "export" && <>{onChangeOpening && <NameChoice />}<Checks a={a} /><ExportView a={a} job={job} /></>}
+          {sub === "export" && <>{tryNew && approveBar}{onChangeOpening && <NameChoice />}{tryNew ? <details className="tn-fold" data-testid="tn-checks"><summary>See what Remy checked</summary><Checks a={a} /></details> : <Checks a={a} />}<ExportView a={a} job={job} /></>}
           <QuickRate place="tailor" id={"tailor:" + a.id + ":" + a.generatedAt} label="Is this tailored draft useful?" />
           {sub !== "export" ? (
             <div className="card card-pad row-between approve-bar" data-testid="step-next-bar">
@@ -625,19 +644,7 @@ function AppEditor({ a, job, autoStart = false, onChangeOpening }: { a: Applicat
                 {sub === "changes" ? "Next: your cover letter" : "Next: approve & download"} <ArrowRight size={16} />
               </button>
             </div>
-          ) : (
-          <div className={"card card-pad row-between approve-bar" + (approvedNow ? "" : " floating")}>
-            <span className="small">
-              {pending ? `${pending} change${pending > 1 ? "s" : ""} still need${pending > 1 ? "" : "s"} your decision in step 1.` : blocking ? `${blocking} change${blocking > 1 ? "s" : ""} you kept say${blocking > 1 ? "" : "s"} something your resume doesn't show. Fix ${blocking > 1 ? "them" : "it"} in step 1, or confirm ${blocking > 1 ? "they're" : "it's"} true there.` : letterIssues ? `Your cover letter says ${letterIssues} thing(s) your resume doesn't show (listed above). Fix the letter, or confirm they're true.` : approvedNow ? `Approved as version ${a.versions.length}. Your downloads are below; change anything and approve again.` : "Ready to approve."}
-            </span>
-            <div className="row">
-              {pending || blocking ? <button className="btn btn-primary" onClick={() => { goStep("changes"); window.scrollTo({ top: 0, behavior: "smooth" }); }} data-testid="button-back-to-changes">Back to step 1</button>
-              : letterIssues > 0 ? <>
-                <button className="btn btn-primary" onClick={() => goStep("letter")} data-testid="button-fix-letter">Fix the letter</button>
-                <button className="btn btn-secondary" onClick={() => approve(true)} disabled={!!busy} data-testid="button-approve-confirm">{busy === "approve" ? <Spinner /> : <ShieldCheck size={16} />} It's true, approve</button>
-              </> : <button className="btn btn-primary" onClick={() => approve()} disabled={!!busy} data-testid="button-approve-app">{busy === "approve" ? <Spinner /> : <ShieldCheck size={16} />} {approvedNow ? "Approve again" : "Approve this version"}</button>}
-            </div>
-          </div>)}
+          ) : !tryNew && approveBar}
         </>
       )}
       {!a.generatedAt && !mine && (

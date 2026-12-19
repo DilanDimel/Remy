@@ -8,8 +8,10 @@ import { api, fmtDate, useStore } from "../lib/store";
 import { providerOn } from "../lib/signin";
 import { useRoute } from "../lib/router";
 import { CopyButton, Remy, Spinner, useTitle } from "../components/common";
+import { sentCode } from "./Welcome";
 import { RoutedList } from "../components/AlumniQuestions";
 import { HubHiring, HubImpact, HubTabs, type HubTab } from "../components/AlumniHub";
+import { TryNewSwitch, useTryNew } from "../components/TryNew";
 import { alumChat, ChatInboxView, sampleChat, type ChatApi } from "../components/Chat";
 
 const KEY = "remy-alum-key";
@@ -96,6 +98,7 @@ export default function AlumniPage() {
       <div className={`landing-card fade-up${me ? " al-wide" : ""}`}>
         {asOwner && me && <div className="al-owner" data-testid="alumni-owner-view"><span><b>Alumni view.</b> A preview of an alum's page with sample data. Nothing here is saved, and you aren't added as an alum.</span><a className="btn btn-secondary btn-sm" href="/" data-testid="button-alumni-back-to-remy">Back to Remy</a></div>}
         {err && <div className="notice notice-warn" role="alert" data-testid="alumni-error">{err}</div>}
+        <TryNewSwitch quiet />
         {body}
         {!(me && (me.status === "new" || editing)) && <div className="landing-foot"><p className="xs muted">RemyAI is a career coach for college students. Remy never sends email for students, and never shares your email outside Remy. <a className="auth-link" href="/policies">Privacy and terms</a></p></div>}
       </div>
@@ -107,13 +110,15 @@ function Join({ invite, from, onIn }: { invite: string; from: string | null; onI
   const { config } = useStore();
   const linkedin = providerOn(config, "linkedin_oidc");
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState("");
+  const [sent, setSentRaw] = useState(() => sentCode.read("remy-alum-code-sent"));
+  const setSent = (to: string) => { sentCode.write(to, "remy-alum-code-sent"); setSentRaw(to); };
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const tryNew = useTryNew();
   const call = async (fn: () => Promise<void>) => { setBusy(true); setMsg(""); try { await fn(); } catch (e: any) { setMsg(e.message); } finally { setBusy(false); } };
   const start = () => call(async () => { await api("POST", "/api/alumni/start", { email }); setSent(email.trim().toLowerCase()); });
-  const verify = (c = code) => call(async () => { const r = await api<{ key: string; me: AlumMe }>("POST", "/api/alumni/verify", { email: sent, code: c, invite }); onIn(r.key, r.me); });
+  const verify = (c = code) => call(async () => { const r = await api<{ key: string; me: AlumMe }>("POST", "/api/alumni/verify", { email: sent, code: c, invite }); sentCode.write("", "remy-alum-code-sent"); onIn(r.key, r.me); });
   return (
     <div className="stack" data-testid="alumni-join">
       <div className="landing">
@@ -121,6 +126,11 @@ function Join({ invite, from, onIn }: { invite: string; from: string | null; onI
         <h1 className="motto">{sent ? "Check your email" : "Help a student from your school"}</h1>
         <p className="sub">{from ? `Invited by ${from}. ` : ""}Answer one short question a month from a student, by email. You pick how many, and you can pause any time.</p>
       </div>
+      {tryNew && !sent && <div className="tn-how" data-testid="alumni-how">
+        <div><small>A question looks like this</small>"I'm a sophomore in biology. How did you find your first lab job?"</div>
+        <div><small>What it takes</small>About five minutes, by email or LinkedIn. You choose 1 to 5 students a month.</div>
+        <div><small>What students see</small>Only the card you fill in next: your name, class year and job. Your email is never public.</div>
+      </div>}
       {!invite && !sent && <p className="small muted" data-testid="alumni-no-invite">No invite link? You can still join. Someone from the Remy team checks new alumni first, usually within a day.</p>}
       {sent ? (
         <form className="stack-sm" onSubmit={(e) => { e.preventDefault(); verify(); }}>

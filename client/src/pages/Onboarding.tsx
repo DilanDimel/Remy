@@ -16,6 +16,7 @@ import { atAlumniSchool, atTcu, offerSchoolEmail, pendingSchoolCode, SchoolVerif
 import { AskCard, useAsks } from "../components/RemyAsk";
 import type { Ask } from "@shared/remyAsks";
 import { ResumeBuilder } from "../components/ResumeBuilder";
+import { TryNewSwitch, useTryNew } from "../components/TryNew";
 import { LinkedInGuide } from "../components/LinkedInGuide";
 import { useGoogleCalendar } from "../components/GoogleCalendar";
 import { useIsMobile } from "../hooks/use-mobile";
@@ -90,6 +91,7 @@ export default function Onboarding() {
     <div className="ob ob-owner" data-testid="setup-owner">
       <SetupNotebook shown={shown} back={welcomeBack} />
       <main className="ob-main">
+        <TryNewSwitch quiet />
         {card}
         {!config?.ai.available && <AiUnavailableNote />}
       </main>
@@ -243,7 +245,7 @@ function SetupPreview({ shown, reading }: { shown: number; reading: string }) {
         ))}
         {looking && !matches.length && [0, 1, 2].map((i) => <li key={"s" + i} className="ob-pv-skel busy" aria-hidden><span className="ob-pv-logo" /><span><i /><i /></span></li>)}
       </ul>
-      <p className="ob-pv-say" aria-live="polite">{looking ? "New ones drop in here as I find them." : matches.length ? shown >= 5 ? "They'll be waiting on Home and in Opportunities." : "Your answers here sharpen this list." : !w.profile.regions ? "Nothing near you yet. Tell me where to look and I'll search there." : "Nothing fits every choice yet. More places or fields shows more."}</p>
+      <p className="ob-pv-say" aria-live="polite">{looking ? "New ones drop in here as I find them." : matches.length ? shown >= 5 ? "They'll be waiting on Home and in Opportunities." : !w.profile.regions ? "From anywhere for now. Pick your places and I'll narrow them." : "Your answers here sharpen this list." : !w.profile.regions ? "Nothing near you yet. Tell me where to look and I'll search there." : "Nothing fits every choice yet. More places or fields shows more."}</p>
     </aside>
   );
 }
@@ -434,6 +436,7 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
   const first = firstName(ws!);
   const w = ws!;
   const [open, setOpen] = useState<"" | "resume" | "school" | "transcript">(w.resume ? (pendingSchoolCode() ? "school" : "") : "resume");
+  const tryNew = useTryNew();
   const ownerView = useOwnerView();
   const transcript = w.imports.find((i) => i.kind === TRANSCRIPT);
   const [busy, setBusy] = useState(false);
@@ -489,8 +492,8 @@ function ResumeStep({ onBack, onNext, onExplore, onBusy }: { onBack: () => void;
       </div>
 
       {/* Phones (Dilan, Nov 25): the optional accounts fold into one row so the resume stays the one thing on screen. */}
-      <details className="conn-more" open={!phone || open === "school"}>
-      <summary className="eyebrow" data-testid="toggle-other-accounts">Other accounts · optional<span className="conn-more-hint">{["LinkedIn", offerSchoolEmail(w, me) && "school email", meetings && "notes app", "transcript"].filter(Boolean).join(", ")}</span></summary>
+      <details className={"conn-more" + (tryNew ? " tn-later" : "")} open={(!phone && !tryNew) || open === "school"}>
+      <summary className="eyebrow" data-testid="toggle-other-accounts">{tryNew ? "Connect more later · optional" : "Other accounts · optional"}<span className="conn-more-hint">{["LinkedIn", offerSchoolEmail(w, me) && "school email", meetings && "notes app", "transcript"].filter(Boolean).join(", ")}</span></summary>
       <div className="stack-sm">
         <div className="conn-row">
           <span className="conn-ico linkedin" aria-hidden><LinkedInMark /></span>
@@ -719,7 +722,10 @@ function Preferences({ onBack }: { onBack: () => void }) {
   const fieldHits = fieldQ.trim() ? FIELD_GROUPS.flatMap(([, o]) => o).filter((o, i, all) => all.indexOf(o) === i && o.toLowerCase().includes(fieldQ.trim().toLowerCase())) : [];
   const toggleGroup = (g: string) => setOpenGroups((o) => (o.includes(g) ? o.filter((x) => x !== g) : [...o, g]));
   const [unsure, setUnsure] = useState(!!ws!.onboarding.exploring);
-  const [page, setPage] = useState(0);
+  // A refresh stays on the same half of this step (Dec 19 site test: it jumped back to the first).
+  const [page, setPageRaw] = useState(() => { try { return sessionStorage.getItem("remy-setup-page") === "1" ? 1 : 0; } catch { return 0; } });
+  const setPage = (n: number) => { try { sessionStorage.setItem("remy-setup-page", String(n)); } catch { /* private mode */ } setPageRaw(n); };
+  useEffect(() => () => { try { sessionStorage.removeItem("remy-setup-page"); } catch { /* private mode */ } }, []); // leaving the step forgets it; a refresh doesn't
   const [auth, setAuth] = useState(authChip(p.workAuth));
   const [reloc, setReloc] = useState(p.relocation ? [p.relocation] : []);
   const [dream, setDream] = useState(p.dreamEmployers || "");

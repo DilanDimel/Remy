@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { TryNewSwitch, useTryNew } from "../components/TryNew";
 import { LANDING_PICK_KEY } from "@shared/setupDefaults";
 import { Award, Check, ChevronDown, ShieldCheck } from "lucide-react";
 import { FIELD_GROUPS, fieldFor } from "@shared/fields";
@@ -243,6 +244,7 @@ export default function Landing2() {
     fetch("/api/public/careers?field=" + encodeURIComponent(ex.lookup)).then((r) => r.json()).then((d) => live && setJobs(closest(d?.[0]?.jobs || [], major).slice(0, 3))).catch(() => live && setJobs([]));
     return () => { live = false; };
   }, [ex.lookup]);
+  const tryNew = useTryNew();
   // Sections ease in as they scroll into view (CSS keeps them visible when motion is reduced or JS is off).
   useEffect(() => {
     const els = page.current?.querySelectorAll(".rv") || [];
@@ -300,7 +302,7 @@ export default function Landing2() {
       <section className="lp2-sec" id="what" aria-labelledby="what-h">
         <div className="lp2-w">
           <h2 id="what-h">What Remy does</h2>
-          <p className="lp2-sub">Eight places, one coach. Each one does a single job well.</p>
+          <p className="lp2-sub">{tryNew ? "Six" : "Eight"} places, one coach. Each one does a single job well.</p>
           <div className="lk-places rv">
             <div className="lk-place" style={{ "--hue": "var(--gem-blue)" } as React.CSSProperties}>
               <span className="lk-tag">Jobs</span><h3>Openings you can actually get</h3><p>Remy checks 85,000+ employers&rsquo; own career sites against your year, field, place and start date. Keep the ones you like, pass on the rest, and Remy learns.</p>
@@ -430,6 +432,7 @@ export default function Landing2() {
       </section>
 
       <div className="lp2-w">
+        <TryNewSwitch quiet />
         <footer className="lp2-foot">
           <span>&copy; 2026 RemyAI LLC &middot; Fort Worth, Texas</span>
           <nav aria-label="Footer">

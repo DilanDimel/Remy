@@ -1,6 +1,7 @@
 import { EmailBlocked } from "../components/EmailBlocked";
 import { LOOKS, getLook, setLook } from "@/lib/look";
 import { JOB_VIEWS, getJobView, setJobView } from "@/lib/jobView";
+import { TryNewSwitch } from "../components/TryNew";
 import { useEffect, useState } from "react";
 import { Bell, Check, Clock, Download, Info, Lock, LogOut, Mic, Palette, Pencil, Plus, Trash2, Upload, UserRound } from "lucide-react";
 import { ALL_PATHS, type MemoryFact, type Profile, type Workspace } from "@shared/types";
@@ -64,6 +65,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   );
   if (owner) return (
     <div className="ac">
+      <TryNewSwitch />
       <PageHead hue="acct" icon={<UserRound />} title={t("Account")} line={<p className="op-say ac-say" data-testid="text-account-say"><b>{say[0]}</b> {say[1]}</p>} />
       {tabs}
       {tab === "profile" && <OwnerProfile />}
@@ -77,6 +79,7 @@ export default function Accounts({ query }: { query: URLSearchParams }) {
   );
   return (
     <>
+      <TryNewSwitch />
       <PageHead hue="acct" icon={<UserRound />} title="Account" line={<p className="hide-phone">See exactly what Remy knows, where it came from, and change or delete it.</p>} />
       {tabs}
       {tab === "profile" && <div className="card card-pad stack"><ProfilePhoto initials={(ws!.profile.preferredName || knownName(ws!) || "S").split(/\s+/).map((x: string) => x[0]).slice(0, 2).join("").toUpperCase()} /><p className="xs muted">Changes here update fit and recommendations. Approved application documents are never rewritten — they're marked for your review instead.</p><ProfileForm /></div>}
