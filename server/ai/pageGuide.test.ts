@@ -8,10 +8,10 @@ const SCREENS: [string, string[]][] = [
   ["/", ["To-Dos", "Events", "Opportunities"]],
   ["/path", ["Career exploration", "Your field's road", "Future of your field", "Skills & certifications"]],
   ["/resume", ["Base resume", "Check what Remy read", "Make it stronger", "Your file", "Tailor for an opening", "Review Remy's changes", "Read your cover letter", "Approve & download", "LinkedIn", "Approved & exports"]],
-  ["/opportunities", ["All", "Jobs & internships", "Campus jobs", "Events"]],
+  ["/opportunities", ["All", "Internships", "Part-time", "Programs", "Jobs & internships", "Campus jobs", "Events"]],
   ["/interview", []], ["/community", []], ["/calendar", []],
-  ["/progress", ["Applications", "Email updates", "To-dos", "Hours"]],
-  ["/accounts", ["Profile", "Connected sources", "AI memory", "Appearance & alerts", "Account & data"]],
+  ["/progress", ["Calendar", "Applications", "Log", "Email updates", "To-dos", "Hours"]],
+  ["/accounts", ["Profile", "Connected sources", "AI memory", "What Remy knows", "Achievements", "Appearance & alerts", "Account & data"]],
 ];
 
 test("page guide: every student page and tab has a line", () => {

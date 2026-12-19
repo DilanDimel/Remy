@@ -1,0 +1,18 @@
+# Full real-user test of the live site (Dec 19)
+
+Dilan asked for a heavy test like a new user: homepage top to bottom, sign up with his personal email, setup, every tab, student + owner + alumni view, then a fix proposal with mockups. 101 screens captured, every flow clicked on a fresh account, 0 crashes, 55 findings. Notes and screenshots: `/mnt/project-files/full-test-dec19/` (NOTES.md).
+
+Round 1 fixes (this PR), all straight to students (bug fixes):
+- Phone My Path was 530 px wide on a 390 px screen. Cause: `.remy-next` (shared "Remy's next step" row) had no `min-width: 0`, so its one-line why text stretched any grid parent. Fixed in the shared rule, so every page is covered.
+- `server/ai/pageGuide.ts` described pages that no longer exist ("the dark card", "Getting started lists five first steps"). Rewritten for today's Home, My Path, Resume, Jobs, Tracker (Calendar, Log), Community and Account; chat prompt also writes dates as "Dec 31" and checks open to-dos before adding one.
+- Log: an event or person at your school no longer links to the EDUCATION entry ("Already on your resume").
+- `fieldFromMajor`: a double major pre-picks both fields (shared, so the app's setup gets it too).
+- Homepage major picker: "No match yet" showed while still typing a major.
+- Jobs "Change" opens the roles answer on the profile (`/accounts?tab=profile&edit=<key>`).
+- `shortPlace` reads " | " separated locations (Home showed "Bellevue" for a posting that also lists Frisco).
+- Tailor tab: with one application it no longer shows twice; an empty change list says the resume already fits.
+- Community tabs: People first. Alumni preview sample data is one consistent person (Priya, biology). Owners' setup doesn't ask the kinds of work twice. `/careers` opens on the student's own field. Sophomore finance season line reworded.
+
+native/: nothing edited. Shared changes (`fieldFromMajor`, `experienceLog`, `seasons`) reach the app as they are; the rest is website-only layout or text.
+
+Next: proposal + real-size mockups (My Path first, one-screen pages, one place per thing), then build what Dilan picks.

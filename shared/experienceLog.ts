@@ -163,7 +163,8 @@ export function linkLog(e: LogEntry, ctx: LogContext): LogLinks {
   const thread = [...ctx.log.filter((x) => x.id !== e.id && e.org && same(x.org, e.org)), e].sort((a, b) => a.at.localeCompare(b.at));
   const hours = thread.reduce((n, x) => n + (x.hours || 0), 0);
   let onResume: LogLinks["onResume"];
-  for (const s of ctx.resume?.sections || []) for (const r of s.entries) if (!onResume && e.org && same(r.org, e.org)) onResume = { section: s.heading, org: r.org, role: r.role, entryId: r.id };
+  // An event or a person at your school isn't the degree on your resume (Dec 19: a Neeley career fair said "Already on your resume under EDUCATION").
+  if (e.kind !== "event" && e.kind !== "person") for (const s of ctx.resume?.sections || []) if (!/educat/i.test(s.heading)) for (const r of s.entries) if (!onResume && e.org && same(r.org, e.org)) onResume = { section: s.heading, org: r.org, role: r.role, entryId: r.id };
   const names = new Set((ctx.contacts || []).map((c) => norm(c.name)));
   const knownPeople = (e.people || []).filter((p) => names.has(norm(p.name))).map((p) => p.name);
   const w = words(e.text);

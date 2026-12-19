@@ -59,3 +59,9 @@ test("someone met gets a thank-you to-do for the next day; other entries get non
   assert.equal(t.id, "t-p"); assert.equal(t.title, "Send Sarah Kim a thank-you"); assert.equal(t.due, "2026-12-11"); assert.equal(t.category, "Connect");
   assert.equal(thankYouTask(readLog("Volunteered at the food bank for 2 hours", today, "v")), null);
 });
+
+test("a career fair at your school is not the degree on your resume", () => {
+  const e = readLog("Went to the Neeley finance career fair and talked to two recruiters from Fidelity", today, "f");
+  const resume = { sections: [{ id: "s", heading: "EDUCATION", entries: [{ id: "x", org: "Texas Christian University, Neeley School of Business", role: "BBA in Finance", location: "", dates: "", bullets: [] }] }] } as any;
+  assert.equal(linkLog(e, { log: [], resume }).onResume, undefined);
+});

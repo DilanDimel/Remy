@@ -209,8 +209,8 @@ function SignIn() {
 
 const BROWSE = ["Finance", "Accounting", "Marketing", "Nursing", "Software & computer science", "Education & teaching", "Psychology & social work", "Engineering", "Journalism & communications", "Entrepreneurship"];
 type Occ = { title: string; change: number; openings: number | null; wage: number | null; education: string };
-export function FieldBrowser() {
-  const [field, setField] = useState(BROWSE[2]);
+export function FieldBrowser({ start = "" }: { start?: string }) {
+  const [field, setField] = useState(BROWSE.includes(start) ? start : BROWSE[2]);
   const [jobs, setJobs] = useState<Occ[] | null>(null);
   useEffect(() => {
     let live = true;

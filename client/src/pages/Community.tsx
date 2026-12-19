@@ -196,7 +196,7 @@ export default function Community() {
 }
 
 function ChatTabs({ tab, setTab, unread }: { tab: "Messages" | "People"; setTab: (t: "Messages" | "People") => void; unread: number }) {
-  return <div className="alh-tabs" role="tablist" aria-label="Community">{(["Messages", "People"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)} data-testid={`tab-community-${t.toLowerCase()}`}>{t}{t === "Messages" && unread > 0 && <span className="alh-dot">{unread}</span>}</button>)}</div>;
+  return <div className="alh-tabs" role="tablist" aria-label="Community">{(["People", "Messages"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)} data-testid={`tab-community-${t.toLowerCase()}`}>{t}{t === "Messages" && unread > 0 && <span className="alh-dot">{unread}</span>}</button>)}</div>;
 }
 
 // Owners (tabs redesign, Nov 22): Remy's line, one nudge, warmth on each person, and where to meet more people.

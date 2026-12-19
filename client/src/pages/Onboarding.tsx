@@ -821,7 +821,8 @@ function Preferences({ onBack }: { onBack: () => void }) {
             </div>
             {owner && unsure && <span className="xs muted fade-up">No problem. Pick any that sound interesting, or none. Remy will search by your major and show you where it leads on My Path.</span>}</Q>
           <div className="pref-pair">
-          <Q why="Only these kinds show up in Opportunities."><strong>What kinds of opportunities do you want?</strong><Chips options={everyone ? [...KINDS_OF_WORK, "Events & networking"] : TYPE_OPTS} value={types} onChange={setTypes} testid="pref-type" /></Q>
+          {/* Step 1 already asked the kinds of work (owners' setup): not asked twice (Dec 19 site test). */}
+          {!(everyone && p.opportunityTypes) && <Q why="Only these kinds show up in Opportunities."><strong>What kinds of opportunities do you want?</strong><Chips options={everyone ? [...KINDS_OF_WORK, "Events & networking"] : TYPE_OPTS} value={types} onChange={setTypes} testid="pref-type" /></Q>}
           <Q why="I hide openings that start before you can."><strong>When do you want to start?</strong><Chips options={timelineOptions()} value={timeline} onChange={setTimeline} testid="pref-when" />
             <span className="xs muted">Pick all that work. Leave empty if you're open to anything.</span></Q>
           </div>

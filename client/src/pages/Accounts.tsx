@@ -344,7 +344,8 @@ function OwnerProfile() {
   const p = w.profile;
   // Editing one answer opens a box right where it sits (Dilan, Dec 12: tapping one pencil used to swap the whole page
   // for a 25-box form). Enter or Save keeps it, Esc or Cancel puts it back.
-  const [editK, setEditK] = useState<keyof Profile | null>(null);
+  // ?edit=targetRoles opens that answer (Jobs' "Change" lands on the thing it changes, not the top of the page).
+  const [editK, setEditK] = useState<keyof Profile | null>(() => { const k = new URLSearchParams(location.search).get("edit") as keyof Profile; return k && k in p ? k : null; });
   const [draft, setDraft] = useState<Profile>(p);
   const open = (k: keyof Profile) => { setDraft(w.profile); setEditK(k); };
   const close = () => setEditK(null);

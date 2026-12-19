@@ -20,27 +20,27 @@ export const nextMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMont
 /** Owners' "Alumni" view (Dec 11, Dilan: owners must never be asked to sign up): a preview with sample data. Nothing here
  *  calls the server, so no alum row is made and nothing is saved. */
 const sampleMe = (school: string): AlumMe => ({
-  email: "", status: "live", cap: 3, notify: true, thisMonth: 1, helped: 4, invite: "",
-  card: { name: "Jordan Ellis", school, year: "2022", major: "Finance", title: "Financial Analyst", company: "Northwind Partners", city: "Dallas, TX", helps: ["Answer questions by email", "Recruiting timeline for my field"], note: "Ask me about recruiting timelines.", reach: "email", linkedin: "" },
+  email: "", status: "live", cap: 3, notify: true, thisMonth: 1, helped: 3, invite: "",
+  card: { name: "Priya Shah", school, year: "2022", major: "Biology", title: "Research Associate", company: "UT Southwestern", city: "Dallas, TX", helps: ["Answer questions by email", "Recruiting timeline for my field"], note: "Ask me about recruiting timelines.", reach: "email", linkedin: "" },
   asks: [
-    { id: "s1", student: "Maya, junior, Finance", topic: "How did you get your internship?", at: new Date(Date.now() - 864e5).toISOString(), state: "open", outcome: "" },
-    { id: "s2", student: "Leo, sophomore, Accounting", topic: "What's the first year like?", at: new Date(Date.now() - 9 * 864e5).toISOString(), state: "replied", outcome: "Thank you, the timeline you sent helped me plan my spring." },
+    { id: "s1", student: "Maya, sophomore, Biology", topic: "How did you get your first lab job?", at: new Date(Date.now() - 864e5).toISOString(), state: "open", outcome: "" },
+    { id: "s2", student: "Leo, junior, Nursing", topic: "What's the first year like?", at: new Date(Date.now() - 9 * 864e5).toISOString(), state: "replied", outcome: "Thank you, the timeline you sent helped me plan my spring." },
   ],
 });
 const SAMPLE_QS: RoutedQuestion[] = [
-  { id: "q1", student: "Ava, sophomore, Finance", topic: "Recruiting timeline", body: "I'm a sophomore in finance and I've applied to two bank programs. Should I also apply to advisory roles this cycle, or focus on banks first?", at: new Date().toISOString(), days: 0, state: "waiting", answer: "", helped: false, left: 3 },
+  { id: "q1", student: "Ava, sophomore, Biology", topic: "Recruiting timeline", body: "I'm a sophomore in biology and I've applied to two summer research programs. Should I also email labs directly this cycle, or wait to hear back first?", at: new Date().toISOString(), days: 0, state: "waiting", answer: "", helped: false, left: 3 },
 ];
 const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString();
 /** Sample hub tabs for the owners' preview (feature "alumnihub"), same shape the server sends a real alum. */
 const SAMPLE_HUB: AlumHub = {
   open: true, referredThisMonth: 0,
   impact: [
-    { who: "Maya, junior, Finance", at: ago(2), line: "Your tip on the timeline got me to apply early.", next: "interview", kind: "ask" },
-    { who: "Leo, sophomore, Accounting", at: ago(9), line: "Thank you, the timeline you sent helped me plan my spring.", next: "applied", kind: "ask" },
-    { who: "Ava, sophomore, Finance", at: ago(23), line: "", next: "", kind: "question" },
+    { who: "Maya, sophomore, Biology", at: ago(2), line: "Your tip on the timeline got me to apply early.", next: "interview", kind: "ask" },
+    { who: "Leo, junior, Nursing", at: ago(9), line: "Thank you, the timeline you sent helped me plan my spring.", next: "applied", kind: "ask" },
+    { who: "Ava, sophomore, Biology", at: ago(23), line: "", next: "", kind: "question" },
   ],
-  jobs: [{ id: "j1", role: "Summer Analyst, 2027", place: "Dallas, TX", link: "https://careers.example.com/jobs/2214", note: "Small team, lots of client time. Happy to say what the interviews are like.", refer: 2, at: ago(3), daysLeft: 27, open: true }],
-  referrals: [{ id: "r1", jobId: "j1", role: "Summer Analyst, 2027", student: "Maya, junior, Finance", at: ago(1), state: "open" }],
+  jobs: [{ id: "j1", role: "Summer Research Intern, 2027", place: "Dallas, TX", link: "https://careers.example.com/jobs/2214", note: "Small lab, lots of bench time. Happy to say what the interviews are like.", refer: 2, at: ago(3), daysLeft: 27, open: true }],
+  referrals: [{ id: "r1", jobId: "j1", role: "Summer Research Intern, 2027", student: "Maya, sophomore, Biology", at: ago(1), state: "open" }],
 };
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 

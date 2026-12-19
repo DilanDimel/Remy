@@ -24,7 +24,7 @@ const WINDOWS: Window[] = [
     3: "Top-firm junior-summer seats were decided a year earlier. Boutique firms recruit September to December." } },
   { field: /invest|bank|financ|econom|wealth|private equity|hedge|trading/i, label: "Banking and finance", from: 9, to: 2, ahead: "18 to 21 months ahead", later: [1], source: "https://app.the-trackr.com/us-finance", years: {
     1: "Bank analyst programs don't take first-years. Look for insight programs, some of which open around February.",
-    2: "This is your year: banks open September to February for the summer after junior year. Corporate finance programs come later, mostly for juniors.",
+    2: "This is your year: banks hire sophomores from September to February for the internship in the summer after junior year. Corporate finance programs come later, mostly for juniors.",
     3: "Junior-summer bank seats mostly filled a year ago. Look at middle-market banks, off-cycle roles and corporate finance programs (August to January)." } },
   { field: /nurs/i, label: "Nursing", from: 11, to: 1, ahead: "about 7 months ahead", later: [1, 2], source: "https://www.uofmhealth.org/bsn-student-nurse-extern-program", years: {
     1: "Externships need clinical coursework, so they come later.",
