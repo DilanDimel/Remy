@@ -10,6 +10,12 @@ import Landing2 from "./Landing2";
 import { inAppBrowser } from "@shared/inAppBrowser";
 import { signinFailReason, track } from "../lib/analytics";
 
+/** The address a sign-in code was just sent to, kept for this tab only and for as long as the code lasts. */
+export const sentCode = {
+  read: (key = "remy-code-sent") => { try { const [to, at] = (sessionStorage.getItem(key) || "").split("|"); return to && Date.now() - +at < 10 * 60_000 ? to : ""; } catch { return ""; } },
+  write: (to: string, key = "remy-code-sent") => { try { to ? sessionStorage.setItem(key, `${to}|${Date.now()}`) : sessionStorage.removeItem(key); } catch { /* private mode */ } },
+};
+
 export function useGoogleButton(onCredential: (cred: string) => void) {
   const { config } = useStore();
   const ref = useRef<HTMLDivElement>(null);
@@ -78,7 +84,9 @@ function SignIn() {
   const [busy, setBusy] = useState<"" | Provider | "google">("");
   const [emailOpen, setEmailOpen] = useState(true); // open from the start: no extra tap to reach the email box (Nov 25)
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState("");
+  // The code screen survives a refresh (Dec 19 site test: refreshing lost it and you had to send a new code). Codes last 10 minutes.
+  const [sent, setSentRaw] = useState(sentCode.read);
+  const setSent = (to: string) => { sentCode.write(to); setSentRaw(to); };
   const [code, setCode] = useState("");
   const codes = !!config?.emailCodes;
   const inApp = typeof navigator === "undefined" ? null : inAppBrowser(navigator.userAgent); // Google blocks sign-in in these
@@ -121,7 +129,7 @@ function SignIn() {
   const verify = async (c = code) => {
     setBusy("Work/School Email");
     const r = await run(() => api("POST", "/api/auth/email/verify", { email: sent, code: c }).catch(failed("email_code")));
-    if (r) setSession(r.me, r.workspace);
+    if (r) { sentCode.write(""); setSession(r.me, r.workspace); }
     setBusy("");
   };
   const sso = (via: Provider, icon: ReactNode) => !(via === "Work/School Email" ? codes || providerOn(config, "email") : providerOn(config, SB[via])) ? null : (
