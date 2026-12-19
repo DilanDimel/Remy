@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-19-0517-a0b4f5c",
+  "date": "2026-12-19T05:17:09Z",
+  "sha": "a0b4f5c4633870ea99a429a800cf3bf6174905fd",
+  "pr": 893,
+  "label": "Daily summary Dec 18 + team hours",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/calendar-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/community-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/home-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/jobs-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/landing-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/path-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/resume-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-19-0517-a0b4f5c/tracker-desk.jpg",
+    "phone": "v/2026-12-19-0517-a0b4f5c/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-18-0517-e887e14",
   "date": "2026-12-18T05:17:27Z",
   "sha": "e887e1476d7734b766e1b32565be0f5fe5779d19",
