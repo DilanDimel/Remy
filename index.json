@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-19-0654-40b4a0e",
+  "date": "2026-12-19T06:54:46Z",
+  "sha": "40b4a0e75d406f865080ed8a8de458c8a25a1e93",
+  "pr": 897,
+  "label": "Open the My Path versions and the layout switch to students",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-19-0654-40b4a0e/calendar-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-19-0654-40b4a0e/community-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-19-0654-40b4a0e/home-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-19-0654-40b4a0e/jobs-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-19-0654-40b4a0e/landing-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-19-0654-40b4a0e/path-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-19-0654-40b4a0e/resume-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-19-0654-40b4a0e/tracker-desk.jpg",
+    "phone": "v/2026-12-19-0654-40b4a0e/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-19-0517-a0b4f5c",
   "date": "2026-12-19T05:17:09Z",
   "sha": "a0b4f5c4633870ea99a429a800cf3bf6174905fd",
