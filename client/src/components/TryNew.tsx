@@ -1,12 +1,11 @@
 // "Try the new layout" (Dec 19, Dilan: "put all the options on there so I can click through on the website and let
-// people try it"). Owners only: a switch on Home, Jobs and Community flips those pages between today's layout and the
-// proposed one from the Dec 19 site test. The choice is kept on this device; students never see the switch or the layout.
+// people try it", then "push everything to the students view"). A switch on Home, Jobs and Community flips those pages
+// between today's layout and the proposed one from the Dec 19 site test. Everyone signed in gets it; the choice is kept on this device.
 import { useEffect, useSyncExternalStore } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { datedPlan, planDay } from "@shared/datedPlan";
 import { roadFor, planYear } from "@shared/roads";
 import type { Workspace } from "@shared/types";
-import { useOwnersOnly } from "../lib/store";
 
 const KEY = "remy-try-layout";
 const subs = new Set<() => void>();
@@ -16,18 +15,16 @@ const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; 
 
 /** True when an owner has the proposed layout on. Also hangs `try-new` on <html> so the CSS block can restyle the page. */
 export function useTryNew() {
-  const owner = useOwnersOnly(), picked = useSyncExternalStore(sub, read, () => false);
-  const on = owner && picked;
+  const on = useSyncExternalStore(sub, read, () => false);
   useEffect(() => { document.documentElement.classList.toggle("try-new", on); return () => document.documentElement.classList.remove("try-new"); }, [on]);
   return on;
 }
 
 export function TryNewSwitch() {
-  const owner = useOwnersOnly(), on = useTryNew();
-  if (!owner) return null;
+  const on = useTryNew();
   return (
-    <div className="pv-switch tn-switch" role="group" aria-label="Page layout (owners)" data-testid="try-new-switch">
-      <span className="xs muted">Owners · try a layout</span>
+    <div className="pv-switch tn-switch" role="group" aria-label="Page layout" data-testid="try-new-switch">
+      <span className="xs muted">Try a layout</span>
       <button className={"chip" + (!on ? " chip-on" : " chip-plain")} aria-pressed={!on} onClick={() => write(false)} data-testid="button-try-today">Today</button>
       <button className={"chip" + (on ? " chip-on" : " chip-plain")} aria-pressed={on} onClick={() => write(true)} data-testid="button-try-new">New</button>
     </div>
