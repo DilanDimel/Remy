@@ -1,5 +1,46 @@
 [
  {
+  "id": "2026-12-19-0928-c420ea2",
+  "date": "2026-12-19T09:28:57Z",
+  "sha": "c420ea25e177b52b7ff0fc56a1c85ed5752991c5",
+  "pr": 900,
+  "label": "License steps for every state; no junior or senior year at two-year colleges",
+  "pages": {
+   "calendar": {
+    "desk": "v/2026-12-19-0928-c420ea2/calendar-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/calendar-phone.jpg"
+   },
+   "community": {
+    "desk": "v/2026-12-19-0928-c420ea2/community-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/community-phone.jpg"
+   },
+   "home": {
+    "desk": "v/2026-12-19-0928-c420ea2/home-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/home-phone.jpg"
+   },
+   "jobs": {
+    "desk": "v/2026-12-19-0928-c420ea2/jobs-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/jobs-phone.jpg"
+   },
+   "landing": {
+    "desk": "v/2026-12-19-0928-c420ea2/landing-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/landing-phone.jpg"
+   },
+   "path": {
+    "desk": "v/2026-12-19-0928-c420ea2/path-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/path-phone.jpg"
+   },
+   "resume": {
+    "desk": "v/2026-12-19-0928-c420ea2/resume-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/resume-phone.jpg"
+   },
+   "tracker": {
+    "desk": "v/2026-12-19-0928-c420ea2/tracker-desk.jpg",
+    "phone": "v/2026-12-19-0928-c420ea2/tracker-phone.jpg"
+   }
+  }
+ },
+ {
   "id": "2026-12-19-0719-63f9842",
   "date": "2026-12-19T07:19:59Z",
   "sha": "63f98423e59a4bdb3acdae5c9f4d534133e8284f",
