@@ -1,6 +1,6 @@
 import type { Job, Me, Workspace } from "@shared/types";
 import { accessOf } from "@shared/features";
-import { roadFor } from "@shared/roads";
+import { roadForStudent } from "@shared/roads";
 import { aiJson } from "../ai/ai";
 import { fetchPublic, htmlToText } from "../resume/parse";
 import { uid } from "../platform/ids";
@@ -98,7 +98,7 @@ export function compToJob(c: Comp, fieldLabel: string, now = new Date()): Job {
 /** Upcoming competitions for the student's field, as event openings. Empty when Remy can't tell their field or AI is off. */
 export async function competitionsFor(ws: Workspace, find = search): Promise<Job[]> {
   const p = ws.profile;
-  const road = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  const road = roadForStudent(p);
   if (!road) return [];
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
   const key = `competitions|${road.key}`;

@@ -430,6 +430,9 @@ async function fillFullPosting(job: Job, ws: Workspace) {
 // Openings that can't be applied to anymore. Checked on every read rather than cached in
 // fits, because a deadline passes and a link breaks without the student doing anything.
 const centralToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+/** Today for one student: their own time zone when a device has told us it (Dec 19: a student in Hawaii or New York
+ *  got Central's date), else Central. Batch sweeps over everyone stay on centralToday. */
+const todayFor = (ws?: { settings?: { timeZone?: string } }) => ws?.settings?.timeZone ? localNow(new Date(), ws.settings.timeZone).today : centralToday();
 /** Email upgrades (proposal 4.5, key `emails2`, owners first): open for this address's owner, or released. */
 const emails2For = async (email: string) => accessOf(await features.releases(), "emails2", await admin.isOwner({ kind: "google", email })) === "open";
 const HOST = () => process.env.PUBLIC_HOST || "remyai.org";
@@ -1495,7 +1498,7 @@ export async function registerRoutes(_server: Server, app: Express) {
     if (!ctx.me.owner && !(await beta.openAccess())) bad("Beta Insider isn't open yet.", 403);
     if (!ctx.ws.insider) {
       if (!insiderEligible(ctx.ws) && !ctx.me.owner) bad(`Use Remy on ${INSIDER_AFTER_DAYS} different days first.`);
-      ctx.ws.insider = { joinedAt: centralToday() };
+      ctx.ws.insider = { joinedAt: todayFor(ctx.ws) };
       await ctx.save();
       const p = ctx.ws.profile;
       await beta.saveInsider(ctx.me.email || "", { name: p.name, school: p.school, major: p.major, classYear: p.classYear }, req.body?.answers || {});
@@ -1504,14 +1507,14 @@ export async function registerRoutes(_server: Server, app: Express) {
   }));
   app.post("/api/insider/survey", route(async (req, res, ctx) => {
     if (!ctx.ws.insider) bad("Join Beta Insider first.");
-    if (!insiderSurveyDue(ctx.ws, centralToday())) return res.json(ctx.ws); // a second tab answering again changes nothing
+    if (!insiderSurveyDue(ctx.ws, todayFor(ctx.ws))) return res.json(ctx.ws); // a second tab answering again changes nothing
     if (!(await allow("feedback:" + ctx.me.id, 20, 60 * 60_000))) bad("Thanks! That's a lot of feedback at once; please wait a bit.", 429);
     const answers = (Array.isArray(req.body?.answers) ? req.body.answers : []).slice(0, INSIDER_SURVEY.length);
     for (const [i, a] of answers.entries()) {
       const text = String(a ?? "").replace(/\s+/g, " ").trim().slice(0, 600);
       if (text) await recordError("feedback", "insider-survey", `${INSIDER_SURVEY[i]} — ${text}`, ctx.me.email || "", ctx.me.id);
     }
-    ctx.ws.insider = { ...ctx.ws.insider, surveyAt: centralToday() };
+    ctx.ws.insider = { ...ctx.ws.insider, surveyAt: todayFor(ctx.ws) };
     await ctx.save();
     res.json(ctx.ws);
   }));
@@ -1599,7 +1602,7 @@ export async function registerRoutes(_server: Server, app: Express) {
         step(ctx.ws, "save", String(id));
         // A saved opening's deadline goes on the calendar by itself, so it can't be missed.
         const j = ctx.ws.jobs.find((x) => x.id === String(id));
-        if (j?.deadline && j.deadline >= centralToday() && !ctx.ws.calendar.some((c) => c.linkedId === j.id))
+        if (j?.deadline && j.deadline >= todayFor(ctx.ws) && !ctx.ws.calendar.some((c) => c.linkedId === j.id))
           ctx.ws.calendar.push({ id: uid("cal"), title: `${j.company}: ${j.kind === "event" ? "event" : "deadline"}`, date: j.deadline.slice(0, 10), time: "", kind: j.kind === "event" ? "Event" : "Deadline", source: "Added when you saved it", linkedId: j.id, notes: j.deadlineText || "" });
       }
       ctx.ws.savedJobIds = value.map(String);
@@ -2336,7 +2339,7 @@ Also write two short questions for the student about THIS line, in plain words, 
   app.post("/api/interviews/:id/finish", route(async (req, res, ctx) => {
     await ownerIv(ctx);
     const iv = ivOf(ctx, String(req.params.id));
-    if (!iv.finishedAt && iv.answers.length) { iv.finishedAt = nowIso(); ctx.ws.game = markDay(ctx.ws.game || { weeks: {} }, centralToday()); }
+    if (!iv.finishedAt && iv.answers.length) { iv.finishedAt = nowIso(); ctx.ws.game = markDay(ctx.ws.game || { weeks: {} }, todayFor(ctx.ws)); }
     await ctx.save();
     res.json(ctx.ws);
   }));
@@ -2453,7 +2456,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     const list = answerNudge(ctx.ws.nudges, String(req.params.id), answer, nowIso());
     if (!list) bad("That email is from another account or is too old.", 404);
     // The first answer, Yes or Not now, counts as that day's small action on My Path (stage 7 streak).
-    if (!ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer) ctx.ws.game = markDay(ctx.ws.game || { weeks: {} }, centralToday());
+    if (!ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer) ctx.ws.game = markDay(ctx.ws.game || { weeks: {} }, todayFor(ctx.ws));
     const first = !ctx.ws.nudges?.find((n) => n.id === req.params.id)?.answer;
     if (first && answer === "yes") markSent(ctx.ws, list!.find((n) => n.id === req.params.id), nowIso());
     ctx.ws.nudges = list!;
@@ -2539,7 +2542,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
       const accept = new Set<string>(Array.isArray(req.body?.accept) ? req.body.accept.map(String) : []);
       const now = nowIso();
       for (const p of checkinProposals(ctx.ws, kind, said).filter((x) => accept.has(x.id))) {
-        if (p.kind === "hours") ctx.ws.hours = [{ id: uid("h"), activity: p.activity, hours: p.hours, date: centralToday(), note: "From your check-in" }, ...(ctx.ws.hours || [])];
+        if (p.kind === "hours") ctx.ws.hours = [{ id: uid("h"), activity: p.activity, hours: p.hours, date: todayFor(ctx.ws), note: "From your check-in" }, ...(ctx.ws.hours || [])];
         else if (p.trackId) {
           const t = ctx.ws.tracker.find((x) => x.id === p.trackId);
           if (t) {
@@ -2551,7 +2554,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
         } else if (p.kind === "applied") ctx.ws.tracker.unshift({ id: uid("tr"), company: p.company, role: "", status: "Applied", notes: "", events: [{ id: uid("ev"), at: now, status: "Applied", source: "Check-in" }] });
       }
     }
-    ctx.ws.lastCheckin = centralToday();
+    ctx.ws.lastCheckin = todayFor(ctx.ws);
     await ctx.save();
     res.json(ctx.ws);
   }));
@@ -2568,7 +2571,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
 - saveTo says where the answer goes: "targetRoles" (roles/industries to search), "interests" (what they enjoy and are good at), "dreamEmployers" (company names), "timeline" (when to start), "avoid" (industries or companies to leave out), "goals" (their goal this year).
 - If the student is still exploring (marked below, or no target roles), don't ask them to name roles or employers. Ask what they enjoyed most in an experience on their resume (name it), which classes or topics they like, and whether they'd rather work with people, numbers or ideas; save those to "interests" or "goals".
 - options: 2 or 3 short answers (under 6 words each) a student like this might tap, drawn from their profile or resume. Never "I'm not sure", the app adds that.`,
-        `TODAY: ${centralToday()} (only offer start terms after today)\nSTUDENT PROFILE:\n${profileSummary(ctx.ws)}\nTimeline: ${given("timeline")}\nDream employers: ${given("dreamEmployers")}\nAvoid: ${given("avoid")}\nStill exploring: ${ctx.ws.onboarding.exploring || !ctx.ws.profile.targetRoles.trim() ? "yes, the student isn't sure what career they want" : "no"}\n\nRESUME (headings and roles):\n${ctx.ws.resume ? ctx.ws.resume.doc.sections.map((s) => s.heading + ": " + s.entries.map((e) => [e.role, e.org].filter(Boolean).join(", ")).join("; ")).join("\n") : "(no resume yet)"}\n\nAPPROVED FACTS:\n${approvedFacts(ctx.ws).join("\n") || "(none)"}\n\nReturn {"questions":[{"q":"","saveTo":"","options":["",""]},{"q":"","saveTo":"","options":["",""]},{"q":"","saveTo":"","options":["",""]}]}.`,
+        `TODAY: ${todayFor(ctx.ws)} (only offer start terms after today)\nSTUDENT PROFILE:\n${profileSummary(ctx.ws)}\nTimeline: ${given("timeline")}\nDream employers: ${given("dreamEmployers")}\nAvoid: ${given("avoid")}\nStill exploring: ${ctx.ws.onboarding.exploring || !ctx.ws.profile.targetRoles.trim() ? "yes, the student isn't sure what career they want" : "no"}\n\nRESUME (headings and roles):\n${ctx.ws.resume ? ctx.ws.resume.doc.sections.map((s) => s.heading + ": " + s.entries.map((e) => [e.role, e.org].filter(Boolean).join(", ")).join("; ")).join("\n") : "(no resume yet)"}\n\nAPPROVED FACTS:\n${approvedFacts(ctx.ws).join("\n") || "(none)"}\n\nReturn {"questions":[{"q":"","saveTo":"","options":["",""]},{"q":"","saveTo":"","options":["",""]},{"q":"","saveTo":"","options":["",""]}]}.`,
         800,
       ),
     );
@@ -2576,7 +2579,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
     const qs = keepQuestions((out.questions || []).filter((x: any) => x && (typeof x === "string" || x.q)).map((x: any) => (typeof x === "string" ? { q: x } : x)), skipped).slice(0, 3);
     ctx.ws.onboarding.questions = qs.map((x: any) => String(typeof x === "string" ? x : x.q));
     ctx.ws.onboarding.targets = qs.map((x: any) => (TARGETS.includes(x?.saveTo) ? x.saveTo : "goals"));
-    ctx.ws.onboarding.options = qs.map((x: any) => (Array.isArray(x?.options) ? x.options : []).map((o: unknown) => String(o).trim().slice(0, 60)).filter((o: string) => o && !/\b(not (really )?sure|unsure|no idea|idk|don'?t know|undecided)\b/i.test(o) && !pastTerm(o, centralToday())).slice(0, 3));
+    ctx.ws.onboarding.options = qs.map((x: any) => (Array.isArray(x?.options) ? x.options : []).map((o: unknown) => String(o).trim().slice(0, 60)).filter((o: string) => o && !/\b(not (really )?sure|unsure|no idea|idk|don'?t know|undecided)\b/i.test(o) && !pastTerm(o, todayFor(ctx.ws))).slice(0, 3));
     await ctx.save();
     res.json(ctx.ws);
   }));
@@ -2649,7 +2652,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
       if (x.a.length >= 2) await recordError("feedback", `ask:${key}`, `${x.q} — ${x.a}`, ctx.me.email || "", ctx.me.id);
       if (x.fq && x.fa.length >= 2) await recordError("feedback", `ask:${key}`, `Follow-up to "${x.q}": ${x.fq} — ${x.fa}`, ctx.me.email || "", ctx.me.id);
     }
-    ctx.ws.feedbackAsked = { ...(ctx.ws.feedbackAsked || {}), [key]: centralToday() };
+    ctx.ws.feedbackAsked = { ...(ctx.ws.feedbackAsked || {}), [key]: todayFor(ctx.ws) };
     await ctx.save();
     res.json(ctx.ws);
   }));
@@ -2726,7 +2729,7 @@ Sound like a real 20-year-old talking to a recruiter: contractions (I'm, I've), 
   }));
   app.post("/api/ai/plan", route(async (_req, res, ctx) => {
     if (!knowsStudent(ctx.ws)) bad(NEEDS_PROFILE, 409);
-    const today = centralToday(); // a Texas evening is still today, not tomorrow (UTC)
+    const today = todayFor(ctx.ws); // the student's evening is still today, not tomorrow (UTC)
     // Only openings the student sees on Opportunities by default: ones outside the places they chose are left out
     // when any fit (the plan once sent a DFW student to a Columbus, Ohio posting and called it "DFW-based").
     const jobs = planJobs(openJobs(ctx.ws), (j) => fitOf(ctx.ws, j).regionMatch !== false);
@@ -2812,7 +2815,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     const others = doer ? allJobs(ctx.ws).filter((j) => !found.includes(`[id:${j.id}]`)).slice(0, 80).map((j) => `[id:${j.id}] ${j.title} at ${j.company} (${opLabel(opType(j).type)})`).join("; ") : "";
     const apps = ctx.ws.applications.map((a) => { const j = findJob(ctx.ws, a.jobId); return `${doer ? `[id:${a.jobId}] ` : ""}${j?.company} ${j?.title}: ${a.versions.length ? "approved v" + a.versions.length : a.generatedAt ? "draft" : "not started"}`; }).join("; ");
     // Everything else Remy knows, so the student never has to repeat themselves.
-    const today = centralToday();
+    const today = todayFor(ctx.ws);
     const soon = daysBefore(today, -21);
     const todos = ctx.ws.tasks.filter((t) => !t.done).slice(0, 12).map((t) => (doer ? `[id:${t.id}] ` : "") + t.title + (t.due ? ` (due ${t.due})` : "")).join("; ");
     const dates = ctx.ws.calendar.filter((c) => c.date >= today && c.date <= soon).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10).map((c) => `${c.date} ${c.kind}: ${c.title}`).join("; ");
@@ -2864,7 +2867,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     try {
     out = await withAi(ctx, "Assistant chat", () =>
       aiJson<{ reply: string; remember: string[]; actions?: ChatAction[]; resumeEdit?: string }>(
-        `You are Remy, a friendly fox career coach for university students. Be concise: under 110 words, at most 3 short bullet lines starting with "• ", and **bold** only for a few key words. Warm, practical and honest.${replyIn(talk)}${doer ? ' You can\'t clear, reset or delete this chat, or forget earlier messages, from a reply: never say you did. If the student asks, tell them to tap "Clear" at the top of the chat.' : ""}${callMe ? ` The student asked to be called "${callMe}": when you use their name, always write "${callMe}", never another name (not their name on the resume or account, and not one used earlier in the chat). If they ask to be called something else, change it with the "name" action.` : ""} Use only facts you are given; if you don't know something (like a specific university rule), say so and suggest who to ask. ${doer ? "You can't send emails, apply, RSVP or do anything outside Remy: those are always the student's own step, so say so and offer to help them do it." : "Never claim to have sent emails, applied, or changed calendars — you can only suggest."} If the student shares a durable fact or preference worth remembering, propose it in "remember" (short third-person statements); otherwise return an empty list. Today is ${centralToday()}; the student's class standing is ${classYearOf(ctx.ws) || "unknown"}. Don't question dates that fit that standing. Write dates the way people say them ("Dec 31"), never as 2026-12-31. Before suggesting or adding a to-do, read OPEN TO-DOS: if one already covers it, point to that one, don't add another. You know everything below about the student; use it so they never have to repeat themselves, and refer to their real experience by name.\n\n${doer ? `You can do things in Remy yourself. Never tell the student to go change something you can do here; do it. When the student asks you to save an opening, add a to-do, tailor their resume for an opening, look for a kind of job, call them something, change a setting, check off a to-do, put something on their calendar or remember something, DO it with "actions" (up to 3): {"kind":"name","value":"what to call them"} changes what Remy calls them; {"kind":"setting","key":"theme","value":"dark"|"light"|"system"} (system = match their device) or {"kind":"setting","key":"notify.deadlines"|"notify.statusChanges"|"notify.weeklyPlan","value":true|false} changes it; {"kind":"done","taskId":"<id>"} checks off an OPEN TO-DO; {"kind":"event","title":"short title","date":"YYYY-MM-DD","time":"HH:MM 24h or empty"} puts an interview, info session or reminder on their calendar (only a date they gave; work it out from today); {"kind":"remember","text":"short third-person fact"} saves something they asked you to remember (otherwise suggest it in "remember"); {"kind":"save","jobId":"<id>"} saves an opening; {"kind":"unsave","jobId":"<id>"} removes a SAVED OPENING; {"kind":"tailor","jobId":"<id>"} starts a tailored resume for it; {"kind":"task","title":"short to-do","why":"one sentence","due":"YYYY-MM-DD or empty"} adds a to-do (work out the date from today for "Friday", "next week"); {"kind":"role","title":"job title"} adds it to the roles Remy searches. An opening listed under APPLICATIONS is already started: don't "tailor" it again, offer to open it. Use only an [id:...] given below ("this"/"that one" = the OPENING ON SCREEN or the one just discussed); if you can't tell which opening, ask instead. These happen as soon as you reply and the student sees each one with an Undo button, so say it plainly in past tense ("Done, I'll call you Dee.", "Saved it.", "Added to your to-dos for Friday."). Only do what they asked for. If they tell you their major, minor, school, graduation date or location changed, offer {"kind":"profile","field":"major"|"minors"|"school"|"graduation"|"location","value":"new value"}: it re-checks their openings, so they tap to confirm; say so. You may also offer` : `When a concrete next step would help, offer up to 2 buttons in "actions" (the student taps to do it; you never do it yourself): {"kind":"task","title":"short to-do","why":"one sentence"} adds a to-do; {"kind":"role","title":"job title"} adds a job to the roles Remy searches openings for;`} {"kind":"open","link":"/resume?tab=base|/resume?tab=tailor|/resume?tab=linkedin|/interview|/opportunities|/path?tab=career|/path?tab=road|/path?tab=future|/community|/calendar|/progress?tab=tracker|/accounts?tab=profile|/accounts?tab=memory","label":"button text"} opens a page.${doer ? "" : ` When they ask to change how Remy looks or reminds them, offer {"kind":"setting","key":"theme","value":"dark"|"light"|"system"} (system = match their device) or {"kind":"setting","key":"notify.deadlines"|"notify.weeklyPlan","value":true|false}; say it changes when they tap the button, never that it's already done.`} Otherwise return an empty list.\n\nWhen they ask what this page or tab is, what they're looking at, or how it works: explain the parts listed under THE SCREEN THEY'RE ON in plain words, tied to their own data (their openings, resume, applications, numbers), and say the one thing worth doing there now. Don't describe parts that aren't listed, and don't suggest the tour (they asked about this screen).\n\n${CHAT_RULES}${doer ? `\n\n${MORE_TOOLS}` : ""}`,
+        `You are Remy, a friendly fox career coach for university students. Be concise: under 110 words, at most 3 short bullet lines starting with "• ", and **bold** only for a few key words. Warm, practical and honest.${replyIn(talk)}${doer ? ' You can\'t clear, reset or delete this chat, or forget earlier messages, from a reply: never say you did. If the student asks, tell them to tap "Clear" at the top of the chat.' : ""}${callMe ? ` The student asked to be called "${callMe}": when you use their name, always write "${callMe}", never another name (not their name on the resume or account, and not one used earlier in the chat). If they ask to be called something else, change it with the "name" action.` : ""} Use only facts you are given; if you don't know something (like a specific university rule), say so and suggest who to ask. ${doer ? "You can't send emails, apply, RSVP or do anything outside Remy: those are always the student's own step, so say so and offer to help them do it." : "Never claim to have sent emails, applied, or changed calendars — you can only suggest."} If the student shares a durable fact or preference worth remembering, propose it in "remember" (short third-person statements); otherwise return an empty list. Today is ${todayFor(ctx.ws)}; the student's class standing is ${classYearOf(ctx.ws) || "unknown"}. Don't question dates that fit that standing. Write dates the way people say them ("Dec 31"), never as 2026-12-31. Before suggesting or adding a to-do, read OPEN TO-DOS: if one already covers it, point to that one, don't add another. You know everything below about the student; use it so they never have to repeat themselves, and refer to their real experience by name.\n\n${doer ? `You can do things in Remy yourself. Never tell the student to go change something you can do here; do it. When the student asks you to save an opening, add a to-do, tailor their resume for an opening, look for a kind of job, call them something, change a setting, check off a to-do, put something on their calendar or remember something, DO it with "actions" (up to 3): {"kind":"name","value":"what to call them"} changes what Remy calls them; {"kind":"setting","key":"theme","value":"dark"|"light"|"system"} (system = match their device) or {"kind":"setting","key":"notify.deadlines"|"notify.statusChanges"|"notify.weeklyPlan","value":true|false} changes it; {"kind":"done","taskId":"<id>"} checks off an OPEN TO-DO; {"kind":"event","title":"short title","date":"YYYY-MM-DD","time":"HH:MM 24h or empty"} puts an interview, info session or reminder on their calendar (only a date they gave; work it out from today); {"kind":"remember","text":"short third-person fact"} saves something they asked you to remember (otherwise suggest it in "remember"); {"kind":"save","jobId":"<id>"} saves an opening; {"kind":"unsave","jobId":"<id>"} removes a SAVED OPENING; {"kind":"tailor","jobId":"<id>"} starts a tailored resume for it; {"kind":"task","title":"short to-do","why":"one sentence","due":"YYYY-MM-DD or empty"} adds a to-do (work out the date from today for "Friday", "next week"); {"kind":"role","title":"job title"} adds it to the roles Remy searches. An opening listed under APPLICATIONS is already started: don't "tailor" it again, offer to open it. Use only an [id:...] given below ("this"/"that one" = the OPENING ON SCREEN or the one just discussed); if you can't tell which opening, ask instead. These happen as soon as you reply and the student sees each one with an Undo button, so say it plainly in past tense ("Done, I'll call you Dee.", "Saved it.", "Added to your to-dos for Friday."). Only do what they asked for. If they tell you their major, minor, school, graduation date or location changed, offer {"kind":"profile","field":"major"|"minors"|"school"|"graduation"|"location","value":"new value"}: it re-checks their openings, so they tap to confirm; say so. You may also offer` : `When a concrete next step would help, offer up to 2 buttons in "actions" (the student taps to do it; you never do it yourself): {"kind":"task","title":"short to-do","why":"one sentence"} adds a to-do; {"kind":"role","title":"job title"} adds a job to the roles Remy searches openings for;`} {"kind":"open","link":"/resume?tab=base|/resume?tab=tailor|/resume?tab=linkedin|/interview|/opportunities|/path?tab=career|/path?tab=road|/path?tab=future|/community|/calendar|/progress?tab=tracker|/accounts?tab=profile|/accounts?tab=memory","label":"button text"} opens a page.${doer ? "" : ` When they ask to change how Remy looks or reminds them, offer {"kind":"setting","key":"theme","value":"dark"|"light"|"system"} (system = match their device) or {"kind":"setting","key":"notify.deadlines"|"notify.weeklyPlan","value":true|false}; say it changes when they tap the button, never that it's already done.`} Otherwise return an empty list.\n\nWhen they ask what this page or tab is, what they're looking at, or how it works: explain the parts listed under THE SCREEN THEY'RE ON in plain words, tied to their own data (their openings, resume, applications, numbers), and say the one thing worth doing there now. Don't describe parts that aren't listed, and don't suggest the tour (they asked about this screen).\n\n${CHAT_RULES}${doer ? `\n\n${MORE_TOOLS}` : ""}`,
         `Current page: ${page}\nTHE SCREEN THEY'RE ON:\n${guide || "(no guide for this page)"}${onApp ? `\nTHE APPLICATION OPEN ON SCREEN: ${onApp}` : ""}\nPROFILE:\n${profileSummary(ctx.ws)}\nAPPROVED MEMORY:\n${approvedFacts(ctx.ws).slice(0, 40).join("\n") || "(none)"}\nRESUME:\n${ctx.ws.resume ? resumeToText(ctx.ws.resume.doc, { verifiedOnly: true }).slice(0, 5000) : "(not uploaded)"}${measured ? `\nWHAT REMY MEASURED ON THEIR OWN PDF PAGE (exact, from the file; for any question about room, length, fitting more, or how the page looks, answer from this and say "I checked your page", never guess): ${factsForChat(measured)}` : ""}\nSETUP ANSWERS:\n${answers || "(none)"}\nOPEN TO-DOS: ${todos || "(none)"}\nNEXT 3 WEEKS ON THEIR CALENDAR: ${dates || "(nothing)"}\nAPPLICATIONS THEY'RE TRACKING: ${tracking || "(none)"}\nCAREER DIRECTIONS FROM MY PATH: ${direction || "(not built yet)"}\nJOBS THEIR FIELDS LEAD TO MOST OFTEN (U.S. Bureau of Labor Statistics; for "what can I do with my major" questions): ${careersFor(ctx.ws).flatMap((f) => f.jobs.slice(0, 4).map((j) => j.title)).join("; ") || "(no major or field yet)"}\nAPPLICATIONS: ${apps || "(none)"}\nSAVED OPENINGS: ${ctx.ws.savedJobIds.map((id) => { const j = findJob(ctx.ws, id); return j ? `${doer ? `[id:${j.id}] ` : ""}${j.title} at ${j.company}` : ""; }).filter(Boolean).join("; ") || "(none)"}${onScreen ? `\nOPENING ON SCREEN: [id:${onScreen.id}] ${onScreen.title} at ${onScreen.company}` : ""}\nOPENINGS REMY FOUND THAT FIT (best first): ${found || "(none yet)"}${others ? `\nOTHER OPENINGS ON THEIR LIST: ${others}` : ""}\nFROM THEIR OTHER PROFILES, NOT YET CONFIRMED BY THE STUDENT (mention, don't rely on): ${ctx.ws.memory.filter((m) => m.status === "suggested" && !m.conflict).slice(0, 15).map((m) => m.text).join("; ") || "(none)"}\nRESUME VS OTHER PROFILES, NOT YET RESOLVED (ask the student which is right; never treat these as true): ${ctx.ws.memory.filter((m) => m.conflict).map((m) => `${m.text} (${m.conflict})`).join("; ") || "(none)"}${doer ? `\n${moreContext(ctx.ws, today, findJob)}` : ""}\n\nRECENT CHAT:\n${history}\n\nStudent: ${message}\n\n${ctx.ws.resume && inOwnerView() ? 'If the student asks to change their resume (add, remove or reword a line, job, skill or contact detail), put their request, in their own words, in "resumeEdit"; Remy drafts the exact change for them to approve, so keep "reply" to one short line and never say it is already changed. A question about the resume ("does anything look off?", "will it fit?", "is this good?") is not a request to change it: answer it and leave "resumeEdit" empty. Otherwise leave "resumeEdit" empty.\n' : ""}Return {"reply":"","remember":[],"actions":[]${ctx.ws.resume && inOwnerView() ? ',"resumeEdit":""' : ""}}`,
         1100,
         undefined,
@@ -2900,7 +2903,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     const ivShut = !(await ivOpen(ctx));
     const asked = chatActions(out.actions).filter((a) => !(ivShut && startsInterview(a)));
     if (doer) addLoop(ctx.ws, (out as { followUp?: unknown }).followUp, today); // Remy asks about it later
-    const { did, buttons, notes } = doer ? doActions(ctx.ws, asked, findJob, centralToday()) : { did: [], buttons: asked.filter((a) => ["task", "role", "open", "setting"].includes(a.kind)).slice(0, 2), notes: [] };
+    const { did, buttons, notes } = doer ? doActions(ctx.ws, asked, findJob, todayFor(ctx.ws)) : { did: [], buttons: asked.filter((a) => ["task", "role", "open", "setting"].includes(a.kind)).slice(0, 2), notes: [] };
     ctx.ws.chat.push({ id: uid("m"), role: "assistant", text: notes.length ? `${reply}\n\n${notes.join(" ")}` : reply, at: nowIso(), page, memorySuggestions: (out.remember || []).slice(0, 3).map(String), actions: buttons, ...(did.length ? { did } : {}), ...(resumeProposal ? { resumeProposal } : {}) });
     await ctx.save();
     // Timing only (never the text): shows whether the model's answer really arrived in pieces.
@@ -2935,7 +2938,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
     if (!action) bad("Remy can't do that one.");
     if (startsInterview(action) && !(await ivOpen(ctx))) bad("Mock interviews are coming in a future update.", 403);
     const offerId = String(req.body?.offerId || "").slice(0, 160);
-    const { did, buttons, notes } = doActions(ctx.ws, [action], findJob, centralToday());
+    const { did, buttons, notes } = doActions(ctx.ws, [action], findJob, todayFor(ctx.ws));
     ctx.ws.chat.push({ id: uid("m"), role: "assistant", text: [did.length ? "On it." : "", ...notes].filter(Boolean).join(" ") || "Done.", at: nowIso(), page: "Remy", actions: buttons, ...(did.length ? { did } : {}) });
     if (offerId) ctx.ws.settings.offersSeen = [...(ctx.ws.settings.offersSeen || []).filter((x) => x !== offerId), offerId].slice(-200);
     await ctx.save();
@@ -2945,7 +2948,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
   // Nov 24 (shared/remyAsks.ts): the student answers one of Remy's quick questions and Remy does the fix, in
   // his chat with Undo. "later" puts the question off for two weeks.
   app.post("/api/remy/ask", route(async (req, res, ctx) => {
-    const today = centralToday();
+    const today = todayFor(ctx.ws);
     const ask = remyAsks(ctx.ws, today, true).find((a) => a.id === String(req.body?.id || ""));
     if (!ask) bad("That question was already answered.", 404);
     const { text, copy, did } = answerAsk(ctx.ws, ask!, req.body || {}, today);
@@ -2958,7 +2961,7 @@ Give 5 tasks (use real deadlines from KNOWN OPENINGS when relevant), 3 careers, 
   // Owners (#3, #6): on opening the app, Remy may start the talk himself: a question he said he'd ask, or the weekly check-in.
   app.post("/api/remy/reachout", route(async (_req, res, ctx) => {
     if (!inOwnerView() || !ctx.ws.onboarding.done) return res.json({ said: "" });
-    const said = reachOut(ctx.ws, centralToday(), nowIso());
+    const said = reachOut(ctx.ws, todayFor(ctx.ws), nowIso());
     if (said) await ctx.save();
     res.json(said ? { said, ws: ctx.ws } : { said: "" });
   }));
@@ -3871,7 +3874,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     if (!t) bad("Pick a row on your Tracker for these notes.");
     const lines = (Array.isArray(req.body?.lines) ? req.body.lines : []).map((l: unknown) => String(l).trim().slice(0, 300)).filter(Boolean).slice(0, 8);
     if (!lines.length) bad("Add at least one note.");
-    const head = `From your chat with ${c.name.split(" ")[0]} (${centralToday()}):`;
+    const head = `From your chat with ${c.name.split(" ")[0]} (${todayFor(ctx.ws)}):`;
     t!.notes = [t!.notes.trim(), [head, ...lines.map((l: string) => `• ${l}`)].join("\n")].filter(Boolean).join("\n\n").slice(0, 8000);
     await ctx.save();
     logEvent(ctx.me.id, "chat-notes", "Community chat", `${lines.length} prep note${lines.length === 1 ? "" : "s"} from ${c.name.split(" ")[0]} on ${t!.company}`);
@@ -3975,7 +3978,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     await meetingsOpen(ctx);
     if (!(await allow("meet-read:" + ctx.me.id, 30, 24 * 60 * 60_000))) bad("You've read a lot of notes today. Try again tomorrow.", 429);
     const day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) ? String(v) : "");
-    const today = centralToday();
+    const today = todayFor(ctx.ws);
     const inboxId = String(req.body?.inboxId || "");
     const m = inboxId ? await meetLinks.takeInbox(ctx.me.id, inboxId) : null;
     if (inboxId && !m) bad("Those notes are gone. Look again from Tracker.", 404);
@@ -3995,7 +3998,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
         if (!/^(audio|video)\//.test(f.mimetype) && !/\.(m4a|mp3|wav|aac|ogg|webm|mp4|mov|caf|flac)$/i.test(f.originalname)) bad("That isn't an audio file. Upload a voice memo (.m4a, .mp3, .wav).");
         if (!(await allow("meet-audio:" + ctx.me.id, 8, 24 * 60 * 60_000))) bad("You've uploaded several recordings today. Try again tomorrow.", 429);
         const t = await transcribe(f.path, f.originalname);
-        const read = await readNotes(t.text, { title: String(req.body?.title || "").slice(0, 120), on: /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.on || "")) ? String(req.body.on) : "", minutes: t.minutes || undefined, source: req.body?.recorded === "1" ? "Recorded in Remy" : "Your voice memo" }, centralToday());
+        const read = await readNotes(t.text, { title: String(req.body?.title || "").slice(0, 120), on: /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.on || "")) ? String(req.body.on) : "", minutes: t.minutes || undefined, source: req.body?.recorded === "1" ? "Recorded in Remy" : "Your voice memo" }, todayFor(ctx.ws));
         res.json({ read });
       } finally { if (f) fs.promises.unlink(f.path).catch(() => {}); }
     }));
@@ -4137,7 +4140,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     if (body.trim().length < 30) bad("Paste the full email text.");
     // A pasted email often carries its own From:/Subject: lines.
     const header = (k: string) => body.match(new RegExp(`^\\s*${k}:\\s*(.+)$`, "im"))?.[1].trim() || "";
-    ctx.ws.inbox.unshift({ id: uid("m"), from: String(req.body?.from || header("From")).slice(0, 200), subject: String(req.body?.subject || header("Subject") || "(no subject)").slice(0, 200), date: centralToday(), body, label: "Pasted by student" });
+    ctx.ws.inbox.unshift({ id: uid("m"), from: String(req.body?.from || header("From")).slice(0, 200), subject: String(req.body?.subject || header("Subject") || "(no subject)").slice(0, 200), date: todayFor(ctx.ws), body, label: "Pasted by student" });
     await ctx.save();
     res.json(ctx.ws);
   }));
@@ -4151,7 +4154,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       try {
         ai = await withAi(ctx, "Classify email", () =>
           aiJson<any>(
-            `Classify a recruiting email. Distinguish carefully: an application receipt is NOT an interview; an interview invitation is NOT an offer; 'decisions about interviews and offers in the coming weeks' is Unclear. Quote the exact sentence that justifies the label. If it is an interview invitation that states a specific date (and maybe a time), give it as "date" YYYY-MM-DD and "time" HH:MM (24h, the time zone the email uses) and copy the exact words that state it into "dateQuote"; today is ${centralToday()}. If it offers several slots, asks them to pick, or gives no date, leave date, time and dateQuote empty: never guess.`,
+            `Classify a recruiting email. Distinguish carefully: an application receipt is NOT an interview; an interview invitation is NOT an offer; 'decisions about interviews and offers in the coming weeks' is Unclear. Quote the exact sentence that justifies the label. If it is an interview invitation that states a specific date (and maybe a time), give it as "date" YYYY-MM-DD and "time" HH:MM (24h, the time zone the email uses) and copy the exact words that state it into "dateQuote"; today is ${todayFor(ctx.ws)}. If it offers several slots, asks them to pick, or gives no date, leave date, time and dateQuote empty: never guess.`,
             `FROM: ${m!.from}\nSUBJECT: ${m!.subject}\nBODY:\n${m!.body}\n\nReturn {"status":"Received|Heard back|Interview|Offer|Rejected|Unclear" (Heard back = a person wrote back, e.g. asks for more information or a quick chat, but it is not an interview invitation),"evidence":"exact sentence","company":"","role":"","date":"","time":"","dateQuote":""}`,
             500,
           ),
@@ -4204,7 +4207,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
       // The quoted words must state that day and month, and the email must name only that one date (server/coach/interviewDate.ts).
       ...(() => {
         const q = String(ai?.dateQuote || "").trim(), tm = String(ai?.time || "");
-        const d = proposed === "Interview" && q && norm(m!.body).includes(norm(q)) ? checkedInterviewDate(m!.body, q, String(ai?.date || ""), centralToday()) : "";
+        const d = proposed === "Interview" && q && norm(m!.body).includes(norm(q)) ? checkedInterviewDate(m!.body, q, String(ai?.date || ""), todayFor(ctx.ws)) : "";
         if (!d) return {};
         const zone = zoneIn(q);
         return { date: d, dateQuote: q.slice(0, 200), ...(zone ? { zone } : {}), ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(tm) ? { time: tm } : {}) };
@@ -4249,7 +4252,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
         // A new date for the same interview (rescheduled, or "pick a time" then "confirmed for…") replaces the upcoming
         // one from an email instead of leaving the old day on the calendar; the confirm box tells the student first.
         const title = `Interview: ${t.company}${t.role ? ` (${t.role})` : ""}`.slice(0, 300);
-        const old = ctx.ws.calendar.find((c) => c.kind === "Interview" && c.linkedId === t!.id && c.source === "From an email you confirmed" && c.date >= centralToday());
+        const old = ctx.ws.calendar.find((c) => c.kind === "Interview" && c.linkedId === t!.id && c.source === "From an email you confirmed" && c.date >= todayFor(ctx.ws));
         if (old) Object.assign(old, { date, time, title, notes: (s!.dateQuote || "").slice(0, 4000) });
         else if (!ctx.ws.calendar.some((c) => c.kind === "Interview" && c.linkedId === t!.id && c.date === date))
           ctx.ws.calendar.push({ id: uid("cal"), title, date, time, kind: "Interview", source: "From an email you confirmed", linkedId: t.id, notes: (s!.dateQuote || "").slice(0, 4000) });
@@ -4280,7 +4283,7 @@ Return {"good":"","fixes":[""],"question":""}`, 700));
     }
     const ct = ctx.ws.settings.careerTime;
     if (ct && (!id || id.startsWith("career"))) {
-      const d = new Date(centralToday() + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + ((ct.day - d.getUTCDay() + 7) % 7));
+      const d = new Date(todayFor(ctx.ws) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + ((ct.day - d.getUTCDay() + 7) % 7));
       lines.push("BEGIN:VEVENT", "UID:career-time@remy", `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`, `DTSTART:${d.toISOString().slice(0, 10).replace(/-/g, "")}T${ct.time.replace(":", "")}00`, "DURATION:PT45M",
         `RRULE:FREQ=WEEKLY;BYDAY=${["SU", "MO", "TU", "WE", "TH", "FR", "SA"][ct.day]}`, "SUMMARY:Career time with Remy", `DESCRIPTION:${esc("45 minutes for one real step. Open Remy: https://" + (process.env.PUBLIC_HOST || "remyai.org") + "/")}`, "END:VEVENT");
     }

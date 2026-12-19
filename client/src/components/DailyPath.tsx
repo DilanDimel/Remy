@@ -9,7 +9,7 @@ import type { Job, JobFit, PathPlan, Workspace } from "@shared/types";
 import { postingSkills } from "@shared/requirements";
 import { plainSkill } from "@shared/plainSkills";
 import { heldText, holdsCert } from "@shared/certs";
-import { NEED_LABEL, ROADS, roadFor, starterCertsFor, YEARS, yearNumber, planYear, type Road } from "@shared/roads";
+import { NEED_LABEL, ROADS, roadForStudent, roadByKey, texan, starterCertsFor, YEARS, yearNumber, planYear, type Road } from "@shared/roads";
 import { seasonFor } from "@shared/seasons";
 import { levelOf, xpOf, type GameState } from "@shared/game";
 import { CARD_LABEL, CARD_XP, dailyStreak, dayKey, streakDays, weekDots, withCard, type DailyCard } from "@shared/daily";
@@ -161,9 +161,9 @@ export function buildStops(w: Workspace, road: Road | undefined, careers: { fiel
 export function RoadMap({ onPlay }: { onPlay: () => void }) {
   const { ws } = useStore();
   const w = ws!, p = w.profile;
-  const mine = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  const mine = roadForStudent(p);
   const [key, setKey] = useState(mine?.key || "");
-  const road = ROADS.find((r) => r.key === key);
+  const road = roadByKey(key, p);
   const { careers, future } = useFieldData(road && road.key !== mine?.key ? road.label : "");
   const stops = useMemo(() => buildStops(w, road, careers, future, w.plan), [w, road, careers, future]);
   const year = planYear(p);
@@ -227,7 +227,7 @@ export function RoadMap({ onPlay }: { onPlay: () => void }) {
             </section>
           );
         })}
-        <p className="dp-foot">Usual timelines, mostly Texas rules. Each stop links to where it came from; check it and your advisor before you plan around a step.</p>
+        <p className="dp-foot">{texan(p) ? "Usual timelines, mostly Texas rules." : "Usual timelines. State license steps were looked up for Texas and say so; check your own state's."} Each stop links to where it came from; check it and your advisor before you plan around a step.</p>
       </div>
       <div className="dp-detail-col">{!narrow && picked && <StopDetail s={picked} future={future} onPlay={onPlay} />}</div>
     </div>

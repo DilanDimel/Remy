@@ -159,7 +159,7 @@ export const HEALTH_ROADS: Road[] = [
   ], steps: [
     { year: 2, what: "Chemistry and biology prerequisites; plan for a NAACLS-accredited MLS program", source: ASCP_MLS },
     { year: 4, what: "Clinical rotations in a hospital lab", source: "" },
-    { year: 5, what: "Take the ASCP MLS exam; Texas doesn't add a state license", source: ASCLS },
+    { year: 5, what: "Take the ASCP MLS exam; Texas doesn't add a state license", source: ASCLS, elsewhere: "Take the ASCP MLS exam; about 10 states add their own license, so check yours" },
   ],
   skills: ["Lab test procedures and quality control", "Chemistry and biology", "Microscopy", "Attention to detail", "Lab information systems", "Critical thinking", "Lab safety"],
   skillsSource: ONET("29-2011.00") },
@@ -197,7 +197,7 @@ export const HEALTH_ROADS: Road[] = [
     { year: 1, what: "Science prerequisites: biology, general and organic chemistry (what the DAT tests), plus whatever else your target schools list", source: DAT },
     { year: 2, what: "Shadow dentists; dental applicants typically report a lot of shadowing hours", source: ADEA_SHADOW }, // ADEA blog by dental students, not a rule page
     { year: 3, what: "Take the DAT in spring or summer", source: DAT },
-    { year: 3, what: "Apply through ADEA AADSAS; Texas residents applying to Texas dental schools use TMDSAS", source: AADSAS },
+    { year: 3, what: "Apply through ADEA AADSAS; Texas residents applying to Texas dental schools use TMDSAS", source: AADSAS, elsewhere: "Apply through ADEA AADSAS (Texas dental schools take Texas residents through TMDSAS)" },
     { year: 5, what: "Dental school (DDS or DMD), then the INBDE, a clinical exam and the Texas jurisprudence assessment", source: TSBDE },
   ],
   skills: ["Manual dexterity and spatial skill", "Biology and chemistry", "Patient communication", "Critical thinking", "Attention to detail", "Running a practice (staff, billing)", "Dental practice software"],
@@ -208,8 +208,8 @@ export const HEALTH_ROADS: Road[] = [
     { name: "Veterinary experience hours", need: "required", who: "Texas A&M won't interview you without more than 100 hours working under a veterinarian.", why: "Schools want proof you know the work.", learn: "Animal handling, clinic routines, what vets actually do.", when: "Start early; animal experience (4-H, shelters) counts separately", source: TAMU_DVM },
     { name: "NAVLE + Texas State Board Exam", need: "required", who: "Every veterinarian licensed in Texas.", why: "NAVLE is the national license exam; Texas adds its own State Board Exam (SBE).", learn: "Everything from vet school, plus Texas rules.", when: "During and after vet school", source: TBVME_SBE }, // NAVLE: TAMU_DVM_LIC
   ], steps: [
-    { year: 1, what: "Prerequisite courses (Texas A&M lists 46 hours) and start animal and veterinary experience", source: "https://vetmed.tamu.edu/dvm/admissions/prerequisites/" },
-    { year: 3, what: "Apply: Texas's two vet schools (including Texas A&M) use TMDSAS; most other vet schools use VMCAS", source: TMDSAS }, // VMCAS: AAVMC advisor guide (search snippet)
+    { year: 1, what: "Prerequisite courses (Texas A&M lists 46 hours) and start animal and veterinary experience", source: "https://vetmed.tamu.edu/dvm/admissions/prerequisites/", elsewhere: "Prerequisite courses (each vet school lists its own; Texas A&M's list is 46 hours) and start animal and veterinary experience" },
+    { year: 3, what: "Apply: Texas's two vet schools (including Texas A&M) use TMDSAS; most other vet schools use VMCAS", source: TMDSAS, elsewhere: "Apply: most vet schools use VMCAS (Texas's two use TMDSAS)" }, // VMCAS: AAVMC advisor guide (search snippet)
     { year: 5, what: "Vet school (DVM), then the NAVLE and Texas State Board Exam", source: TAMU_DVM_LIC },
   ],
   skills: ["Animal handling", "Biology and medicine", "Diagnosis and critical thinking", "Communicating with owners", "Surgery and lab work", "Practice software (IDEXX, AVImark)", "Calm under pressure"],
@@ -234,7 +234,7 @@ export const HEALTH_ROADS: Road[] = [
     { year: 1, what: "Take the prerequisites your DPT programs list (the PTCAS directory has each one's); most programs want a finished bachelor's", source: APTA },
     { year: 2, what: "Observe PTs, ideally in more than one setting; the PTCAS directory shows each program's observation-hour rule", source: APTA },
     { year: 3, what: "Apply through PTCAS", source: APTA },
-    { year: 5, what: "DPT (usually three years), then the NPTE and TX JAM", source: TX_PT },
+    { year: 5, what: "DPT (usually three years), then the NPTE and TX JAM", source: TX_PT, tx: true },
   ],
   skills: ["Anatomy and movement", "Exercise prescription", "Patient motivation and communication", "Active listening", "Clinical documentation", "Electronic health records", "Physical stamina"],
   skillsSource: ONET("29-1123.00") },
@@ -287,7 +287,7 @@ export const HEALTH_ROADS: Road[] = [
     { year: 1, what: "Start clinical volunteering or a clinical job", source: AAMC_EXP },
     { year: 2, what: "Shadow physicians (DO schools look for a DO)", source: AACOM },
     { year: 2, what: "Research with a professor", source: "", optional: true },
-    { year: 3, what: "MCAT, then apply: TMDSAS for Texas public medical schools, AMCAS or AACOMAS for others", source: TMDSAS },
+    { year: 3, what: "MCAT, then apply: TMDSAS for Texas public medical schools, AMCAS or AACOMAS for others", source: TMDSAS, elsewhere: "MCAT, then apply: AMCAS (MD) or AACOMAS (DO); Texas public medical schools use TMDSAS" },
     { year: 5, what: "Medical school, USMLE or COMLEX, at least 1 year of residency, then the Texas license", source: TMB_MD },
   ],
   skills: ["Biology and chemistry", "Critical thinking", "Active listening", "Patient communication", "Electronic health records (Epic)", "Medical reading and research", "Teamwork under pressure"],
@@ -340,7 +340,7 @@ export const HEALTH_ROADS: Road[] = [
     { year: 2, what: "Statistics and research methods; join a professor's lab if you're considering a doctorate", source: "", optional: true },
     { year: 3, what: "Volunteer or work in a helping role (crisis line, case aide, behavior tech)", source: "" },
     { year: 4, what: "Apply to counseling master's programs; school counselors get a separate certification from TEA", source: TEXES },
-    { year: 5, what: "Master's, NCE, jurisprudence exam, then LPC Associate hours toward the full LPC", source: LPC },
+    { year: 5, what: "Master's, NCE, jurisprudence exam, then LPC Associate hours toward the full LPC", source: LPC, tx: true },
   ],
   skills: ["Active listening", "Counseling and therapy techniques", "Psychology", "Writing case notes", "Ethics and confidentiality", "Assessment tools", "Empathy and patience"],
   skillsSource: ONET("21-1014.00") },

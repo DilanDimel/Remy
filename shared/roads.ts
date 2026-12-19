@@ -4,14 +4,17 @@ import { SEASON_SOURCE } from "./seasons";
 import { ENG_ROADS } from "./roads-engineering";
 import { bizRoad } from "./roads-business";
 import { HEALTH_ROADS, NURSING_SPECIALTIES } from "./roads-health";
+import { stateOf } from "./regions";
 
 // source "" = general advice with no page behind it yet.
-export type RoadStep = { year: 1 | 2 | 3 | 4 | 5; what: string; source: string; /** Many people in the field skip it. */ optional?: boolean };
+export type RoadStep = { year: 1 | 2 | 3 | 4 | 5; what: string; source: string; /** Many people in the field skip it. */ optional?: boolean;
+  /** A Texas rule whose wording doesn't say "Texas" (see roadIn). */ tx?: boolean;
+  /** The same step as it holds in every state, with its own source; shown to students outside Texas. */ elsewhere?: string; elsewhereSource?: string };
 /** How much a student needs an exam or license (Dilan, Nov 5: never make an optional one look like a normal step).
  *  required = you can't do the job (or use the title) without it; job = your employer sponsors and usually pays for it
  *  after hiring, you can't take it before; depends = needed for some jobs in the field, not others; optional = nice to have. */
 export type CredentialNeed = "required" | "job" | "depends" | "optional";
-export type Credential = { name: string; need: CredentialNeed; /** who actually needs it */ who: string; /** why people get it anyway, or why it matters */ why: string; learn: string; when: string; source: string };
+export type Credential = { name: string; need: CredentialNeed; /** who actually needs it */ who: string; /** why people get it anyway, or why it matters */ why: string; learn: string; when: string; source: string; /** A Texas rule whose wording doesn't say "Texas" (see roadIn). */ tx?: boolean };
 export type Road = { key: string; label: string; field: RegExp; credentials: Credential[]; steps: RoadStep[]; /** Fields that look similar but take a different road. */ not?: RegExp;
   /** A specialty's broad field ("engineering" for mechanical engineering); specialties are listed before their parent so they match first. */
   parent?: string;
@@ -91,6 +94,7 @@ const NCARB = "https://www.ncarb.org/nbtn2026";
 const TBAERULES = "https://www.tbae.texas.gov/wp-content/uploads/2022/09/ArchitectRules.pdf";
 const TBAE = "https://www.tbae.texas.gov/axpinfo";
 const BON = "https://www.bon.texas.gov/licensure_examination.asp.html";
+const NCLEX_STEPS = "https://www.nclex.com/register.page"; // every state: apply to the nursing board, then register with Pearson VUE (read Dec 19)
 const TEXES = "https://tea.texas.gov/texas-educators/certification";
 const HB2 = "https://tea.texas.gov/taa-letters/hb-2-implementation-new-certification-requirements-and-incentives-uncertified-teachers";
 const BHEC = "https://bhec.texas.gov/texas-state-board-of-social-worker-examiners/sw-faqs/social-workers-applying-for-a-license-faqs/";
@@ -121,7 +125,7 @@ export const ROADS: Road[] = [
   ], steps: [
     { year: 2, what: "Plan your credit hours with your advisor: Texas now licenses CPAs with 150 hours + 1 year of experience, or a bachelor's + 120 hours + 2 years", source: TXCPA },
     { year: 3, what: "Apply for audit or tax internships; accounting recruits January to June, often a year early", source: SEASON_SOURCE },
-    { year: 5, what: "You can sit for the CPA Exam once your bachelor's is finished with 120 hours, including 24 upper-level accounting and 21 upper-level business hours", source: TSBPA },
+    { year: 5, what: "You can sit for the CPA Exam once your bachelor's is finished with 120 hours, including 24 upper-level accounting and 21 upper-level business hours", source: TSBPA, tx: true },
     { year: 5, what: "Work in audit or tax while you finish the exam parts and experience for your CPA license", source: TXCPA },
   ] },
   { key: "actuarial", label: "Actuarial science", field: /actuar/i, credentials: [
@@ -150,12 +154,12 @@ export const ROADS: Road[] = [
   { key: "engineering", label: "Engineering", field: /engineer/i, not: /software|computer science|technolog/i, credentials: [
     { name: "FE exam (Engineer in Training)", need: "depends", who: "The first step to a PE. Common in civil, structural and environmental engineering; many mechanical, electrical and software engineers at companies never take it.", why: "It's easiest right after school while the material is fresh, and it keeps the PE option open.", learn: "A review of your whole engineering degree: math, statics, circuits or your discipline's basics.", when: "Last semester or right after graduating", source: FE },
     { name: "Texas engineering ethics exam", need: "depends", who: "Required for a Texas PE license, so only if you go for a PE.", why: "Texas asks every new PE to show they know the state's engineering law and ethics.", learn: "The Texas Engineering Practice Act and board rules.", when: "When you apply for your PE", source: PE },
-    { name: "PE license", need: "depends", who: "Needed to sign off on public work (buildings, roads, utilities) and to offer engineering services to the public. Engineers employed by companies are often exempt.", why: "Required for those jobs, and a mark of trust and higher pay in civil and consulting work.", learn: "Your discipline in depth, after years of real projects.", when: "At least 4 years of engineering work, plus references from 3 licensed PEs", source: PE },
+    { name: "PE license", need: "depends", who: "Needed to sign off on public work (buildings, roads, utilities) and to offer engineering services to the public. Engineers employed by companies are often exempt.", why: "Required for those jobs, and a mark of trust and higher pay in civil and consulting work.", learn: "Your discipline in depth, after years of real projects.", when: "At least 4 years of engineering work, plus references from 3 licensed PEs", source: PE, tx: true },
   ], steps: [
     { year: 2, what: "At TCU: pick your emphasis (electrical or mechanical) before your 4th semester", source: "https://cse.tcu.edu/engineering/academics/engineering-major.php" },
     { year: 3, what: "Apply for engineering internships or co-ops (most are filled October to February)", source: SEASON_SOURCE },
     { year: 4, what: "If you might want a PE (common in civil and structural), take the FE exam in your last semester", source: FE, optional: true },
-    { year: 5, what: "PE license after at least 4 years of engineering work (working under a licensed PE is recommended, not required) and references from 3 licensed PEs, if your work needs one", source: PE },
+    { year: 5, what: "PE license after at least 4 years of engineering work (working under a licensed PE is recommended, not required) and references from 3 licensed PEs, if your work needs one", source: PE, tx: true },
   ] },
   bizRoad("energy"),
   { key: "architecture", label: "Architecture", field: /architect/i, credentials: [
@@ -171,8 +175,10 @@ export const ROADS: Road[] = [
     { name: "NCLEX-RN", need: "required", who: "Every registered nurse. You can't work as an RN without passing it.", why: "It's the state license exam for nurses.", learn: "Safe patient care: judgment, medications, prioritizing, across all of nursing.", when: "Right after you finish your nursing program", source: BON },
   ], steps: [
     { year: 3, what: "Clinical rotations", source: "" },
-    { year: 4, what: "Pass the Texas nursing jurisprudence exam, then register for the NCLEX-RN (your authorization to test lasts 75 days)", source: BON },
-    { year: 5, what: "If you're eligible, a graduate nurse permit lets you work for up to the same 75 days while you test", source: BON },
+    { year: 4, what: "Pass the Texas nursing jurisprudence exam, then register for the NCLEX-RN (your authorization to test lasts 75 days)", source: BON,
+      elsewhere: "Apply for your license to your state's board of nursing, then register for the NCLEX-RN with Pearson VUE", elsewhereSource: NCLEX_STEPS },
+    { year: 5, what: "If you're eligible, a graduate nurse permit lets you work for up to the same 75 days while you test", source: BON,
+      elsewhere: "Ask your state's board of nursing whether it gives new graduates a permit to work while they wait to test", elsewhereSource: "https://www.ncsbn.org/contact-bon.htm" },
   ] },
   { key: "nutrition", label: "Nutrition", field: /nutrition|dietet/i, credentials: [
     { name: "Registered Dietitian (CDR exam)", need: "depends", who: "Needed for clinical dietitian jobs and to use the RD title. Many nutrition jobs (food industry, wellness, community programs) don't require it.", why: "It's the credential hospitals and clinics hire for, and it often pays more.", learn: "Medical nutrition therapy, food service and community nutrition.", when: "After a master's and supervised practice", source: RD },
@@ -192,9 +198,9 @@ export const ROADS: Road[] = [
     { year: 5, what: "Texas teaching certificate from TEA", source: TEXES },
   ] },
   { key: "social-work", label: "Social work", field: /social work/i, credentials: [
-    { name: "Social work license (LBSW, LMSW, LCSW)", need: "depends", who: "Needed to use the social worker title and for clinical or many agency jobs. Some social-service jobs (case aide, nonprofit roles) don't require it.", why: "Licensed social workers can do more and earn more; clinical work and private practice need an LCSW.", learn: "Ethics, assessment, intervention and Texas rules, through the ASWB exam.", when: "After your BSW or MSW", source: BHEC },
+    { name: "Social work license (LBSW, LMSW, LCSW)", need: "depends", who: "Needed to use the social worker title and for clinical or many agency jobs. Some social-service jobs (case aide, nonprofit roles) don't require it.", why: "Licensed social workers can do more and earn more; clinical work and private practice need an LCSW.", learn: "Ethics, assessment, intervention and Texas rules, through the ASWB exam.", when: "After your BSW or MSW", source: BHEC, tx: true },
   ], steps: [
-    { year: 4, what: "BSW field placement; you can take the ASWB Bachelor's exam before you graduate", source: BHEC },
+    { year: 4, what: "BSW field placement; you can take the ASWB Bachelor's exam before you graduate", source: BHEC, tx: true },
     { year: 5, what: "LBSW (bachelor's) or LMSW (master's) through the ASWB exam and the Texas jurisprudence exam; LCSW needs supervised clinical hours", source: BHEC },
   ] },
   { key: "real-estate", label: "Real estate", field: /real estate|realtor|property/i, credentials: [
@@ -210,7 +216,7 @@ export const ROADS: Road[] = [
   ], steps: [
     { year: 3, what: "Take the LSAT, usually the spring or summer of junior year, about 2 years before you'd start law school", source: LSAT },
     { year: 4, what: "Apply to law school in the fall of senior year", source: LSAT },
-    { year: 5, what: "The bar exam comes after law school (Texas moves to the NextGen bar in July 2028)", source: BAR },
+    { year: 5, what: "The bar exam comes after law school (Texas moves to the NextGen bar in July 2028)", source: BAR, elsewhere: "The bar exam comes after law school; each state runs its own, so check the state where you'll practice" },
   ] },
   bizRoad("sports-business"), bizRoad("hospitality"), bizRoad("sales"),
   { key: "marketing", label: "Marketing", field: /marketing|advertising|public relations|strategic comm/i, credentials: [
@@ -256,7 +262,7 @@ export const ROADS: Road[] = [
     { name: "Texas apprentice registration, then journeyman license", need: "required", who: "Anyone doing electrical work in Texas.", why: "It's the state license; pay rises as you move from apprentice to journeyman to master.", learn: "The electrical code, safety and wiring, on the job and in class.", when: "Register before you start; journeyman after about 8,000 hours", source: ELEC },
   ], steps: [
     { year: 1, what: "Register as an apprentice with TDLR before you start (from age 16)", source: ELEC },
-    { year: 5, what: "Journeyman license after about 8,000 supervised hours; master electrician later", source: ELEC },
+    { year: 5, what: "Journeyman license after about 8,000 supervised hours; master electrician later", source: ELEC, tx: true },
   ] },
 ];
 
@@ -292,6 +298,40 @@ export function roadFor(field: string, path = ""): Road | null {
   if (trade) return /electric/i.test(field) ? ROADS.find((r) => r.key === "trades")! : null;
   // A road whose "not" matches is skipped, and later roads still get a chance (MIS → tech).
   return ROADS.find((r) => r.field.test(field) && !r.not?.test(field)) || null;
+}
+
+/** The road as a student in `state` should read it (Dilan, Dec 10: build for everyone; Dec 19: a nursing student
+ *  anywhere was told to pass the Texas jurisprudence exam). State-run licenses here were researched for Texas. In Texas
+ *  the road is unchanged. Elsewhere a step uses its nationwide wording when it has one; any other Texas rule stays,
+ *  clearly marked as Texas's, so nothing about another state is invented.
+ *  shortcut: Texas rules marked, not replaced, upgrade when each state's licensing rules are researched with sources. */
+const TEXAS_WORDS = /\bTexas\b|\bTMDSAS\b|\bTExES\b|\bTABC\b|\bTDLR\b|\bTEA\b|\bTX JAM\b/;
+const TCU_SCHOOL = /\bTCU\b|Texas Christian/i, TCU_ASIDE = /\s*\(TCU[^)]*\)|[.;:]\s*TCU\b.*$/;
+export function roadIn(road: Road, state = "", school = ""): Road {
+  // TCU's own programs are for TCU students; anyone else gets the step without them.
+  const steps = TCU_SCHOOL.test(school) ? road.steps
+    : road.steps.filter((x) => !/^At TCU\b/.test(x.what)).map((x) => /\bTCU\b/.test(x.what) ? { ...x, what: x.what.replace(TCU_ASIDE, "") } : x);
+  const tcu = TCU_SCHOOL.test(school), creds = tcu ? road.credentials : road.credentials.map((c) => /\bTCU\b/.test(c.when) ? { ...c, when: c.when.replace(TCU_ASIDE, "") } : c);
+  if (state === "Texas") return tcu ? road : { ...road, steps, credentials: creds };
+  const theirs = state ? `${state}'s` : "your state's", it = state || "your state";
+  return { ...road,
+    steps: steps.map((x) => x.elsewhere ? { ...x, what: x.elsewhere, source: x.elsewhereSource ?? x.source }
+      : x.tx || TEXAS_WORDS.test(x.what) ? { ...x, what: `${x.what} (Texas's rule; ${theirs} may differ)` } : x),
+    credentials: creds.map((c) => c.tx || TEXAS_WORDS.test([c.name, c.who, c.why, c.when].join(" "))
+      ? { ...c, who: `${c.who} That's how it works in Texas. Check what ${it} asks for.` } : c) };
+}
+/** A student's road: by major, else by the roles and interests they named, read for the state they're in. */
+export function roadForStudent(p: { major: string; path?: string; targetRoles: string; interests: string; location?: string; school?: string }): Road | null {
+  const road = roadFor(p.major, p.path) || roadFor([p.targetRoles, p.interests].join(" "), p.path);
+  return road && roadIn(road, stateOf(p.location, p.school), p.school);
+}
+
+/** Is this student in Texas? (the footers say whose rules the licenses are) */
+export const texan = (p: { location?: string; school?: string }) => stateOf(p.location, p.school) === "Texas";
+/** Any road by key (the field picker), read for the student's state like their own road. */
+export function roadByKey(key: string, p: { location?: string; school?: string }): Road | undefined {
+  const road = ROADS.find((r) => r.key === key);
+  return road && roadIn(road, stateOf(p.location, p.school), p.school);
 }
 
 /** Not in school now (working, a trade, the military, left college, just graduated): My Path plans for them as after

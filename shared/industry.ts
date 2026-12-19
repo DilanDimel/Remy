@@ -36,7 +36,7 @@ const NORMS: Record<string, Partial<FieldNorms>> = {
   "Healthcare & medicine": { eduFirst: "always", must: [[/clinic|shadow|patient|hospital|scribe|\bems\b|\bcna\b/i, "clinical experience", "Health programs look for patient contact: shadowing, scribing, EMT or clinic volunteering, with hours. No clinical hours yet? Skip this for now and add them when you start."]] },
   "Nursing": { summary: "optional", must: [[/licen|\bbls\b|\bcpr\b|\brn\b|nclex|certif/i, "licensure and certifications (BLS)", "Nurse recruiters check these first: list BLS/CPR, your RN or expected NCLEX date near the top. Still in school? List BLS and write your expected NCLEX date."], [/clinical|rotation|practicum/i, "your clinical rotations", "List each rotation with the hospital, unit and hours."]] },
   "Science & research": { eduFirst: "always", must: [[/research|lab/i, "research experience", "Name the lab, the PI and the methods you used. No lab yet? A class research project counts."]] },
-  "Education & teaching": { eduFirst: "always", summary: "optional", must: [[/certif|licen/i, "your teaching certification", "Districts filter by it: add the subject, grade levels and expected date (\"Texas EC-6, expected May 2029\"). Not going into classroom teaching? Skip this."]] },
+  "Education & teaching": { eduFirst: "always", summary: "optional", must: [[/certif|licen/i, "your teaching certification", "Districts filter by it: add the subject, grade levels and expected date (\"Math, grades 4-8, expected May 2029\"). Not going into classroom teaching? Skip this."]] },
   "Law & government": { eduFirst: "always" },
   "Nonprofit & ministry": { eduFirst: "always" },
   "Public safety": { summary: "optional" },

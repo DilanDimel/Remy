@@ -32,3 +32,12 @@ Round 4 (PR after #897), students and owners: the same "Try a layout" switch (`h
 - Left as is, by design: `regionOptions("", "")` offers Texas places when nothing is known (Dec 10 decision, beta campus is TCU); health roads cite Texas licensing steps for students anywhere (content project, raised with Dilan).
 
 native/: nothing edited. The switches are a website try-out; the app's builder has no college-required rule.
+
+Round 5, nationwide (Dilan's Dec 10 rule "build for everyone"; supersedes the two "left as is" lines above), students and owners:
+- `shared/regions.ts`: `regionOptions("", "")` returns only Remote and Anywhere (Texas chips need a Texas school or place); new `stateOf(location, school)`.
+- `shared/roads.ts`: `roadIn(road, state, school)`, `roadForStudent(p)`, `roadByKey(key, p)`, `texan(p)`. In Texas the road is unchanged. Elsewhere a step uses its `elsewhere` wording when it has one (nursing NCLEX and permit, pre-med, pre-dental, pre-vet, MLS, law), and every other Texas rule gets "(Texas's rule; Ohio's may differ)"; credentials that describe Texas get one closing sentence. Steps with `tx: true` are Texas rules whose text doesn't say Texas. Nothing about another state's rules is invented: researching each state's licensing with sources is the follow-up. TCU's own programs ("At TCU…", "TCU offers…") only show for TCU students.
+- Every profile-based caller uses `roadForStudent` / `roadByKey` (Path.tsx, DailyPath, PathPlan, PathBoard, TryNew, competitions, conferences). Footers and the Ask Remy page guide say whose rules they are.
+- `server/jobs/conferences.ts`: "Texas ones first" is now "ones in or near {state} first"; cache key gets `|State` outside Texas.
+- `server/routes.ts`: `todayFor(ws)` = the student's own date (settings.timeZone) in request handlers; batch sweeps and owner visit counts stay Central.
+- Small: recording note says "Most states", TCU removed from placeholders and one AI example, alumni card no longer starts with TCU as the school.
+- native/: one line in `native/src/components/PathPlan.tsx` (`roadForStudent`, `roadByKey`, same shared functions) so the app's plan matches; nothing else in native/ touched. `Preferences.tsx` already calls `regionOptions` and gets the new default.

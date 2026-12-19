@@ -15,11 +15,20 @@ export function regionOptions(location = "", school = ""): string[] {
   const k = CODES.indexOf(st) >= 0 ? CODES.indexOf(st) : NAMES.findIndex((n) => n.toLowerCase() === rest.toLowerCase());
   const name = k >= 0 ? NAMES[k] : "";
   const own = city && !/\d/.test(city) && city.length <= 40 ? city : "";
-  // No US state: Texas places only when nothing points elsewhere (beta campus is TCU). A place outside the US
-  // ("Lagos, Nigeria") or a school outside Texas gets remote and the whole US, plus the "Somewhere else?" box (Dec 10).
-  if (!name) return (city || rest) || (school && !TEXAS_SCHOOL.test(school)) ? EVERYWHERE : [...TEXAS_REGION_OPTS, ...EVERYWHERE];
+  // No US state: Texas places only for a Texas school. Nothing known at all (no place, no school) used to get Texas
+  // too, because the beta campus is TCU; a student anywhere who skipped the resume was offered Fort Worth (Dec 19).
+  // They get remote and the whole US, plus the "Somewhere else?" box, like a place outside the US or another state's school.
+  if (!name) return city || rest || !school || !TEXAS_SCHOOL.test(school) ? EVERYWHERE : [...TEXAS_REGION_OPTS, ...EVERYWHERE];
   if (name === "Texas") return [...(own && !TEXAS_REGION_OPTS.some((o) => o.toLowerCase() === own.toLowerCase()) ? [own] : []), ...TEXAS_REGION_OPTS, ...EVERYWHERE];
   return [...(own ? [own] : []), `Anywhere in ${name}`, ...EVERYWHERE];
+}
+
+/** The US state a student is in, by name ("Ohio"), from where they live or, failing that, a Texas school. "" = unknown. */
+export function stateOf(location = "", school = ""): string {
+  const rest = location.split(",").slice(1).join(",").trim() || location.trim();
+  const st = rest.split(/\s+/)[0]?.toUpperCase() || "";
+  const k = CODES.indexOf(st) >= 0 ? CODES.indexOf(st) : NAMES.findIndex((n) => n.toLowerCase() === rest.toLowerCase());
+  return k >= 0 ? NAMES[k] : !location.trim() && TEXAS_SCHOOL.test(school) ? "Texas" : "";
 }
 
 /** Under "Where should I look?": picking Fort Worth or Dallas alone now means only that city (Dilan, Nov 27), so say

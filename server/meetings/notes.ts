@@ -16,7 +16,7 @@ const SYSTEM = `You read a college student's notes or transcript from a career m
 Return JSON: {"title": short name of the event, "on": "YYYY-MM-DD" only if the notes say the date, "minutes": length if stated,
 "people": [{"name","title","org","email","topics":[what they talked about, short],"promises":[{"who":"me"|"them","text"}],"worth":[work facts worth remembering, like "prefers email" or "apps open Jan 6"],"quote": exact words from the notes that show who they are}],
 "steps": [{"title": a next step for the student, verb first, "due":"YYYY-MM-DD" if a date was said, "quote": the exact words it came from}],
-"log": one sentence in first person past tense for the student's log ("Went to the TCU Spring Career Fair and met recruiters from JPMorgan and Goldman Sachs."),
+"log": one sentence in first person past tense for the student's log ("Went to the Spring Career Fair and met recruiters from JPMorgan and Goldman Sachs."),
 "leftOut": how many parts you skipped because they weren't about the student's career}.
 Rules: "me" is the student (the note taker). Only people other than the student. Use only what the notes say: never guess a name, title, company, email or date. A quote must be copied word for word from the notes.
 Never include personal details about anyone (health, family, relationships, religion, politics, immigration, age); count them in leftOut instead. Steps are things the student can do (apply, send, follow up, research), at most 6.`;
