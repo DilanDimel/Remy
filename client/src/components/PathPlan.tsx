@@ -23,6 +23,7 @@ import { ProgramsCard } from "./Programs";
 import { money, useFieldData } from "./DailyPath";
 import { PathWheel, type TreeNode, type WheelCluster, type WheelNode } from "./PathWheel";
 import { PathVersionMap, usePathVersion, VersionSwitch } from "./PathVersions";
+import { PathNew } from "./PathNew";
 import { PathCircle } from "./PathCircle";
 import { PathRoad } from "./PathRoad";
 
@@ -222,6 +223,7 @@ export function PathPlan() {
     {later.length ? later.map((s) => <span key={s.what}><b>{YEARS[s.year]}</b><span>{short(s.what)}{s.optional ? <em> (optional)</em> : null}</span></span>) : <span><b>After college</b><span>Your first full-time role</span></span>}
   </>;
 
+  const isNew = ver === "E" || ver === "F" || ver === "G";
   const [allDates, setAllDates] = useState(false);
   // The road carries the dates (Dec 12); the full lists open from its last stop instead of sitting below the map.
   const roadEl = planOpen && dates.length ? <PathRoad items={dates} task={task} add={add} onAll={() => { setAllDates(true); requestAnimationFrame(() => document.querySelector("[data-testid=dated-plan]")?.scrollIntoView({ behavior: "smooth", block: "start" })); }} /> : null;
@@ -241,18 +243,21 @@ export function PathPlan() {
         {p.location && <button className="chip chip-plain" onClick={() => go("/accounts?tab=profile")}>{p.location} <ChevronDown /></button>}
       </>} />
 
-      {!unsure && next?.act && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
+      {!unsure && next?.act && !(owner && isNew) && <RemyNext title={next.title} why={next.why} label={next.act.label} onDo={next.act.run} onNotNow={() => skipStep(next.title)} />}
 
       {unsure ? <NotSure year={year} now={nowName(p)} picks={picks} savePicks={savePicks} setField={setKey} task={task} toggle={toggle} /> : (<>
         {owner && <VersionSwitch v={ver} set={setVer} />}
         {circleOn && ver === "live"
           ? <PathCircle strip={roadEl} jobs={roles} field={midSentence(field)} year={yearName} road={road} about={about} inCollege={year <= 4} school={p.school.split(/[(·,]/)[0].trim()}
               has={(n) => holdsCert(n, held) || !!skillProof(n, [resumeText])} liked={liked} passed={passed} rate={rate} task={task} add={(t, why, c) => add(t, why, c)} toggle={toggle} />
+          : owner && (ver === "E" || ver === "F" || ver === "G")
+          ? <PathNew v={ver} who={{ initial: (p.name || "Y").trim()[0].toUpperCase(), year: yearName, field: road?.label || p.major.trim() || "your field", school: p.school.split(/[(·,]/)[0].trim(), grad: p.graduation }}
+              steps={shown} next={next} dates={dates} later={later} jobs={roles.slice(0, 5)} skills={skills} core={coreNodes} clusters={clusters} task={task} add={add} toggle={toggle} />
           : owner && ver !== "live"
-          ? <PathVersionMap v={ver} core={coreNodes} clusters={clusters} dates={dates} field={midSentence(field)} year={yearName} task={task} add={add} />
+          ? <PathVersionMap v={ver as "A" | "B" | "C" | "D"} core={coreNodes} clusters={clusters} dates={dates} field={midSentence(field)} year={yearName} task={task} add={add} />
           : <PathWheel road={roadEl} core={coreNodes} clusters={clusters} field={midSentence(field)} year={yearName} later={laterRow("Later years")} />}
-        {planOpen && listsOn && <DatedPlan items={dates} task={task} add={add} />}
-        {programsOpen && listsOn && <ProgramsCard list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
+        {planOpen && listsOn && !(owner && isNew) && <DatedPlan items={dates} task={task} add={add} />}
+        {programsOpen && listsOn && !(owner && isNew) && <ProgramsCard list={programs.filter((g) => !dates.some((d) => d.id === `prog:${g.org}:${g.name}`))} more={dates.some((d) => d.kind === "program")} task={task} add={add} />}
         <IntlGuide />
       </>)}
     </div>
