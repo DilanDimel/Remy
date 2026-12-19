@@ -91,7 +91,7 @@ export function AskQuestions({ alumni, more }: { alumni: number; more?: ReactNod
         </div>}
         {(more || canHelp) && <div className="al-more" data-testid="community-more">
           {more}
-          {canHelp && <button className="btn btn-ghost btn-sm" onClick={toggleHelper} disabled={busy === "helper"} aria-pressed={data.helper} title={data.helper ? "Remy sends you questions from younger students in your field when there aren't enough alumni, with at most one email a day." : "Answer the odd question from younger students in your field. A few lines each, only when alumni can't."} data-testid="button-helper-toggle">{busy === "helper" && <Spinner />} {data.helper ? "Helping younger students: turn off" : "Help younger students"}</button>}
+          {canHelp && <button className="btn btn-ghost btn-sm" onClick={toggleHelper} disabled={busy === "helper"} aria-pressed={data.helper} title={data.helper ? "Remy sends you questions from younger students in your field when there aren't enough alumni, with at most one email a day." : "Answer the odd question from younger students in your field. A few lines each, only when alumni can't."} data-testid="button-helper-toggle">{busy === "helper" && <Spinner />} {data.helper ? "Helping younger students: turn off" : "Help younger students"}<small className="tn-sub">A question now and then from your field, a few lines each</small></button>}
         </div>}
       </div>
       {shown.length > 0 && <div className="op-card al-asks" data-testid="alumni-your-questions">

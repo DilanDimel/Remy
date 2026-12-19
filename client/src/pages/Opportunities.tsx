@@ -28,6 +28,7 @@ import { JobPeople, peopleCount, useJobPeople } from "../components/JobPeople";
 import { useSponsors, useVisaMode, VisaHistory } from "../components/Intl";
 import { KeepRound, KeepRoundStart, roundOf, useKeepRound } from "../components/KeepRound";
 import { JobOutcomes } from "../components/Outcomes";
+import { TryNewSwitch, useTryNew } from "../components/TryNew";
 
 type Kind = "all" | "jobs" | OpType;
 // The opening that's open: a phone's bottom sheet, or the right-hand pane on an open foldable or small tablet. One shared
@@ -131,6 +132,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
   const [savedOnly, setSavedOnly] = useState<boolean>(!!kept.savedOnly);
   const [q, setQ] = useState("");
   const [showImport, setShowImport] = useState(query.get("import") === "1");
+  const tryNew = useTryNew(), [moreFilters, setMoreFilters] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
   const [showIneligible, setShowIneligible] = useState(false);
   // Owners (Dec 11): international students can keep only employers that have filed for H-1B visas before.
@@ -216,6 +218,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
       {rough && <div className="notice row-between" data-testid="notice-rough"><span><b>Rough matches</b>, picked by your major, year and the places you chose. Add your resume to see how your experience matches each role.</span><button className="btn btn-secondary btn-sm" onClick={() => go("/resume?tab=base")} data-testid="button-rough-add-resume">Add your resume</button></div>}
       {role && <div className="notice row-between" data-testid="role-filter"><span>Showing {list.length} <b>{role}</b> opening{list.length === 1 ? "" : "s"}, from My Path.</span><button className="btn btn-ghost btn-sm" onClick={() => go("/opportunities")}>Show all openings</button></div>}
       {refreshing && <div className="notice" data-testid="openings-refreshing"><Spinner /> Remy is checking employers' career sites for new openings that fit you. They'll appear here in a moment.</div>}
+      <TryNewSwitch />
       {owner && <JobsSeg at={savedOnly ? "saved" : "for"} onSaved={setSavedOnly} />}
       <div className="page-head" data-hue="jobs" style={{ "--h": "var(--hue-jobs)" } as React.CSSProperties}>
         <div>
@@ -245,6 +248,7 @@ export default function Opportunities({ query }: { query: URLSearchParams }) {
       {owner && simple && !(round && !role) && <JobsNext list={list} fits={fits} />}
       {finding && <div className="notice small fade-up"><Remy size={28} mood="think" /><div className="stack-sm"><span>Remy is reading live job boards from employers that fit {w.profile.targetRoles || "your interests"}{w.profile.regions ? ` in ${w.profile.regions}` : ""}.</span><WorkingSteps steps={["Picking employers that fit you", "Reading their career sites", "Keeping internships and entry-level roles", "Ranking by how well they fit"]} every={3500} /></div></div>}
       {showImport && <ImportPanel onDone={() => setShowImport(false)} />}
+      {tryNew && <button className="btn btn-secondary tn-filter" aria-expanded={moreFilters} onClick={() => setMoreFilters((v) => !v)} data-testid="button-more-filters">{moreFilters ? "Hide filters" : "Filters and search settings"}</button>}
       <div className="row-between opp-filters">
         <div className={"seg" + (byType ? " opp-types" : "")} role="group" aria-label="Category">
           {(byType

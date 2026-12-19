@@ -26,6 +26,7 @@ import { useAccess, useCanGo, useSimple } from "../components/ComingSoon";
 import { useUsualWait } from "../components/Outcomes";
 import { greetingFor } from "@shared/greeting";
 import { openingRanker } from "@shared/order";
+import { HomePath, TryNewSwitch, useTryNew } from "../components/TryNew";
 
 type Tab = "todos" | "events" | "opps";
 
@@ -52,6 +53,7 @@ export default function Home() {
   // Night Home (one screen): an opened row can sit past its card's bottom, and the card then scrolls; bring the row into view.
   useEffect(() => { if (open) requestAnimationFrame(() => document.querySelector(".home-lists .open")?.scrollIntoView({ block: "nearest" })); }, [open]);
   const name = firstName(w);
+  const tryNew = useTryNew();
 
   // Since you were last here: the previous visit is kept for this page view; the new one is saved once.
   const [since] = useState(() => w.settings.lastSeenAt || "");
@@ -179,6 +181,7 @@ export default function Home() {
 
   return (
     <>
+      <TryNewSwitch />
       <CoverGlance w={w} jobs={jobs || []} />
       <div className="page-head hm-hero">
         <div>
@@ -284,7 +287,7 @@ export default function Home() {
 
       {ownerView ? (
         // Look polish A (owners first, Nov 22): this week's to-dos and the best openings side by side, nothing behind tabs.
-        <div className="home-lists" data-testid="home-lists">
+        <div className={"home-lists" + (tryNew ? " tn-three" : "")} data-testid="home-lists">
           <section aria-labelledby="h-week">
             <div className="home-list-head"><h2 id="h-week"><span className="hm-ic" style={{ "--h": "var(--hue-cal)" } as React.CSSProperties}><CalendarCheck size={16} /></span>{t("Coming up")}</h2>{/* Nov 23 PM review: it listed December to-dos under "This week" */}{trackerOpen && <a href="/progress?tab=todos" className="btn btn-ghost btn-sm">{t("All to-dos")} <ArrowUpRight size={14} /></a>}</div>
             {coming.length ? coming.map((x, i) => more(i, x.row, x.key)) : noTodos}
@@ -295,6 +298,7 @@ export default function Home() {
             {opps.length ? opps.map((j, i) => more(i, jobRow(j, i), j.id)) : <p className="muted small" style={{ padding: "14px 0" }}>{jobs ? t("Nothing here yet.") : t("Loading…")}</p>}
             {events.length > 0 && <><h3 className="home-list-sub">{t("Events")}</h3>{events.map(jobRow)}</>}
           </section>
+          {tryNew && <HomePath w={w} />}
         </div>
       ) : (
       <section className="card card-pad">

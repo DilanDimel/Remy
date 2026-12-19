@@ -16,6 +16,7 @@ import { ALUM_NEXT, type AlumNext, type AlumProfile, type MyAlumAsk } from "@sha
 import { ChatInboxView, HelperPicker, StartChat, studentChat, type Conv } from "../components/Chat";
 import type { ChatHelper } from "@shared/types";
 import { CHAT_TOPIC } from "@shared/scamShield";
+import { TryNewSwitch } from "../components/TryNew";
 
 
 export default function Community() {
@@ -102,6 +103,7 @@ export default function Community() {
   }, () => setTab("Messages"));
   return (
     <>
+      <TryNewSwitch />
       <PageHead hue="people" icon={<Users />} title="Community" line={owner ? <CommunityLine contacts={w.contacts} touched={(p) => lastTouch(w, p)} /> : <p>People you've met who can help with your career. Remy asks you a few questions, then writes the email — you approve every word and send it yourself.</p>}
         actions={<div className="row"><button className="btn btn-secondary" onClick={() => setAdding(true)} data-testid="button-add-contact"><Plus size={16} /> Add a contact</button></div>} />
       {chatOn && <ChatTabs tab={tab} setTab={setTab} unread={unread} />}
@@ -237,8 +239,8 @@ function Alumni({ onAdd }: { onAdd: () => void }) {
   const role = (p.targetRoles || "").split(",")[0].trim().toLowerCase();
   return (
     <>
-      <a className="btn btn-ghost btn-sm" href={`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${p.school || ""} ${role}`.trim())}`} target="_blank" rel="noreferrer" data-testid="link-alumni-linkedin">Find {p.school ? `${p.school} ` : ""}alumni on LinkedIn</a>
-      <button className="btn btn-ghost btn-sm" onClick={onAdd} data-testid="button-add-alum">Add an alum you found</button>
+      <a className="btn btn-ghost btn-sm" href={`https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(`${p.school || ""} ${role}`.trim())}`} target="_blank" rel="noreferrer" data-testid="link-alumni-linkedin">Find {p.school ? `${p.school} ` : ""}alumni on LinkedIn<small className="tn-sub">Opens a search set to your school and the job you want</small></a>
+      <button className="btn btn-ghost btn-sm" onClick={onAdd} data-testid="button-add-alum">Add an alum you found<small className="tn-sub">Save their name and how you found them, Remy keeps the notes</small></button>
     </>
   );
 }
@@ -263,7 +265,7 @@ function SchoolAlumni({ fallback, onMessage }: { fallback: ReactNode; onMessage?
     location.href = `mailto:?subject=${encodeURIComponent("Would you help students from our school?")}&body=${encodeURIComponent(body)}`;
   };
   // Remy writes the note; it opens in the student's own mail app with their link.
-  const inviteBtn = <button className="btn btn-ghost btn-sm" onClick={invite} title="Remy writes the note; it opens in your own mail app with their link." data-testid="button-invite-alum">Invite an alum you know</button>;
+  const inviteBtn = <button className="btn btn-ghost btn-sm" onClick={invite} title="Remy writes the note; it opens in your own mail app with their link." data-testid="button-invite-alum">Invite an alum you know<small className="tn-sub">Remy writes the note, it opens in your own mail app</small></button>;
   if (!list) return <div className="row"><Spinner /></div>;
   if (!list.length) return <AskQuestions alumni={0} more={<>{fallback}{inviteBtn}</>} />;
   const fields = [...new Set(list.map((a) => a.major).filter(Boolean))].slice(0, 6);
