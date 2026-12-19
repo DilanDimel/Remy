@@ -1,6 +1,6 @@
 {
 "_readme": "See README.md here. Written by npm run hours:estimate; the server adds anything newer from GitHub.",
-"until": "2026-12-17T18:16:00.000Z",
+"until": "2026-12-18T15:11:00.000Z",
 "events": [
 ["Dilan","2026-10-18T04:54Z","Add files via upload"],
 ["Dilan","2026-10-18T05:01Z","Add app source folders: client, server, shared, script, docs"],
@@ -3458,6 +3458,9 @@
 ["Dilan","2026-12-17T17:08Z","Opened PR #890: Daily summary Dec 15-16 + quieter error board"],
 ["Dilan","2026-12-17T17:11Z","Daily summary Dec 15-16, hours, and stop reporting signed-out answers as crashes (#890)"],
 ["Dilan","2026-12-17T18:13Z","Opened PR #891: Quieter error board: dropped page transitions, Firefox iOS"],
-["Dilan","2026-12-17T18:16Z","Stop reporting dropped page transitions and Firefox iOS reader errors as crashes (#891)"]
+["Dilan","2026-12-17T18:16Z","Stop reporting dropped page transitions and Firefox iOS reader errors as crashes (#891)"],
+["Dilan","2026-12-18T05:14Z","Opened PR #892: Daily summary Dec 17 + team hours"],
+["Dilan","2026-12-18T05:17Z","Daily summary Dec 17 + team hours (#892)"],
+["Dilan","2026-12-18T15:11Z","Planning and company work with Claude"]
 ]
 }
