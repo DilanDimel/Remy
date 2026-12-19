@@ -10,7 +10,7 @@ import { go } from "../lib/router";
 import { PHONE_QUERY, useMedia } from "../hooks/use-mobile";
 import type { WheelCluster, WheelNode } from "./PathWheel";
 
-export const PATH_VERSIONS = [["live", "Live map"], ["A", "A · Labelled"], ["B", "B · Road"], ["C", "C · Your year"], ["D", "D · Rings"]] as const;
+export const PATH_VERSIONS = [["live", "Live map"], ["A", "A · Labelled"], ["B", "B · Road"], ["C", "C · Your year"], ["D", "D · Rings"], ["E", "E · Itinerary"], ["F", "F · Trail"], ["G", "G · Board"]] as const;
 export type PathVersion = (typeof PATH_VERSIONS)[number][0];
 const KEY = "remy-path-version";
 export function usePathVersion() {
@@ -216,7 +216,7 @@ function drawD(d: Data, phone: boolean): Out {
   return { svg: s, W, H: top + rows * 86 + 46 };
 }
 
-const TITLE: Record<Exclude<PathVersion, "live">, [string, string]> = {
+const TITLE: Record<"A" | "B" | "C" | "D", [string, string]> = {
   A: ["Your path map", "Start with the orange circle. The middle is you this semester; each circle around you is a job, your dates or programs."],
   B: ["Your path", "Start on the left. Each stop is a step, the dates are when, and the road ends at the jobs it leads to."],
   C: ["Your year", "You're in the middle. The ring is the next 12 months with every date on it; the jobs sit outside."],
@@ -226,7 +226,7 @@ const stepIc = (t: string) => (/internship/i.test(t) ? "briefcase" : /talk|perso
 const CAT: Record<PlanItem["kind"], Task["category"]> = { season: "Apply", program: "Apply", step: "Prepare", summer: "Apply", intl: "Prepare", lastmile: "Prepare" };
 
 export function PathVersionMap({ v, core, clusters, dates, field, year, task, add }: {
-  v: Exclude<PathVersion, "live">; core: WheelNode[]; clusters: WheelCluster[]; dates: PlanItem[]; field: string; year: string;
+  v: Exclude<PathVersion, "live" | "E" | "F" | "G">; core: WheelNode[]; clusters: WheelCluster[]; dates: PlanItem[]; field: string; year: string;
   task: (title: string) => Task | undefined; add: (title: string, why: string, category: Task["category"], due: string) => unknown;
 }) {
   const phone = useMedia(PHONE_QUERY);

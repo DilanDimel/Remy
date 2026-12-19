@@ -16,3 +16,5 @@ Round 1 fixes (this PR), all straight to students (bug fixes):
 native/: nothing edited. Shared changes (`fieldFromMajor`, `experienceLog`, `seasons`) reach the app as they are; the rest is website-only layout or text.
 
 Next: proposal + real-size mockups (My Path first, one-screen pages, one place per thing), then build what Dilan picks.
+
+Round 2 (second PR), owners only: three new My Path directions behind the existing owners' version switch (`PathVersions.tsx`): E Itinerary, F Trail, G Board, all in new `client/src/components/PathNew.tsx` + a `.pn-*` block at the end of `index.css`. Same data as the live map (`PathPlan.tsx` passes steps, dates, later, jobs, skills). Students keep the live map. Not ported to `native/` on purpose: it is a pick-one experiment; the winner gets its own app design after Dilan chooses. Mockups for Home, Jobs and Community are screenshots only (`/mnt/project-files/full-test-dec19/mockups/`), no code yet.
