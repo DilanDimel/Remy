@@ -10,14 +10,14 @@ import { SEASON_SOURCE } from "@shared/seasons";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as RMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Award, Briefcase, Check, Compass, DollarSign, Eye, Flame, Gift, Mic, Snowflake, Square, TrendingDown, TrendingUp, Wrench, X, Zap } from "lucide-react";
-import { ROADS, roadForStudent, roadByKey, YEARS, yearNumber, planYear, NEED_LABEL } from "@shared/roads";
+import { ROADS, roadForStudent, roadByKey, yearNumber, planYear, NEED_LABEL } from "@shared/roads";
 import { rankOf, weekKey, weekMissions, doneThisWeek, counters, xpOf, nextOutfit, unlockedOutfits, levelReward, OFFICE, RANKS, WARDROBE } from "@shared/game";
 import { CARD_XP, dailyStreak, dayKey, streakDays } from "@shared/daily";
 import { pinColor, pinsOf, topPins } from "@shared/pins";
 import { CHEST_XP, RARE, chestPrize, rareOwned, welcomeBack } from "@shared/chest";
 import { prepChain } from "@shared/prep";
 import { dailyQuests, seasonOf } from "@shared/path";
-import { api, rid, useOwnersOnly, useStore } from "../lib/store";
+import { api, rid, useOwnersOnly, useStore, useYears } from "../lib/store";
 import type { Workspace } from "@shared/types";
 import { go } from "../lib/router";
 import { Modal, Remy, Rich, Spinner } from "./common";
@@ -62,6 +62,7 @@ type D = ReturnType<typeof usePathData>;
 /* ------------------------------------------------------------------ the season: a reward at every level */
 
 function Season({ d }: { d: D }) {
+  const YEARS = useYears();
   const lv = d.lv, s = d.streak, se = seasonOf(new Date(), d.year);
   const pct = lv.max ? 100 : Math.round(((Math.max(0, d.xp - lv.floor)) / Math.max(1, lv.next - lv.floor)) * 100);
   const bigNext = nextOutfit(lv.n);
@@ -87,6 +88,7 @@ function Season({ d }: { d: D }) {
 
 /** Before the office guide (students until it is released): the season with its reward track. */
 function SeasonTrack({ d }: { d: D }) {
+  const YEARS = useYears();
   const { save } = useStore();
   const lv = d.lv, s = d.streak, se = seasonOf(new Date(), d.year);
   const owned = unlockedOutfits(lv.n, d.w.profile.classYear), wearing = d.g.outfit && owned.includes(d.g.outfit) ? d.g.outfit : "suit";
@@ -582,6 +584,7 @@ type GuideStep = { say: ReactNode; cta?: ReactNode; spot: Spot; pose: Pose; face
  *  beside the office opens the matching list with the thing he named. First visit each day plays it; "Walk me through
  *  it" replays it. Arrow keys step through it and Escape ends it. */
 function useGuide(d: D, onField: (tab: SideTab, open?: string) => void) {
+  const YEARS = useYears();
   const p = d.w.profile, name = (p.preferredName || p.name || "").trim().split(/\s+/)[0];
   const [on, setOn] = useState(() => !seenToday() && typeof d.w.settings.tour !== "number" && !new URLSearchParams(location.search).get("side")); // waits while the site tour runs, so two guides never talk at once; a link that opens one panel (the app's Path rows) skips it so it can't switch the tab
   const [step, setStep] = useState(0);
@@ -833,6 +836,7 @@ type SideTab = "today" | "roles" | "skills" | "certs" | "forecast";
 /** The panel beside the office: today's quests, then your field's roles, skills, certifications and forecast.
  *  Office objects and Remy's walk-through switch it, so nothing opens far down the page. */
 function Side({ d, tab, setTab, open, setOpen }: { d: D; tab: SideTab; setTab: (t: SideTab) => void; open: string; setOpen: (s: string) => void }) {
+  const YEARS = useYears();
   const exploreOn = (!!d.w.onboarding.exploring || (d.w.profile.targetRoles || "").split(/,\s*/).filter(Boolean).length > 2);
   const jobs = d.careers?.[0]?.jobs || [];
   const avg = d.future?.allJobsGrowth ?? 0;

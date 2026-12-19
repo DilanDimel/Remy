@@ -59,10 +59,20 @@ test("a student's road reads for their own state (Dec 19: nursing students anywh
   assert.equal(texas, ROADS.find((r) => r.key === "nursing")); // unchanged for a TCU student
   const ohio = roadForStudent(p("Columbus, OH", "Ohio State", "Nursing"))!;
   assert.ok(!ohio.steps.some((s) => /Texas/.test(s.what)));
-  assert.ok(ohio.steps.some((s) => /your state's board of nursing, then register for the NCLEX-RN/.test(s.what) && /nclex\.com/.test(s.source)));
-  // A Texas rule with no nationwide wording stays, marked as Texas's, for known and unknown states.
-  assert.match(roadByKey("trades", { location: "Columbus, OH" })!.steps.at(-1)!.what, /8,000 supervised hours.*\(Texas's rule; Ohio's may differ\)/);
-  assert.match(roadByKey("teaching", {})!.steps.at(-1)!.what, /\(Texas's rule; your state's may differ\)/);
+  assert.ok(ohio.steps.some((s) => /Ohio's board of nursing, then register for the NCLEX-RN/.test(s.what) && /nclex\.com/.test(s.source)));
+  // Every state-run step has nationwide wording with a source: none is left as "Texas's rule" (and none of the wording is unused).
+  const { NATIONWIDE } = await import("../shared/roads-states");
+  const all = ROADS.flatMap((r) => roadByKey(r.key, { location: "Columbus, OH" })!.steps);
+  assert.deepEqual(all.filter((s) => /Texas's rule/.test(s.what)).map((s) => s.what), []);
+  assert.deepEqual(NATIONWIDE.filter(([from]) => !ROADS.some((r) => r.steps.some((s) => s.what.startsWith(from)))), []);
+  assert.match(roadByKey("trades", { location: "Columbus, OH" })!.steps.at(-1)!.what, /Journeyman license after your apprenticeship.*each state or city sets the hours/);
+  assert.match(roadByKey("teaching", {})!.steps.at(-1)!.what, /your state's education agency/);
+  // A license that describes Texas links to where the student finds their own state's board.
+  assert.match(roadByKey("teaching", { location: "Columbus, OH" })!.credentials[0].source, /praxis\.ets\.org/);
+  // A two-year college has no junior or senior year.
+  const { yearsFor } = await import("../shared/roads");
+  assert.ok(!yearsFor("community-college").some((y) => /Junior|Senior/.test(y)));
+  assert.equal(yearsFor("four-year")[3], "Junior");
   // TCU's own programs only for TCU students, in Texas too.
   for (const where of [p("Austin, TX", "UT Austin", ""), p("Columbus, OH", "Ohio State", "")])
     for (const r of ROADS) assert.ok(!JSON.stringify(roadByKey(r.key, where)).includes("TCU"), r.key);

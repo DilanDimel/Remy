@@ -10,6 +10,7 @@ import { ArrowRight, CalendarPlus, Check, Flag, GraduationCap } from "lucide-rea
 import { planDay, type PlanItem } from "@shared/datedPlan";
 import type { Task } from "@shared/types";
 import { go } from "../lib/router";
+import { useYears } from "../lib/store";
 import { PHONE_QUERY, useMedia } from "../hooks/use-mobile";
 import type { WheelCluster, WheelNode } from "./PathWheel";
 
@@ -24,7 +25,8 @@ type Props = {
   task: (title: string) => Task | undefined; add: (title: string, why: string, category: Task["category"], due: string) => unknown; toggle: (title: string, why: string) => void;
 };
 
-const YEAR = ["", "First year", "Sophomore year", "Junior year", "Senior year", "After college"];
+/** "First year", "Sophomore year"… from the student's own year names (a two-year college has no junior year). */
+const longYears = (ys: readonly string[]) => ys.map((y) => y === "First-year" ? "First year" : /^(Sophomore|Junior|Senior)$/.test(y) ? y + " year" : y);
 const money = (n?: number | null) => (n ? `$${Math.round(n / 1000)}K` : "");
 const shortJob = (t: string) => t.replace(/,? except .*/i, "").replace(/^(\w+) and \w+ (\w+)$/, "$1 $2").replace(/,? and .*/i, "").replace(/s$/, "");
 const term = (iso: string) => { const [y, m] = iso.split("-").map(Number); return `${m <= 5 ? "Spring" : m <= 8 ? "Summer" : "Fall"} ${y}`; };
@@ -44,6 +46,7 @@ function Row({ when, title, done, open, onOpen, tone, children }: { when?: strin
 }
 
 export function PathNew({ v, who, steps, next, dates, later, jobs, skills, core, clusters, task, add, toggle }: Props) {
+  const YEAR = longYears(useYears());
   const phone = useMedia(PHONE_QUERY);
   const today = new Date().toISOString().slice(0, 10);
   const soon = dates.filter((d) => d.by >= today).sort((a, b) => a.by.localeCompare(b.by));

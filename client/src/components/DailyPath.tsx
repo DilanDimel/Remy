@@ -9,11 +9,11 @@ import type { Job, JobFit, PathPlan, Workspace } from "@shared/types";
 import { postingSkills } from "@shared/requirements";
 import { plainSkill } from "@shared/plainSkills";
 import { heldText, holdsCert } from "@shared/certs";
-import { NEED_LABEL, ROADS, roadForStudent, roadByKey, texan, starterCertsFor, YEARS, yearNumber, planYear, type Road } from "@shared/roads";
+import { NEED_LABEL, ROADS, roadForStudent, roadByKey, texan, starterCertsFor, yearNumber, yearsFor, planYear, type Road } from "@shared/roads";
 import { seasonFor } from "@shared/seasons";
 import { levelOf, xpOf, type GameState } from "@shared/game";
 import { CARD_LABEL, CARD_XP, dailyStreak, dayKey, streakDays, weekDots, withCard, type DailyCard } from "@shared/daily";
-import { api, rid, useOwnerView, useStore } from "../lib/store";
+import { api, rid, useOwnerView, useStore, useYears } from "../lib/store";
 import { go } from "../lib/router";
 import { shortPlace, useJobs } from "../lib/jobs";
 import { Remy, Spinner } from "./common";
@@ -117,6 +117,7 @@ function useNarrow() {
 }
 
 export function buildStops(w: Workspace, road: Road | undefined, careers: { field: string; jobs: Occ[] }[] | null, future: FutureData | null, plan?: PathPlan): Stop[] {
+  const YEARS = yearsFor(w.profile.path);
   const year = planYear(w.profile);
   const g = stateOf(w), known = new Set((g.known || []).map((k) => k.toLowerCase()));
   const task = (t: string) => w.tasks.find((x) => x.title.toLowerCase() === t.toLowerCase());
@@ -159,6 +160,7 @@ export function buildStops(w: Workspace, road: Road | undefined, careers: { fiel
 }
 
 export function RoadMap({ onPlay }: { onPlay: () => void }) {
+  const YEARS = useYears();
   const { ws } = useStore();
   const w = ws!, p = w.profile;
   const mine = roadForStudent(p);
@@ -235,6 +237,7 @@ export function RoadMap({ onPlay }: { onPlay: () => void }) {
 }
 
 export function StopDetail({ s, future, onPlay }: { s: Stop; future: FutureData | null; onPlay: () => void }) {
+  const YEARS = useYears();
   const { ws, save, run } = useStore();
   const w = ws!;
   const [d, setD] = useState<Duties | null>(null);

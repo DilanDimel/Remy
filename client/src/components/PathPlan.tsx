@@ -4,13 +4,13 @@
 // Data: road files (shared/roads.ts), BLS via /api/careers, recruiting windows (shared/seasons.ts recruitingFor).
 import { useMemo, useState, type ReactNode } from "react";
 import { Award, Bookmark, Briefcase, Check, ChevronDown, Compass, FilePlus, FileText, GraduationCap, MessageCircle, Search, ThumbsDown, ThumbsUp, Users, Wrench } from "lucide-react";
-import { ROADS, roadForStudent, roadByKey, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
+import { ROADS, roadForStudent, roadByKey, starterCertsFor, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { recruitingFor } from "@shared/seasons";
 import { shortJob, skillProof } from "@shared/words";
 import { certsToAdd, heldText, holdsCert } from "@shared/certs";
 import { ALL_PATHS } from "@shared/types";
 import type { PathFeel, PathPicks, ResumeDoc, Task } from "@shared/types";
-import { api, rid, useOwnersOnly, useStore } from "../lib/store";
+import { api, rid, useOwnersOnly, useStore, useYears } from "../lib/store";
 import { go } from "../lib/router";
 import { PageHead, RemyNext, Spinner } from "./common";
 import { useAccess, useCanGo } from "./ComingSoon";
@@ -38,6 +38,7 @@ const openOut = (url: string) => window.open(url, "_blank", "noopener,noreferrer
 const nowName = (p: { path?: string }) => NOT_IN_SCHOOL.includes(p.path || "") ? "Right now" : "This semester";
 
 export function PathPlan() {
+  const YEARS = useYears();
   const { ws, save, run, setWs } = useStore();
   const canGo = useCanGo();
   // Owners (Dilan, Julio) can flip between the My Path versions we mocked up; students always get the live map.
@@ -274,6 +275,7 @@ const DIRS = [
 const FEELS: PathFeel[] = ["Energized", "Fine", "Drained"];
 
 function NotSure({ year, now, picks, savePicks, setField, task, toggle }: { year: number; now: string; picks: PathPicks; savePicks: (p: PathPicks) => Promise<unknown>; setField: (k: string) => void; task: (t: string) => Task | undefined; toggle: (title: string, why: string) => unknown }) {
+  const YEARS = useYears();
   const tried = picks.tried || {};
   const felt = DIRS.filter((d) => tried[d.k]);
   const good = DIRS.filter((d) => tried[d.k] === "Energized" || tried[d.k] === "Fine").sort((a, b) => +(tried[a.k] !== "Energized") - +(tried[b.k] !== "Energized"));

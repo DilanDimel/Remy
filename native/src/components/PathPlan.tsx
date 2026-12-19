@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { ROADS, roadForStudent, roadByKey, starterCertsFor, YEARS, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
+import { ROADS, roadForStudent, roadByKey, starterCertsFor, YEARS, yearsFor, yearNumber, planYear, NOT_IN_SCHOOL } from "@shared/roads";
 import { heldText, holdsCert } from "@shared/certs";
 import { skillProof } from "@shared/words";
 import { recruitingFor } from "@shared/seasons";
@@ -200,7 +200,7 @@ export function PathPlan() {
 
         <Sect title="Later" />
         <Group>
-          {later.length ? later.map((s, i) => <Row key={s.what} first={i === 0} title={YEARS[s.year]} sub={short(s.what)} subLines={2} left={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i === 0 ? c.gemGold : c.line, marginHorizontal: 9 }} />} testID="row-path-later" />)
+          {later.length ? later.map((s, i) => <Row key={s.what} first={i === 0} title={yearsFor(p.path)[s.year]} sub={short(s.what)} subLines={2} left={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: i === 0 ? c.gemGold : c.line, marginHorizontal: 9 }} />} testID="row-path-later" />)
             : <Row first title="After college" sub="Your first full-time role" />}
         </Group>
       </>}
