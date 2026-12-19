@@ -17,11 +17,13 @@ export function usePathVersion() {
   const [v, setV] = useState<PathVersion>(() => { try { const s = localStorage.getItem(KEY); return PATH_VERSIONS.some(([k]) => k === s) ? (s as PathVersion) : "live"; } catch { return "live"; } });
   return [v, (n: PathVersion) => { setV(n); try { localStorage.setItem(KEY, n); } catch { /* private mode */ } }] as const;
 }
-export function VersionSwitch({ v, set }: { v: PathVersion; set: (v: PathVersion) => void }) {
+/** Everyone gets the live map and the three new directions (Dilan, Dec 19: "push everything to the students view so
+ *  students can try it"); owners also keep the four older mockups A to D. */
+export function VersionSwitch({ v, set, all }: { v: PathVersion; set: (v: PathVersion) => void; all?: boolean }) {
   return (
-    <div className="pv-switch" role="group" aria-label="My Path version (owners)" data-testid="path-version-switch">
-      <span className="xs muted">Owners · try a version</span>
-      {PATH_VERSIONS.map(([k, l]) => <button key={k} className={"chip" + (v === k ? " chip-on" : " chip-plain")} aria-pressed={v === k} onClick={() => set(k)} data-testid={`button-path-version-${k}`}>{l}</button>)}
+    <div className="pv-switch" role="group" aria-label="My Path version" data-testid="path-version-switch">
+      <span className="xs muted">Try a version</span>
+      {PATH_VERSIONS.filter(([k]) => all || !"ABCD".includes(k)).map(([k, l]) => <button key={k} className={"chip" + (v === k ? " chip-on" : " chip-plain")} aria-pressed={v === k} onClick={() => set(k)} data-testid={`button-path-version-${k}`}>{l}</button>)}
     </div>
   );
 }
