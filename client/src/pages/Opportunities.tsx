@@ -912,7 +912,7 @@ function SearchFor() {
     <div className="card card-pad search-for" data-testid="search-for">
       <span className="small muted">Searching for</span>
       {searchFor(ws).map((c) => <span key={c.key} className={"chip " + (c.missing ? "chip-setup" : c.key === "major" ? "chip-fox" : "chip-plain")} data-testid={`chip-search-${c.key}`}>{c.label}{c.key === "major" && !c.missing ? " ✓" : ""}</span>)}
-      <button className="btn btn-ghost btn-sm search-for-change" onClick={() => go("/accounts?tab=profile")} data-testid="button-search-change">Change</button>
+      <button className="btn btn-ghost btn-sm search-for-change" onClick={() => go("/accounts?tab=profile&edit=targetRoles")} data-testid="button-search-change">Change</button>
     </div>
   );
 }

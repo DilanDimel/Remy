@@ -322,7 +322,7 @@ export function sampleChat(): ChatApi {
   const at = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
   const threads: ChatThread[] = [
     { id: "s1", alumId: "", name: "Maya", line: "sophomore, Biology", state: "open", request: false, blocked: "", last: null, unread: 0, replyDays: null, why: "" },
-    { id: "s2", alumId: "", name: "Jordan", line: "junior, Nursing", state: "request", request: true, blocked: "", last: null, unread: 1, replyDays: null, why: "" },
+    { id: "s2", alumId: "", name: "Leo", line: "junior, Nursing", state: "request", request: true, blocked: "", last: null, unread: 1, replyDays: null, why: "" },
   ];
   const msgs: Record<string, ChatMessage[]> = {
     s1: [{ id: "1", mine: false, body: "Hi Priya, I'm a sophomore in biology. Could I ask how you got your first lab job at UT Southwestern?", at: at(30), shield: "ok", warn: [] },

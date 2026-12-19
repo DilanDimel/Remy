@@ -48,7 +48,7 @@ export function Careers() {
         <main className="lp2-careers">
           <h1>Where does your major lead?</h1>
           <p className="lp2-sub">Pick a major and see the jobs people go into, with real pay and growth from the U.S. Bureau of Labor Statistics.</p>
-          <FieldBrowser />
+          <FieldBrowser start={fieldFor(ws?.profile?.major || "")} />
         </main>
       </div>
     </div>
@@ -186,7 +186,7 @@ function Pick({ label, value, options, onPick, testid, search, groups }: { label
           <span className="lk-pick-list" role="listbox" aria-label={label}>
             {typed && <button type="button" role="option" aria-selected={false} onClick={() => choose(typed)} data-testid={`${testid}-typed`}>{typed}</button>}
             {shown.map((o) => [groups && !q.trim() && groups.find(([, g]) => g[0] === o) && <span key={"h" + o} className="lk-pick-h" role="presentation">{groups.find(([, g]) => g[0] === o)![0]}</span>, <button key={o} type="button" role="option" aria-selected={o === value} autoFocus={!search && o === value} onClick={() => choose(o)} data-testid={`${testid}-opt-${o.split(/\W/)[0].toLowerCase()}`}>{o}{o === value && <Check size={14} aria-hidden />}</button>])}
-            {!shown.length && !typed && <span className="lk-pick-none">No match yet. Try a field like &ldquo;biology&rdquo; or &ldquo;business&rdquo;.</span>}
+            {!shown.length && !typed && <span className="lk-pick-none">Keep typing your whole major, like &ldquo;biology&rdquo; or &ldquo;nursing&rdquo;.</span>}
           </span>
         </span>
       )}

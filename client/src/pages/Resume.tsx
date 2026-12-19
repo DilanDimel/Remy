@@ -389,9 +389,10 @@ function Tailor({ query }: { query: URLSearchParams }) {
     const editing = !picking && open && jobOf(open);
     return (
       <div className="stack-lg tl-owner">
-        {!editing && <div className={"tpick-wrap" + (last && jobOf(last) ? " has-last" : "")}>
+        {!editing && <div className={"tpick-wrap" + (last && w.applications.length > 1 && jobOf(last) ? " has-last" : "")}>
           <OpeningPicker selected={open} notStarted={notStarted} jobOf={jobOf} start={start} onClose={open && jobOf(open) ? () => setPicking(false) : undefined} />
-          {last && jobOf(last) && <LastTailored a={last} job={jobOf(last)!} onOpen={() => { setPicking(false); go(`/resume?tab=tailor&app=${last.id}`); }} />}
+          {/* With one application the list beside it already is "what you were working on" (Dec 19: it showed twice). */}
+          {last && w.applications.length > 1 && jobOf(last) && <LastTailored a={last} job={jobOf(last)!} onOpen={() => { setPicking(false); go(`/resume?tab=tailor&app=${last.id}`); }} />}
         </div>}
         {editing && <div>
           {!config?.ai.available && <div style={{ marginBottom: 12 }}><AiUnavailableNote /></div>}
@@ -463,7 +464,7 @@ function LastTailored({ a, job, onOpen }: { a: Application; job: Job; onOpen: ()
         <OrgLogo company={job.company} url={job.applyUrl} className="mono" text={job.company.slice(0, 2).toUpperCase()} />
         <span className="tpick-text"><b>{shortTitle(job.title, job.company)}</b><span className="xs muted">{job.company}</span></span>
       </span>
-      <span className="xs muted">{a.versions.length ? `Approved v${a.versions.length}` : !a.generatedAt ? "Not started yet" : left ? `${left} change${left > 1 ? "s" : ""} left to decide · saved` : "All changes decided · saved"}</span>
+      <span className="xs muted">{a.versions.length ? `Approved v${a.versions.length}` : !a.generatedAt ? "Not started yet" : left ? `${left} change${left > 1 ? "s" : ""} left to decide · saved` : a.changes.length ? "All changes decided · saved" : "No changes needed · saved"}</span>
       <button className="btn btn-primary btn-sm" onClick={onOpen} data-testid="button-continue-tailoring">Continue <ArrowRight size={14} /></button>
     </aside>
   );
@@ -669,7 +670,7 @@ function Changes({ a }: { a: Application }) {
   const skipped = n ? <p className="xs muted" data-testid="text-skipped-changes">{a.skippedBusy
     ? `Remy's AI was busy, so it left ${one ? "one line" : `${n} lines`} as you wrote ${one ? "it" : "them"}. Tailor again later to try rewording ${one ? "it" : "them"}.`
     : `Remy left ${one ? "one line" : `${n} lines`} as you wrote ${one ? "it" : "them"}: it couldn't reword ${one ? "it" : "them"} for this posting without adding things your resume doesn't say.`}</p> : null;
-  if (!a.changes.length) return <div className="card">{skipped}<Empty title="No material changes proposed" body={(a.skippedChanges ? "" : "Your resume already reads well for this posting. ") + "You can still write the cover letter and export."} /></div>;
+  if (!a.changes.length) return <div className="card">{skipped}<Empty title={a.skippedChanges ? "No changes to make" : "Your resume already fits this one"} body={(a.skippedChanges ? "" : "Remy checked every line against the posting and found nothing worth changing. ") + "Next: the cover letter, then approve and download."} /></div>;
   return (
     <div className="stack">
       {skipped}

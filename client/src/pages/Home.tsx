@@ -334,7 +334,7 @@ function JobRow({ j, why, open, onToggle, mono, matched, top }: { j: Job; why?: 
         <button className="item-title" data-testid="button-opening-title" style={{ textAlign: "left", padding: 0, fontWeight: 700 }} onClick={onToggle}>{j.title}</button>
         {mono ? (
           // Owners: the facts as small tags instead of a sentence (live, city, skills you already show, deadline).
-          <div className="job-tags"><StatusChip label={j.label} />{j.location && <span className="chip chip-plain">{shortPlace(j.location.replace(/[,(][^;]*/g, ""))}</span>}{!!matched?.length && <span className="chip chip-plain">{matched[0]}{matched.length > 1 ? ` +${matched.length - 1}` : ""}</span>}{due}</div>
+          <div className="job-tags"><StatusChip label={j.label} />{j.location && <span className="chip chip-plain">{shortPlace(j.location.replace(/[,(][^;|]*/g, ""))}</span>}{!!matched?.length && <span className="chip chip-plain">{matched[0]}{matched.length > 1 ? ` +${matched.length - 1}` : ""}</span>}{due}</div>
         ) : <div className="why">{why}</div>}
         {open && (
           <div className="stack-sm" style={{ marginTop: 8 }}>

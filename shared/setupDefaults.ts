@@ -33,8 +33,15 @@ export function defaultTypes(goal = "", path = ""): string[] {
   return ["Internships"];
 }
 
-/** The field the student's major names, when it names exactly one ("Nursing (ADN)" → Nursing). */
-export const fieldFromMajor = (major = "") => { const f = fieldFor(major); return f ? [f] : []; };
+/** The fields the student's major names ("Nursing (ADN)" → Nursing). A double major gives one per half ("Finance and
+ *  Business Information Systems" → Finance, Information systems & IT), at most two. */
+export const fieldFromMajor = (major = "") => {
+  // "Hospitality & Tourism Management" stays Hospitality: the catch-all business field only counts on its own.
+  const all = [...new Set(major.split(/\s+and\s+|[&/,;]/i).map(fieldFor).filter(Boolean))];
+  const parts = (all.length > 1 ? all.filter((f) => f !== "Business & management") : all).slice(0, 2);
+  const whole = fieldFor(major);
+  return parts.length ? parts : whole ? [whole] : [];
+};
 
 /** What a visitor picked in the homepage's "Try it now" line, carried into setup so it isn't asked again (Dec 12).
  *  Only real picks are stored (not the page's starting example). Year words there are lowercase ("freshman"). */

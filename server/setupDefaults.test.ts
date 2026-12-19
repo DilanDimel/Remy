@@ -14,6 +14,8 @@ test("setup starts from what the student said", () => {
   assert.deepEqual(defaultTypes("Not sure yet", "military"), ["Full-time jobs"]);
   assert.deepEqual(fieldFromMajor("Nursing (ADN)"), ["Nursing"]);
   assert.deepEqual(fieldFromMajor(""), []);
+  assert.deepEqual(fieldFromMajor("Finance and Business Information Systems"), ["Finance", "Information systems & IT"]);
+  assert.deepEqual(fieldFromMajor("Radio, Television and Film"), fieldFromMajor("Film"));
   assert.deepEqual(yearOptions("high-school"), ["9th grade", "10th grade", "11th grade", "12th grade"]);
   assert.equal(guessYearFor("high-school", "May 2027", now), "12th grade");
   assert.deepEqual(defaultTypes("Find a summer program or part-time job before college", "high-school"), ["Part-time / campus jobs", "Programs & insight days"]);
